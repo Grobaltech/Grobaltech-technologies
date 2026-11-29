@@ -1,0 +1,3 @@
+-- See deployed RPC definitions for staff directory and controlled membership changes.
+-- Functions: platform_list_school_members, platform_assign_school_role, platform_set_school_member_active.
+-- They run as SECURITY DEFINER and enforce platform/school leadership checks.

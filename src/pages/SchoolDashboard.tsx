@@ -25,17 +25,32 @@ const websiteThemes: WebsiteTheme[] = [
 ]
 
 const defaultBrand: Branding = { logo_url: null, primary_color: '#3157D5', secondary_color: '#13213C', accent_color: '#F4B740', font_family: 'Plus Jakarta Sans', corner_style: 'rounded' }
-const roleNames: Record<string,string> = { owner:'School Owner', admin:'School Administrator', registrar:'Registrar', bursar:'Bursar', teacher:'Teacher', catering:'Catering', sports:'Sports', staff:'School Staff' }
+const roleNames: Record<string,string> = {
+  owner:'School Director', school_director:'School Director',
+  admin:'Headteacher', headteacher:'Headteacher',
+  deputy_headteacher:'Deputy Headteacher',
+  director_of_studies:'Director of Studies',
+  assistant_director_of_studies:'Assistant Director of Studies',
+  bursar:'Bursar', assistant_bursar:'Assistant Bursar',
+  registrar:'Secretary', secretary:'Secretary',
+  assistant_secretary:'Assistant Secretary / Secretarial Assistant',
+  class_teacher:'Class Teacher', subject_teacher:'Subject Teacher',
+  teacher:'Teacher (General / Assistant Teacher)', general_teacher:'Teacher (General / Assistant Teacher)',
+  catering:'Catering', sports:'Sports', staff:'School Staff'
+}
+const leadership = ['owner','school_director','admin','headteacher','deputy_headteacher']
+const academics = [...leadership,'director_of_studies','assistant_director_of_studies','registrar','secretary','class_teacher','subject_teacher','teacher','general_teacher']
+const finance = [...leadership,'bursar','assistant_bursar']
 const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; roles: string[] }[] = [
   { id:'overview', label:'Overview', icon:LayoutDashboard, roles:['*'] },
-  { id:'students', label:'Students & guardians', icon:GraduationCap, roles:['owner','admin','registrar','teacher','staff'] },
-  { id:'staff', label:'Staff management', icon:Users, roles:['owner','admin','staff'] },
-  { id:'academics', label:'Academics', icon:BookOpen, roles:['owner','admin','registrar','teacher'] },
-  { id:'finance', label:'Fees & finance', icon:Wallet, roles:['owner','admin','bursar'] },
-  { id:'themes', label:'Website themes', icon:Sparkles, roles:['owner','admin'] },
-  { id:'website', label:'Website studio', icon:Globe2, roles:['owner','admin'] },
-  { id:'brand', label:'Brand & identity', icon:Palette, roles:['owner','admin'] },
-  { id:'settings', label:'School settings', icon:Settings2, roles:['owner','admin'] },
+  { id:'students', label:'Students & guardians', icon:GraduationCap, roles:[...academics,'assistant_secretary','staff'] },
+  { id:'staff', label:'Staff management', icon:Users, roles:[...leadership,'secretary','assistant_secretary','staff'] },
+  { id:'academics', label:'Academics', icon:BookOpen, roles:academics },
+  { id:'finance', label:'Fees & finance', icon:Wallet, roles:finance },
+  { id:'themes', label:'Website themes', icon:Sparkles, roles:leadership },
+  { id:'website', label:'Website studio', icon:Globe2, roles:leadership },
+  { id:'brand', label:'Brand & identity', icon:Palette, roles:leadership },
+  { id:'settings', label:'School settings', icon:Settings2, roles:leadership },
 ]
 
 export default function SchoolDashboard() {

@@ -15,6 +15,7 @@ import 'swiper/css/pagination'
 type School={id:string;name:string;slug:string;country:string;district:string|null;address:string|null;contact_phone:string|null;contact_email:string|null}
 type Brand={logo_url:string|null;primary_color:string;secondary_color:string;accent_color:string;font_family:string;corner_style:string}
 type Page={id:string;title:string;published_title:string|null;slug:string;published_slug:string|null;published_content:{sections?:WebsiteSection[]}|null;sort_order:number}
+type WebsiteSettings={theme_id:string;theme_settings:Record<string,unknown>}
 function Content({section,brand}:{section:WebsiteSection;brand:Brand}){
  const dark=['footer','admissions'].includes(section.type);const image=section.imageUrl
  return <section className="relative overflow-hidden px-5 py-16 sm:px-8 sm:py-20" style={{background:dark?brand.secondary_color:'#fff',fontFamily:brand.font_family}}>
@@ -27,6 +28,7 @@ export default function SchoolWebsite(){
  const [school,setSchool]=useState<School|null>(null)
  const [brand,setBrand]=useState<Brand>({logo_url:null,primary_color:'#3157D5',secondary_color:'#13213C',accent_color:'#F4B740',font_family:'Plus Jakarta Sans',corner_style:'rounded'})
  const [pages,setPages]=useState<Page[]>([])
+ const [websiteSettings,setWebsiteSettings]=useState<WebsiteSettings>({theme_id:'nursery-playful',theme_settings:{}})
  const [loading,setLoading]=useState(true)
  const [mobileOpen,setMobileOpen]=useState(false)
  const [activeSlug,setActiveSlug]=useState('home')
@@ -36,12 +38,14 @@ export default function SchoolWebsite(){
   if(!alive)return
   if(found.error||!found.data){setSchool(null);setLoading(false);return}
   setSchool(found.data as School)
-  const [branding,websitePages]=await Promise.all([
+  const [branding,websiteSettingsResult,websitePages]=await Promise.all([
    supabase.from('school_branding').select('logo_url,primary_color,secondary_color,accent_color,font_family,corner_style').eq('school_id',found.data.id).maybeSingle(),
+   supabase.from('school_website_settings').select('theme_id,theme_settings').eq('school_id',found.data.id).maybeSingle(),
    supabase.from('school_website_pages').select('id,title,published_title,slug,published_slug,published_content,sort_order').eq('school_id',found.data.id).eq('status','published').order('sort_order')
   ])
   if(!alive)return
   if(branding.data)setBrand(branding.data as Brand)
+  if(websiteSettingsResult.data)setWebsiteSettings(websiteSettingsResult.data as WebsiteSettings)
   if(websitePages.data)setPages(websitePages.data as Page[])
   setLoading(false)
  }void load();return()=>{alive=false}},[slug])
@@ -57,7 +61,7 @@ export default function SchoolWebsite(){
  const navPages=pages.filter(page=>(page.published_slug||page.slug)!=='home')
  if(loading)return <main className="grid min-h-screen place-items-center bg-slate-50 text-slate-500">Loading school website…</main>
  if(!school)return <main className="grid min-h-screen place-items-center p-6 text-center"><div><h1 className="text-2xl font-extrabold">School website unavailable</h1><p className="mt-2 text-sm text-slate-500">This school website is not published or is currently unavailable.</p><Link to="/" className="mt-5 inline-block font-bold text-blue-600">Visit Grobaltech Technologies</Link></div></main>
- return <div className="min-h-screen bg-white text-slate-900" style={{'--school-primary':brand.primary_color,'--school-secondary':brand.secondary_color,'--school-accent':brand.accent_color,fontFamily:brand.font_family} as CSSProperties}>
+ return <div data-school-theme={websiteSettings.theme_id} className="min-h-screen bg-white text-slate-900" style={{'--school-primary':brand.primary_color,'--school-secondary':brand.secondary_color,'--school-accent':brand.accent_color,fontFamily:brand.font_family} as CSSProperties}>
   {topbar&&<div className="px-5 py-2 text-xs font-semibold text-white sm:px-8" style={{background:brand.secondary_color}}><div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-2"><span>{topbar.title}</span><span>{topbar.body}</span></div></div>}
   <header className="sticky top-0 z-40 border-b border-slate-100 bg-white/95 shadow-sm backdrop-blur"><div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3 sm:px-8">
    <Link to={'/school/'+school.slug} onClick={()=>setActiveSlug('home')} className="flex min-w-0 items-center gap-3">{brand.logo_url?<img src={brand.logo_url} alt={school.name+' logo'} className="h-12 w-12 rounded-xl object-contain"/>:<span className="grid h-12 w-12 place-items-center rounded-2xl text-lg font-black text-white" style={{background:brand.primary_color}}>{school.name.slice(0,1)}</span>}<span className="min-w-0"><strong className="block truncate text-base">{school.name}</strong><small className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Official school website</small></span></Link>

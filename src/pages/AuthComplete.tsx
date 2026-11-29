@@ -1,0 +1,116 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { KeyRound, ShieldCheck } from 'lucide-react'
+import { supabase } from '../lib/supabase'
+
+export default function AuthComplete() {
+  const navigate = useNavigate()
+  const [ready, setReady] = useState(false)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let alive = true
+
+    const checkSession = async () => {
+      const { data, error: sessionError } = await supabase.auth.getSession()
+      if (!alive) return
+
+      if (sessionError || !data.session) {
+        setError('This invitation link is invalid, expired, or has already been used. Ask a Grobaltech administrator to send a new invitation.')
+        setReady(true)
+        return
+      }
+
+      setEmail(data.session.user.email ?? '')
+      setReady(true)
+      // Remove the one-time tokens from the address bar after Supabase has established the session.
+      if (window.location.hash) {
+        window.history.replaceState({}, document.title, window.location.pathname + window.location.search)
+      }
+    }
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!alive || !session) return
+      setEmail(session.user.email ?? '')
+      setReady(true)
+      if (window.location.hash) {
+        window.history.replaceState({}, document.title, window.location.pathname + window.location.search)
+      }
+    })
+
+    void checkSession()
+    return () => {
+      alive = false
+      authListener.subscription.unsubscribe()
+    }
+  }, [])
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError('')
+
+    if (password.length < 8) {
+      setError('Choose a password with at least 8 characters.')
+      return
+    }
+    if (password !== confirmPassword) {
+      setError('The passwords do not match.')
+      return
+    }
+
+    setBusy(true)
+    const { data: sessionData } = await supabase.auth.getSession()
+    if (!sessionData.session) {
+      setError('Your invitation session has expired. Request a new invitation.')
+      setBusy(false)
+      return
+    }
+
+    const { error: updateError } = await supabase.auth.updateUser({ password })
+    if (updateError) {
+      setError(updateError.message)
+      setBusy(false)
+      return
+    }
+
+    navigate('/platform', { replace: true })
+  }
+
+  return (
+    <main className="min-h-[75vh] bg-slate-50 px-4 py-16">
+      <section className="mx-auto max-w-md rounded-3xl border border-slate-200 bg-white p-7 shadow-xl shadow-slate-900/5 sm:p-9">
+        <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-100 text-primary-600">
+          {ready ? <KeyRound size={27} /> : <ShieldCheck size={27} />}
+        </div>
+        <p className="text-xs font-bold uppercase tracking-[.2em] text-primary-600">Grobaltech Technologies</p>
+        <h1 className="mt-2 text-3xl font-extrabold text-dark-900">Set your password</h1>
+        <p className="mt-2 text-sm leading-6 text-slate-500">
+          {email ? `Welcome, ${email}. Create a secure password to activate your administrator sign-in.` : 'Verifying your secure invitation link…'}
+        </p>
+
+        {!ready && <div className="mt-6 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full w-1/2 animate-pulse rounded-full bg-primary-500" /></div>}
+        {error && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+
+        {ready && !error && (
+          <form onSubmit={submit} className="mt-6 space-y-4">
+            <label className="block text-sm font-medium text-slate-700">
+              New password
+              <input className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-100" type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={8} required autoComplete="new-password" />
+            </label>
+            <label className="block text-sm font-medium text-slate-700">
+              Confirm password
+              <input className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-100" type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} minLength={8} required autoComplete="new-password" />
+            </label>
+            <button disabled={busy} className="w-full rounded-full bg-primary-600 px-5 py-3.5 font-bold text-white transition hover:bg-primary-700 disabled:opacity-60">
+              {busy ? 'Saving password…' : 'Save password & continue'}
+            </button>
+          </form>
+        )}
+      </section>
+    </main>
+  )
+}

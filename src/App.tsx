@@ -1,18 +1,30 @@
 import { Routes, Route } from 'react-router-dom'
 import Layout from './components/Layout'
-import Home from './pages/Home'
+import AuthLanding from './pages/AuthLanding'
 import Products from './pages/Products'
 import ProductDetail from './pages/ProductDetail'
 import Contact from './pages/Contact'
+import SchoolRegister from './pages/SchoolRegister'
+import SchoolLogin from './pages/SchoolLogin'
+import SchoolStatus from './pages/SchoolStatus'
+import SchoolAdmin from './pages/SchoolAdmin'
+import PlatformDashboard from './pages/PlatformDashboard'
+import AuthComplete from './pages/AuthComplete'
 
 function App() {
   return (
     <Routes>
       <Route path="/" element={<Layout />}>
-        <Route index element={<Home />} />
+        <Route index element={<AuthLanding />} />
         <Route path="products" element={<Products />} />
         <Route path="products/:slug" element={<ProductDetail />} />
         <Route path="contact" element={<Contact />} />
+        <Route path="auth/complete" element={<AuthComplete />} />
+        <Route path="schools/register" element={<SchoolRegister />} />
+        <Route path="schools/login" element={<SchoolLogin />} />
+        <Route path="schools/status" element={<SchoolStatus />} />
+        <Route path="platform" element={<PlatformDashboard />} />
+        <Route path="platform/schools" element={<SchoolAdmin />} />
       </Route>
     </Routes>
   )

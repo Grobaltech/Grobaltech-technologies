@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, Loader2, Plus, RefreshCw, Save, Search, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -31,8 +32,8 @@ const labels: Record<string,string> = {
   payments:'Payment transactions', tickets:'Support tickets', audit:'Audit logs', settings:'System settings',
 }
 const statusOptions: Record<string,string[]> = {
-  status: ['new','contacted','qualified','converted','lost','pending','approved','rejected','trialing','active','past_due','suspended','cancelled','expired','draft','issued','partially_paid','paid','overdue','void','succeeded','failed','refunded','open','in_progress','waiting_on_customer','resolved','closed'],
-  role: ['super_admin','platform_admin','support','sales','finance','operations'],
+  status: ['new','contacted','qualified','converted','closed','pending','approved','rejected','trialing','active','past_due','suspended','cancelled','expired','draft','issued','partially_paid','paid','overdue','void','succeeded','failed','refunded','open','in_progress','waiting_on_customer','resolved','closed'],
+  role: ['super_admin','platform_admin','operations','finance','support','sales','technical'],
   priority: ['low','normal','high','urgent'],
   billing_interval: ['monthly','quarterly','annually','yearly'],
   currency_code: ['UGX','USD','KES','TZS'],
@@ -74,7 +75,7 @@ export default function PlatformWorkspace() {
       setAuthorized(false); setLoading(false); return
     }
     setAuthorized(true)
-    const { data, error: queryError } = await supabase.from(config.table).select('*').order('created_at', { ascending: false }).limit(250)
+    const orderColumn = key === 'settings' ? 'updated_at' : 'created_at'\n    const { data, error: queryError } = await supabase.from(config.table).select('*').order(orderColumn, { ascending: false }).limit(250)
     if (queryError) setError(queryError.message)
     else setRows((data || []) as Row[])
     setLoading(false)
@@ -90,11 +91,11 @@ export default function PlatformWorkspace() {
 
   function beginEdit(row: Row) {
     setEditing(row)
-    setForm(Object.fromEntries((config?.editable || []).map(field => [field, row[field] ?? ''])))
+    setForm(Object.fromEntries((config?.editable || []).map(field => [field, field === 'value' && row.is_secret ? '' : row[field] ?? ''])))
     setError(''); setNotice('')
   }
 
-  async function saveNew(event: React.FormEvent) {
+  async function saveNew(event: FormEvent) {
     event.preventDefault()
     if (!config?.createFields) return
     setSaving(true); setError(''); setNotice('')
@@ -112,7 +113,7 @@ export default function PlatformWorkspace() {
     setSaving(false)
   }
 
-  async function saveEdit(event: React.FormEvent) {
+  async function saveEdit(event: FormEvent) {
     event.preventDefault()
     if (!config || !editing) return
     setSaving(true); setError(''); setNotice('')

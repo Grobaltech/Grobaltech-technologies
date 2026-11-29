@@ -79,7 +79,7 @@ export default function SchoolAdmin() {
       p_reason: reasons[id] || 'Please contact Grobaltech for further information.',
     })
     if (actionError) setError(actionError.message)
-    else { setNotice('Application rejected and the applicant has been notified through their application status page.'); await load() }
+    else { setNotice('Application rejected. The applicant can see the decision and review note on their status page.'); await load() }
     setBusyId('')
   }
 

@@ -93,12 +93,13 @@ export default function PlatformUsers() {
     event.preventDefault()
     if (!schoolId) return
     setSaving(true); setError(''); setNotice('')
-    const { error: assignError } = await supabase.rpc('platform_assign_school_role', {
-      p_school_id: schoolId, p_email: email.trim(), p_role: role,
+    const { data: result, error: assignError } = await supabase.functions.invoke('invite-school-member', {
+      body: { school_id: schoolId, email: email.trim(), role },
     })
     if (assignError) setError(assignError.message)
+    else if (result?.error) setError(result.error)
     else {
-      setNotice(`Access assigned: ${email.trim()} is now ${roleLabel(role)} at ${activeSchool?.name || 'the selected school'}.`)
+      setNotice(result?.message || `Access assigned: ${email.trim()} is now ${roleLabel(role)} at ${activeSchool?.name || 'the selected school'}.`)
       setEmail('')
       try { await loadMembers(schoolId) } catch (err) { setError(err instanceof Error ? err.message : 'Role saved, but the directory could not refresh.') }
     }
@@ -143,13 +144,13 @@ export default function PlatformUsers() {
 
       {activeSchool && <div className="mt-5 grid gap-5 xl:grid-cols-[.85fr_1.15fr]">
         <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary-50 text-primary-600"><UserPlus size={21}/></span><div><h2 className="font-extrabold text-slate-900">Assign a role</h2><p className="text-xs text-slate-500">Add an existing Grobaltech login to this school.</p></div></div>
+          <div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary-50 text-primary-600"><UserPlus size={21}/></span><div><h2 className="font-extrabold text-slate-900">Assign a role</h2><p className="text-xs text-slate-500">Invite a new colleague or assign an existing account.</p></div></div>
           <form onSubmit={event => void assignRole(event)} className="mt-5 space-y-4">
             <label className="block text-sm font-semibold text-slate-700">Staff email address<input type="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="person@example.com" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-primary-500"/></label>
             <label className="block text-sm font-semibold text-slate-700">School title<select value={role} onChange={event => setRole(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 outline-none focus:border-primary-500">{roles.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
             <button disabled={saving} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary-600 px-5 py-3 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50">{saving ? <Loader2 className="animate-spin" size={17}/> : <UserPlus size={17}/>} Assign school access</button>
           </form>
-          <p className="mt-4 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">The person must already have a Grobaltech school login account. This screen assigns their school membership; it does not create a password or send an invitation.</p>
+          <p className="mt-4 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">New staff receive an email invitation to finish setting up their login. Existing Grobaltech accounts are assigned directly. Email delivery depends on the Supabase Auth email configuration.</p>
         </section>
 
         <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">

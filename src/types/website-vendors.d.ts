@@ -16,10 +16,6 @@ declare module 'wow.js' {
 
 declare module 'owl.carousel'
 
-declare global {
-  interface JQuery {
-    owlCarousel(options?: Record<string, unknown>): JQuery
-  }
+interface JQuery {
+  owlCarousel(options?: Record<string, unknown>): JQuery
 }
-
-export {}

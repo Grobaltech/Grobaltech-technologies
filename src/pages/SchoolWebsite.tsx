@@ -14,7 +14,7 @@ import 'swiper/css/pagination'
 
 type School={id:string;name:string;slug:string;country:string;district:string|null;address:string|null;contact_phone:string|null;contact_email:string|null}
 type Brand={logo_url:string|null;primary_color:string;secondary_color:string;accent_color:string;font_family:string;corner_style:string}
-type Page={id:string;title:string;published_title:string|null;slug:string;published_slug:string|null;published_content:{sections?:WebsiteSection[]}|null;sort_order:number}
+type Page={id:string;title?:string;published_title:string|null;slug?:string;published_slug:string|null;published_content:{sections?:WebsiteSection[]}|null;sort_order:number}
 type WebsiteSettings={theme_id:string;theme_settings:Record<string,unknown>}
 const emptyBrand:Brand={logo_url:null,primary_color:'#F47B45',secondary_color:'#20334B',accent_color:'#F7C85A',font_family:'Nunito',corner_style:'rounded'}
 function ActionLink({href,children,primaryColor,className=''}:{href:string;children:ReactNode;primaryColor:string;className?:string}){
@@ -82,7 +82,7 @@ export default function SchoolWebsite(){
   const [branding,websiteSettingsResult,websitePages]=await Promise.all([
    supabase.from('school_branding').select('logo_url,primary_color,secondary_color,accent_color,font_family,corner_style').eq('school_id',found.data.id).maybeSingle(),
    supabase.from('school_website_settings').select('theme_id,theme_settings').eq('school_id',found.data.id).maybeSingle(),
-   supabase.from('school_website_pages').select('id,title,published_title,slug,published_slug,published_content,sort_order').eq('school_id',found.data.id).eq('status','published').order('sort_order')
+   supabase.from('school_website_pages').select('id,published_title,published_slug,published_content,sort_order').eq('school_id',found.data.id).order('sort_order')
   ])
   if(!alive)return
   if(branding.data)setBrand(branding.data as Brand)
@@ -107,7 +107,7 @@ export default function SchoolWebsite(){
   {topbar&&<div className="px-5 py-2.5 text-xs font-bold text-white sm:px-8" style={{background:brand.secondary_color}}><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2"><span>{topbar.title}</span><div className="flex flex-wrap gap-4"><span>{school.contact_phone}</span><span>{school.contact_email}</span><span>{topbar.body}</span></div></div></div>}
   <header className="sticky top-0 z-40 border-b border-orange-100/70 bg-white/95 shadow-[0_8px_28px_rgba(32,51,75,.06)] backdrop-blur"><div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3 sm:px-8">
    <Link to={'/school/'+school.slug} onClick={()=>setActiveSlug('home')} className="flex min-w-0 items-center gap-3">{brand.logo_url?<img src={brand.logo_url} alt={school.name+' logo'} className="h-12 w-12 rounded-2xl object-contain"/>:<span className="grid h-12 w-12 place-items-center rounded-2xl text-lg font-black text-white" style={{background:brand.primary_color}}>{school.name.slice(0,1)}</span>}<span className="min-w-0"><strong className="block truncate text-base" style={{color:brand.secondary_color}}>{school.name}</strong><small className="block text-[10px] font-black uppercase tracking-wider text-slate-400">Learning • Growing • Thriving</small></span></Link>
-   <nav className="hidden items-center gap-6 lg:flex"><button onClick={()=>setActiveSlug('home')} className="text-sm font-extrabold" style={{color:brand.primary_color}}>Home</button>{navPages.map(page=><button key={page.id} onClick={()=>setActiveSlug(page.published_slug||page.slug)} className="text-sm font-bold text-slate-600 transition hover:text-slate-900">{page.published_title||page.title}</button>)}</nav>
+   <nav className="hidden items-center gap-6 lg:flex"><button onClick={()=>setActiveSlug('home')} className="text-sm font-extrabold" style={{color:brand.primary_color}}>Home</button>{navPages.map(page=><button key={page.id} onClick={()=>setActiveSlug(page.published_slug||page.slug)} className="text-sm font-bold text-slate-600 transition hover:text-slate-900">{page.published_title||'Page'}</button>)}</nav>
    <a href={headerSection?.buttonUrl||'#contact'} className="hidden rounded-full px-5 py-3 text-xs font-black text-white shadow-sm transition hover:-translate-y-0.5 lg:block" style={{background:brand.primary_color}}>{headerButton}</a><button onClick={()=>setMobileOpen(value=>!value)} className="rounded-xl border border-orange-100 p-2.5 lg:hidden" aria-label="Toggle navigation">{mobileOpen?<X size={20}/>:<Menu size={20}/>}</button>
   </div>{mobileOpen&&<nav className="grid gap-1 border-t border-orange-100 bg-white p-4 lg:hidden"><button onClick={()=>{setActiveSlug('home');setMobileOpen(false)}} className="rounded-lg p-3 text-left text-sm font-bold">Home</button>{navPages.map(page=><button key={page.id} onClick={()=>{setActiveSlug(page.published_slug||page.slug);setMobileOpen(false)}} className="rounded-lg p-3 text-left text-sm font-bold">{page.published_title||page.title}</button>)}</nav>}</header>
   <WebsiteMotionRoot>

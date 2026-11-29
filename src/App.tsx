@@ -12,6 +12,7 @@ import PlatformDashboard from './pages/PlatformDashboard'
 import AuthComplete from './pages/AuthComplete'
 import DashboardRouter from './pages/DashboardRouter'
 import SchoolDashboard from './pages/SchoolDashboard'
+import SchoolWebsite from './pages/SchoolWebsite'
 
 function App() {
   return (
@@ -30,6 +31,7 @@ function App() {
       <Route path="/auth/complete" element={<AuthComplete />} />
       <Route path="/dashboard" element={<DashboardRouter />} />
       <Route path="/schools/dashboard" element={<SchoolDashboard />} />
+      <Route path="/school/:slug" element={<SchoolWebsite />} />
       <Route path="/platform" element={<PlatformDashboard />} />
       <Route path="/platform/schools" element={<SchoolAdmin />} />
     </Routes>

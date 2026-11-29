@@ -1,0 +1,12 @@
+-- School staff titles used by the school workspace.
+alter type public.member_role add value if not exists 'school_director';
+alter type public.member_role add value if not exists 'headteacher';
+alter type public.member_role add value if not exists 'deputy_headteacher';
+alter type public.member_role add value if not exists 'director_of_studies';
+alter type public.member_role add value if not exists 'assistant_director_of_studies';
+alter type public.member_role add value if not exists 'assistant_bursar';
+alter type public.member_role add value if not exists 'secretary';
+alter type public.member_role add value if not exists 'assistant_secretary';
+alter type public.member_role add value if not exists 'class_teacher';
+alter type public.member_role add value if not exists 'subject_teacher';
+alter type public.member_role add value if not exists 'general_teacher';

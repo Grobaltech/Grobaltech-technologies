@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { KeyRound, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { resolveDashboardDestination } from '../lib/dashboard-routing'
 
 export default function AuthComplete() {
   const navigate = useNavigate()
@@ -77,7 +78,12 @@ export default function AuthComplete() {
       return
     }
 
-    navigate('/platform', { replace: true })
+    try {
+      const destination = await resolveDashboardDestination(sessionData.session.user.id)
+      navigate(destination.path, { replace: true })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Password saved, but your account profile could not be verified.')
+    }
   }
 
   return (

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, GraduationCap } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { getSchoolApplicationDraft, submitSchoolApplication } from '../features/schools/application'
+import { resolveDashboardDestination } from '../lib/dashboard-routing'
 
 export default function SchoolLogin() {
   const navigate = useNavigate()
@@ -23,39 +23,13 @@ export default function SchoolLogin() {
       return
     }
 
-    // Platform access is granted only by the protected platform_admins table.
-    // Check it before running school-applicant onboarding so platform staff never
-    // get redirected to a school status page that does not apply to their account.
-    const { data: platformAdmin, error: platformAdminError } = await supabase
-      .from('platform_admins')
-      .select('active')
-      .eq('user_id', data.user.id)
-      .maybeSingle()
-
-    if (platformAdminError) {
-      setError('Signed in, but platform access could not be verified. Please try again or contact Grobaltech support.')
+    try {
+      const destination = await resolveDashboardDestination(data.user.id)
+      navigate(destination.path, { replace: true })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Signed in, but your account profile could not be verified.')
       setBusy(false)
-      return
     }
-
-    if (platformAdmin?.active) {
-      navigate('/platform', { replace: true })
-      return
-    }
-
-    // user_metadata here contains only the applicant's saved form draft, never an authorization role.
-    const draft = getSchoolApplicationDraft(data.user)
-    if (draft) {
-      const result = await submitSchoolApplication(data.user.id, draft)
-      if (result.error) {
-        setError(result.error.message)
-        setBusy(false)
-        return
-      }
-    }
-
-    const next = params.get('next')
-    navigate(next && next.startsWith('/') ? next : '/schools/status')
   }
 
   return (

@@ -74,10 +74,10 @@ export default function PlatformDashboard() {
 
   const cards = [
     { label: 'School tenants', value: metrics.schools, icon: Building2, note: 'Approved school workspaces' },
-    { label: 'Pending applications', value: metrics.pendingApplications, icon: Users, href: '/platform/schools', note: 'Require review and approval' },
+    { label: 'Pending applications', value: metrics.pendingApplications, icon: Users, note: 'Require review and approval' },
     { label: 'Business enquiries', value: metrics.leads, icon: Activity, note: 'Prospects in the CRM' },
     { label: 'Live subscriptions', value: metrics.subscriptions, icon: CreditCard, note: 'Trial, active or past due' },
-    { label: 'Outstanding invoices', value: metrics.invoices, icon: FileText, href: '/platform/billing', note: 'Issued, partial or overdue' },
+    { label: 'Outstanding invoices', value: metrics.invoices, icon: FileText, note: 'Issued, partial or overdue' },
     { label: 'Payment records', value: metrics.payments, icon: Wallet, href: '/platform/billing', note: 'Platform payment ledger' },
     { label: 'Support queue', value: metrics.tickets, icon: Headset, note: 'Tickets awaiting resolution' },
   ]
@@ -113,7 +113,7 @@ export default function PlatformDashboard() {
             return <div key={card.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-50 text-primary-600"><Icon size={21} /></span>
-                <ArrowUpRight size={17} className="text-slate-300 transition group-hover:text-primary-600" />
+                
               </div>
               <p className="mt-5 text-sm font-medium text-slate-500">{card.label}</p>
               <p className="mt-1 text-3xl font-extrabold tabular-nums text-dark-900">{card.value}</p>

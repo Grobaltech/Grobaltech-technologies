@@ -1,83 +1,143 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { CSSProperties, FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { BookOpen, Building2, ClipboardList, GraduationCap, LogOut, ShieldCheck, Users, Wallet } from 'lucide-react'
+import {
+  Activity, BookOpen, Building2, Check, ChevronDown, ChevronRight, CircleHelp,
+  CreditCard, ExternalLink, Globe2, GraduationCap, LayoutDashboard, LogOut,
+  Menu, Palette, Plus, Save, Settings2, ShieldCheck, Sparkles, Users, Wallet, X
+} from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { resolveDashboardDestination } from '../lib/dashboard-routing'
 
-type Membership = { school_id: string; role: string; school: { name: string; status: string } | null }
+type School = { id: string; name: string; slug: string; status: string }
+type Membership = { school_id: string; role: string; school: School | null }
+type Branding = { logo_url: string | null; primary_color: string; secondary_color: string; accent_color: string; font_family: string; corner_style: 'rounded'|'soft'|'square' }
+type WebsitePage = { id: string; title: string; slug: string; status: 'draft'|'published'; page_content: Record<string, unknown>; sort_order: number }
+type Metrics = { students: number; staff: number; classes: number; academicYears: number }
+type Section = 'overview'|'website'|'brand'|'students'|'staff'|'academics'|'finance'|'settings'
 
-const roleLabels: Record<string, string> = {
-  owner: 'School Owner', admin: 'School Administrator', registrar: 'Registrar',
-  bursar: 'Bursar', teacher: 'Teacher', catering: 'Catering', sports: 'Sports',
-  staff: 'School Staff',
-}
+const defaultBrand: Branding = { logo_url: null, primary_color: '#3157D5', secondary_color: '#13213C', accent_color: '#F4B740', font_family: 'Plus Jakarta Sans', corner_style: 'rounded' }
+const roleNames: Record<string,string> = { owner:'School Owner', admin:'School Administrator', registrar:'Registrar', bursar:'Bursar', teacher:'Teacher', catering:'Catering', sports:'Sports', staff:'School Staff' }
+const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; roles: string[] }[] = [
+  { id:'overview', label:'Overview', icon:LayoutDashboard, roles:['*'] },
+  { id:'students', label:'Students & guardians', icon:GraduationCap, roles:['owner','admin','registrar','teacher','staff'] },
+  { id:'staff', label:'Staff management', icon:Users, roles:['owner','admin','staff'] },
+  { id:'academics', label:'Academics', icon:BookOpen, roles:['owner','admin','registrar','teacher'] },
+  { id:'finance', label:'Fees & finance', icon:Wallet, roles:['owner','admin','bursar'] },
+  { id:'website', label:'Website studio', icon:Globe2, roles:['owner','admin'] },
+  { id:'brand', label:'Brand & identity', icon:Palette, roles:['owner','admin'] },
+  { id:'settings', label:'School settings', icon:Settings2, roles:['owner','admin'] },
+]
+
+function slugify(value: string) { return value.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') }
 
 export default function SchoolDashboard() {
   const navigate = useNavigate()
-  const [memberships, setMemberships] = useState<Membership[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [memberships,setMemberships] = useState<Membership[]>([])
+  const [schoolId,setSchoolId] = useState('')
+  const [section,setSection] = useState<Section>('overview')
+  const [brand,setBrand] = useState<Branding>(defaultBrand)
+  const [pages,setPages] = useState<WebsitePage[]>([])
+  const [metrics,setMetrics] = useState<Metrics>({students:0,staff:0,classes:0,academicYears:0})
+  const [loading,setLoading] = useState(true)
+  const [saving,setSaving] = useState(false)
+  const [mobileMenu,setMobileMenu] = useState(false)
+  const [error,setError] = useState('')
+  const [notice,setNotice] = useState('')
+  const [pageTitle,setPageTitle] = useState('')
+  const [pageSlug,setPageSlug] = useState('')
+  const [pageDescription,setPageDescription] = useState('')
+  const [userEmail,setUserEmail] = useState('')
 
-  useEffect(() => {
-    let active = true
-    async function load() {
-      const { data: auth } = await supabase.auth.getUser()
-      if (!auth.user) { navigate('/schools/login', { replace: true }); return }
-      try {
-        const destination = await resolveDashboardDestination(auth.user.id)
-        if (destination.kind !== 'school') { navigate(destination.path, { replace: true }); return }
-        const { data, error: queryError } = await supabase
-          .from('school_members')
-          .select('school_id,role,schools(name,status)')
-          .eq('user_id', auth.user.id)
-          .eq('active', true)
-        if (queryError) throw queryError
-        if (active) setMemberships((data || []).map((item: any) => ({
-          school_id: item.school_id,
-          role: item.role,
-          school: Array.isArray(item.schools) ? item.schools[0] || null : item.schools || null,
-        })))
-      } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : 'Unable to load your school profile.')
-      } finally { if (active) setLoading(false) }
+  const activeMembership = memberships.find(item=>item.school_id===schoolId) || memberships[0]
+  const activeSchool = activeMembership?.school
+  const roles = useMemo(()=>[...new Set(memberships.filter(m=>m.school_id===schoolId).map(m=>m.role))],[memberships,schoolId])
+  const canManage = roles.some(role=>role==='owner'||role==='admin')
+  const visibleNav = navItems.filter(item=>item.roles.includes('*')||item.roles.some(role=>roles.includes(role)))
+  const themeStyle = { '--school-primary':brand.primary_color, '--school-secondary':brand.secondary_color, '--school-accent':brand.accent_color } as CSSProperties
+
+  const loadSchoolData = useCallback(async (id: string) => {
+    setError('')
+    const [brandingResult,pagesResult,studentsResult,staffResult,classesResult,yearsResult] = await Promise.all([
+      supabase.from('school_branding').select('logo_url,primary_color,secondary_color,accent_color,font_family,corner_style').eq('school_id',id).maybeSingle(),
+      supabase.from('school_website_pages').select('id,title,slug,status,page_content,sort_order').eq('school_id',id).order('sort_order'),
+      supabase.from('students').select('id',{count:'exact',head:true}).eq('school_id',id),
+      supabase.from('school_members').select('user_id',{count:'exact',head:true}).eq('school_id',id).eq('active',true),
+      supabase.from('classes').select('id',{count:'exact',head:true}).eq('school_id',id),
+      supabase.from('academic_years').select('id',{count:'exact',head:true}).eq('school_id',id),
+    ])
+    if (brandingResult.error) throw brandingResult.error
+    if (pagesResult.error) throw pagesResult.error
+    if (studentsResult.error) throw studentsResult.error
+    if (staffResult.error) throw staffResult.error
+    if (classesResult.error) throw classesResult.error
+    if (yearsResult.error) throw yearsResult.error
+    setBrand(brandingResult.data ? brandingResult.data as Branding : defaultBrand)
+    setPages((pagesResult.data||[]) as WebsitePage[])
+    setMetrics({students:studentsResult.count||0,staff:staffResult.count||0,classes:classesResult.count||0,academicYears:yearsResult.count||0})
+  },[])
+
+  useEffect(()=>{
+    let active=true
+    async function init(){
+      const {data:auth}=await supabase.auth.getUser()
+      if(!auth.user){navigate('/schools/login',{replace:true});return}
+      setUserEmail(auth.user.email||'')
+      try{
+        const destination=await resolveDashboardDestination(auth.user.id)
+        if(destination.kind!=='school'){navigate(destination.path,{replace:true});return}
+        const {data,error:memberError}=await supabase.from('school_members').select('school_id,role,schools(id,name,slug,status)').eq('user_id',auth.user.id).eq('active',true)
+        if(memberError)throw memberError
+        const items=(data||[]).map((item:any)=>({school_id:item.school_id,role:item.role,school:Array.isArray(item.schools)?item.schools[0]||null:item.schools||null})) as Membership[]
+        if(!active)return
+        setMemberships(items)
+        if(items.length){setSchoolId(items[0].school_id);await loadSchoolData(items[0].school_id)}
+      }catch(err){if(active)setError(err instanceof Error?err.message:'Unable to load your school workspace.')}
+      finally{if(active)setLoading(false)}
     }
-    void load()
-    return () => { active = false }
-  }, [navigate])
+    void init()
+    return()=>{active=false}
+  },[navigate,loadSchoolData])
 
-  async function signOut() {
-    await supabase.auth.signOut()
-    navigate('/schools/login', { replace: true })
-  }
+  async function changeSchool(id:string){setSchoolId(id);setLoading(true);setNotice('');try{await loadSchoolData(id)}catch(err){setError(err instanceof Error?err.message:'Unable to load this school.')}finally{setLoading(false)}}
+  async function signOut(){await supabase.auth.signOut();navigate('/schools/login',{replace:true})}
+  async function saveBrand(event:FormEvent){event.preventDefault();if(!activeSchool)return;setSaving(true);setError('');setNotice('');const {error:saveError}=await supabase.from('school_branding').upsert({school_id:activeSchool.id,...brand,updated_at:new Date().toISOString()},{onConflict:'school_id'});if(saveError)setError(saveError.message);else setNotice('Your school identity has been saved. Your website preview now uses these brand settings.');setSaving(false)}
+  async function addPage(event:FormEvent){event.preventDefault();if(!activeSchool||!pageTitle.trim())return;const slug=slugify(pageSlug||pageTitle);setSaving(true);setError('');setNotice('');const {data,error:saveError}=await supabase.from('school_website_pages').insert({school_id:activeSchool.id,title:pageTitle.trim(),slug,page_content:{intro:pageDescription.trim()},status:'draft',sort_order:pages.length}).select('id,title,slug,status,page_content,sort_order').single();if(saveError)setError(saveError.message);else{setPages(current=>[...current,data as WebsitePage]);setPageTitle('');setPageSlug('');setPageDescription('');setNotice('Draft page created. You can continue building its content before publishing.')}setSaving(false)}
+  async function togglePublish(page:WebsitePage){const next=page.status==='published'?'draft':'published';setSaving(true);setError('');const {error:updateError}=await supabase.from('school_website_pages').update({status:next}).eq('id',page.id).eq('school_id',schoolId);if(updateError)setError(updateError.message);else{setPages(current=>current.map(item=>item.id===page.id?{...item,status:next}:item));setNotice(next==='published'?'Page published.':'Page moved back to draft.')}setSaving(false)}
+  async function removePage(page:WebsitePage){if(!window.confirm('Delete this website page? This cannot be undone.'))return;const {error:deleteError}=await supabase.from('school_website_pages').delete().eq('id',page.id).eq('school_id',schoolId);if(deleteError)setError(deleteError.message);else setPages(current=>current.filter(item=>item.id!==page.id))}
 
-  const roles = [...new Set(memberships.map(item => item.role))]
-  const isManager = roles.some(role => role === 'owner' || role === 'admin')
-  const modules = [
-    { label: 'School profile', description: 'Institution details and setup', icon: Building2, roles: ['owner','admin'] },
-    { label: 'Staff & learners', description: 'People, student records and guardians', icon: Users, roles: ['owner','admin','registrar','teacher','staff'] },
-    { label: 'Admissions & enrolment', description: 'Applications, classes and enrolments', icon: ClipboardList, roles: ['owner','admin','registrar'] },
-    { label: 'Academics', description: 'Academic years, terms, classes and streams', icon: BookOpen, roles: ['owner','admin','registrar','teacher'] },
-    { label: 'Finance', description: 'Fees, invoices and school accounts', icon: Wallet, roles: ['owner','admin','bursar'] },
-    { label: 'School activities', description: 'Sports and co-curricular programmes', icon: GraduationCap, roles: ['owner','admin','sports','staff'] },
-  ]
+  if(loading)return <main className="min-h-screen grid place-items-center bg-slate-50 text-slate-500">Preparing your school workspace…</main>
+  if(!activeSchool)return <main className="min-h-screen grid place-items-center bg-slate-50 p-6"><div className="max-w-lg rounded-3xl bg-white p-8 text-center shadow-sm"><Building2 className="mx-auto text-slate-400" size={36}/><h1 className="mt-4 text-xl font-bold">No active school workspace</h1><p className="mt-2 text-sm text-slate-500">Your account is signed in, but it has no active school membership yet. Contact the school owner or Grobaltech support.</p><button onClick={signOut} className="mt-5 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white">Sign out</button></div></main>
 
-  if (loading) return <main className="min-h-screen grid place-items-center bg-slate-50 text-slate-500">Loading your school workspace…</main>
-  return <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6">
-    <div className="mx-auto max-w-7xl">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div><p className="text-xs font-bold uppercase tracking-[.2em] text-primary-600">Grobaltech School System</p><h1 className="mt-2 text-3xl font-extrabold text-dark-900">My school workspace</h1><p className="mt-1 text-sm text-slate-500">Your dashboard is assembled from your active school role.</p></div>
-        <div className="flex items-center gap-3"><Link to="/" className="text-sm font-semibold text-primary-600">Corporate website</Link><button onClick={signOut} className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700"><LogOut size={16}/> Sign out</button></div>
+  const panelClass='rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6'
+  const headingClass='text-lg font-extrabold tracking-tight text-slate-900'
+  const navButton=(item:typeof navItems[number])=>{const Icon=item.icon;return <button key={item.id} onClick={()=>{setSection(item.id);setMobileMenu(false);setNotice('');setError('')}} className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left text-sm font-semibold transition ${section===item.id?'bg-[var(--school-primary)] text-white shadow-lg shadow-blue-950/10':'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`}><Icon size={18}/>{item.label}{section===item.id&&<ChevronRight className="ml-auto" size={16}/>}</button>}
+  return <div style={themeStyle} className="min-h-screen bg-[#f4f6fa] text-slate-900">
+    {mobileMenu&&<button aria-label="Close menu" onClick={()=>setMobileMenu(false)} className="fixed inset-0 z-40 bg-slate-950/40 lg:hidden"/>}
+    <aside className={`fixed inset-y-0 left-0 z-50 flex w-[286px] flex-col border-r border-slate-200 bg-white p-4 transition-transform lg:translate-x-0 ${mobileMenu?'translate-x-0':'-translate-x-full'}`}>
+      <div className="flex items-center gap-3 px-2 py-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--school-primary)] text-white"><GraduationCap size={23}/></div><div className="min-w-0"><p className="truncate text-sm font-extrabold">{activeSchool.name}</p><p className="text-[10px] font-bold uppercase tracking-[.17em] text-slate-400">School workspace</p></div><button onClick={()=>setMobileMenu(false)} className="ml-auto rounded-lg p-2 text-slate-400 lg:hidden"><X size={18}/></button></div>
+      {memberships.length>1&&<div className="relative mt-3"><label className="mb-1 block px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Switch school</label><select value={schoolId} onChange={e=>void changeSchool(e.target.value)} className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 pr-8 text-sm font-semibold outline-none focus:border-[var(--school-primary)]">{memberships.map(m=><option key={m.school_id} value={m.school_id}>{m.school?.name||'School'}</option>)}</select><ChevronDown className="pointer-events-none absolute right-3 top-8 text-slate-400" size={15}/></div>}
+      <div className="mt-8"><p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[.2em] text-slate-400">Workspace</p><nav className="space-y-1">{visibleNav.map(navButton)}</nav></div>
+      <div className="mt-auto space-y-2 border-t border-slate-100 pt-4"><div className="rounded-2xl bg-slate-50 p-3"><div className="flex items-center gap-2 text-xs font-bold text-slate-700"><ShieldCheck size={15} className="text-[var(--school-primary)]"/>{roles.map(r=>roleNames[r]||r).join(' · ')}</div><p className="mt-1 truncate text-[11px] text-slate-400">{userEmail}</p></div><Link to="/" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50"><ExternalLink size={17}/> Grobaltech website</Link><button onClick={signOut} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-red-50 hover:text-red-600"><LogOut size={17}/> Sign out</button></div>
+    </aside>
+    <main className="min-h-screen lg:pl-[286px]">
+      <header className="sticky top-0 z-30 flex min-h-[76px] items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-xl sm:px-7">
+        <div className="flex min-w-0 items-center gap-3"><button onClick={()=>setMobileMenu(true)} className="rounded-xl border border-slate-200 p-2.5 text-slate-600 lg:hidden"><Menu size={19}/></button><div className="min-w-0"><p className="truncate text-xs font-semibold text-slate-400">{activeSchool.name} <span className="px-1">/</span> {visibleNav.find(n=>n.id===section)?.label}</p><h1 className="truncate text-lg font-extrabold text-slate-900 sm:text-xl">{section==='overview'?'Good day':visibleNav.find(n=>n.id===section)?.label}</h1></div></div>
+        <div className="flex items-center gap-2"><span className="hidden rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 sm:inline-flex"><span className="mr-2 h-1.5 w-1.5 self-center rounded-full bg-emerald-500"/>{activeSchool.status.replaceAll('_',' ')}</span><div className="grid h-9 w-9 place-items-center rounded-full bg-[var(--school-secondary)] text-xs font-extrabold text-white">{activeSchool.name.slice(0,1).toUpperCase()}</div></div>
       </header>
-      {error && <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
-      {memberships.map(membership => <section key={membership.school_id} className="mt-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-slate-400">Institution</p><h2 className="mt-1 text-2xl font-bold text-dark-900">{membership.school?.name || 'Your school'}</h2></div><span className="rounded-full bg-primary-50 px-3 py-1.5 text-xs font-bold text-primary-700">{roleLabels[membership.role] || membership.role}</span></div>
-        <p className="mt-2 text-sm text-slate-500">School status: {membership.school?.status?.replaceAll('_',' ') || 'Active membership'}</p>
-      </section>)}
-      {memberships.length === 0 && <section className="mt-8 rounded-2xl bg-white p-8 text-center">No active school membership was found.</section>}
-      <section className="mt-8"><div className="flex items-center gap-2"><ShieldCheck className="text-primary-600" size={20}/><h2 className="text-xl font-bold text-dark-900">Your available modules</h2></div><div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {modules.filter(module => module.roles.some(role => roles.includes(role))).map(module => { const Icon = module.icon; return <article key={module.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-50 text-primary-600"><Icon size={21}/></span><h3 className="mt-4 font-bold text-dark-900">{module.label}</h3><p className="mt-1 text-sm text-slate-500">{module.description}</p><p className="mt-3 text-xs font-semibold text-slate-400">Module access follows your assigned role</p></article>})}
-      </div></section>
-      {isManager && <p className="mt-6 text-xs text-slate-400">As a school owner or administrator, you can manage the institution profile and authorized school operations. Grobaltech platform administration remains separate.</p>}
-    </div>
-  </main>
+      <div className="mx-auto max-w-[1500px] p-4 sm:p-7 xl:p-9">
+        {error&&<div role="alert" className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+        {notice&&<div role="status" className="mb-5 flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800"><Check size={17}/>{notice}</div>}
+        {section==='overview'&&<div className="space-y-6">
+          <section className="relative overflow-hidden rounded-[28px] bg-[var(--school-secondary)] p-6 text-white sm:p-8"><div className="relative z-10 max-w-2xl"><span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white/75"><Sparkles size={13}/> Your school, your workspace</span><h2 className="mt-5 text-2xl font-extrabold leading-tight sm:text-3xl">Everything your school needs, in one place.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-white/65">Manage your school operations and build your public website from the same workspace. Your identity and settings belong to your school.</p><button onClick={()=>setSection('website')} className="mt-5 inline-flex items-center gap-2 rounded-full bg-[var(--school-primary)] px-5 py-3 text-sm font-bold text-white">Open website studio <ChevronRight size={16}/></button></div><div className="pointer-events-none absolute -right-12 -top-24 h-72 w-72 rounded-full border-[42px] border-white/5"/><div className="pointer-events-none absolute -bottom-40 right-20 h-72 w-72 rounded-full bg-[var(--school-primary)]/30 blur-3xl"/></section>
+          <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">{[{label:'Learners',value:metrics.students,icon:GraduationCap,note:'Student records'},{label:'Staff accounts',value:metrics.staff,icon:Users,note:'Active school members'},{label:'Classes',value:metrics.classes,icon:BookOpen,note:'Configured classes'},{label:'Academic years',value:metrics.academicYears,icon:Activity,note:'School calendar'}].map(card=>{const Icon=card.icon;return <article key={card.label} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><span className="text-sm font-semibold text-slate-500">{card.label}</span><span className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--school-primary)]/10 text-[var(--school-primary)]"><Icon size={19}/></span></div><p className="mt-5 text-3xl font-extrabold tracking-tight">{card.value.toLocaleString()}</p><p className="mt-1 text-xs text-slate-400">{card.note}</p></article>})}</div>
+          <div className="grid gap-5 xl:grid-cols-[1.3fr_.7fr]"><section className={panelClass}><div className="flex items-center justify-between"><div><h2 className={headingClass}>Build your school presence</h2><p className="mt-1 text-sm text-slate-500">Your website is part of your school workspace.</p></div><Globe2 className="text-[var(--school-primary)]" size={22}/></div><div className="mt-5 grid gap-3 sm:grid-cols-2"><button onClick={()=>setSection('brand')} className="rounded-2xl border border-slate-200 p-4 text-left transition hover:border-[var(--school-primary)]"><Palette className="text-[var(--school-primary)]" size={20}/><p className="mt-3 font-bold">Set your identity</p><p className="mt-1 text-xs leading-5 text-slate-500">Choose your own colours, logo and typography.</p></button><button onClick={()=>setSection('website')} className="rounded-2xl border border-slate-200 p-4 text-left transition hover:border-[var(--school-primary)]"><LayoutDashboard className="text-[var(--school-primary)]" size={20}/><p className="mt-3 font-bold">Create website pages</p><p className="mt-1 text-xs leading-5 text-slate-500">Build your school's pages and control what is published.</p></button></div></section><section className={panelClass}><h2 className={headingClass}>School profile</h2><p className="mt-1 text-sm text-slate-500">Your institution's workspace identity.</p><div className="mt-5 space-y-3 text-sm"><div className="flex justify-between gap-3"><span className="text-slate-400">School</span><strong className="text-right">{activeSchool.name}</strong></div><div className="flex justify-between gap-3"><span className="text-slate-400">School URL</span><strong className="text-right">{activeSchool.slug}</strong></div><div className="flex justify-between gap-3"><span className="text-slate-400">Your role</span><strong className="text-right">{roles.map(r=>roleNames[r]||r).join(', ')}</strong></div></div></section></div>
+        </div>}
+        {section==='brand'&&<div className="grid gap-5 xl:grid-cols-[1fr_.8fr]"><section className={panelClass}><h2 className={headingClass}>Your school's visual identity</h2><p className="mt-1 text-sm text-slate-500">Make the platform feel like your school. These choices apply to your workspace and public website.</p><form onSubmit={saveBrand} className="mt-6 space-y-5"><div className="grid gap-4 sm:grid-cols-3">{[{key:'primary_color',label:'Primary colour'},{key:'secondary_color',label:'Secondary colour'},{key:'accent_color',label:'Accent colour'}].map(item=><label key={item.key} className="block text-sm font-semibold text-slate-700">{item.label}<div className="mt-2 flex items-center gap-2 rounded-xl border border-slate-200 p-2"><input type="color" value={brand[item.key as keyof Branding] as string} onChange={e=>setBrand(current=>({...current,[item.key]:e.target.value}))} className="h-10 w-12 cursor-pointer border-0 bg-transparent"/><span className="text-xs font-bold uppercase text-slate-500">{brand[item.key as keyof Branding]}</span></div></label>)}</div><label className="block text-sm font-semibold text-slate-700">Typography<select value={brand.font_family} onChange={e=>setBrand(current=>({...current,font_family:e.target.value}))} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 font-medium outline-none focus:border-[var(--school-primary)]"><option>Plus Jakarta Sans</option><option>Inter</option><option>Roboto</option><option>Lato</option><option>Poppins</option><option>Nunito</option></select></label><label className="block text-sm font-semibold text-slate-700">Corner style<select value={brand.corner_style} onChange={e=>setBrand(current=>({...current,corner_style:e.target.value as Branding['corner_style']}))} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 font-medium outline-none"><option value="rounded">Rounded</option><option value="soft">Soft and subtle</option><option value="square">Square and formal</option></select></label><button disabled={saving} className="inline-flex items-center gap-2 rounded-full bg-[var(--school-primary)] px-6 py-3 text-sm font-bold text-white disabled:opacity-50"><Save size={16}/>{saving?'Saving…':'Save school identity'}</button></form></section><section className={panelClass}><h2 className={headingClass}>Live identity preview</h2><p className="mt-1 text-sm text-slate-500">A preview of how your school's colours work together.</p><div className="mt-6 overflow-hidden rounded-3xl border border-slate-200" style={{fontFamily:brand.font_family}}><div className="flex items-center gap-3 p-5 text-white" style={{background:brand.secondary_color}}><div className="grid h-11 w-11 place-items-center rounded-2xl text-white" style={{background:brand.primary_color}}><GraduationCap/></div><div><p className="font-extrabold">{activeSchool.name}</p><p className="text-[10px] uppercase tracking-wider text-white/60">Official school identity</p></div></div><div className="p-6"><span className="rounded-full px-3 py-1 text-[10px] font-bold uppercase" style={{background:brand.accent_color,color:brand.secondary_color}}>Welcome</span><h3 className="mt-4 text-2xl font-extrabold" style={{color:brand.secondary_color}}>Learning. Growing. Achieving.</h3><p className="mt-2 text-sm text-slate-500">A school website that reflects your community and values.</p><button className="mt-5 rounded-full px-5 py-2.5 text-xs font-bold text-white" style={{background:brand.primary_color}}>Explore our school</button></div><div className="h-2" style={{background:brand.accent_color}}/></div><div className="mt-4 rounded-2xl bg-slate-50 p-4 text-xs leading-5 text-slate-500">Your brand settings are stored separately for this school. Another school can choose a completely different identity.</div></section></div>}
+        {section==='website'&&<div className="space-y-5"><section className={panelClass}><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className={headingClass}>Website studio</h2><p className="mt-1 text-sm text-slate-500">Create and manage the pages that make up your school's public website.</p></div><span className="rounded-full bg-[var(--school-primary)]/10 px-3 py-1.5 text-xs font-bold text-[var(--school-primary)]">{pages.length} pages</span></div><div className="mt-5 grid gap-5 lg:grid-cols-[.8fr_1.2fr]"><form onSubmit={addPage} className="rounded-2xl bg-slate-50 p-4 sm:p-5"><h3 className="font-bold">Create a page</h3><label className="mt-4 block text-xs font-bold text-slate-500">PAGE TITLE<input required value={pageTitle} onChange={e=>{setPageTitle(e.target.value);if(!pageSlug)setPageSlug(slugify(e.target.value))}} placeholder="About our school" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-medium outline-none focus:border-[var(--school-primary)]"/></label><label className="mt-3 block text-xs font-bold text-slate-500">PAGE ADDRESS<input value={pageSlug} onChange={e=>setPageSlug(slugify(e.target.value))} placeholder="about-our-school" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-medium outline-none focus:border-[var(--school-primary)]"/></label><label className="mt-3 block text-xs font-bold text-slate-500">SHORT INTRODUCTION<textarea value={pageDescription} onChange={e=>setPageDescription(e.target.value)} rows={3} placeholder="What should visitors know about this page?" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-medium outline-none focus:border-[var(--school-primary)]"/></label><button disabled={saving||!pageTitle.trim()} className="mt-4 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50" style={{background:brand.primary_color}}><Plus size={16}/> Create draft page</button></form><div><div className="mb-3 flex items-center justify-between"><h3 className="font-bold">Your website pages</h3><span className="text-xs text-slate-400">Only published pages are public</span></div>{pages.length===0?<div className="grid min-h-56 place-items-center rounded-2xl border-2 border-dashed border-slate-200 p-6 text-center"><Globe2 className="text-slate-300" size={30}/><p className="mt-3 font-bold text-slate-700">Your website starts here</p><p className="mt-1 max-w-sm text-xs leading-5 text-slate-400">Create your first page. You can keep it as a draft until the content is ready.</p></div>:<div className="space-y-3">{pages.map(page=><article key={page.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 p-4"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h4 className="font-bold">{page.title}</h4><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${page.status==='published'?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}`}>{page.status}</span></div><p className="mt-1 text-xs text-slate-400">/{page.slug}</p></div><div className="flex items-center gap-2"><button disabled={saving} onClick={()=>void togglePublish(page)} className="rounded-full border border-slate-200 px-3 py-2 text-xs font-bold hover:bg-slate-50">{page.status==='published'?'Unpublish':'Publish'}</button><button onClick={()=>void removePage(page)} className="rounded-full p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label={`Delete ${page.title}`}><X size={16}/></button></div></article>)}</div>}</div></div></section><section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-slate-300 p-5"><div><p className="font-bold">Next in the website studio</p><p className="mt-1 text-xs text-slate-500">Visual page sections, image library, menus, SEO and custom domain publishing are the next builder layer.</p></div><span className="inline-flex items-center gap-2 text-xs font-bold text-[var(--school-primary)]"><Sparkles size={15}/> Website builder foundation</span></section></div>}
+        {['students','staff','academics','finance','settings'].includes(section)&&<section className={panelClass}><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--school-primary)]/10 text-[var(--school-primary)]"><CircleHelp size={23}/></div><h2 className={`${headingClass} mt-4`}>{visibleNav.find(n=>n.id===section)?.label}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">This workspace is included in the school CRM navigation and respects your assigned role. We are building each operational module against the shared school data model, with school-level permissions and responsive layouts.</p><div className="mt-5 grid gap-3 sm:grid-cols-2"><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-400">Current school</p><p className="mt-1 font-bold">{activeSchool.name}</p></div><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-400">Access profile</p><p className="mt-1 font-bold">{roles.map(r=>roleNames[r]||r).join(', ')}</p></div></div></section>}
+        <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 py-5 text-[11px] text-slate-400"><span>Powered by Grobaltech Technologies</span><span className="flex items-center gap-1"><ShieldCheck size={13}/> Your school's data stays in its own workspace</span></footer>
+      </div>
+    </main>
+  </div>
 }

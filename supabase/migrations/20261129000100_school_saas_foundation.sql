@@ -439,10 +439,6 @@ revoke all on function public.reject_school_application(uuid, text) from public,
 grant execute on function public.approve_school_application(uuid) to authenticated;
 grant execute on function public.reject_school_application(uuid, text) to authenticated;
 
--- Disable the starter ZIP's direct self-service school creation RPC.
--- Provisioning must pass through platform approval above.
-revoke all on function public.create_school(text, text) from public, anon, authenticated;
-
 -- Explicit Data API grants: newly created public-schema tables are not automatically exposed
 -- on current Supabase projects. RLS remains the row-level security boundary.
 grant usage on type public.member_role, public.completion_kind, public.student_status,

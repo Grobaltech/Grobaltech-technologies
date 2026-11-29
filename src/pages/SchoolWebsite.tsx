@@ -15,7 +15,6 @@ import 'swiper/css/pagination'
 type School={id:string;name:string;slug:string;country:string;district:string|null;address:string|null;contact_phone:string|null;contact_email:string|null}
 type Brand={logo_url:string|null;primary_color:string;secondary_color:string;accent_color:string;font_family:string;corner_style:string}
 type Page={id:string;title:string;published_title:string|null;slug:string;published_slug:string|null;published_content:{sections?:WebsiteSection[]}|null;sort_order:number}
-type Settings={theme_id:string;theme_settings:Record<string,unknown>}
 function Content({section,brand}:{section:WebsiteSection;brand:Brand}){
  const dark=['footer','admissions'].includes(section.type);const image=section.imageUrl
  return <section className="relative overflow-hidden px-5 py-16 sm:px-8 sm:py-20" style={{background:dark?brand.secondary_color:'#fff',fontFamily:brand.font_family}}>

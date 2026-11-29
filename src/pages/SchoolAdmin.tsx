@@ -1,0 +1,130 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Check, ExternalLink, ShieldCheck, X } from 'lucide-react'
+import { supabase } from '../lib/supabase'
+
+type Application = {
+  id: string
+  school_name: string
+  school_slug: string
+  contact_name: string
+  contact_email: string
+  contact_phone: string
+  country: string
+  district: string | null
+  domain_type: 'subdomain' | 'custom'
+  desired_subdomain: string | null
+  custom_domain: string | null
+  created_at: string
+}
+
+export default function SchoolAdmin() {
+  const navigate = useNavigate()
+  const [authorized, setAuthorized] = useState<boolean | null>(null)
+  const [applications, setApplications] = useState<Application[]>([])
+  const [loading, setLoading] = useState(true)
+  const [busyId, setBusyId] = useState('')
+  const [reasons, setReasons] = useState<Record<string, string>>({})
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  async function load() {
+    setLoading(true)
+    setError('')
+    const { data: auth } = await supabase.auth.getUser()
+    if (!auth.user) {
+      setAuthorized(false)
+      setLoading(false)
+      return
+    }
+    const { data: adminRecord, error: adminError } = await supabase
+      .from('platform_admins')
+      .select('role,active')
+      .eq('user_id', auth.user.id)
+      .maybeSingle()
+    if (adminError || !adminRecord?.active) {
+      setAuthorized(false)
+      setLoading(false)
+      return
+    }
+    setAuthorized(true)
+    const { data, error: listError } = await supabase
+      .from('school_applications')
+      .select('id,school_name,school_slug,contact_name,contact_email,contact_phone,country,district,domain_type,desired_subdomain,custom_domain,created_at')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: true })
+    if (listError) setError(listError.message)
+    else setApplications((data || []) as Application[])
+    setLoading(false)
+  }
+
+  useEffect(() => { void load() }, [])
+
+  async function approve(id: string) {
+    setBusyId(id)
+    setError('')
+    setNotice('')
+    const { error: actionError } = await supabase.rpc('approve_school_application', { p_application_id: id })
+    if (actionError) setError(actionError.message)
+    else { setNotice('School approved. Its tenant and owner access have been created; domain setup remains pending.'); await load() }
+    setBusyId('')
+  }
+
+  async function reject(id: string) {
+    setBusyId(id)
+    setError('')
+    setNotice('')
+    const { error: actionError } = await supabase.rpc('reject_school_application', {
+      p_application_id: id,
+      p_reason: reasons[id] || 'Please contact Grobaltech for further information.',
+    })
+    if (actionError) setError(actionError.message)
+    else { setNotice('Application rejected and the applicant has been notified through their application status page.'); await load() }
+    setBusyId('')
+  }
+
+  return (
+    <main className="min-h-screen bg-slate-50 px-4 py-12 sm:px-6">
+      <div className="mx-auto max-w-6xl">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div><p className="text-xs font-bold uppercase tracking-[.2em] text-primary-600">Grobaltech platform</p><h1 className="mt-2 text-3xl font-extrabold text-dark-900">School approval desk</h1><p className="mt-1 text-sm text-slate-500">Review applications before creating school tenants.</p></div>
+          <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-primary-600 hover:underline">Corporate website <ExternalLink size={15} /></Link>
+        </div>
+        {error && <p role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+        {notice && <p role="status" className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
+        {loading ? <p className="py-16 text-center text-slate-500">Loading approval desk…</p> : authorized === false ? (
+          <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+            <ShieldCheck className="mx-auto text-primary-600" size={36} />
+            <h2 className="mt-4 text-xl font-bold text-dark-900">Platform administrator access required</h2>
+            <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-500">Sign in with your Grobaltech account. Your user must also be explicitly provisioned in the platform_admins table by a trusted database administrator. School accounts cannot grant themselves platform privileges.</p>
+            <button onClick={() => navigate('/schools/login?next=/platform/schools')} className="mt-6 rounded-full bg-primary-600 px-6 py-3 font-semibold text-white">Sign in</button>
+          </section>
+        ) : applications.length === 0 ? (
+          <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-10 text-center"><Check className="mx-auto text-emerald-600" size={32} /><h2 className="mt-3 text-xl font-bold text-dark-900">All caught up</h2><p className="mt-1 text-sm text-slate-500">There are no pending school applications.</p></section>
+        ) : (
+          <div className="mt-8 grid gap-5">
+            {applications.map(app => <article key={app.id} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div><h2 className="text-xl font-bold text-dark-900">{app.school_name}</h2><p className="mt-1 text-xs text-slate-400">Submitted {new Date(app.created_at).toLocaleString()}</p></div>
+                <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold uppercase text-amber-800">Pending review</span>
+              </div>
+              <div className="mt-5 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                <p><span className="block text-xs text-slate-400">Responsible person</span><strong>{app.contact_name}</strong></p>
+                <p><span className="block text-xs text-slate-400">Email</span><strong>{app.contact_email}</strong></p>
+                <p><span className="block text-xs text-slate-400">Phone</span><strong>{app.contact_phone}</strong></p>
+                <p><span className="block text-xs text-slate-400">Location</span><strong>{[app.district, app.country].filter(Boolean).join(', ')}</strong></p>
+                <p><span className="block text-xs text-slate-400">School identifier</span><strong>{app.school_slug}</strong></p>
+                <p><span className="block text-xs text-slate-400">Domain request</span><strong>{app.domain_type === 'subdomain' ? `Subdomain: ${app.desired_subdomain}` : `Custom: ${app.custom_domain}`}</strong></p>
+              </div>
+              <label className="mt-5 block text-sm font-medium text-slate-700">Rejection note (only used if rejecting)<textarea value={reasons[app.id] || ''} onChange={e => setReasons(current => ({ ...current, [app.id]: e.target.value }))} className="mt-1.5 min-h-20 w-full rounded-xl border border-slate-200 p-3 outline-none focus:border-primary-500" placeholder="Explain what needs clarification or correction." /></label>
+              <div className="mt-5 flex flex-wrap justify-end gap-3">
+                <button disabled={busyId === app.id} onClick={() => void reject(app.id)} className="inline-flex items-center gap-2 rounded-full border border-red-200 px-5 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"><X size={16} /> Reject</button>
+                <button disabled={busyId === app.id} onClick={() => void approve(app.id)} className="inline-flex items-center gap-2 rounded-full bg-primary-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"><Check size={16} /> {busyId === app.id ? 'Processing…' : 'Approve & provision tenant'}</button>
+              </div>
+            </article>)}
+          </div>
+        )}
+      </div>
+    </main>
+  )
+}

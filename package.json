@@ -15,7 +15,11 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.1.5",
-    "swiper": "^14.5.0"
+    "swiper": "^14.5.0",
+    "animate.css": "^4.1.1",
+    "jquery": "^3.7.1",
+    "owl.carousel": "^2.3.4",
+    "wow.js": "^1.2.2"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.6",
@@ -25,6 +29,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "tailwindcss": "^4.0.6",
     "typescript": "^5.8.3",
-    "vite": "^6.1.0"
+    "vite": "^6.1.0",
+    "@types/jquery": "^3.5.32"
   }
 }

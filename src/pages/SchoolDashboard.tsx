@@ -38,8 +38,6 @@ const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; role
   { id:'settings', label:'School settings', icon:Settings2, roles:['owner','admin'] },
 ]
 
-function slugify(value: string) { return value.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') }
-
 export default function SchoolDashboard() {
   const navigate = useNavigate()
   const [memberships,setMemberships] = useState<Membership[]>([])

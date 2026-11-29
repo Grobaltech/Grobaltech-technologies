@@ -9,7 +9,9 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ||
 const fallbackUrl = 'https://placeholder-project.supabase.co'
 const fallbackAnonKey = 'placeholder-anon-key'
 
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)\n\nexport const supabase = createClient(
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)
+
+export const supabase = createClient(
   supabaseUrl || fallbackUrl,
   supabaseAnonKey || fallbackAnonKey,
 )

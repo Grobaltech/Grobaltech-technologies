@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   Activity, BookOpen, Building2, Check, ChevronDown, ChevronRight, CircleHelp,
   ExternalLink, Globe2, GraduationCap, LayoutDashboard, LogOut,
-  Menu, Palette, Plus, Save, Settings2, ShieldCheck, Sparkles, Users, Wallet, X
+  Menu, Palette, Settings2, ShieldCheck, Sparkles, Users, Wallet, X
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { resolveDashboardDestination } from '../lib/dashboard-routing'
@@ -14,7 +14,6 @@ import WebsiteStudio from '../components/website/WebsiteStudio'
 type School = { id: string; name: string; slug: string; status: string }
 type Membership = { school_id: string; role: string; school: School | null }
 type Branding = { logo_url: string | null; primary_color: string; secondary_color: string; accent_color: string; font_family: string; corner_style: 'rounded'|'soft'|'square' }
-type WebsitePage = { id: string; title: string; slug: string; status: 'draft'|'published'; page_content: Record<string, unknown>; sort_order: number }
 type Metrics = { students: number; staff: number; classes: number; academicYears: number }
 type Section = 'overview'|'themes'|'website'|'brand'|'students'|'staff'|'academics'|'finance'|'settings'
 type WebsiteTheme = { id: string; name: string; category: string; description: string; colors: [string,string,string]; tag: string }
@@ -47,7 +46,6 @@ export default function SchoolDashboard() {
   const [schoolId,setSchoolId] = useState('')
   const [section,setSection] = useState<Section>('overview')
   const [brand,setBrand] = useState<Branding>(defaultBrand)
-  const [pages,setPages] = useState<WebsitePage[]>([])
   const [selectedTheme,setSelectedTheme] = useState('nursery-playful')
   const [metrics,setMetrics] = useState<Metrics>({students:0,staff:0,classes:0,academicYears:0})
   const [loading,setLoading] = useState(true)
@@ -55,9 +53,6 @@ export default function SchoolDashboard() {
   const [mobileMenu,setMobileMenu] = useState(false)
   const [error,setError] = useState('')
   const [notice,setNotice] = useState('')
-  const [pageTitle,setPageTitle] = useState('')
-  const [pageSlug,setPageSlug] = useState('')
-  const [pageDescription,setPageDescription] = useState('')
   const [userEmail,setUserEmail] = useState('')
 
   const activeMembership = memberships.find(item=>item.school_id===schoolId) || memberships[0]
@@ -68,9 +63,8 @@ export default function SchoolDashboard() {
 
   const loadSchoolData = useCallback(async (id: string) => {
     setError('')
-    const [brandingResult,pagesResult,studentsResult,staffResult,classesResult,yearsResult,websiteSettingsResult] = await Promise.all([
+    const [brandingResult,studentsResult,staffResult,classesResult,yearsResult,websiteSettingsResult] = await Promise.all([
       supabase.from('school_branding').select('logo_url,primary_color,secondary_color,accent_color,font_family,corner_style').eq('school_id',id).maybeSingle(),
-      supabase.from('school_website_pages').select('id,title,slug,status,page_content,sort_order').eq('school_id',id).order('sort_order'),
       supabase.from('students').select('id',{count:'exact',head:true}).eq('school_id',id),
       supabase.from('school_members').select('user_id',{count:'exact',head:true}).eq('school_id',id).eq('active',true),
       supabase.from('classes').select('id',{count:'exact',head:true}).eq('school_id',id),
@@ -78,14 +72,12 @@ export default function SchoolDashboard() {
       supabase.from('school_website_settings').select('theme_id').eq('school_id',id).maybeSingle(),
     ])
     if (brandingResult.error) throw brandingResult.error
-    if (pagesResult.error) throw pagesResult.error
     if (studentsResult.error) throw studentsResult.error
     if (staffResult.error) throw staffResult.error
     if (classesResult.error) throw classesResult.error
     if (yearsResult.error) throw yearsResult.error
     if (websiteSettingsResult.error) throw websiteSettingsResult.error
     setBrand(brandingResult.data ? brandingResult.data as Branding : defaultBrand)
-    setPages((pagesResult.data||[]) as WebsitePage[])
     setSelectedTheme(websiteSettingsResult.data?.theme_id || 'nursery-playful')
     setMetrics({students:studentsResult.count||0,staff:staffResult.count||0,classes:classesResult.count||0,academicYears:yearsResult.count||0})
   },[])
@@ -116,9 +108,6 @@ export default function SchoolDashboard() {
   async function signOut(){await supabase.auth.signOut();navigate('/schools/login',{replace:true})}
   async function applyWebsiteTheme(themeId:string){if(!activeSchool)return;setSaving(true);setError('');setNotice('');const {error:themeError}=await supabase.from('school_website_settings').upsert({school_id:activeSchool.id,theme_id:themeId,updated_at:new Date().toISOString()},{onConflict:'school_id'});if(themeError)setError(themeError.message);else{setSelectedTheme(themeId);setNotice('Website theme selected for this school. You can now customize its identity and build your pages.')}setSaving(false)}
   async function saveBrand(event:FormEvent){event.preventDefault();if(!activeSchool)return;setSaving(true);setError('');setNotice('');const {error:saveError}=await supabase.from('school_branding').upsert({school_id:activeSchool.id,...brand,updated_at:new Date().toISOString()},{onConflict:'school_id'});if(saveError)setError(saveError.message);else setNotice('Your school identity has been saved. Your website preview now uses these brand settings.');setSaving(false)}
-  async function addPage(event:FormEvent){event.preventDefault();if(!activeSchool||!pageTitle.trim())return;const slug=slugify(pageSlug||pageTitle);setSaving(true);setError('');setNotice('');const {data,error:saveError}=await supabase.from('school_website_pages').insert({school_id:activeSchool.id,title:pageTitle.trim(),slug,page_content:{intro:pageDescription.trim()},status:'draft',sort_order:pages.length}).select('id,title,slug,status,page_content,sort_order').single();if(saveError)setError(saveError.message);else{setPages(current=>[...current,data as WebsitePage]);setPageTitle('');setPageSlug('');setPageDescription('');setNotice('Draft page created. You can continue building its content before publishing.')}setSaving(false)}
-  async function togglePublish(page:WebsitePage){const next=page.status==='published'?'draft':'published';setSaving(true);setError('');const {error:updateError}=await supabase.from('school_website_pages').update({status:next}).eq('id',page.id).eq('school_id',schoolId);if(updateError)setError(updateError.message);else{setPages(current=>current.map(item=>item.id===page.id?{...item,status:next}:item));setNotice(next==='published'?'Page published.':'Page moved back to draft.')}setSaving(false)}
-  async function removePage(page:WebsitePage){if(!window.confirm('Delete this website page? This cannot be undone.'))return;const {error:deleteError}=await supabase.from('school_website_pages').delete().eq('id',page.id).eq('school_id',schoolId);if(deleteError)setError(deleteError.message);else setPages(current=>current.filter(item=>item.id!==page.id))}
 
   if(loading)return <main className="min-h-screen grid place-items-center bg-slate-50 text-slate-500">Preparing your school workspace…</main>
   if(!activeSchool)return <main className="min-h-screen grid place-items-center bg-slate-50 p-6"><div className="max-w-lg rounded-3xl bg-white p-8 text-center shadow-sm"><Building2 className="mx-auto text-slate-400" size={36}/><h1 className="mt-4 text-xl font-bold">No active school workspace</h1><p className="mt-2 text-sm text-slate-500">Your account is signed in, but it has no active school membership yet. Contact the school owner or Grobaltech support.</p><button onClick={signOut} className="mt-5 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white">Sign out</button></div></main>

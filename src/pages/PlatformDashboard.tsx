@@ -73,13 +73,13 @@ export default function PlatformDashboard() {
   }, [])
 
   const cards = [
-    { label: 'School tenants', value: metrics.schools, icon: Building2, href: '/platform/schools', note: 'Approved school workspaces' },
+    { label: 'School tenants', value: metrics.schools, icon: Building2, note: 'Approved school workspaces' },
     { label: 'Pending applications', value: metrics.pendingApplications, icon: Users, href: '/platform/schools', note: 'Require review and approval' },
-    { label: 'Business enquiries', value: metrics.leads, icon: Activity, href: '/platform/leads', note: 'Prospects in the CRM' },
-    { label: 'Live subscriptions', value: metrics.subscriptions, icon: CreditCard, href: '/platform/billing', note: 'Trial, active or past due' },
+    { label: 'Business enquiries', value: metrics.leads, icon: Activity, note: 'Prospects in the CRM' },
+    { label: 'Live subscriptions', value: metrics.subscriptions, icon: CreditCard, note: 'Trial, active or past due' },
     { label: 'Outstanding invoices', value: metrics.invoices, icon: FileText, href: '/platform/billing', note: 'Issued, partial or overdue' },
     { label: 'Payment records', value: metrics.payments, icon: Wallet, href: '/platform/billing', note: 'Platform payment ledger' },
-    { label: 'Support queue', value: metrics.tickets, icon: Headset, href: '/platform/support', note: 'Tickets awaiting resolution' },
+    { label: 'Support queue', value: metrics.tickets, icon: Headset, note: 'Tickets awaiting resolution' },
   ]
 
   if (loading) return <main className="min-h-screen bg-slate-50 p-8 text-center text-slate-500">Loading Grobaltech platform…</main>
@@ -110,7 +110,7 @@ export default function PlatformDashboard() {
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {cards.map(card => {
             const Icon = card.icon
-            return <Link key={card.label} to={card.href} className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-primary-200 hover:shadow-md">
+            return <div key={card.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-50 text-primary-600"><Icon size={21} /></span>
                 <ArrowUpRight size={17} className="text-slate-300 transition group-hover:text-primary-600" />
@@ -118,7 +118,7 @@ export default function PlatformDashboard() {
               <p className="mt-5 text-sm font-medium text-slate-500">{card.label}</p>
               <p className="mt-1 text-3xl font-extrabold tabular-nums text-dark-900">{card.value}</p>
               <p className="mt-2 text-xs text-slate-400">{card.note}</p>
-            </Link>
+            </div>
           })}
         </div>
         <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6">

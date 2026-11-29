@@ -23,6 +23,26 @@ export default function SchoolLogin() {
       return
     }
 
+    // Platform access is granted only by the protected platform_admins table.
+    // Check it before running school-applicant onboarding so platform staff never
+    // get redirected to a school status page that does not apply to their account.
+    const { data: platformAdmin, error: platformAdminError } = await supabase
+      .from('platform_admins')
+      .select('active')
+      .eq('user_id', data.user.id)
+      .maybeSingle()
+
+    if (platformAdminError) {
+      setError('Signed in, but platform access could not be verified. Please try again or contact Grobaltech support.')
+      setBusy(false)
+      return
+    }
+
+    if (platformAdmin?.active) {
+      navigate('/platform', { replace: true })
+      return
+    }
+
     // user_metadata here contains only the applicant's saved form draft, never an authorization role.
     const draft = getSchoolApplicationDraft(data.user)
     if (draft) {

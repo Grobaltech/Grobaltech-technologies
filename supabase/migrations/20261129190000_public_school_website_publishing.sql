@@ -36,4 +36,9 @@ for select to anon using (exists (
   where s.id=school_website_settings.school_id and s.status='active' and s.deleted_at is null
 ));
 
-grant select on public.schools, public.school_branding, public.school_website_settings, public.school_website_pages to anon;
+grant select on public.schools, public.school_branding, public.school_website_settings to anon;
+
+-- Visitors can read only the published snapshot, never the draft editor payload.
+revoke select on table public.school_website_pages from anon;
+grant select (id, school_id, published_title, published_slug, published_content, sort_order)
+on table public.school_website_pages to anon;

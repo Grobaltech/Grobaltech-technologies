@@ -3,7 +3,7 @@ import type { CSSProperties, FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   Activity, BookOpen, Building2, Check, ChevronDown, ChevronRight, CircleHelp,
-  CreditCard, ExternalLink, Globe2, GraduationCap, LayoutDashboard, LogOut,
+  ExternalLink, Globe2, GraduationCap, LayoutDashboard, LogOut,
   Menu, Palette, Plus, Save, Settings2, ShieldCheck, Sparkles, Users, Wallet, X
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -52,7 +52,6 @@ export default function SchoolDashboard() {
   const activeMembership = memberships.find(item=>item.school_id===schoolId) || memberships[0]
   const activeSchool = activeMembership?.school
   const roles = useMemo(()=>[...new Set(memberships.filter(m=>m.school_id===schoolId).map(m=>m.role))],[memberships,schoolId])
-  const canManage = roles.some(role=>role==='owner'||role==='admin')
   const visibleNav = navItems.filter(item=>item.roles.includes('*')||item.roles.some(role=>roles.includes(role)))
   const themeStyle = { '--school-primary':brand.primary_color, '--school-secondary':brand.secondary_color, '--school-accent':brand.accent_color } as CSSProperties
 

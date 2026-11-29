@@ -1,4 +1,5 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Building2, CheckCircle2, CircleUserRound, Loader2, Search, ShieldCheck, UserPlus, UserRoundX } from 'lucide-react'
 import { supabase } from '../lib/supabase'

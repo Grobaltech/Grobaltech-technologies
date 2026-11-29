@@ -11,6 +11,7 @@ const SchoolLogin = lazy(() => import('./pages/SchoolLogin'))
 const SchoolStatus = lazy(() => import('./pages/SchoolStatus'))
 const SchoolAdmin = lazy(() => import('./pages/SchoolAdmin'))
 const PlatformDashboard = lazy(() => import('./pages/PlatformDashboard'))
+const PlatformUsers = lazy(() => import('./pages/PlatformUsers'))
 const AuthComplete = lazy(() => import('./pages/AuthComplete'))
 const DashboardRouter = lazy(() => import('./pages/DashboardRouter'))
 const SchoolDashboard = lazy(() => import('./pages/SchoolDashboard'))
@@ -36,6 +37,7 @@ function App() {
         <Route path="/schools/dashboard" element={<SchoolDashboard />} />
         <Route path="/school/:slug" element={<SchoolWebsite />} />
         <Route path="/platform" element={<PlatformDashboard />} />
+        <Route path="/platform/users" element={<PlatformUsers />} />
         <Route path="/platform/schools" element={<SchoolAdmin />} />
       </Routes>
     </Suspense>

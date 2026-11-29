@@ -34,6 +34,7 @@ export default function Footer() {
               <li><Link to="/#services" className="hover:text-primary-400 transition">IT Service</Link></li>
               <li><Link to="/#services" className="hover:text-primary-400 transition">Web & App Design</Link></li>
               <li><Link to="/products" className="hover:text-primary-400 transition">Shop / Products</Link></li>
+              <li><Link to="/schools/register" className="hover:text-primary-400 transition">School Management System</Link></li>
             </ul>
           </div>
           <div>
@@ -42,6 +43,7 @@ export default function Footer() {
               <li><Link to="/#about" className="hover:text-primary-400 transition">About Us</Link></li>
               <li><Link to="/#projects" className="hover:text-primary-400 transition">Projects</Link></li>
               <li><Link to="/products" className="hover:text-primary-400 transition">Products</Link></li>
+              <li><Link to="/schools/register" className="hover:text-primary-400 transition">School System</Link></li>
               <li><Link to="/contact" className="hover:text-primary-400 transition">Contact</Link></li>
             </ul>
           </div>

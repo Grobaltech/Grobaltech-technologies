@@ -44,6 +44,7 @@ The migrations are applied in order to the Grobaltech original Supabase project:
 2. `20261129103000_school_rls_hardening.sql`
 3. `20261129133200_grobaltech_platform_operations.sql`
 4. `20261129134000_platform_operations_indexes.sql`
+5. `20261129135000_platform_audit_triggers.sql`
 
 Then run `supabase/seed.sql` for Uganda's education hierarchy. The company profile seed is included in the platform operations migration.
 

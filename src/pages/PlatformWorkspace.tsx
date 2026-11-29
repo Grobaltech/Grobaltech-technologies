@@ -39,7 +39,19 @@ const statusOptions: Record<string,string[]> = {
   currency_code: ['UGX','USD','KES','TZS'],
 }
 
-const optionsFor = (moduleKey: ModuleKey, field: string) => {\n  if (field === 'status') {\n    if (moduleKey === 'leads') return ['new','contacted','qualified','converted','closed']\n    if (moduleKey === 'subscriptions') return ['trialing','active','past_due','suspended','cancelled','expired']\n    if (moduleKey === 'invoices') return ['draft','issued','partially_paid','paid','overdue','void']\n    if (moduleKey === 'tickets') return ['open','in_progress','waiting_on_customer','resolved','closed']\n  }\n  if (field === 'role' && moduleKey === 'admins') return ['super_admin','platform_admin']\n  if (field === 'role' && moduleKey === 'staff') return ['operations','finance','support','sales','technical']\n  return statusOptions[field] || []\n}\n\nconst format = (value: any, key: string) => {
+const optionsFor = (moduleKey: ModuleKey, field: string) => {
+  if (field === 'status') {
+    if (moduleKey === 'leads') return ['new','contacted','qualified','converted','closed']
+    if (moduleKey === 'subscriptions') return ['trialing','active','past_due','suspended','cancelled','expired']
+    if (moduleKey === 'invoices') return ['draft','issued','partially_paid','paid','overdue','void']
+    if (moduleKey === 'tickets') return ['open','in_progress','waiting_on_customer','resolved','closed']
+  }
+  if (field === 'role' && moduleKey === 'admins') return ['super_admin','platform_admin']
+  if (field === 'role' && moduleKey === 'staff') return ['operations','finance','support','sales','technical']
+  return statusOptions[field] || []
+}
+
+const format = (value: any, key: string) => {
   if (value === null || value === undefined || value === '') return '—'
   if (typeof value === 'boolean') return value ? 'Yes' : 'No'
   if (typeof value === 'object') return JSON.stringify(value)
@@ -75,7 +87,8 @@ export default function PlatformWorkspace() {
       setAuthorized(false); setLoading(false); return
     }
     setAuthorized(true)
-    const orderColumn = key === 'settings' ? 'updated_at' : 'created_at'\n    const { data, error: queryError } = await supabase.from(config.table).select('*').order(orderColumn, { ascending: false }).limit(250)
+    const orderColumn = key === 'settings' ? 'updated_at' : 'created_at'
+    const { data, error: queryError } = await supabase.from(config.table).select('*').order(orderColumn, { ascending: false }).limit(250)
     if (queryError) setError(queryError.message)
     else setRows((data || []) as Row[])
     setLoading(false)
@@ -119,6 +132,7 @@ export default function PlatformWorkspace() {
     setSaving(true); setError(''); setNotice('')
     const primary = key === 'admins' || key === 'staff' ? 'user_id' : key === 'settings' ? 'key' : 'id'
     const patch: Row = { ...form }
+    if (key === 'settings' && editing.is_secret && patch.value === '') delete patch.value
     for (const field of Object.keys(patch)) {
       if (patch[field] === '') patch[field] = null
       if (['active','is_secret'].includes(field) && typeof patch[field] === 'string') patch[field] = patch[field] === 'true'

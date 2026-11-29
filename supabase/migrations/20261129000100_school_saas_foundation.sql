@@ -346,8 +346,6 @@ create policy "school members read colleagues" on public.school_members
   for select to authenticated using (school_id in (select public.my_school_ids()));
 create policy "platform admins read all school members" on public.school_members
   for select to authenticated using (public.is_platform_admin());
-create policy "platform admins read all school members" on public.school_members
-  for select to authenticated using (public.is_platform_admin());
 
 alter table public.sections enable row level security;
 alter table public.cycles enable row level security;

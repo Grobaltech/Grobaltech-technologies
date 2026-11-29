@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   Activity, BookOpen, Building2, Check, ChevronDown, ChevronRight, CircleHelp,
   ExternalLink, Globe2, GraduationCap, LayoutDashboard, LogOut,
-  Menu, Palette, Settings2, ShieldCheck, Sparkles, Users, Wallet, X
+  Menu, Palette, Save, Settings2, ShieldCheck, Sparkles, Users, Wallet, X
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { resolveDashboardDestination } from '../lib/dashboard-routing'

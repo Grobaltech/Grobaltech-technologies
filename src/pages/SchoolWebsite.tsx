@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import { Autoplay, EffectFade, Navigation, Pagination } from 'swiper/modules'
-import { ArrowRight, CalendarDays, CheckCircle2, ChevronDown, Clock3, Mail, MapPin, Menu, Phone, Quote, Sparkles, X } from 'lucide-react'
+import { ArrowRight, CheckCircle2, ChevronDown, Clock3, Mail, MapPin, Menu, Phone, Quote, Sparkles, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { WebsiteMotionRoot, OwlCarousel } from '../components/website/WebsiteEffects'
 import type { WebsiteItem, WebsiteSection } from '../components/website/WebsiteStudio'
@@ -100,7 +100,7 @@ export default function SchoolWebsite(){
  const navPages=pages.filter(page=>(page.published_slug||page.slug)!=='home')
  if(loading)return <main className="grid min-h-screen place-items-center bg-orange-50 text-slate-500"><div className="text-center"><div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-orange-200 border-t-orange-500"/><p className="text-sm font-bold">Preparing a little world of discovery…</p></div></main>
  if(!school)return <main className="grid min-h-screen place-items-center p-6 text-center"><div><h1 className="text-2xl font-extrabold">School website unavailable</h1><p className="mt-2 text-sm text-slate-500">This school website is not published or is currently unavailable.</p><Link to="/" className="mt-5 inline-block font-bold text-blue-600">Visit Grobaltech Technologies</Link></div></main>
- const heroSlides=hero?.items?.length?hero.items:[hero].filter(Boolean) as WebsiteItem[]
+ const heroSlides:WebsiteItem[]=hero?.items?.length?hero.items:hero?[{id:hero.id,title:hero.title,subtitle:hero.eyebrow,body:hero.body,imageUrl:hero.imageUrl,meta:'',price:'',buttonText:hero.buttonText,buttonUrl:hero.buttonUrl}]:[]
  const schoolStyle={'--school-primary':brand.primary_color,'--school-secondary':brand.secondary_color,'--school-accent':brand.accent_color,fontFamily:brand.font_family} as CSSProperties
  const headerButton=headerSection?.buttonText||'Apply today'
  return <div data-school-theme={websiteSettings.theme_id} className="min-h-screen overflow-hidden bg-white text-slate-900" style={schoolStyle}>

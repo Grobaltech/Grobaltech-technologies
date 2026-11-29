@@ -9,6 +9,7 @@ import SchoolLogin from './pages/SchoolLogin'
 import SchoolStatus from './pages/SchoolStatus'
 import SchoolAdmin from './pages/SchoolAdmin'
 import PlatformDashboard from './pages/PlatformDashboard'
+import AuthComplete from './pages/AuthComplete'
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
         <Route path="products" element={<Products />} />
         <Route path="products/:slug" element={<ProductDetail />} />
         <Route path="contact" element={<Contact />} />
+        <Route path="auth/complete" element={<AuthComplete />} />
         <Route path="schools/register" element={<SchoolRegister />} />
         <Route path="schools/login" element={<SchoolLogin />} />
         <Route path="schools/status" element={<SchoolStatus />} />

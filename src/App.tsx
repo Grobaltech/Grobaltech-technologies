@@ -8,6 +8,7 @@ import SchoolRegister from './pages/SchoolRegister'
 import SchoolLogin from './pages/SchoolLogin'
 import SchoolStatus from './pages/SchoolStatus'
 import SchoolAdmin from './pages/SchoolAdmin'
+import PlatformDashboard from './pages/PlatformDashboard'
 
 function App() {
   return (
@@ -20,6 +21,7 @@ function App() {
         <Route path="schools/register" element={<SchoolRegister />} />
         <Route path="schools/login" element={<SchoolLogin />} />
         <Route path="schools/status" element={<SchoolStatus />} />
+        <Route path="platform" element={<PlatformDashboard />} />
         <Route path="platform/schools" element={<SchoolAdmin />} />
       </Route>
     </Routes>

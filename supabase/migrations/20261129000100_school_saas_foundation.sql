@@ -73,6 +73,9 @@ create table public.school_applications (
   )
 );
 
+create unique index school_applications_pending_applicant_idx
+  on public.school_applications (applicant_user_id)
+  where status = 'pending';
 create unique index school_applications_pending_slug_idx
   on public.school_applications (school_slug)
   where status = 'pending';
@@ -339,6 +342,8 @@ create policy "platform admins manage domains" on public.school_domains
 alter table public.school_members enable row level security;
 create policy "school members read colleagues" on public.school_members
   for select to authenticated using (school_id in (select public.my_school_ids()));
+create policy "platform admins read all school members" on public.school_members
+  for select to authenticated using (public.is_platform_admin());
 create policy "platform admins read all school members" on public.school_members
   for select to authenticated using (public.is_platform_admin());
 

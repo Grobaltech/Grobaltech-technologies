@@ -46,6 +46,13 @@ grant execute on function private.my_school_ids() to authenticated;
 grant execute on function private.has_school_role(uuid, public.member_role[]) to authenticated;
 grant execute on function private.is_platform_admin() to authenticated;
 
+-- Move the school profile update policy off the old public helper before dropping it.
+drop policy if exists "school owners update school profile" on public.schools;
+create policy "school owners update school profile" on public.schools
+  for update to authenticated
+  using (private.has_school_role(id, array['owner','admin']::public.member_role[]))
+  with check (private.has_school_role(id, array['owner','admin']::public.member_role[]));
+
 -- Consolidate read policies and keep write policies separate so SELECT does not overlap.
 drop policy if exists "applicants read own applications" on public.school_applications;
 drop policy if exists "platform admins read applications" on public.school_applications;

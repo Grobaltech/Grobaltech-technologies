@@ -73,7 +73,7 @@ create table public.school_applications (
   )
 );
 
-create unique index school_applications_pending_applicant_idx
+create unique index school_applications_one_active_per_applicant_idx
   on public.school_applications (applicant_user_id)
   where status in ('pending','approved');
 create unique index school_applications_pending_slug_idx
@@ -123,7 +123,7 @@ create index school_members_user_idx on public.school_members (user_id);
 create or replace function public.my_school_ids()
 returns setof uuid
 language sql stable security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
   select sm.school_id
   from public.school_members sm
@@ -133,7 +133,7 @@ $$;
 create or replace function public.has_school_role(sid uuid, roles public.member_role[])
 returns boolean
 language sql stable security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
   select exists (
     select 1 from public.school_members sm
@@ -147,7 +147,7 @@ $$;
 create or replace function public.is_platform_admin()
 returns boolean
 language sql stable security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
   select exists (
     select 1 from public.platform_admins pa
@@ -375,7 +375,7 @@ end $$;
 create or replace function public.approve_school_application(p_application_id uuid)
 returns uuid
 language plpgsql security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   app public.school_applications%rowtype;
@@ -425,7 +425,7 @@ $$;
 create or replace function public.reject_school_application(p_application_id uuid, p_reason text)
 returns void
 language plpgsql security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 begin
   if not public.is_platform_admin() then

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Activity, ArrowUpRight, Building2, CreditCard, FileText, Headset, Users, Wallet } from 'lucide-react'
+import { Activity, ArrowUpRight, Building2, CreditCard, FileText, Headset, LogOut, Users, Wallet } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Metrics = {
@@ -25,6 +25,8 @@ export default function PlatformDashboard() {
   const [loading, setLoading] = useState(true)
   const [metrics, setMetrics] = useState<Metrics>(emptyMetrics)
   const [error, setError] = useState('')
+  const [userEmail, setUserEmail] = useState('')
+  const [signingOut, setSigningOut] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -36,6 +38,7 @@ export default function PlatformDashboard() {
         setLoading(false)
         return
       }
+      setUserEmail(auth.user.email || '')
       const { data: admin, error: adminError } = await supabase
         .from('platform_admins').select('role,active').eq('user_id', auth.user.id).maybeSingle()
       if (!alive) return
@@ -74,6 +77,17 @@ export default function PlatformDashboard() {
     return () => { alive = false }
   }, [])
 
+  async function signOut() {
+    setSigningOut(true)
+    const { error: signOutError } = await supabase.auth.signOut()
+    if (signOutError) {
+      setError(signOutError.message)
+      setSigningOut(false)
+      return
+    }
+    navigate('/schools/login', { replace: true })
+  }
+
   const cards = [
     { label: 'School tenants', value: metrics.schools, icon: Building2, note: 'Approved school workspaces' },
     { label: 'Pending applications', value: metrics.pendingApplications, icon: Users, note: 'Require review and approval' },
@@ -106,7 +120,16 @@ export default function PlatformDashboard() {
             <h1 className="mt-2 text-3xl font-extrabold text-dark-900 sm:text-4xl">Platform overview</h1>
             <p className="mt-2 text-sm text-slate-500">Manage the company operations behind the corporate website and school SaaS.</p>
           </div>
-          <Link to="/" className="text-sm font-semibold text-primary-600 hover:underline">View corporate website <ArrowUpRight className="inline" size={15} /></Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="hidden text-right sm:block">
+              <p className="text-xs font-bold text-slate-700">{isSuperAdmin ? 'Super Administrator' : 'Platform Administrator'}</p>
+              <p className="text-[11px] text-slate-400">{userEmail}</p>
+            </div>
+            <Link to="/" className="rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Corporate website <ArrowUpRight className="inline" size={15} /></Link>
+            <button type="button" onClick={() => void signOut()} disabled={signingOut} className="inline-flex items-center gap-2 rounded-full bg-red-50 px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-100 disabled:opacity-60">
+              <LogOut size={16} /> {signingOut ? 'Signing out…' : 'Sign out'}
+            </button>
+          </div>
         </div>
         {isSuperAdmin && <section className="mt-7 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">

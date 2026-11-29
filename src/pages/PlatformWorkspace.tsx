@@ -117,7 +117,7 @@ export default function PlatformWorkspace() {
     event.preventDefault()
     if (!config || !editing) return
     setSaving(true); setError(''); setNotice('')
-    const primary = key === 'admins' || key === 'staff' ? 'user_id' : 'id'
+    const primary = key === 'admins' || key === 'staff' ? 'user_id' : key === 'settings' ? 'key' : 'id'
     const patch: Row = { ...form }
     for (const field of Object.keys(patch)) {
       if (patch[field] === '') patch[field] = null

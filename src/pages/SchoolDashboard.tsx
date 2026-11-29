@@ -53,7 +53,7 @@ export default function SchoolDashboard() {
   const activeSchool = activeMembership?.school
   const roles = useMemo(()=>[...new Set(memberships.filter(m=>m.school_id===schoolId).map(m=>m.role))],[memberships,schoolId])
   const visibleNav = navItems.filter(item=>item.roles.includes('*')||item.roles.some(role=>roles.includes(role)))
-  const themeStyle = { '--school-primary':brand.primary_color, '--school-secondary':brand.secondary_color, '--school-accent':brand.accent_color } as CSSProperties
+  const themeStyle = { '--school-primary':brand.primary_color, '--school-secondary':brand.secondary_color, '--school-accent':brand.accent_color, fontFamily:brand.font_family } as CSSProperties
 
   const loadSchoolData = useCallback(async (id: string) => {
     setError('')

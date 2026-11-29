@@ -202,3 +202,27 @@ html[data-pattern="grid"] body { background-image:linear-gradient(#94a3b818 1px,
 .process-step:hover .process-orbit-arc-bottom { animation-duration:3.5s; }
 @keyframes process-semicircle-spin { to { transform:rotate(360deg); } }
 @media (prefers-reduced-motion:reduce) { .stats-orbit::before,.process-orbit-arc { animation:none; } }
+
+
+/* School website motion and Owl Carousel theme controls */
+.website-motion .wow { visibility:hidden; }
+.school-owl-carousel .owl-nav { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; }
+.school-owl-carousel .owl-nav button.owl-prev,
+.school-owl-carousel .owl-nav button.owl-next {
+  display:grid; place-items:center; width:38px; height:38px; margin:0;
+  border:1px solid #e2e8f0!important; border-radius:50%!important;
+  background:#fff!important; color:#334155!important; font-size:22px!important;
+  line-height:1!important; transition:all .2s ease;
+}
+.school-owl-carousel .owl-nav button.owl-prev:hover,
+.school-owl-carousel .owl-nav button.owl-next:hover {
+  border-color:var(--school-primary,#3157d5)!important;
+  background:var(--school-primary,#3157d5)!important; color:#fff!important;
+}
+.school-owl-carousel .owl-dots { margin-top:8px; }
+.school-owl-carousel .owl-dot span { transition:all .25s ease!important; }
+.school-owl-carousel .owl-dot.active span { width:24px!important; background:var(--school-primary,#3157d5)!important; }
+@media (prefers-reduced-motion:reduce) {
+  .website-motion .wow { visibility:visible!important; }
+  .school-owl-carousel .owl-nav button { transition:none!important; }
+}

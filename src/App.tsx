@@ -4,6 +4,10 @@ import Home from './pages/Home'
 import Products from './pages/Products'
 import ProductDetail from './pages/ProductDetail'
 import Contact from './pages/Contact'
+import SchoolRegister from './pages/SchoolRegister'
+import SchoolLogin from './pages/SchoolLogin'
+import SchoolStatus from './pages/SchoolStatus'
+import SchoolAdmin from './pages/SchoolAdmin'
 
 function App() {
   return (
@@ -13,6 +17,10 @@ function App() {
         <Route path="products" element={<Products />} />
         <Route path="products/:slug" element={<ProductDetail />} />
         <Route path="contact" element={<Contact />} />
+        <Route path="schools/register" element={<SchoolRegister />} />
+        <Route path="schools/login" element={<SchoolLogin />} />
+        <Route path="schools/status" element={<SchoolStatus />} />
+        <Route path="platform/schools" element={<SchoolAdmin />} />
       </Route>
     </Routes>
   )

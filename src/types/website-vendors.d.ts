@@ -1,5 +1,3 @@
-import type { JQuery } from 'jquery'
-
 declare module 'wow.js' {
   type WOWOptions = {
     boxClass?: string

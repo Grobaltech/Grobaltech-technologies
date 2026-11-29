@@ -33,16 +33,16 @@ The school platform is integrated into this repository; it is not a separate dep
 - `/schools/register` — director creates an account and submits the institution.
 - `/schools/login` — school account sign-in.
 - `/schools/status` — applicant checks review status.
-- `/platform/schools` — Grobaltech platform approval desk.
+- `/platform` — Grobaltech corporate/platform overview.\n- `/platform/schools` — Grobaltech platform approval desk.
 
 ### Database setup
 
-Apply `supabase/migrations/20261129000100_school_saas_foundation.sql` to the Supabase project configured for this repository, then run `supabase/seed.sql`.
+The migrations are applied in order to the Grobaltech original Supabase project:\n\n1. `20261129102234_school_saas_foundation.sql`\n2. `20261129103000_school_rls_hardening.sql`\n3. `20261129133200_grobaltech_platform_operations.sql`\n4. `20261129134000_platform_operations_indexes.sql`\n\nThen run `supabase/seed.sql` for Uganda's education hierarchy. The company profile seed is included in the platform operations migration.
 
 Set these Cloudflare build variables (not Worker runtime secrets):
 
 - `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY` (or the project's compatible publishable/anon client key)
+- `VITE_SUPABASE_PUBLISHABLE_KEY` (recommended) or `VITE_SUPABASE_ANON_KEY` (legacy-compatible client key)
 
 Never put a Supabase service-role or secret key in a `VITE_*` variable or browser bundle.
 
@@ -63,7 +63,7 @@ set role = excluded.role, active = true;
 
 Platform privileges are not read from user-editable Auth metadata. Do not expose service-role credentials to the frontend.
 
-### Approval and domain provisioning
+### Grobaltech company operations\n\nThe same central database now also holds Grobaltech's own company profile, platform staff, service catalogue, business leads, school subscription plans, subscriptions, invoices, payment transaction ledger, support tickets, audit records and platform settings. These records are separate from school academic and school-owned finance records and are protected by platform-administrator-only RLS. The `/platform` overview reads live counts; detailed management workspaces are being built in stages.\n\n### Approval and domain provisioning
 
 Approving an application creates the school tenant, grants its applicant the `owner` membership and creates a domain record. The school remains `pending_setup` until domain routing, DNS verification and workspace setup are completed.
 

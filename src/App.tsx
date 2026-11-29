@@ -21,15 +21,17 @@ function App() {
         <Route path="products" element={<Products />} />
         <Route path="products/:slug" element={<ProductDetail />} />
         <Route path="contact" element={<Contact />} />
-        <Route path="auth/complete" element={<AuthComplete />} />
-        <Route path="dashboard" element={<DashboardRouter />} />
         <Route path="schools/register" element={<SchoolRegister />} />
-        <Route path="schools/login" element={<SchoolLogin />} />
-        <Route path="schools/status" element={<SchoolStatus />} />
-        <Route path="platform" element={<PlatformDashboard />} />
-        <Route path="schools/dashboard" element={<SchoolDashboard />} />
-        <Route path="platform/schools" element={<SchoolAdmin />} />
       </Route>
+
+      {/* The application workspaces are independent of the corporate website shell. */}
+      <Route path="/schools/login" element={<SchoolLogin />} />
+      <Route path="/schools/status" element={<SchoolStatus />} />
+      <Route path="/auth/complete" element={<AuthComplete />} />
+      <Route path="/dashboard" element={<DashboardRouter />} />
+      <Route path="/schools/dashboard" element={<SchoolDashboard />} />
+      <Route path="/platform" element={<PlatformDashboard />} />
+      <Route path="/platform/schools" element={<SchoolAdmin />} />
     </Routes>
   )
 }

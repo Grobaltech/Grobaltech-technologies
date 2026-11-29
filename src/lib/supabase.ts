@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim() || ''
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() || ''
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() || import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() || ''
 
 // Keep the React application bootable when optional Supabase build variables
 // have not been configured. Pages check VITE_SUPABASE_URL before making
@@ -9,7 +9,7 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() || ''
 const fallbackUrl = 'https://placeholder-project.supabase.co'
 const fallbackAnonKey = 'placeholder-anon-key'
 
-export const supabase = createClient(
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)\n\nexport const supabase = createClient(
   supabaseUrl || fallbackUrl,
   supabaseAnonKey || fallbackAnonKey,
 )

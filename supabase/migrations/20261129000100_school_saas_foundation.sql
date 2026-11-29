@@ -75,7 +75,7 @@ create table public.school_applications (
 
 create unique index school_applications_pending_applicant_idx
   on public.school_applications (applicant_user_id)
-  where status = 'pending';
+  where status in ('pending','approved');
 create unique index school_applications_pending_slug_idx
   on public.school_applications (school_slug)
   where status = 'pending';
@@ -106,6 +106,8 @@ create unique index school_domains_hostname_idx
   on public.school_domains (lower(hostname)) where hostname is not null;
 create unique index school_domains_subdomain_idx
   on public.school_domains (lower(subdomain_label)) where subdomain_label is not null;
+create unique index school_domains_one_primary_per_school_idx
+  on public.school_domains (school_id) where is_primary = true;
 
 create table public.school_members (
   school_id uuid not null references public.schools(id) on delete cascade,

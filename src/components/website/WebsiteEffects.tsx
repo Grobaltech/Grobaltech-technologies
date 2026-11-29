@@ -32,6 +32,7 @@ export function WebsiteMotionRoot({ children, className = '' }: WebsiteMotionRoo
       wowInstance.init()
     }).catch((error: unknown) => {
       console.error('Unable to initialize website scroll animations:', error)
+      rootRef.current?.querySelectorAll<HTMLElement>('.wow').forEach(element => { element.style.visibility = 'visible' })
     })
 
     return () => {

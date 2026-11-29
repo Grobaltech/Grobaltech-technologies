@@ -106,6 +106,19 @@ export default function PlatformDashboard() {
           </div>
           <Link to="/" className="text-sm font-semibold text-primary-600 hover:underline">View corporate website <ArrowUpRight className="inline" size={15} /></Link>
         </div>
+        <section className="mt-7 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><p className="text-[11px] font-extrabold uppercase tracking-[.2em] text-primary-600">Control centre</p><h2 className="mt-1 text-lg font-extrabold text-dark-900">Super Administrator menu</h2><p className="mt-1 text-xs text-slate-500">Global access across the Grobaltech platform and every school tenant.</p></div>
+            <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">Super Admin · Full access</span>
+          </div>
+          <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <Link to="/platform" className="rounded-2xl bg-primary-50 px-4 py-3 text-sm font-bold text-primary-700">Overview</Link>
+            <Link to="/platform/schools" className="rounded-2xl bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-100">Schools & applications</Link>
+            <Link to="/schools/register" className="rounded-2xl bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-100">School onboarding</Link>
+            <Link to="/" className="rounded-2xl bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-100">Corporate website</Link>
+            {['School tenants & staff','Platform administrators','Business leads & CRM','Services & products','Plans & subscriptions','Invoices & billing','Payment transactions','Support tickets','Audit logs','System settings'].map(label => <div key={label} className="rounded-2xl border border-dashed border-slate-200 px-4 py-3 text-sm text-slate-500"><span className="font-semibold text-slate-700">{label}</span><span className="mt-1 block text-[10px] font-bold uppercase tracking-wider text-slate-400">Workspace interface next</span></div>)}
+          </div>
+        </section>
         {error && <p role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {cards.map(card => {

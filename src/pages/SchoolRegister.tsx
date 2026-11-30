@@ -58,10 +58,6 @@ export default function SchoolRegister() {
       setError('Please enter a valid school name and subdomain.')
       return
     }
-    if (domainType === 'custom' && !draft.custom_domain) {
-      setError('Please enter the custom domain your school owns or plans to register.')
-      return
-    }
 
     setBusy(true)
     const { data: signUp, error: signUpError } = await supabase.auth.signUp({

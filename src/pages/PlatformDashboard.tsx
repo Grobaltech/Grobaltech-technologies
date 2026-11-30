@@ -277,6 +277,7 @@ export default function PlatformDashboard() {
                   <div><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-primary-600">School provisioning</p><h2 id="create-school-title" className="mt-2 text-2xl font-extrabold text-slate-900">Create a school</h2><p className="mt-2 text-sm leading-6 text-slate-500">Create a new tenant in the shared Grobaltech database. Its unique website address is generated and saved automatically.</p></div>
                   <button onClick={()=>setCreateSchoolOpen(false)} className="rounded-xl p-2 text-slate-400 hover:bg-slate-100" aria-label="Close"><X size={20}/></button>
                 </div>
+                {error && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">{error}</p>}
                 {schoolCreated ? <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
                   <p className="text-sm font-extrabold text-emerald-800">School tenant created successfully</p>
                   <p className="mt-1 text-sm text-emerald-700">{schoolCreated.name}</p>

@@ -90,12 +90,14 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
    if(section==='finance'){
     const [itemsResult,paymentsResult,yearResult,classResult]=await Promise.all([
      supabase.from('school_fee_items').select('id,name,amount,currency_code,due_date,active,academic_year_id,class_id').eq('school_id',schoolId).order('created_at',{ascending:false}),
-     supabase.from('school_fee_payments').select('id,student_id,fee_item_id,amount,currency_code,paid_on,payment_method,reference').eq('school_id',schoolId).order('paid_on',{ascending:false}).limit(100)
+     supabase.from('school_fee_payments').select('id,student_id,fee_item_id,amount,currency_code,paid_on,payment_method,reference').eq('school_id',schoolId).order('paid_on',{ascending:false}).limit(100),
+     supabase.from('academic_years').select('id,name,starts_on,ends_on').eq('school_id',schoolId).order('starts_on',{ascending:false}),
+     supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('level_code')
     ])
-    if(itemsResult.error)throw itemsResult.error;if(paymentsResult.error)throw paymentsResult.error
-    setFeeItems((itemsResult.data||[]) as FeeItem[]);setPayments((paymentsResult.data||[]) as FeePayment[])
+    if(itemsResult.error)throw itemsResult.error;if(paymentsResult.error)throw paymentsResult.error;if(yearResult.error)throw yearResult.error;if(classResult.error)throw classResult.error
+    setFeeItems((itemsResult.data||[]) as FeeItem[]);setPayments((paymentsResult.data||[]) as FeePayment[]);setYears((yearResult.data||[]) as AcademicYear[]);setClasses((classResult.data||[]) as SchoolClass[])
     const rows=await loadStudents()
-    if(rows.length&&!paymentForm.student_id)setPaymentForm(current=>({...current,student_id:rows[0].id}))
+    if(rows.length)setPaymentForm(current=>({...current,student_id:rows.some(row=>row.id===current.student_id)?current.student_id:rows[0].id}))
    }
   }catch(err){setError(err instanceof Error?err.message:'Unable to load this school module.')}
   finally{setLoading(false)}

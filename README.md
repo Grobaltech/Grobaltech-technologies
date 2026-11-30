@@ -108,3 +108,11 @@ npm run build
 ```
 
 For Cloudflare Pages, use the existing project deployment and build command `npm run build` with output directory `dist`. No Cloudflare API token is required for dashboard-connected Git deployments.
+
+### Automatic GitHub school website folders
+
+Every school tenant receives a version-controlled website folder in `school-sites/<school-slug>/` after approval. The provisioner exports the school profile, branding, website settings, navigation and each website page into JSON files. It also creates `media/` and `backups/` guidance folders. Media binaries remain in tenant-scoped Supabase Storage; live editable content remains in Supabase and is served by the shared school website application.
+
+The platform Super Administrator can retry or refresh a school's folder from the tenant details screen. Provisioning is idempotent: it updates the existing files for that school rather than creating duplicate folders. This GitHub export is a versioned snapshot and is not the live content database.
+
+**One-time GitHub connection setup:** create a GitHub fine-grained personal access token restricted to the `Grobaltech/Grobaltech-technologies` repository with **Contents: Read and write** permission. In the Grobaltech original Supabase project, open **Edge Functions → Secrets** and add `GITHUB_TOKEN` with that token value. The function defaults to owner `Grobaltech`, repository `Grobaltech-technologies` and branch `main`; optional overrides are `GITHUB_REPOSITORY_OWNER`, `GITHUB_REPOSITORY_NAME` and `GITHUB_DEFAULT_BRANCH`. Never commit the token or expose it to browser code. Once the secret is saved, no function redeployment is required.

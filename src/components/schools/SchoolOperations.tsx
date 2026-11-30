@@ -8,6 +8,7 @@ type Person = { id:string; first_name:string; last_name:string; other_names:stri
 type Student = { id:string; person_id:string; admission_no:string|null; learner_id:string|null; status:string; boarding:boolean; person?:Person }
 type Staff = { user_id:string; email:string; full_name:string; role:string; active:boolean; created_at:string }
 type SchoolClass = { id:string; name:string; level_code:string }
+type CatalogueSubject = { id:string; code:string; name:string; category:string }
 type AcademicYear = { id:string; name:string; starts_on:string; ends_on:string }
 type Term = { id:string; academic_year_id:string; number:number; starts_on:string; ends_on:string; status:string }
 type FeeItem = { id:string; name:string; amount:number; currency_code:string; due_date:string|null; active:boolean; academic_year_id:string|null; class_id:string|null }
@@ -44,13 +45,15 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
  const [students,setStudents]=useState<Student[]>([])
  const [staff,setStaff]=useState<Staff[]>([])
  const [classes,setClasses]=useState<SchoolClass[]>([])
+ const [selectedCycles,setSelectedCycles]=useState<string[]>([])
+ const [catalogueSubjects,setCatalogueSubjects]=useState<CatalogueSubject[]>([])
+ const [selectedSubjects,setSelectedSubjects]=useState<string[]>([])
  const [years,setYears]=useState<AcademicYear[]>([])
  const [terms,setTerms]=useState<Term[]>([])
  const [feeItems,setFeeItems]=useState<FeeItem[]>([])
  const [payments,setPayments]=useState<FeePayment[]>([])
  const [studentForm,setStudentForm]=useState({first_name:'',last_name:'',other_names:'',admission_no:'',phone:'',email:'',date_of_birth:'',sex:'',boarding:false})
  const [staffForm,setStaffForm]=useState({email:'',role:'teacher'})
- const [classForm,setClassForm]=useState({name:'',level_code:'P1'})
  const [yearForm,setYearForm]=useState({name:'',starts_on:'',ends_on:''})
  const [termForm,setTermForm]=useState({academic_year_id:'',number:'1',starts_on:'',ends_on:''})
  const [feeForm,setFeeForm]=useState({name:'',amount:'',currency_code:'UGX',academic_year_id:'',class_id:'',due_date:''})
@@ -79,13 +82,24 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
     setStaff((data||[]) as Staff[])
    }
    if(section==='academics'){
-    const [classResult,yearResult,termResult]=await Promise.all([
+    const [classResult,yearResult,termResult,schoolLevelResult,levelResult,subjectResult,offeringResult]=await Promise.all([
      supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('level_code'),
      supabase.from('academic_years').select('id,name,starts_on,ends_on').eq('school_id',schoolId).order('starts_on',{ascending:false}),
-     supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on,status').eq('school_id',schoolId).order('number')
+     supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on,status').eq('school_id',schoolId).order('number'),
+     supabase.from('school_levels').select('level_code').eq('school_id',schoolId),
+     supabase.from('levels').select('code,cycle_code'),
+     supabase.from('curriculum_subjects').select('id,code,name,category').eq('is_active',true).order('name'),
+     supabase.from('school_subject_offerings').select('subject_id,cycle_code,enabled').eq('school_id',schoolId).eq('enabled',true)
     ])
-    if(classResult.error)throw classResult.error;if(yearResult.error)throw yearResult.error;if(termResult.error)throw termResult.error
+    for(const result of [classResult,yearResult,termResult,schoolLevelResult,levelResult,subjectResult,offeringResult])if(result.error)throw result.error
     setClasses((classResult.data||[]) as SchoolClass[]);setYears((yearResult.data||[]) as AcademicYear[]);setTerms((termResult.data||[]) as Term[])
+    const cycleByLevel=new Map((levelResult.data||[]).map((level:any)=>[level.code,level.cycle_code]))
+    const enabledCycles=[...new Set((schoolLevelResult.data||[]).map((item:any)=>cycleByLevel.get(item.level_code)).filter(Boolean))] as string[]
+    setSelectedCycles(enabledCycles)
+    const subjectRows=(subjectResult.data||[]) as CatalogueSubject[]
+    setCatalogueSubjects(subjectRows)
+    const selectedIds=new Set((offeringResult.data||[]).map((item:any)=>item.subject_id))
+    setSelectedSubjects(subjectRows.filter(subject=>selectedIds.has(subject.id)).map(subject=>subject.code))
    }
    if(section==='finance'){
     const [itemsResult,paymentsResult,yearResult,classResult]=await Promise.all([
@@ -147,11 +161,14 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
   setSaving(false)
  }
 
- async function addClass(event:FormEvent){
-  event.preventDefault();setSaving(true);setError('');setNotice('')
-  const {error:actionError}=await supabase.from('classes').insert({school_id:schoolId,name:classForm.name.trim(),level_code:classForm.level_code.trim()})
-  if(actionError)setError(actionError.message);else{setClassForm({name:'',level_code:'P1'});setNotice('Class created.');}
-  await load();setSaving(false)
+ async function configureAcademics(){
+  setSaving(true);setError('');setNotice('')
+  const {data,error:actionError}=await supabase.rpc('configure_school_academics',{
+   p_school_id:schoolId,p_cycles:selectedCycles,p_subject_codes:selectedSubjects
+  })
+  if(actionError)setError(actionError.message)
+  else{setNotice(`Academic structure saved. ${Number(data?.classes_created||0)} new classes were generated automatically.`);await load()}
+  setSaving(false)
  }
  async function addYear(event:FormEvent){
   event.preventDefault();setSaving(true);setError('');setNotice('')
@@ -227,10 +244,16 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
   {section==='academics'&&!loading&&<>
    <div className="grid gap-4 sm:grid-cols-3"><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Classes</p><p className="mt-2 text-2xl font-black">{classes.length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Academic years</p><p className="mt-2 text-2xl font-black">{years.length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Terms</p><p className="mt-2 text-2xl font-black">{terms.length}</p></div></div>
    <div className="grid gap-5 xl:grid-cols-2">
-    <Panel title="Create a class" detail="Add a class or level to the school's class list."><form onSubmit={addClass} className="grid gap-3 sm:grid-cols-2"><Field label="Class name"><input required value={classForm.name} onChange={e=>setClassForm(v=>({...v,name:e.target.value}))} placeholder="Primary 1" className={inputClass}/></Field><Field label="Level code"><input required value={classForm.level_code} onChange={e=>setClassForm(v=>({...v,level_code:e.target.value}))} placeholder="P1" className={inputClass}/></Field><button disabled={saving} className={buttonClass}><Plus size={16}/> Add class</button></form></Panel>
+    <Panel title="School education structure" detail="Choose the sections your school offers. Grobaltech automatically creates the standard classes and connects the appropriate curriculum.">
+     <div className="grid gap-3 sm:grid-cols-2">
+      {[['nursery','Nursery / ECCE','Baby, Middle and Top'],['primary','Primary','P1 to P7'],['o_level','O-Level','S1 to S4'],['a_level','A-Level','S5 to S6']].map(([code,name,detail])=><label key={code} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 p-4"><input type="checkbox" checked={selectedCycles.includes(code)} onChange={e=>setSelectedCycles(current=>e.target.checked?[...current,code]:current.filter(item=>item!==code))} className="mt-1 h-4 w-4 accent-blue-600"/><span><strong className="block text-sm text-slate-800">{name}</strong><span className="mt-1 block text-xs text-slate-500">{detail}</span></span></label>)}
+     </div>
+     {selectedCycles.some(code=>code==='o_level'||code==='a_level')&&<div className="mt-5"><h3 className="mb-2 text-sm font-bold text-slate-800">Subjects offered by this school</h3><p className="mb-3 text-xs text-slate-500">Select the subjects available at your school. CRE and IRE are separate options. Compulsory curriculum requirements remain identified centrally.</p><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{catalogueSubjects.filter(subject=>!['primary'].includes(subject.category)).map(subject=><label key={subject.id} className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-sm"><input type="checkbox" checked={selectedSubjects.includes(subject.code)} onChange={e=>setSelectedSubjects(current=>e.target.checked?[...current,subject.code]:current.filter(code=>code!==subject.code))} className="h-4 w-4 accent-blue-600"/><span>{subject.name}</span></label>)}</div></div>}
+     <button type="button" onClick={()=>void configureAcademics()} disabled={saving||!selectedCycles.length} className={buttonClass+' mt-5'}><CheckCircle2 size={16}/> Save structure & generate classes</button>
+    </Panel>
     <Panel title="Create academic year" detail="Define the school year and its date range."><form onSubmit={addYear} className="grid gap-3 sm:grid-cols-2"><Field label="Year label"><input required value={yearForm.name} onChange={e=>setYearForm(v=>({...v,name:e.target.value}))} placeholder="2027" className={inputClass}/></Field><Field label="Starts on"><input required type="date" value={yearForm.starts_on} onChange={e=>setYearForm(v=>({...v,starts_on:e.target.value}))} className={inputClass}/></Field><Field label="Ends on"><input required type="date" value={yearForm.ends_on} onChange={e=>setYearForm(v=>({...v,ends_on:e.target.value}))} className={inputClass}/></Field><button disabled={saving} className={buttonClass}><CalendarDays size={16}/> Save academic year</button></form></Panel>
     <Panel title="Create a term" detail="Connect each term to an academic year."><form onSubmit={addTerm} className="grid gap-3 sm:grid-cols-2"><Field label="Academic year"><select required value={termForm.academic_year_id} onChange={e=>setTermForm(v=>({...v,academic_year_id:e.target.value}))} className={inputClass}><option value="">Select year</option>{years.map(year=><option key={year.id} value={year.id}>{year.name}</option>)}</select></Field><Field label="Term number"><select value={termForm.number} onChange={e=>setTermForm(v=>({...v,number:e.target.value}))} className={inputClass}><option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option></select></Field><Field label="Starts on"><input required type="date" value={termForm.starts_on} onChange={e=>setTermForm(v=>({...v,starts_on:e.target.value}))} className={inputClass}/></Field><Field label="Ends on"><input required type="date" value={termForm.ends_on} onChange={e=>setTermForm(v=>({...v,ends_on:e.target.value}))} className={inputClass}/></Field><button disabled={saving||!years.length} className={buttonClass}><Plus size={16}/> Add term</button></form></Panel>
-    <Panel title="Configured classes" detail="Classes available to admissions and enrolment.">{classes.length?<div className="space-y-2">{classes.map(item=><div key={item.id} className="flex items-center justify-between rounded-xl bg-slate-50 p-3"><strong className="text-sm text-slate-800">{item.name}</strong><span className="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-slate-500">{item.level_code}</span></div>)}</div>:<Empty title="No classes configured" detail="Create your first class above."/>}</Panel>
+    <Panel title="Configured classes" detail="Automatically generated classes available to admissions and enrolment.">{classes.length?<div className="space-y-2">{classes.map(item=><div key={item.id} className="flex items-center justify-between rounded-xl bg-slate-50 p-3"><strong className="text-sm text-slate-800">{item.name}</strong><span className="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-slate-500">{item.level_code}</span></div>)}</div>:<Empty title="No classes configured" detail="Select the education sections above to generate the standard classes."/>}</Panel>
     <Panel title="Academic calendar" detail="Years and terms configured for this school.">{years.length?<div className="space-y-3">{years.map(year=><div key={year.id} className="rounded-xl bg-slate-50 p-3"><div className="flex justify-between gap-2"><strong className="text-sm">{year.name}</strong><span className="text-xs text-slate-500">{date(year.starts_on)} – {date(year.ends_on)}</span></div><div className="mt-2 flex flex-wrap gap-2">{terms.filter(term=>term.academic_year_id===year.id).map(term=><span key={term.id} className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-slate-600">Term {term.number}: {date(term.starts_on)} – {date(term.ends_on)}</span>)}</div></div>)}</div>:<Empty title="No academic years configured" detail="Create the first academic year above."/>}</Panel>
    </div>
   </>}

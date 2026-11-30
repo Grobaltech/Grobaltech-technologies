@@ -224,8 +224,8 @@ s as (select id,code from public.curriculum_subjects)
 insert into public.curriculum_level_items(framework_id,level_code,item_type,subject_id,is_compulsory,is_examined,group_code,ordinal)
 select f.id,v.level_code,'subject',s.id,v.compulsory,true,v.grp,v.ord
 from f cross join (values
- ('S1','ENG',true,'core',1),('S1','MATH',true,'core',2),('S1','HIST',true,'core',3),('S1','GEO',true,'core',4),('S1','PHY',true,'core',5),('S1','BIO',true,'core',6),('S1','CHEM',true,'core',7),('S1','PE',true,'core',8),('S1','CRE',true,'religious',9),('S1','ENT',true,'core',10),('S1','KIS',true,'core',11),
- ('S2','ENG',true,'core',1),('S2','MATH',true,'core',2),('S2','HIST',true,'core',3),('S2','GEO',true,'core',4),('S2','PHY',true,'core',5),('S2','BIO',true,'core',6),('S2','CHEM',true,'core',7),('S2','PE',true,'core',8),('S2','CRE',true,'religious',9),('S2','ENT',true,'core',10),('S2','KIS',true,'core',11),
+ ('S1','ENG',true,'core',1),('S1','MATH',true,'core',2),('S1','HIST',true,'core',3),('S1','GEO',true,'core',4),('S1','PHY',true,'core',5),('S1','BIO',true,'core',6),('S1','CHEM',true,'core',7),('S1','PE',true,'core',8),('S1','CRE',false,'religious',9),('S1','ENT',true,'core',10),('S1','KIS',true,'core',11),
+ ('S2','ENG',true,'core',1),('S2','MATH',true,'core',2),('S2','HIST',true,'core',3),('S2','GEO',true,'core',4),('S2','PHY',true,'core',5),('S2','BIO',true,'core',6),('S2','CHEM',true,'core',7),('S2','PE',true,'core',8),('S2','CRE',false,'religious',9),('S2','ENT',true,'core',10),('S2','KIS',true,'core',11),
  ('S3','ENG',true,'core',1),('S3','MATH',true,'core',2),('S3','HIST',true,'core',3),('S3','GEO',true,'core',4),('S3','PHY',true,'core',5),('S3','BIO',true,'core',6),('S3','CHEM',true,'core',7),
  ('S4','ENG',true,'core',1),('S4','MATH',true,'core',2),('S4','HIST',true,'core',3),('S4','GEO',true,'core',4),('S4','PHY',true,'core',5),('S4','BIO',true,'core',6),('S4','CHEM',true,'core',7)
 ) v(level_code,code,compulsory,grp,ord) join s on s.code=v.code
@@ -261,7 +261,7 @@ begin
    or exists(select 1 from public.platform_admins pa where pa.user_id=actor and pa.active=true)
  ) then raise exception 'Not authorised to configure this school''s academics' using errcode='42501'; end if;
  if coalesce(cardinality(p_cycles),0)=0 then raise exception 'Select at least one education section' using errcode='22023'; end if;
- if exists(select 1 from unnest(p_cycles) x where x not in ('nursery','primary','o_level','a_level')) then raise exception 'Unsupported education cycle' using errcode='22023'; end if;
+ if exists(select 1 from unnest(p_cycles) as requested_cycles(cycle_code) where requested_cycles.cycle_code not in ('nursery','primary','o_level','a_level')) then raise exception 'Unsupported education cycle' using errcode='22023'; end if;
  foreach c in array p_cycles loop
   cycle_count:=cycle_count+1;
   insert into public.school_levels(school_id,level_code)
@@ -282,7 +282,7 @@ begin
  on conflict do nothing;
  -- The lower-secondary core is provisioned centrally; CRE or IRE is a school choice.
  if 'o_level'=any(p_cycles) then
-  if not ('CRE'=any(p_subject_codes) or 'IRE'=any(p_subject_codes)) then
+  if ('CRE'=any(p_subject_codes)) = ('IRE'=any(p_subject_codes)) then
    raise exception 'For O-Level, select either CRE or IRE as the religious education option' using errcode='22023';
   end if;
   insert into public.school_subject_offerings(school_id,subject_id,cycle_code,enabled)

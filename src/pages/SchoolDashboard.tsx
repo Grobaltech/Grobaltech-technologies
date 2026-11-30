@@ -67,6 +67,7 @@ export default function SchoolDashboard() {
   const [error,setError] = useState('')
   const [notice,setNotice] = useState('')
   const [userEmail,setUserEmail] = useState('')
+  const [platformAdminMode,setPlatformAdminMode] = useState(false)
 
   const activeMembership = memberships.find(item=>item.school_id===schoolId) || memberships[0]
   const activeSchool = activeMembership?.school
@@ -102,14 +103,29 @@ export default function SchoolDashboard() {
       if(!auth.user){navigate('/schools/login',{replace:true});return}
       setUserEmail(auth.user.email||'')
       try{
-        const destination=await resolveDashboardDestination(auth.user.id)
-        if(destination.kind!=='school'){navigate(destination.path,{replace:true});return}
-        const {data,error:memberError}=await supabase.from('school_members').select('school_id,role,schools(id,name,slug,status)').eq('user_id',auth.user.id).eq('active',true)
-        if(memberError)throw memberError
-        const items=(data||[]).map((item:any)=>({school_id:item.school_id,role:item.role,school:Array.isArray(item.schools)?item.schools[0]||null:item.schools||null})) as Membership[]
-        if(!active)return
-        setMemberships(items)
-        if(items.length){setSchoolId(items[0].school_id);await loadSchoolData(items[0].school_id)}
+        const {data:platformAdmin}=await supabase.from('platform_admins').select('role,active').eq('user_id',auth.user.id).maybeSingle()
+        if(platformAdmin?.active){
+          const requestedSchoolId=new URLSearchParams(window.location.search).get('schoolId')
+          if(!requestedSchoolId){navigate('/platform/schools',{replace:true});return}
+          const {data:school,error:schoolError}=await supabase.from('schools').select('id,name,slug,status').eq('id',requestedSchoolId).is('deleted_at',null).maybeSingle()
+          if(schoolError)throw schoolError
+          if(!school)throw new Error('The selected school tenant could not be found.')
+          if(!active)return
+          setPlatformAdminMode(true)
+          const adminMembership:Membership={school_id:school.id,role:'owner',school}
+          setMemberships([adminMembership])
+          setSchoolId(school.id)
+          await loadSchoolData(school.id)
+        }else{
+          const destination=await resolveDashboardDestination(auth.user.id)
+          if(destination.kind!=='school'){navigate(destination.path,{replace:true});return}
+          const {data,error:memberError}=await supabase.from('school_members').select('school_id,role,schools(id,name,slug,status)').eq('user_id',auth.user.id).eq('active',true)
+          if(memberError)throw memberError
+          const items=(data||[]).map((item:any)=>({school_id:item.school_id,role:item.role,school:Array.isArray(item.schools)?item.schools[0]||null:item.schools||null})) as Membership[]
+          if(!active)return
+          setMemberships(items)
+          if(items.length){setSchoolId(items[0].school_id);await loadSchoolData(items[0].school_id)}
+        }
       }catch(err){if(active)setError(err instanceof Error?err.message:'Unable to load your school workspace.')}
       finally{if(active)setLoading(false)}
     }
@@ -134,7 +150,7 @@ export default function SchoolDashboard() {
       <div className="flex items-center gap-3 px-2 py-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--school-primary)] text-white"><GraduationCap size={23}/></div><div className="min-w-0"><p className="truncate text-sm font-extrabold">{activeSchool.name}</p><p className="text-[10px] font-bold uppercase tracking-[.17em] text-slate-400">School workspace</p></div><button onClick={()=>setMobileMenu(false)} className="ml-auto rounded-lg p-2 text-slate-400 lg:hidden"><X size={18}/></button></div>
       {memberships.length>1&&<div className="relative mt-3"><label className="mb-1 block px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Switch school</label><select value={schoolId} onChange={e=>void changeSchool(e.target.value)} className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 pr-8 text-sm font-semibold outline-none focus:border-[var(--school-primary)]">{memberships.map(m=><option key={m.school_id} value={m.school_id}>{m.school?.name||'School'}</option>)}</select><ChevronDown className="pointer-events-none absolute right-3 top-8 text-slate-400" size={15}/></div>}
       <div className="mt-8"><p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[.2em] text-slate-400">Workspace</p><nav className="space-y-1">{visibleNav.map(navButton)}</nav></div>
-      <div className="mt-auto space-y-2 border-t border-slate-100 pt-4"><div className="rounded-2xl bg-slate-50 p-3"><div className="flex items-center gap-2 text-xs font-bold text-slate-700"><ShieldCheck size={15} className="text-[var(--school-primary)]"/>{roles.map(r=>roleNames[r]||r).join(' · ')}</div><p className="mt-1 truncate text-[11px] text-slate-400">{userEmail}</p></div><Link to="/" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50"><ExternalLink size={17}/> Grobaltech website</Link><button onClick={signOut} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-red-50 hover:text-red-600"><LogOut size={17}/> Sign out</button></div>
+      <div className="mt-auto space-y-2 border-t border-slate-100 pt-4"><div className="rounded-2xl bg-slate-50 p-3"><div className="flex items-center gap-2 text-xs font-bold text-slate-700"><ShieldCheck size={15} className="text-[var(--school-primary)]"/>{platformAdminMode?'Grobaltech Super Administrator':roles.map(r=>roleNames[r]||r).join(' · ')}</div><p className="mt-1 truncate text-[11px] text-slate-400">{userEmail}</p></div>{platformAdminMode?<Link to="/platform/schools" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[var(--school-primary)] hover:bg-slate-50"><ExternalLink size={17}/> Return to platform</Link>:<Link to="/" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50"><ExternalLink size={17}/> Grobaltech website</Link>}<button onClick={signOut} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-red-50 hover:text-red-600"><LogOut size={17}/> Sign out</button></div>
     </aside>
     <main className="min-h-screen lg:pl-[286px]">
       <header className="sticky top-0 z-30 flex min-h-[76px] items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-xl sm:px-7">

@@ -145,7 +145,7 @@ create table if not exists public.student_competency_observations (
 );
 
 insert into public.curriculum_frameworks(code,name,section_code,version,effective_from,is_current,assessment_model) values
- ('ug-ecce','Uganda Early Childhood Care and Education Learning Framework','early_childhood','Reviewed framework (school-configurable)',date '2025-01-01',true,'play_based_observation'),
+ ('ug-ecce','Uganda Early Childhood Care and Education Learning Framework','nursery','Reviewed framework (school-configurable)',date '2025-01-01',true,'play_based_observation'),
  ('ug-primary','Uganda Primary Curriculum','primary','NCDC curriculum framework',date '2020-01-01',true,'continuous_and_summative'),
  ('ug-secondary','Uganda Lower and Upper Secondary Curriculum','secondary','NCDC curriculum framework',date '2020-01-01',true,'competency_and_examinations')
 on conflict(code) do update set name=excluded.name,version=excluded.version,is_current=true,assessment_model=excluded.assessment_model;

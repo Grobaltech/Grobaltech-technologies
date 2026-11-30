@@ -9,7 +9,8 @@ import {
 import { supabase } from '../lib/supabase'
 import { resolveDashboardDestination } from '../lib/dashboard-routing'
 import { OwlCarousel, WebsiteMotionRoot } from '../components/website/WebsiteEffects'
-import WebsiteStudio from '../components/website/WebsiteStudio'\nimport SchoolOperations from '../components/schools/SchoolOperations'
+import WebsiteStudio from '../components/website/WebsiteStudio'
+import SchoolOperations from '../components/schools/SchoolOperations'
 
 type School = { id: string; name: string; slug: string; status: string }
 type Membership = { school_id: string; role: string; school: School | null }

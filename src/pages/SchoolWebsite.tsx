@@ -64,8 +64,9 @@ function SectionContent({section,brand,school}:{section:WebsiteSection;brand:Bra
   </div>
  </section>
 }
-export default function SchoolWebsite(){
- const {slug=''}=useParams()
+export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
+ const {slug:routeSlug=''}=useParams()
+ const slug=slugOverride||routeSlug
  const [school,setSchool]=useState<School|null>(null)
  const [brand,setBrand]=useState<Brand>(emptyBrand)
  const [pages,setPages]=useState<Page[]>([])
@@ -106,7 +107,7 @@ export default function SchoolWebsite(){
  return <div data-school-theme={websiteSettings.theme_id} className="min-h-screen overflow-hidden bg-white text-slate-900" style={schoolStyle}>
   {topbar&&<div className="px-5 py-2.5 text-xs font-bold text-white sm:px-8" style={{background:brand.secondary_color}}><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2"><span>{topbar.title}</span><div className="flex flex-wrap gap-4"><span>{school.contact_phone}</span><span>{school.contact_email}</span><span>{topbar.body}</span></div></div></div>}
   <header className="sticky top-0 z-40 border-b border-orange-100/70 bg-white/95 shadow-[0_8px_28px_rgba(32,51,75,.06)] backdrop-blur"><div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3 sm:px-8">
-   <Link to={'/school/'+school.slug} onClick={()=>setActiveSlug('home')} className="flex min-w-0 items-center gap-3">{brand.logo_url?<img src={brand.logo_url} alt={school.name+' logo'} className="h-12 w-12 rounded-2xl object-contain"/>:<span className="grid h-12 w-12 place-items-center rounded-2xl text-lg font-black text-white" style={{background:brand.primary_color}}>{school.name.slice(0,1)}</span>}<span className="min-w-0"><strong className="block truncate text-base" style={{color:brand.secondary_color}}>{school.name}</strong><small className="block text-[10px] font-black uppercase tracking-wider text-slate-400">Learning • Growing • Thriving</small></span></Link>
+   <Link to={slugOverride?'/':'/school/'+school.slug} onClick={()=>setActiveSlug('home')} className="flex min-w-0 items-center gap-3">{brand.logo_url?<img src={brand.logo_url} alt={school.name+' logo'} className="h-12 w-12 rounded-2xl object-contain"/>:<span className="grid h-12 w-12 place-items-center rounded-2xl text-lg font-black text-white" style={{background:brand.primary_color}}>{school.name.slice(0,1)}</span>}<span className="min-w-0"><strong className="block truncate text-base" style={{color:brand.secondary_color}}>{school.name}</strong><small className="block text-[10px] font-black uppercase tracking-wider text-slate-400">Learning • Growing • Thriving</small></span></Link>
    <nav className="hidden items-center gap-6 lg:flex"><button onClick={()=>setActiveSlug('home')} className="text-sm font-extrabold" style={{color:brand.primary_color}}>Home</button>{navPages.map(page=><button key={page.id} onClick={()=>setActiveSlug(page.published_slug||page.slug)} className="text-sm font-bold text-slate-600 transition hover:text-slate-900">{page.published_title||'Page'}</button>)}</nav>
    <a href={headerSection?.buttonUrl||'#contact'} className="hidden rounded-full px-5 py-3 text-xs font-black text-white shadow-sm transition hover:-translate-y-0.5 lg:block" style={{background:brand.primary_color}}>{headerButton}</a><button onClick={()=>setMobileOpen(value=>!value)} className="rounded-xl border border-orange-100 p-2.5 lg:hidden" aria-label="Toggle navigation">{mobileOpen?<X size={20}/>:<Menu size={20}/>}</button>
   </div>{mobileOpen&&<nav className="grid gap-1 border-t border-orange-100 bg-white p-4 lg:hidden"><button onClick={()=>{setActiveSlug('home');setMobileOpen(false)}} className="rounded-lg p-3 text-left text-sm font-bold">Home</button>{navPages.map(page=><button key={page.id} onClick={()=>{setActiveSlug(page.published_slug||page.slug);setMobileOpen(false)}} className="rounded-lg p-3 text-left text-sm font-bold">{page.published_title||page.title}</button>)}</nav>}</header>

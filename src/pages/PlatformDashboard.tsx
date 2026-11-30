@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Activity, ArrowUpRight, Bell, BookOpen, Building2, ChevronDown, ChevronLeft,
   ChevronRight, CircleHelp, CreditCard, FileText, FolderKanban, GraduationCap,
   Headset, LayoutDashboard, LogOut, Menu, Search, Settings, ShieldCheck,
-  Users, Wallet, X, BriefcaseBusiness, ClipboardList, Globe2
+  Users, Wallet, X, BriefcaseBusiness, ClipboardList, Globe2, Plus
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
@@ -63,6 +64,10 @@ export default function PlatformDashboard() {
   const [mobileMenu, setMobileMenu] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [search, setSearch] = useState('')
+  const [createSchoolOpen, setCreateSchoolOpen] = useState(false)
+  const [creatingSchool, setCreatingSchool] = useState(false)
+  const [schoolForm, setSchoolForm] = useState({ name: '', country: 'Uganda', district: '', address: '', contact_phone: '', contact_email: '' })
+  const [schoolCreated, setSchoolCreated] = useState<{ name: string; slug: string; url: string } | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -112,6 +117,35 @@ export default function PlatformDashboard() {
     void load()
     return () => { alive = false }
   }, [])
+
+  async function createSchool(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!isSuperAdmin || !schoolForm.name.trim()) return
+    setCreatingSchool(true)
+    setError('')
+    setSchoolCreated(null)
+    const { data, error: createError } = await supabase.rpc('create_school_tenant', {
+      p_school_name: schoolForm.name.trim(),
+      p_country: schoolForm.country || 'Uganda',
+      p_district: schoolForm.district || null,
+      p_address: schoolForm.address || null,
+      p_contact_phone: schoolForm.contact_phone || null,
+      p_contact_email: schoolForm.contact_email || null,
+    })
+    if (createError) {
+      setError(createError.message)
+    } else {
+      const created = data as { school_name: string; slug: string; development_path: string }
+      setSchoolCreated({
+        name: created.school_name,
+        slug: created.slug,
+        url: window.location.origin + created.development_path,
+      })
+      setMetrics(current => ({ ...current, schools: current.schools + 1 }))
+      setSchoolForm({ name: '', country: 'Uganda', district: '', address: '', contact_phone: '', contact_email: '' })
+    }
+    setCreatingSchool(false)
+  }
 
   async function signOut() {
     setSigningOut(true)
@@ -229,6 +263,7 @@ export default function PlatformDashboard() {
               <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_3px_18px_rgba(15,23,42,.035)] sm:p-6">
                 <div className="flex items-center justify-between"><div><h2 className="text-sm font-bold text-slate-800">Quick access</h2><p className="mt-1 text-xs text-slate-400">Frequently used administration tasks</p></div><ArrowUpRight size={17} className="text-slate-300"/></div>
                 <div className="mt-5 space-y-2">
+                  {isSuperAdmin && <button onClick={()=>{setSchoolCreated(null);setCreateSchoolOpen(true)}} className="flex w-full items-center gap-3 rounded-xl border border-primary-200 bg-primary-50/60 p-3 text-left transition hover:border-primary-300 hover:bg-primary-50"><span className="grid h-9 w-9 place-items-center rounded-lg bg-primary-600 text-white"><Plus size={18}/></span><span className="min-w-0 flex-1"><span className="block text-xs font-bold text-primary-800">Create a school</span><span className="mt-0.5 block text-[10px] text-primary-700/70">Provision a new school tenant and generate its website URL</span></span><ChevronRight size={15} className="text-primary-400"/></button>}
                   <Link to="/platform/schools" className="flex items-center gap-3 rounded-xl border border-slate-100 p-3 transition hover:border-primary-200 hover:bg-primary-50/50"><span className="grid h-9 w-9 place-items-center rounded-lg bg-violet-50 text-violet-600"><GraduationCap size={18}/></span><span className="min-w-0 flex-1"><span className="block text-xs font-bold text-slate-700">Review school applications</span><span className="mt-0.5 block text-[10px] text-slate-400">Approve and provision school tenants</span></span><ChevronRight size={15} className="text-slate-300"/></Link>
                   <Link to="/platform/users" className="flex items-center gap-3 rounded-xl border border-slate-100 p-3 transition hover:border-primary-200 hover:bg-primary-50/50"><span className="grid h-9 w-9 place-items-center rounded-lg bg-blue-50 text-blue-600"><Users size={18}/></span><span className="min-w-0 flex-1"><span className="block text-xs font-bold text-slate-700">Manage users & roles</span><span className="mt-0.5 block text-[10px] text-slate-400">Manage platform and school access</span></span><ChevronRight size={15} className="text-slate-300"/></Link>
                   <Link to="/platform/payments" className="flex items-center gap-3 rounded-xl border border-slate-100 p-3 transition hover:border-primary-200 hover:bg-primary-50/50"><span className="grid h-9 w-9 place-items-center rounded-lg bg-emerald-50 text-emerald-600"><Wallet size={18}/></span><span className="min-w-0 flex-1"><span className="block text-xs font-bold text-slate-700">View payment transactions</span><span className="mt-0.5 block text-[10px] text-slate-400">Inspect the platform payment ledger</span></span><ChevronRight size={15} className="text-slate-300"/></Link>
@@ -236,6 +271,43 @@ export default function PlatformDashboard() {
                 </div>
               </section>
             </div>
+            {createSchoolOpen && <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm">
+              <section role="dialog" aria-modal="true" aria-labelledby="create-school-title" className="my-6 w-full max-w-2xl rounded-3xl border border-white/60 bg-white p-6 shadow-2xl sm:p-8">
+                <div className="flex items-start justify-between gap-4">
+                  <div><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-primary-600">School provisioning</p><h2 id="create-school-title" className="mt-2 text-2xl font-extrabold text-slate-900">Create a school</h2><p className="mt-2 text-sm leading-6 text-slate-500">Create a new tenant in the shared Grobaltech database. Its unique website address is generated and saved automatically.</p></div>
+                  <button onClick={()=>setCreateSchoolOpen(false)} className="rounded-xl p-2 text-slate-400 hover:bg-slate-100" aria-label="Close"><X size={20}/></button>
+                </div>
+                {schoolCreated ? <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+                  <p className="text-sm font-extrabold text-emerald-800">School tenant created successfully</p>
+                  <p className="mt-1 text-sm text-emerald-700">{schoolCreated.name}</p>
+                  <p className="mt-4 text-[10px] font-bold uppercase tracking-wider text-emerald-700">Automatically generated website address</p>
+                  <a href={schoolCreated.url} target="_blank" rel="noreferrer" className="mt-1 block break-all text-sm font-bold text-emerald-900 underline underline-offset-2">{schoolCreated.url}</a>
+                  <p className="mt-3 text-xs leading-5 text-emerald-800">The address and school identifier are saved in the database. The school is currently in setup status; its public website becomes available after the website is configured and published.</p>
+                  <div className="mt-5 flex flex-wrap gap-2"><button onClick={()=>{setSchoolCreated(null);setCreateSchoolOpen(false)}} className="rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white">Done</button><button onClick={()=>setSchoolCreated(null)} className="rounded-xl border border-emerald-300 px-4 py-2.5 text-xs font-bold text-emerald-800">Create another school</button></div>
+                </div> : <form onSubmit={e=>void createSchool(e)} className="mt-6 grid gap-4 sm:grid-cols-2">
+                  <label className="block text-xs font-bold text-slate-600 sm:col-span-2">School name *
+                    <input required autoFocus value={schoolForm.name} onChange={e=>setSchoolForm(current=>({...current,name:e.target.value}))} placeholder="e.g. Green Valley Secondary School" className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal outline-none transition focus:border-primary-500"/>
+                  </label>
+                  <label className="block text-xs font-bold text-slate-600">Country
+                    <input value={schoolForm.country} onChange={e=>setSchoolForm(current=>({...current,country:e.target.value}))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal outline-none focus:border-primary-500"/>
+                  </label>
+                  <label className="block text-xs font-bold text-slate-600">District / region
+                    <input value={schoolForm.district} onChange={e=>setSchoolForm(current=>({...current,district:e.target.value}))} placeholder="e.g. Wakiso" className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal outline-none focus:border-primary-500"/>
+                  </label>
+                  <label className="block text-xs font-bold text-slate-600 sm:col-span-2">Physical address
+                    <input value={schoolForm.address} onChange={e=>setSchoolForm(current=>({...current,address:e.target.value}))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal outline-none focus:border-primary-500"/>
+                  </label>
+                  <label className="block text-xs font-bold text-slate-600">Contact phone
+                    <input type="tel" value={schoolForm.contact_phone} onChange={e=>setSchoolForm(current=>({...current,contact_phone:e.target.value}))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal outline-none focus:border-primary-500"/>
+                  </label>
+                  <label className="block text-xs font-bold text-slate-600">Contact email
+                    <input type="email" value={schoolForm.contact_email} onChange={e=>setSchoolForm(current=>({...current,contact_email:e.target.value}))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-normal outline-none focus:border-primary-500"/>
+                  </label>
+                  <div className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500 sm:col-span-2">The system creates a unique school slug and saves its development route automatically. No URL or slug needs to be typed manually. School website setup and owner access can be completed afterward.</div>
+                  <div className="flex justify-end gap-2 sm:col-span-2"><button type="button" onClick={()=>setCreateSchoolOpen(false)} className="rounded-xl border border-slate-200 px-4 py-3 text-xs font-bold text-slate-600">Cancel</button><button disabled={creatingSchool} className="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-5 py-3 text-xs font-bold text-white disabled:opacity-50"><Plus size={15}/>{creatingSchool?'Creating school…':'Create school tenant'}</button></div>
+                </form>}
+              </section>
+            </div>}
             <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-5 text-[10px] text-slate-400"><span>Grobaltech Technologies · Platform administration</span><span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500"/> Connected workspace</span></footer>
           </div>
         </section>

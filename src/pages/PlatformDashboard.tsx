@@ -59,7 +59,7 @@ export default function PlatformDashboard() {
   const [error, setError] = useState('')
   const [userEmail, setUserEmail] = useState('')
   const [signingOut, setSigningOut] = useState(false)
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(true)
   const [mobileMenu, setMobileMenu] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [search, setSearch] = useState('')
@@ -166,7 +166,7 @@ export default function PlatformDashboard() {
           <div className="space-y-1">{group.items.map(item => {
             const Icon = item.icon
             const active = location.pathname === item.to
-            return <Link key={item.to} to={item.to} onClick={()=>{setMobileMenu(false);setSearch('')}} title={collapsed && !inMobile ? item.label : undefined} className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] transition-all ${active ? 'bg-primary-50 font-bold text-primary-700 shadow-sm shadow-primary-900/5' : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
+            return <Link key={item.to} to={collapsed && !inMobile ? location.pathname : item.to} onClick={event=>{if(collapsed && !inMobile){event.preventDefault();setCollapsed(false);return;}setMobileMenu(false);setSearch('')}} title={collapsed && !inMobile ? item.label : undefined} aria-label={item.label} className={`group flex items-center ${collapsed && !inMobile ? 'justify-center px-2' : 'gap-3 px-3'} rounded-xl py-2.5 text-[13px] transition-all ${active ? 'bg-primary-50 font-bold text-primary-700 shadow-sm shadow-primary-900/5' : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
               <Icon size={18} className={active ? 'shrink-0 text-primary-600' : 'shrink-0 text-slate-400 group-hover:text-slate-600'}/>
               {(!collapsed || inMobile) && <><span className="min-w-0 flex-1 truncate">{item.label}</span>{active && <span className="h-1.5 w-1.5 rounded-full bg-primary-600"/>}</>}
             </Link>
@@ -176,7 +176,7 @@ export default function PlatformDashboard() {
       <div className="border-t border-slate-100 p-3">
         <Link to="/" onClick={()=>setMobileMenu(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-slate-800"><Globe2 size={17}/>{(!collapsed || inMobile) && 'View corporate website'}<ArrowUpRight size={13} className="ml-auto"/></Link>
         <button onClick={()=>void signOut()} disabled={signingOut} className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"><LogOut size={17}/>{(!collapsed || inMobile) && (signingOut ? 'Signing out…' : 'Sign out')}</button>
-        <button onClick={()=>setCollapsed(value=>!value)} className="mt-2 hidden w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-400 transition hover:bg-slate-50 hover:text-slate-700 lg:flex" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>{collapsed ? <ChevronRight size={17}/> : <ChevronLeft size={17}/>}{(!collapsed || inMobile) && 'Collapse menu'}</button>
+        <button onClick={()=>setCollapsed(value=>!value)} className={`mt-2 hidden w-full items-center ${collapsed ? 'justify-center' : 'gap-3 px-3'} rounded-xl py-2.5 text-xs font-semibold text-slate-400 transition hover:bg-slate-50 hover:text-slate-700 lg:flex`} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand menu' : 'Collapse menu'}>{collapsed ? <ChevronRight size={17}/> : <><ChevronLeft size={17}/><span>Collapse menu</span></>}</button>
       </div>
     </div>
   )

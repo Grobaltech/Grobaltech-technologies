@@ -88,7 +88,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
   setLoading(true);setError('')
   try{
    if(section==='students'){
-    const [__,frameworkResult,nurseryLevelResult]=await Promise.all([loadStudents(),supabase.from('curriculum_frameworks').select('id').eq('code','ug-ecce').maybeSingle(),supabase.from('school_levels').select('level_code').eq('school_id',schoolId).in('level_code',['BABY','MIDDLE','TOP'])])
+    const [,frameworkResult,nurseryLevelResult]=await Promise.all([loadStudents(),supabase.from('curriculum_frameworks').select('id').eq('code','ug-ecce').maybeSingle(),supabase.from('school_levels').select('level_code').eq('school_id',schoolId).in('level_code',['BABY','MIDDLE','TOP'])])
     if(frameworkResult.error)throw frameworkResult.error
     if(nurseryLevelResult.error)throw nurseryLevelResult.error
     if(frameworkResult.data&&nurseryLevelResult.data?.length){const areas=await supabase.from('curriculum_learning_areas').select('id,code,name').eq('framework_id',frameworkResult.data.id).order('ordinal');if(areas.error)throw areas.error;setNurseryAreas((areas.data||[]) as LearningArea[])}else setNurseryAreas([])

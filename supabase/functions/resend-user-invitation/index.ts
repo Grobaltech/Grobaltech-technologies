@@ -23,7 +23,7 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Supabase function environment is incomplete." }, 500);
     }
 
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "Sign in is required." }, 401);
 
     const admin = createClient(url, serviceKey, {

@@ -72,7 +72,8 @@ function ApplicationRoutes() {
         <Route path="/schools/:slug" element={<SchoolWebsite />} />
         <Route path="/schools/:slug/:pageSlug" element={<SchoolWebsite />} />
         <Route path="/platform" element={<PlatformDashboard />} />
-        <Route path="/platform/users" element={<PlatformUsers />} />\n        <Route path="/schools/users" element={<PlatformUsers />} />
+        <Route path="/platform/users" element={<PlatformUsers />} />
+        <Route path="/schools/users" element={<PlatformUsers />} />
         <Route path="/platform/:section" element={<PlatformWorkspace />} />
         <Route path="/platform/schools" element={<SchoolAdmin />} />
       </Routes>

@@ -9,6 +9,7 @@ type Student = { id:string; person_id:string; admission_no:string|null; learner_
 type Staff = { user_id:string; email:string; full_name:string; role:string; active:boolean; created_at:string }
 type SchoolClass = { id:string; name:string; level_code:string }
 type CatalogueSubject = { id:string; code:string; name:string; category:string }
+type LearningArea = { id:string; code:string; name:string }
 type AcademicYear = { id:string; name:string; starts_on:string; ends_on:string }
 type Term = { id:string; academic_year_id:string; number:number; starts_on:string; ends_on:string; status:string }
 type FeeItem = { id:string; name:string; amount:number; currency_code:string; due_date:string|null; active:boolean; academic_year_id:string|null; class_id:string|null }
@@ -48,6 +49,8 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
  const [selectedCycles,setSelectedCycles]=useState<string[]>([])
  const [catalogueSubjects,setCatalogueSubjects]=useState<CatalogueSubject[]>([])
  const [selectedSubjects,setSelectedSubjects]=useState<string[]>([])
+ const [nurseryAreas,setNurseryAreas]=useState<LearningArea[]>([])
+ const [observationForm,setObservationForm]=useState({student_id:'',learning_area_id:'',competency:'',observation:'',progress_level:'emerging'})
  const [years,setYears]=useState<AcademicYear[]>([])
  const [terms,setTerms]=useState<Term[]>([])
  const [feeItems,setFeeItems]=useState<FeeItem[]>([])
@@ -75,7 +78,11 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
  const load=useCallback(async()=>{
   setLoading(true);setError('')
   try{
-   if(section==='students'){await loadStudents()}
+   if(section==='students'){
+    const [_,frameworkResult]=await Promise.all([loadStudents(),supabase.from('curriculum_frameworks').select('id').eq('code','ug-ecce').maybeSingle()])
+    if(frameworkResult.error)throw frameworkResult.error
+    if(frameworkResult.data){const areas=await supabase.from('curriculum_learning_areas').select('id,code,name').eq('framework_id',frameworkResult.data.id).order('ordinal');if(areas.error)throw areas.error;setNurseryAreas((areas.data||[]) as LearningArea[])}
+   }
    if(section==='staff'){
     const {data,error:loadError}=await supabase.rpc('platform_list_school_members',{p_school_id:schoolId})
     if(loadError)throw loadError
@@ -135,6 +142,19 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
   setStudentForm({first_name:'',last_name:'',other_names:'',admission_no:'',phone:'',email:'',date_of_birth:'',sex:'',boarding:false})
   setNotice('Student record created. The learner is saved as an applicant until admission is confirmed.')
   await loadStudents();setSaving(false)
+ }
+
+ async function recordNurseryObservation(event:FormEvent){
+  event.preventDefault();setSaving(true);setError('');setNotice('')
+  const {data:auth}=await supabase.auth.getUser()
+  const {error:actionError}=await supabase.from('student_competency_observations').insert({
+   school_id:schoolId,student_id:observationForm.student_id,learning_area_id:observationForm.learning_area_id,
+   competency:observationForm.competency.trim(),observation:observationForm.observation.trim()||null,
+   progress_level:observationForm.progress_level,observed_by:auth.user?.id||null
+  })
+  if(actionError)setError(actionError.message)
+  else{setObservationForm({student_id:'',learning_area_id:'',competency:'',observation:'',progress_level:'emerging'});setNotice('Developmental observation saved to the learner portfolio.')}
+  setSaving(false)
  }
 
  async function updateStudentStatus(student:Student,status:string){
@@ -224,6 +244,16 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
      <div className="flex items-end"><button className={buttonClass} disabled={saving}><UserPlus size={16}/>{saving?'Saving…':'Register learner'}</button></div>
     </form>
    </Panel>
+   {nurseryAreas.length>0&&<Panel title="Nursery developmental observations" detail="Record play-based competencies and continuous observations. No formal examination marks are used for ECCE.">
+    <form onSubmit={recordNurseryObservation} className="grid gap-3 sm:grid-cols-2">
+     <Field label="Child"><select required value={observationForm.student_id} onChange={e=>setObservationForm(v=>({...v,student_id:e.target.value}))} className={inputClass}><option value="">Select learner</option>{students.map(student=><option key={student.id} value={student.id}>{studentName(student.id)}</option>)}</select></Field>
+     <Field label="Learning area"><select required value={observationForm.learning_area_id} onChange={e=>setObservationForm(v=>({...v,learning_area_id:e.target.value}))} className={inputClass}><option value="">Select learning area</option>{nurseryAreas.map(area=><option key={area.id} value={area.id}>{area.name}</option>)}</select></Field>
+     <Field label="Competency observed"><input required value={observationForm.competency} onChange={e=>setObservationForm(v=>({...v,competency:e.target.value}))} placeholder="e.g. Shares learning materials with peers" className={inputClass}/></Field>
+     <Field label="Progress"><select value={observationForm.progress_level} onChange={e=>setObservationForm(v=>({...v,progress_level:e.target.value}))} className={inputClass}><option value="emerging">Emerging</option><option value="developing">Developing</option><option value="achieved">Achieved</option><option value="needs_support">Needs support</option></select></Field>
+     <div className="sm:col-span-2"><Field label="Teacher observation / evidence"><textarea value={observationForm.observation} onChange={e=>setObservationForm(v=>({...v,observation:e.target.value}))} rows={3} className={inputClass} placeholder="Describe what the child did during play or daily activity…"/></Field></div>
+     <button disabled={saving||!students.length} className={buttonClass}><CheckCircle2 size={16}/> Save observation</button>
+    </form>
+   </Panel>}
    <Panel title="Learner directory" detail="Search by learner name or admission number.">
     <div className="mb-4 max-w-md"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search learners…" className={inputClass+' pl-10'}/></div></div>
     {filteredStudents.length===0?<Empty title="No learners found" detail="Register the first learner above or change your search."/>:<div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead><tr className="border-b border-slate-100 text-xs text-slate-400"><th className="px-3 py-3">Learner</th><th className="px-3 py-3">Admission no.</th><th className="px-3 py-3">Phone</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Type</th></tr></thead><tbody>{filteredStudents.map(student=><tr key={student.id} className="border-b border-slate-50"><td className="px-3 py-3 font-bold text-slate-800">{student.person?[student.person.first_name,student.person.other_names,student.person.last_name].filter(Boolean).join(' '):'Learner'}</td><td className="px-3 py-3 text-slate-500">{student.admission_no||student.learner_id||'—'}</td><td className="px-3 py-3 text-slate-500">{student.person?.phone||'—'}</td><td className="px-3 py-3"><select aria-label="Learner status" disabled={saving} value={student.status} onChange={e=>void updateStudentStatus(student,e.target.value)} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold capitalize text-slate-700">{['applicant','enrolled','transferred','completed','withdrawn'].map(status=><option key={status} value={status}>{status}</option>)}</select></td><td className="px-3 py-3 text-slate-500">{student.boarding?'Boarding':'Day'}</td></tr>)}</tbody></table></div>}

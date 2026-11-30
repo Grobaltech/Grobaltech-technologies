@@ -76,6 +76,14 @@ Platform privileges are not read from user-editable Auth metadata. Do not expose
 
 The same central database now also holds Grobaltech's own company profile, platform staff, service catalogue, business leads, school subscription plans, subscriptions, invoices, payment transaction ledger, support tickets, audit records and platform settings. These records are separate from school academic and school-owned finance records and are protected by platform-administrator-only RLS. The `/platform` overview reads live counts; detailed management workspaces are being built in stages.
 
+### School domain lifecycle
+
+- Every new school starts with a reserved Grobaltech subdomain label; the full hostname is activated when the Grobaltech domain root is configured in Cloudflare.
+- Configure the root hostname in the super-admin **Platform → System settings** workspace using the key `school_subdomain_root`. Store the value as a JSON string, for example `"schools.example.com"`.
+- Public school sites resolve from the incoming hostname through the `resolve_school_website(hostname)` database function. The school website remains the same application and tenant; no separate deployment is created per school.
+- A school can later add a verified custom domain as an additional domain record. Its pages, published content, branding, theme settings, media references and academic records remain attached to the same `school_id`; switching the primary domain does not copy or recreate website content.
+- Cloudflare wildcard DNS/Worker routing and custom-hostname TLS provisioning must be configured after the final Grobaltech root domain is present in the Cloudflare account. Do not use the Tidori Ministries zone for this platform.
+
 ### Approval and domain provisioning
 
 Approving an application creates the school tenant, grants its applicant the `owner` membership and creates a domain record. The school remains `pending_setup` until domain routing, DNS verification and workspace setup are completed.

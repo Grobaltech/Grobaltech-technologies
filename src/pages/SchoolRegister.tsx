@@ -124,7 +124,7 @@ export default function SchoolRegister() {
               <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-slate-500">Institution details</h3>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-sm font-medium text-slate-700 sm:col-span-2">School / institution name<input className={inputClass + ' mt-1.5'} value={schoolName} onChange={e => updateSchoolName(e.target.value)} required /></label>
-                <label className="text-sm font-medium text-slate-700">School identifier<input className={inputClass + ' mt-1.5'} value={slug} onChange={e => setSlug(slugifySchoolName(e.target.value))} required /><span className="mt-1 block text-xs text-slate-400">Used internally to identify your school.</span></label>
+                <label className="text-sm font-medium text-slate-700">School website identifier<input className={inputClass + ' mt-1.5'} value={slug} onChange={e => setSlug(slugifySchoolName(e.target.value))} required /><span className="mt-1 block text-xs text-slate-400">This forms the school website address on the current development host.</span></label>
                 <label className="text-sm font-medium text-slate-700">Country<input className={inputClass + ' mt-1.5'} value={country} onChange={e => setCountry(e.target.value)} required /></label>
                 <label className="text-sm font-medium text-slate-700">District / region<input className={inputClass + ' mt-1.5'} value={district} onChange={e => setDistrict(e.target.value)} /></label>
                 <label className="text-sm font-medium text-slate-700">Physical address<input className={inputClass + ' mt-1.5'} value={address} onChange={e => setAddress(e.target.value)} /></label>
@@ -132,11 +132,11 @@ export default function SchoolRegister() {
             </div>
             <div>
               <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-slate-500">Your initial school website address</h3>
-              <label className="block text-sm font-medium text-slate-700">School website address<input className={inputClass + ' mt-1.5'} value={subdomain} onChange={e => setSubdomain(slugifySchoolName(e.target.value))} placeholder="st-marys-college" required /><span className="mt-1 block text-xs text-slate-400">Choose the unique web address name for your school. Grobaltech will reserve it after approval.</span></label>
+              <label className="block text-sm font-medium text-slate-700">Preferred future school subdomain<input className={inputClass + ' mt-1.5'} value={subdomain} onChange={e => setSubdomain(slugifySchoolName(e.target.value))} placeholder="st-marys-college" required /><span className="mt-1 block text-xs text-slate-400">Grobaltech will reserve this subdomain name after approval for activation when the permanent domain is configured.</span></label>
               <div className="mt-3 rounded-xl border border-primary-100 bg-primary-50 p-4">
                 <p className="text-xs font-bold uppercase tracking-wider text-primary-700">Development website address</p>
-                <p className="mt-2 break-all text-sm font-bold text-primary-900">{window.location.origin}/school/{slugifySchoolName(subdomain) || 'your-school-name'}</p>
-                <p className="mt-2 text-xs leading-5 text-primary-800">This address uses the current Grobaltech development website. When our permanent Grobaltech domain is configured, school subdomains can be activated without rebuilding or moving the school's website.</p>
+                <p className="mt-2 break-all text-sm font-bold text-primary-900">{window.location.origin}/school/{slugifySchoolName(slug) || 'your-school-name'}</p>
+                <p className="mt-2 text-xs leading-5 text-primary-800">This is the current development address and uses your school website identifier above. Your preferred subdomain will be activated later when the permanent Grobaltech domain is configured. The website itself will not need rebuilding or moving.</p>
               </div>
               <p className="mt-3 text-xs leading-5 text-slate-500">Your school can later connect its own registered domain. Website pages, images, branding, settings and school records remain attached to the same school workspace.</p>
             </div>

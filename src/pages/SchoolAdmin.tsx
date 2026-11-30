@@ -31,6 +31,7 @@ export default function SchoolAdmin() {
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [repositoryBusyId, setRepositoryBusyId] = useState('')
 
   async function load() {
     setLoading(true)
@@ -76,9 +77,21 @@ export default function SchoolAdmin() {
     setBusyId(id)
     setError('')
     setNotice('')
-    const { error: actionError } = await supabase.rpc('approve_school_application', { p_application_id: id })
-    if (actionError) setError(actionError.message)
-    else { setNotice('School approved. Its tenant and owner access have been created; domain setup remains pending.'); await load() }
+    const { data: approvedSchoolId, error: actionError } = await supabase.rpc('approve_school_application', { p_application_id: id })
+    if (actionError) {
+      setError(actionError.message)
+    } else {
+      const { data: provisionResult, error: provisionError } = await supabase.functions.invoke('provision-school-github', {
+        body: { school_id: approvedSchoolId },
+      })
+      if (provisionError || provisionResult?.error) {
+        const reason = provisionError?.message || provisionResult?.error || 'GitHub folder provisioning is pending.'
+        setNotice(`School approved and tenant created. GitHub folder setup needs attention: ${reason}`)
+      } else {
+        setNotice(`School approved. Its tenant, owner access and GitHub website folder are ready at ${provisionResult.path}.`)
+      }
+      await load()
+    }
     setBusyId('')
   }
 
@@ -160,6 +173,17 @@ export default function SchoolAdmin() {
           <section className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8" onClick={event => event.stopPropagation()}>
             <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-primary-600">School tenant record</p><h2 className="mt-2 text-2xl font-extrabold text-slate-900">{selectedTenant.name || selectedTenant.school_name || 'School details'}</h2><p className="mt-1 text-xs text-slate-400">Complete fields currently stored in the schools table</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={() => navigate(`/schools/dashboard?schoolId=${encodeURIComponent(String(selectedTenant.id))}`)} className="rounded-full bg-primary-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700">Open school CRM</button><button type="button" onClick={() => setSelectedTenant(null)} className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50">Close</button></div></div>
             <div className="mt-6 grid gap-3 sm:grid-cols-2">{Object.entries(selectedTenant).map(([field,value]) => <div key={field} className="min-w-0 rounded-xl bg-slate-50 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{field.replaceAll('_',' ')}</p><p className="mt-1 break-words text-sm font-medium text-slate-800">{value === null || value === '' ? '—' : typeof value === 'object' ? JSON.stringify(value,null,2) : typeof value === 'boolean' ? (value ? 'Yes' : 'No') : field.endsWith('_at') ? new Date(String(value)).toLocaleString() : String(value)}</p></div>)}</div>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <div><p className="text-sm font-bold text-slate-800">GitHub website folder</p><p className="mt-1 text-xs text-slate-500">Create or refresh this school's version-controlled website snapshot.</p></div>
+              <button type="button" disabled={repositoryBusyId === String(selectedTenant.id)} onClick={async () => {
+                const schoolId = String(selectedTenant.id)
+                setRepositoryBusyId(schoolId)
+                const { data, error: syncError } = await supabase.functions.invoke('provision-school-github', { body: { school_id: schoolId } })
+                if (syncError || data?.error) setError(syncError?.message || data?.error || 'Unable to synchronise the school folder.')
+                else setNotice(`GitHub folder synchronised: ${data.path} (${data.files_written} files).`)
+                setRepositoryBusyId('')
+              }} className="rounded-full bg-primary-600 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{repositoryBusyId === String(selectedTenant.id) ? 'Synchronising…' : 'Create / sync GitHub folder'}</button>
+            </div>
           </section>
         </div>}
       </div>

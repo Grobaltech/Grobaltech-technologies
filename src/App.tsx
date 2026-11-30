@@ -1,6 +1,7 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Layout from './components/Layout'
+import { supabase } from './lib/supabase'
 
 const AuthLanding = lazy(() => import('./pages/AuthLanding'))
 const Products = lazy(() => import('./pages/Products'))
@@ -18,10 +19,35 @@ const DashboardRouter = lazy(() => import('./pages/DashboardRouter'))
 const SchoolDashboard = lazy(() => import('./pages/SchoolDashboard'))
 const SchoolWebsite = lazy(() => import('./pages/SchoolWebsite'))
 
-function App() {
+function HostDomainRouter() {
+  const [schoolSlug, setSchoolSlug] = useState<string | null>(null)
+  const [checked, setChecked] = useState(false)
+
+  useEffect(() => {
+    const hostname = window.location.hostname.toLowerCase()
+    if (hostname === 'localhost' || hostname.endsWith('.workers.dev') || hostname.endsWith('.pages.dev')) {
+      setChecked(true)
+      return
+    }
+
+    let active = true
+    supabase.rpc('resolve_school_website', { p_hostname: hostname }).then(({ data, error }) => {
+      if (!active) return
+      if (!error && typeof data === 'string' && data) setSchoolSlug(data)
+      setChecked(true)
+    }).catch(() => { if (active) setChecked(true) })
+
+    return () => { active = false }
+  }, [])
+
+  if (!checked) return <main className="grid min-h-screen place-items-center bg-slate-50 text-sm font-semibold text-slate-500">Loading your website…</main>
+  if (schoolSlug) return <SchoolWebsite slugOverride={schoolSlug} />
+  return <ApplicationRoutes />
+}
+
+function ApplicationRoutes() {
   return (
-    <Suspense fallback={<main className="grid min-h-screen place-items-center bg-slate-50 text-sm font-semibold text-slate-500">Loading your workspace…</main>}>
-      <Routes>
+    <Routes>
         <Route path="/" element={<Layout />}>
           <Route index element={<AuthLanding />} />
           <Route path="products" element={<Products />} />
@@ -42,6 +68,13 @@ function App() {
         <Route path="/platform/:section" element={<PlatformWorkspace />} />
         <Route path="/platform/schools" element={<SchoolAdmin />} />
       </Routes>
+  )
+}
+
+function App() {
+  return (
+    <Suspense fallback={<main className="grid min-h-screen place-items-center bg-slate-50 text-sm font-semibold text-slate-500">Loading your workspace…</main>}>
+      <HostDomainRouter />
     </Suspense>
   )
 }

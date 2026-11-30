@@ -183,7 +183,7 @@ insert into public.curriculum_subjects(code,name,category) values
  ('GENSCI','General Science','core'),('ATESO','Ateso','language'),('DHOP','Dhopadhola','language'),
  ('LEB_ACOLI','Leb Acoli','language'),('LEBLANGO','Leblango','language'),('LUGBARATI','Lugbarati','language'),
  ('LUMASAABA','Lumasaaba','language'),('LUSOGA','Lusoga','language'),('RUNYORO','Runyoro-Rutooro','language'),
- ('RUNYANKORE','Runyankore-Rukiga','language'),('CLOTH','Clothing and Textile','a_level'),
+ ('RUNYANKORE','Runyankore-Rukiga','language'),('CLOTH','Clothing and Textile','a_level'),('FOODS','Foods and Nutrition','a_level'),
  ('ECON','Economics','a_level'),('METAL','Metal Work','a_level'),('MUSIC','Music','a_level'),
  ('TECHDRAW','Technical Drawing','a_level'),('WOOD','Wood Work','a_level')
 on conflict(code) do update set name=excluded.name,category=excluded.category,is_active=true;
@@ -274,12 +274,20 @@ s as (select id,code from public.curriculum_subjects)
 insert into public.curriculum_level_items(framework_id,level_code,item_type,subject_id,is_compulsory,is_examined,group_code,ordinal)
 select f.id,v.level_code,'subject',s.id,v.compulsory,true,v.grp,v.ord
 from f cross join (values
- ('S1','ENG',true,'core',1),('S1','MATH',true,'core',2),('S1','HIST',true,'core',3),('S1','GEO',true,'core',4),('S1','PHY',true,'core',5),('S1','BIO',true,'core',6),('S1','CHEM',true,'core',7),('S1','PE',true,'core',8),('S1','CRE',true,'religious',9),('S1','ENT',true,'core',10),('S1','KIS',true,'core',11),
- ('S2','ENG',true,'core',1),('S2','MATH',true,'core',2),('S2','HIST',true,'core',3),('S2','GEO',true,'core',4),('S2','PHY',true,'core',5),('S2','BIO',true,'core',6),('S2','CHEM',true,'core',7),('S2','PE',true,'core',8),('S2','CRE',true,'religious',9),('S2','ENT',true,'core',10),('S2','KIS',true,'core',11),
- ('S3','ENG',true,'core',1),('S3','MATH',true,'core',2),('S3','HIST',true,'core',3),('S3','GEO',true,'core',4),('S3','PHY',true,'core',5),('S3','BIO',true,'core',6),('S3','CHEM',true,'core',7),
- ('S4','ENG',true,'core',1),('S4','MATH',true,'core',2),('S4','HIST',true,'core',3),('S4','GEO',true,'core',4),('S4','PHY',true,'core',5),('S4','BIO',true,'core',6),('S4','CHEM',true,'core',7)
+ ('S1','ENG',true,'core',1),('S1','MATH',true,'core',2),('S1','HIST',true,'core',3),('S1','GEO',true,'core',4),('S1','PHY',true,'science_core',5),('S1','BIO',true,'core',6),('S1','CHEM',true,'core',7),('S1','PE',true,'core',8),('S1','CRE',true,'religious',9),('S1','ENT',true,'core',10),('S1','KIS',true,'core',11),
+ ('S2','ENG',true,'core',1),('S2','MATH',true,'core',2),('S2','HIST',true,'core',3),('S2','GEO',true,'core',4),('S2','PHY',true,'science_core',5),('S2','BIO',true,'core',6),('S2','CHEM',true,'core',7),('S2','PE',true,'core',8),('S2','CRE',true,'religious',9),('S2','ENT',true,'core',10),('S2','KIS',true,'core',11),
+ ('S3','ENG',true,'core',1),('S3','MATH',true,'core',2),('S3','HIST',true,'core',3),('S3','GEO',true,'core',4),('S3','PHY',true,'science_core',5),('S3','BIO',true,'core',6),('S3','CHEM',true,'core',7),
+ ('S4','ENG',true,'core',1),('S4','MATH',true,'core',2),('S4','HIST',true,'core',3),('S4','GEO',true,'core',4),('S4','PHY',true,'science_core',5),('S4','BIO',true,'core',6),('S4','CHEM',true,'core',7)
 ) v(level_code,code,compulsory,grp,ord) join s on s.code=v.code
 on conflict do nothing;
+
+-- General Science is an alternative compulsory science option for learners with special educational needs.
+with f as (select id from public.curriculum_frameworks where code='ug-secondary'),
+s as (select id,code from public.curriculum_subjects)
+insert into public.curriculum_level_items(framework_id,level_code,item_type,subject_id,is_compulsory,is_examined,group_code,ordinal)
+select f.id,v.level_code,'subject',s.id,true,true,'science_core',5
+from f cross join (values ('S1','GENSCI'),('S2','GENSCI'),('S3','GENSCI'),('S4','GENSCI')) v(level_code,code)
+join s on s.code=v.code on conflict do nothing;
 
 -- Secondary religious education is a choice between CRE and IRE, never both as compulsory papers.
 with f as (select id from public.curriculum_frameworks where code='ug-secondary'),

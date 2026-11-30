@@ -111,7 +111,7 @@ begin
       where s->>'type'='hero' and s->>'title'='We prepare your child for life'
     );
 end;
-$;
+$$;
 
 revoke all on function public.seed_school_website_demo(uuid) from public, anon, authenticated;
 

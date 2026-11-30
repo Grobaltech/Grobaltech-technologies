@@ -132,8 +132,13 @@ export default function SchoolRegister() {
             </div>
             <div>
               <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-slate-500">Your initial school website address</h3>
-              <label className="block text-sm font-medium text-slate-700">Preferred school address<input className={inputClass + ' mt-1.5'} value={subdomain} onChange={e => setSubdomain(slugifySchoolName(e.target.value))} placeholder="st-marys-college" required /><span className="mt-1 block text-xs text-slate-400">Grobaltech will reserve this name after approval. The full web address will be activated when the Grobaltech domain is configured.</span></label>
-              <p className="mt-3 rounded-xl bg-primary-50 p-3 text-xs leading-5 text-primary-800">Your school can later connect its own registered domain. Your website pages, images, branding and school records will remain in the same workspace.</p>
+              <label className="block text-sm font-medium text-slate-700">School website address<input className={inputClass + ' mt-1.5'} value={subdomain} onChange={e => setSubdomain(slugifySchoolName(e.target.value))} placeholder="st-marys-college" required /><span className="mt-1 block text-xs text-slate-400">Choose the unique web address name for your school. Grobaltech will reserve it after approval.</span></label>
+              <div className="mt-3 rounded-xl border border-primary-100 bg-primary-50 p-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-primary-700">Development website address</p>
+                <p className="mt-2 break-all text-sm font-bold text-primary-900">{window.location.origin}/school/{slugifySchoolName(subdomain) || 'your-school-name'}</p>
+                <p className="mt-2 text-xs leading-5 text-primary-800">This address uses the current Grobaltech development website. When our permanent Grobaltech domain is configured, school subdomains can be activated without rebuilding or moving the school's website.</p>
+              </div>
+              <p className="mt-3 text-xs leading-5 text-slate-500">Your school can later connect its own registered domain. Website pages, images, branding, settings and school records remain attached to the same school workspace.</p>
             </div>
             <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-full bg-primary-600 px-6 py-3.5 font-bold text-white shadow-lg shadow-primary-600/20 transition hover:bg-primary-700 disabled:cursor-wait disabled:opacity-60">
               {busy ? 'Submitting registration…' : 'Create account & submit application'} <ArrowRight size={18} />

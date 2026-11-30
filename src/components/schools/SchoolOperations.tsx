@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { Activity, BookOpen, CalendarDays, CheckCircle2, CircleDollarSign, GraduationCap, Loader2, Plus, RefreshCw, Search, ShieldCheck, UserPlus, Users, Wallet } from 'lucide-react'
+import { BookOpen, CalendarDays, CheckCircle2, CircleDollarSign, GraduationCap, Loader2, Plus, RefreshCw, Search, UserPlus, Users, Wallet } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
 type Section = 'students'|'staff'|'academics'|'finance'

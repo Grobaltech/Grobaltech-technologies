@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import { Autoplay, EffectFade, Navigation, Pagination } from 'swiper/modules'
-import { ArrowRight, CalendarCheck, CheckCircle2, ChevronDown, ChevronRight, Clock3, Mail, MapPin, Menu, Phone, Plus, Quote, Sparkles, X } from 'lucide-react'
+import { ArrowRight, CalendarCheck, CheckCircle2, ChevronDown, ChevronRight, Clock3, Mail, MapPin, Menu, Phone, Quote, Sparkles, X } from 'lucide-react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCartShopping, faBookOpen, faHeadset, faArrowUp, faGlobe } from '@fortawesome/free-solid-svg-icons'
 import { faFacebookF, faInstagram, faXTwitter, faYoutube } from '@fortawesome/free-brands-svg-icons'
@@ -78,7 +78,6 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
  const [websiteSettings,setWebsiteSettings]=useState<WebsiteSettings>({theme_id:'nursery-playful',theme_settings:{}})
  const [loading,setLoading]=useState(true)
  const [mobileOpen,setMobileOpen]=useState(false)
- const [mobileExpanded,setMobileExpanded]=useState('pages')
  const location=useLocation()
  const pathParts=location.pathname.split('/').filter(Boolean)
  const routePageSlug=slugOverride?(pathParts[0]||'home'):(pathParts[2]||'home')

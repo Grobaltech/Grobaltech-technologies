@@ -2,11 +2,11 @@
 -- automatic school class provisioning, school-selected subject offerings and ECCE observations.
 
 insert into public.sections(code,name,ordinal) values
- ('early_childhood','Early Childhood / ECCE',1),('primary','Primary',2),('secondary','Secondary',3)
+ ('nursery','Nursery / Early Childhood ECCE',1),('primary','Primary',2),('secondary','Secondary',3)
 on conflict(code) do update set name=excluded.name, ordinal=excluded.ordinal;
 
 insert into public.cycles(code,name,section_code,ordinal,completion_kind) values
- ('nursery','Nursery / Pre-Primary ECCE','early_childhood',1,'graduation_certificate'),
+ ('nursery','Nursery / Pre-Primary ECCE','nursery',1,'graduation_certificate'),
  ('primary','Primary','primary',2,'ple'),
  ('o_level','Ordinary Level','secondary',3,'uce'),
  ('a_level','Advanced Level','secondary',4,'uace')

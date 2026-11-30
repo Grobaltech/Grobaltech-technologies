@@ -338,6 +338,11 @@ begin
      or s.code=any(p_subject_codes)
   on conflict(school_id,subject_id,cycle_code) do update set enabled=true;
  end if;
+ if 'a_level'=any(p_cycles) then
+  insert into public.school_subject_offerings(school_id,subject_id,cycle_code,enabled)
+  select p_school_id,s.id,'a_level',true from public.curriculum_subjects s where s.code='GP'
+  on conflict(school_id,subject_id,cycle_code) do update set enabled=true;
+ end if;
  -- Save only valid central catalogue entries. Subjects are school offerings, not school-created records.
  if coalesce(cardinality(p_subject_codes),0)>0 then
   insert into public.school_subject_offerings(school_id,subject_id,cycle_code,enabled)

@@ -3,12 +3,13 @@ import { FileImage, FileText, Loader2, Upload, ExternalLink, Trash2 } from 'luci
 import { supabase } from '../../lib/supabase'
 
 type Props={schoolId:string;primaryColor:string}
+type ImageUploadProps={schoolId:string;value:string;onChange:(url:string)=>void;label?:string}
 type StoredFile={name:string;id?:string;metadata?:Record<string,unknown>;created_at?:string}
 
 function safeName(name:string){return name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(-110)||'upload'}
 function prettySize(value:unknown){const n=Number(value||0);if(!n)return '';return n<1024*1024?(n/1024).toFixed(0)+' KB':(n/1024/1024).toFixed(1)+' MB'}
 
-export function MediaUploadField({schoolId,value,onChange,label='Upload image'}:Props&{value:string;onChange:(url:string)=>void;label?:string}){
+export function MediaUploadField({schoolId,value,onChange,label='Upload image'}:ImageUploadProps){
  const [busy,setBusy]=useState(false);const [error,setError]=useState('')
  async function upload(file?:File){if(!file)return;setError('');if(!file.type.startsWith('image/')){setError('Choose an image file.');return}if(file.size>50*1024*1024){setError('Images must be 50 MB or smaller.');return}setBusy(true);try{const path=schoolId+'/'+Date.now()+'-'+crypto.randomUUID()+'-'+safeName(file.name);const {error:uploadError}=await supabase.storage.from('school-media').upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;const {data}=supabase.storage.from('school-media').getPublicUrl(path);onChange(data.publicUrl)}catch(e){setError(e instanceof Error?e.message:'Upload failed. Check your school media permissions.')}finally{setBusy(false)}}
  return <div className="mt-2 flex flex-wrap items-center gap-2"><label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">{busy?<Loader2 size={14} className="animate-spin"/>:<Upload size={14}/>} {busy?'Uploading…':label}<input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={e=>{void upload(e.target.files?.[0]);e.currentTarget.value=''}}/></label>{value&&<a href={value} target="_blank" rel="noreferrer" className="text-xs font-semibold text-blue-600">View image</a>}{error&&<span role="alert" className="w-full text-xs text-red-600">{error}</span>}</div>

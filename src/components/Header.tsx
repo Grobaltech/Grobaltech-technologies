@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router-dom'
-import { Phone, Menu, Search, ChevronDown, GraduationCap } from 'lucide-react'
-import { useState } from 'react'
+import { Phone, Menu, Search, ChevronDown, GraduationCap, UserRound, LogOut, LayoutDashboard, UserPlus } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
 
 const navItems = [
   { to: '/', label: 'Home' },
@@ -18,6 +19,25 @@ const featureItems = [
 export default function Header() {
   const [open, setOpen] = useState(false)
   const [featuresOpen, setFeaturesOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
+  const [user, setUser] = useState<{ email?: string } | null>(null)
+  const [signingOut, setSigningOut] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    void supabase.auth.getUser().then(({ data }) => { if (active) setUser(data.user ? { email: data.user.email } : null) })
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ? { email: session.user.email } : null)
+    })
+    return () => { active = false; subscription.unsubscribe() }
+  }, [])
+
+  async function handleSignOut() {
+    setSigningOut(true)
+    const { error } = await supabase.auth.signOut()
+    setSigningOut(false)
+    if (!error) { setAccountOpen(false); setOpen(false); window.location.assign('/') }
+  }
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-sm">
@@ -94,6 +114,31 @@ export default function Header() {
 
           <div className="flex items-center gap-3">
             <button onClick={() => window.dispatchEvent(new Event('grobaltech:open-search'))} aria-label="Search products" title="Search (Ctrl+K)" className="w-10 h-10 rounded-full flex items-center justify-center text-slate-700 hover:bg-primary-50 hover:text-primary-600 transition"><Search className="w-5 h-5" /></button>
+            <div className="relative">
+              <button type="button" onClick={() => setAccountOpen(value => !value)} aria-label="User account" aria-expanded={accountOpen} className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:border-primary-200 hover:bg-primary-50 hover:text-primary-600">
+                <UserRound className="h-5 w-5" />
+              </button>
+              {accountOpen && (
+                <div className="absolute right-0 top-full mt-3 w-72 overflow-hidden rounded-2xl border border-slate-100 bg-white p-2 shadow-xl shadow-slate-900/10">
+                  {user ? (
+                    <>
+                      <div className="border-b border-slate-100 px-3 py-3">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Signed in</p>
+                        <p className="mt-1 truncate text-sm font-semibold text-slate-800">{user.email || 'Your account'}</p>
+                      </div>
+                      <Link to="/dashboard" onClick={() => setAccountOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-700 hover:bg-primary-50 hover:text-primary-700"><LayoutDashboard className="h-4 w-4"/> My workspace</Link>
+                      <button type="button" disabled={signingOut} onClick={() => void handleSignOut()} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-60"><LogOut className="h-4 w-4"/>{signingOut ? 'Signing out…' : 'Sign out'}</button>
+                    </>
+                  ) : (
+                    <>
+                      <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Your account</p>
+                      <Link to="/schools/login" onClick={() => setAccountOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><UserRound className="h-4 w-4"/> Sign in</Link>
+                      <Link to="/schools/register" onClick={() => setAccountOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><UserPlus className="h-4 w-4"/> Create an account / Register school</Link>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
             <a href="tel:+1237878222" className="hidden md:flex items-center gap-2 text-sm font-medium text-slate-700">
               <span className="w-9 h-9 rounded-full bg-primary-100 text-primary-600 flex items-center justify-center"><Phone className="w-4 h-4" /></span>
               <span className="hidden xl:inline">+123 7878 222</span>
@@ -115,6 +160,21 @@ export default function Header() {
                   {item.label}
                 </Link>
               ))}
+              <div className="mt-2 border-t border-slate-100 pt-2">
+                <p className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-400">Account</p>
+                {user ? (
+                  <>
+                    <p className="truncate px-3 py-1 text-xs text-slate-500">{user.email}</p>
+                    <Link to="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-primary-50"><LayoutDashboard className="h-4 w-4"/> My workspace</Link>
+                    <button type="button" disabled={signingOut} onClick={() => void handleSignOut()} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-red-600 hover:bg-red-50"><LogOut className="h-4 w-4"/>{signingOut ? 'Signing out…' : 'Sign out'}</button>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/schools/login" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-primary-50"><UserRound className="h-4 w-4"/> Sign in</Link>
+                    <Link to="/schools/register" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-primary-50"><UserPlus className="h-4 w-4"/> Create an account / Register school</Link>
+                  </>
+                )}
+              </div>
               <button type="button" onClick={() => setFeaturesOpen(!featuresOpen)} aria-expanded={featuresOpen} className="flex w-full items-center justify-between px-3 py-2 rounded-lg text-left font-medium text-slate-700 hover:bg-primary-50 hover:text-primary-600">
                 <span>Features</span>
                 <ChevronDown className={`w-4 h-4 transition-transform ${featuresOpen ? 'rotate-180' : ''}`} />

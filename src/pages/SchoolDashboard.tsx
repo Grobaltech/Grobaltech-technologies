@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { CSSProperties, FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  Activity, BookOpen, Building2, Check, ChevronDown, ChevronRight, CircleHelp,
+  Activity, BookOpen, Building2, Check, ChevronDown, ChevronRight,
   ExternalLink, Globe2, GraduationCap, LayoutDashboard, LogOut,
   Menu, Palette, Save, Settings2, ShieldCheck, Sparkles, Users, Wallet, X
 } from 'lucide-react'

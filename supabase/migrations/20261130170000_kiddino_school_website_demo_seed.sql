@@ -105,10 +105,13 @@ begin
       published_at=coalesce(p.published_at,now()),
       updated_at=now()
   where p.school_id=p_school_id and p.slug='home'
-    and p.published_content is null
     and exists (
       select 1 from jsonb_array_elements(coalesce(p.page_content->'sections','[]'::jsonb)) s
       where s->>'type'='hero' and s->>'title'='We prepare your child for life'
+    )
+    and (
+      not exists (select 1 from jsonb_array_elements(coalesce(p.page_content->'sections','[]'::jsonb)) s where s->>'type'='blog')
+      or not exists (select 1 from jsonb_array_elements(coalesce(p.published_content->'sections','[]'::jsonb)) s where s->>'type'='blog')
     );
 end;
 $$;

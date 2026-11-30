@@ -47,7 +47,8 @@ const finance = [...leadership,'bursar','assistant_bursar']
 const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; roles: string[] }[] = [
   { id:'overview', label:'Overview', icon:LayoutDashboard, roles:['*'] },
   { id:'students', label:'Students & guardians', icon:GraduationCap, roles:[...academics,'assistant_secretary','staff'] },
-  { id:'staff', label:'Staff management', icon:Users, roles:[...leadership,'secretary','assistant_secretary','staff'] },\n  { id:'users', label:'User & role management', icon:ShieldCheck, roles:leadership },
+  { id:'staff', label:'Staff management', icon:Users, roles:[...leadership,'secretary','assistant_secretary','staff'] },
+  { id:'users', label:'User & role management', icon:ShieldCheck, roles:leadership },
   { id:'academics', label:'Academics', icon:BookOpen, roles:academics },
   { id:'finance', label:'Fees & finance', icon:Wallet, roles:finance },
   { id:'themes', label:'Website themes', icon:Sparkles, roles:leadership },

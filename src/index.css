@@ -230,12 +230,29 @@ html[data-pattern="grid"] body { background-image:linear-gradient(#94a3b818 1px,
 
 
 /* School hero slide image motion presets */
-.school-hero-swiper .hero-image-zoom { animation: schoolHeroZoom 8s ease-out both; }
-.school-hero-swiper .hero-image-kenburns { animation: schoolHeroKenBurns 10s ease-in-out both; }
-.school-hero-swiper .hero-image-blur { animation: schoolHeroBlur 1.2s ease-out both; }
+ .school-hero-swiper .hero-slide-image { opacity:.72; transform:scale(1.06); filter:saturate(.92); transition:opacity 1.1s ease,transform 1.4s cubic-bezier(.2,.75,.25,1),filter 1.1s ease; }
+.school-hero-swiper .swiper-slide-active .hero-slide-image { opacity:1; transform:scale(1); filter:saturate(1); }
+.school-hero-swiper .swiper-slide-active .hero-image-zoom { animation: schoolHeroZoom 8s ease-out both; }
+.school-hero-swiper .swiper-slide-active .hero-image-kenburns { animation: schoolHeroKenBurns 10s ease-in-out both; }
+.school-hero-swiper .swiper-slide-active .hero-image-blur { animation: schoolHeroBlur 1.2s ease-out both; }
+.school-hero-swiper .hero-slide-panel { opacity:0; transform:translate3d(0,34px,0) scale(.975); filter:blur(5px); clip-path:inset(0 0 0 0 round 42px); }
+.school-hero-swiper .swiper-slide-active .hero-slide-panel { animation:schoolHeroPanelIn .95s cubic-bezier(.16,1,.3,1) both; }
+.school-hero-swiper .swiper-slide-active .hero-slide-caption { animation:schoolHeroCaptionIn .8s cubic-bezier(.16,1,.3,1) both; }
+.school-hero-swiper .swiper-slide-active .hero-slide-caption:nth-child(1) { animation-delay:calc(var(--hero-caption-delay, 250ms) + 80ms); }
+.school-hero-swiper .swiper-slide-active .hero-slide-caption:nth-child(2) { animation-delay:calc(var(--hero-caption-delay, 250ms) + 190ms); }
+.school-hero-swiper .swiper-slide-active .hero-slide-caption:nth-child(3) { animation-delay:calc(var(--hero-caption-delay, 250ms) + 300ms); }
+.school-hero-swiper .swiper-slide-active .hero-slide-caption:nth-child(4) { animation-delay:calc(var(--hero-caption-delay, 250ms) + 410ms); }
+.school-hero-swiper [data-text-animation="fadeInDown"] { --hero-caption-from:translate3d(0,-28px,0); }
+.school-hero-swiper [data-text-animation="fadeInLeft"] { --hero-caption-from:translate3d(-32px,0,0); }
+.school-hero-swiper [data-text-animation="fadeInRight"] { --hero-caption-from:translate3d(32px,0,0); }
+.school-hero-swiper [data-text-animation="zoomIn"] { --hero-caption-from:scale(.82); }
+.school-hero-swiper [data-text-animation="backInUp"] { --hero-caption-from:translate3d(0,42px,0) scale(.88); }
+@keyframes schoolHeroPanelIn { 0% { opacity:0; transform:translate3d(0,34px,0) scale(.975); filter:blur(5px); } 70% { opacity:1; filter:blur(0); } 100% { opacity:1; transform:translate3d(0,0,0) scale(1); filter:blur(0); } }
+@keyframes schoolHeroCaptionIn { 0% { opacity:0; transform:var(--hero-caption-from,translate3d(0,24px,0)); filter:blur(3px); } 100% { opacity:1; transform:translate3d(0,0,0) scale(1); filter:blur(0); } }
 @keyframes schoolHeroZoom { from { transform: scale(1); } to { transform: scale(1.12); } }
 @keyframes schoolHeroKenBurns { from { transform: scale(1.08) translate3d(-1%,0,0); } to { transform: scale(1.18) translate3d(1.5%,-1%,0); } }
 @keyframes schoolHeroBlur { from { opacity: .35; filter: blur(12px); transform: scale(1.04); } to { opacity: 1; filter: blur(0); transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) {
+  .school-hero-swiper .hero-slide-image, .school-hero-swiper .hero-slide-panel, .school-hero-swiper .hero-slide-caption { animation:none!important; transition:none!important; opacity:1!important; transform:none!important; filter:none!important; }
  .school-hero-swiper .hero-image-zoom, .school-hero-swiper .hero-image-kenburns, .school-hero-swiper .hero-image-blur { animation: none; }
 }

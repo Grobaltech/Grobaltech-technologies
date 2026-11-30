@@ -153,7 +153,7 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
   {activeSlug!=='home'&&<div className="border-b border-orange-100 bg-orange-50/70 px-5 py-3 sm:px-8"><nav aria-label="Breadcrumb" className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 text-xs font-bold text-slate-500"><Link to={homePath} className="transition hover:text-slate-900" style={{color:brand.primary_color}}>Home</Link><span aria-hidden="true">/</span><span aria-current="page" className="text-slate-700">{currentTitle}</span></nav></div>}
   <WebsiteMotionRoot>
    {hero&&<Swiper modules={[Autoplay,EffectFade,EffectCube,EffectCoverflow,EffectFlip,EffectCreative,Navigation,Pagination]} effect={(hero.slider?.effect||"fade") as "slide"|"fade"|"cube"|"coverflow"|"flip"|"creative"} speed={hero.slider?.speed??800} loop={heroSlides.length>1} autoplay={heroSlides.length>1&&hero.slider?.autoplay!==false?{delay:hero.slider?.delay??5800,disableOnInteraction:false}:false} navigation={hero.slider?.navigation??true} pagination={hero.slider?.pagination===false?false:{clickable:true}} className="school-hero-swiper">
-    {heroSlides.map((slide,index)=><SwiperSlide key={slide.id||index}>{({isActive})=><section className="relative flex min-h-[570px] items-center overflow-hidden bg-slate-100 sm:min-h-[690px]">
+    {heroSlides.map((slide,index)=><SwiperSlide key={slide.id||index}><section className="relative flex min-h-[570px] items-center overflow-hidden bg-slate-100 sm:min-h-[690px]">
      {slide.imageUrl&&<img src={slide.imageUrl} alt="" fetchPriority={index===0?'high':'auto'} className={"hero-slide-image absolute inset-0 h-full w-full object-cover "+(slide.imageEffect!=="none"?"hero-image-"+(slide.imageEffect||"zoom"):"hero-image-static")}/>}
      <div className="absolute inset-0 bg-gradient-to-r from-slate-950/35 via-slate-950/10 to-transparent"/>
      <div className="absolute -right-20 -top-24 h-80 w-80 rounded-full border-[48px]" style={{borderColor:brand.accent_color+'88'}}/>
@@ -164,7 +164,7 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
       {slide.buttonText&&<div className="hero-slide-caption mt-8"><ActionLink href={slide.buttonUrl||'#contact'} primaryColor={brand.primary_color}>{slide.buttonText}</ActionLink></div>}
       <span className="pointer-events-none absolute -bottom-5 -right-5 h-16 w-16 rounded-full border-[9px]" style={{borderColor:brand.accent_color}}/>
      </div></div>
-    </section>}</SwiperSlide>)}
+    </section></SwiperSlide>)}
    </Swiper>}
    {!hero&&activeSlug==='home'&&<section className="bg-orange-50 px-6 py-24"><div className="mx-auto max-w-7xl"><p className="text-xs font-black uppercase tracking-widest" style={{color:brand.primary_color}}>{school.name}</p><h1 className="mt-4 text-4xl font-black" style={{color:brand.secondary_color}}>Welcome to {school.name}</h1></div></section>}
    {!hero&&activeSlug!=='home'&&<section className="relative overflow-hidden px-6 py-16 sm:py-20" style={{background:brand.secondary_color}}><div className="mx-auto max-w-7xl"><p className="text-xs font-black uppercase tracking-[.2em]" style={{color:brand.accent_color}}>{school.name}</p><h1 className="mt-3 text-4xl font-black text-white sm:text-5xl">{currentTitle}</h1><p className="mt-3 max-w-2xl text-sm leading-7 text-white/75">Explore {currentTitle.toLowerCase()} at {school.name}.</p></div><span className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full border-[36px]" style={{borderColor:brand.primary_color+'66'}}/></section>}

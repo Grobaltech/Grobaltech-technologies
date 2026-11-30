@@ -242,11 +242,11 @@ begin
  -- Save only valid central catalogue entries. Subjects are school offerings, not school-created records.
  if coalesce(cardinality(p_subject_codes),0)>0 then
   insert into public.school_subject_offerings(school_id,subject_id,cycle_code,enabled)
-  select p_school_id,s.id,c,true
-  from unnest(p_subject_codes) code
-  join public.curriculum_subjects s on s.code=code
-  cross join unnest(p_cycles) c
-  where c in ('o_level','a_level')
+  select p_school_id,s.id,selected_cycles.cycle_code,true
+  from unnest(p_subject_codes) as requested(code)
+  join public.curriculum_subjects s on s.code=requested.code
+  cross join unnest(p_cycles) as selected_cycles(cycle_code)
+  where selected_cycles.cycle_code in ('o_level','a_level')
   on conflict(school_id,subject_id,cycle_code) do update set enabled=true;
  end if;
  insert into public.school_learning_area_offerings(school_id,learning_area_id,enabled)

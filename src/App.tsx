@@ -68,7 +68,9 @@ function ApplicationRoutes() {
         <Route path="/dashboard" element={<DashboardRouter />} />
         <Route path="/schools/dashboard" element={<SchoolDashboard />} />
         <Route path="/school/:slug" element={<SchoolWebsite />} />
+        <Route path="/school/:slug/:pageSlug" element={<SchoolWebsite />} />
         <Route path="/schools/:slug" element={<SchoolWebsite />} />
+        <Route path="/schools/:slug/:pageSlug" element={<SchoolWebsite />} />
         <Route path="/platform" element={<PlatformDashboard />} />
         <Route path="/platform/users" element={<PlatformUsers />} />
         <Route path="/platform/:section" element={<PlatformWorkspace />} />

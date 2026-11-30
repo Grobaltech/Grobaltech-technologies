@@ -23,7 +23,7 @@ declare
   subdomain_root text;
   school_slug text;
 begin
-  requested_host := lower(regexp_replace(trim(coalesce(p_hostname, '')), '\\.$', ''));
+  requested_host := lower(trim(trailing '.' from trim(coalesce(p_hostname, ''))));
 
   if requested_host = '' then
     return null;

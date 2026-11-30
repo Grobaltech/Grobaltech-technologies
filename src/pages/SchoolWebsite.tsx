@@ -14,7 +14,7 @@ import 'swiper/css/pagination'
 
 type School={id:string;name:string;slug:string;country:string;district:string|null;address:string|null;contact_phone:string|null;contact_email:string|null}
 type Brand={logo_url:string|null;primary_color:string;secondary_color:string;accent_color:string;font_family:string;corner_style:string}
-type Page={id:string;title?:string;published_title:string|null;slug?:string;published_slug:string|null;published_content:{sections?:WebsiteSection[]}|null;sort_order:number}
+type Page={id:string;title?:string;published_title:string|null;slug?:string;published_slug:string|null;page_content?:{sections?:WebsiteSection[]}|null;published_content:{sections?:WebsiteSection[]}|null;sort_order:number}
 type WebsiteSettings={theme_id:string;theme_settings:Record<string,unknown>}
 const emptyBrand:Brand={logo_url:null,primary_color:'#F47B45',secondary_color:'#20334B',accent_color:'#F7C85A',font_family:'Nunito',corner_style:'rounded'}
 function ActionLink({href,children,primaryColor,className=''}:{href:string;children:ReactNode;primaryColor:string;className?:string}){
@@ -67,6 +67,7 @@ function SectionContent({section,brand,school}:{section:WebsiteSection;brand:Bra
 export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
  const {slug:routeSlug=''}=useParams()
  const slug=slugOverride||routeSlug
+ const previewMode=new URLSearchParams(window.location.search).get('preview')==='1'
  const [school,setSchool]=useState<School|null>(null)
  const [brand,setBrand]=useState<Brand>(emptyBrand)
  const [pages,setPages]=useState<Page[]>([])
@@ -76,6 +77,10 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
  const [activeSlug,setActiveSlug]=useState('home')
  useEffect(()=>{let alive=true;async function load(){
   setLoading(true)
+  if(previewMode){
+   const {data:auth}=await supabase.auth.getUser()
+   if(!auth.user){if(alive){setSchool(null);setLoading(false)}return}
+  }
   const found=await supabase.from('schools').select('id,name,slug,country,district,address,contact_phone,contact_email').eq('slug',slug).in('status',['active','pending_setup']).is('deleted_at',null).maybeSingle()
   if(!alive)return
   if(found.error||!found.data){setSchool(null);setLoading(false);return}
@@ -83,14 +88,19 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
   const [branding,websiteSettingsResult,websitePages]=await Promise.all([
    supabase.from('school_branding').select('logo_url,primary_color,secondary_color,accent_color,font_family,corner_style').eq('school_id',found.data.id).maybeSingle(),
    supabase.from('school_website_settings').select('theme_id,theme_settings').eq('school_id',found.data.id).maybeSingle(),
-   supabase.from('school_website_pages').select('id,published_title,published_slug,published_content,sort_order').eq('school_id',found.data.id).order('sort_order')
+   (previewMode
+    ? supabase.from('school_website_pages').select('id,title,slug,status,page_content,published_title,published_slug,published_content,sort_order').eq('school_id',found.data.id).order('sort_order')
+    : supabase.from('school_website_pages').select('id,published_title,published_slug,published_content,sort_order').eq('school_id',found.data.id).eq('status','published').order('sort_order'))
   ])
   if(!alive)return
   if(branding.data)setBrand(branding.data as Brand)
   if(websiteSettingsResult.data)setWebsiteSettings(websiteSettingsResult.data as WebsiteSettings)
-  if(websitePages.data)setPages(websitePages.data as Page[])
+  if(websitePages.data){
+   const rows=websitePages.data as Page[]
+   setPages(previewMode?rows.map(page=>({...page,published_title:page.title||page.published_title,published_slug:page.slug||page.published_slug,published_content:page.page_content||page.published_content})):rows)
+  }
   setLoading(false)
- }void load();return()=>{alive=false}},[slug])
+ }void load();return()=>{alive=false}},[slug,previewMode])
  const current=useMemo(()=>pages.find(page=>(page.published_slug||page.slug)===activeSlug)||pages.find(page=>(page.published_slug||page.slug)==='home')||pages[0],[pages,activeSlug])
  const sections=(current?.published_content?.sections||[]).filter(section=>section.visible)
  const hero=sections.find(section=>section.type==='hero')
@@ -105,6 +115,7 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
  const schoolStyle={'--school-primary':brand.primary_color,'--school-secondary':brand.secondary_color,'--school-accent':brand.accent_color,fontFamily:brand.font_family} as CSSProperties
  const headerButton=headerSection?.buttonText||'Apply today'
  return <div data-school-theme={websiteSettings.theme_id} className="min-h-screen overflow-hidden bg-white text-slate-900" style={schoolStyle}>
+  {previewMode&&<div className="sticky top-0 z-[60] flex flex-wrap items-center justify-between gap-3 bg-slate-950 px-4 py-2.5 text-xs text-white shadow-lg sm:px-6"><span><strong className="mr-2 rounded-full bg-amber-300 px-2 py-1 text-[9px] font-black uppercase tracking-wider text-slate-950">Private preview</strong>Showing the latest saved website content. Only authorised school users can view this preview.</span><Link to={`/schools/dashboard?schoolId=${school.id}`} className="font-extrabold text-amber-300 hover:text-white">Back to website editor →</Link></div>}
   {topbar&&<div className="px-5 py-2.5 text-xs font-bold text-white sm:px-8" style={{background:brand.secondary_color}}><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2"><span>{topbar.title}</span><div className="flex flex-wrap gap-4"><span>{school.contact_phone}</span><span>{school.contact_email}</span><span>{topbar.body}</span></div></div></div>}
   <header className="sticky top-0 z-40 border-b border-orange-100/70 bg-white/95 shadow-[0_8px_28px_rgba(32,51,75,.06)] backdrop-blur"><div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3 sm:px-8">
    <Link to={slugOverride?'/':'/school/'+school.slug} onClick={()=>setActiveSlug('home')} className="flex min-w-0 items-center gap-3">{brand.logo_url?<img src={brand.logo_url} alt={school.name+' logo'} className="h-12 w-12 rounded-2xl object-contain"/>:<span className="grid h-12 w-12 place-items-center rounded-2xl text-lg font-black text-white" style={{background:brand.primary_color}}>{school.name.slice(0,1)}</span>}<span className="min-w-0"><strong className="block truncate text-base" style={{color:brand.secondary_color}}>{school.name}</strong><small className="block text-[10px] font-black uppercase tracking-wider text-slate-400">Learning • Growing • Thriving</small></span></Link>

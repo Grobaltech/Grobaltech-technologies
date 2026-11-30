@@ -135,7 +135,7 @@ insert into public.curriculum_subjects(code,name,category) values
  ('NFT','Nutrition and Food Technology','elective'),('ICT','Information and Communication Technology','elective'),
  ('TD','Technology and Design','elective'),('PREV','Pre-vocational Studies','elective'),
  ('SST','Social Studies','primary'),('SCI','Integrated Science','primary'),('CAPE','Creative Arts and Physical Education','primary'),
- ('LIT1','Literacy I','primary'),('LIT2','Literacy II','primary'),('NEWS','News and Oral Communication','primary'),
+ ('LIT1','Literacy I','primary'),('LIT2','Literacy II','primary'),('NEWS','News and Oral Communication','primary'),('LOCAL_LANG','Local Language','primary'),
  ('GP','General Paper','subsidiary'),('SUBMATH','Subsidiary Mathematics','subsidiary'),('SUBICT','Subsidiary ICT','subsidiary'),
  ('PRINC_IP','Principal ICT','a_level')
 on conflict(code) do update set name=excluded.name,category=excluded.category,is_active=true;
@@ -145,7 +145,7 @@ insert into public.curriculum_level_items(framework_id,level_code,item_type,subj
 select f.id,l.code,'subject',s.id,false,true,'optional',100
 from public.curriculum_frameworks f
 join public.levels l on (f.code='ug-secondary' and l.cycle_code in ('o_level','a_level'))
-join public.curriculum_subjects s on s.category in ('elective','language','a_level')
+join public.curriculum_subjects s on s.category in ('core','elective','language','a_level','subsidiary')
 where f.code='ug-secondary'
 on conflict do nothing;
 
@@ -179,21 +179,34 @@ from f cross join (values
  ('P3','learning_area','PRIMARY_LITERACY_I',true,false,'thematic',1),('P3','learning_area','PRIMARY_LITERACY_II',true,false,'thematic',2),('P3','learning_area','PRIMARY_MATHEMATICS',true,false,'thematic',3),('P3','learning_area','PRIMARY_RELIGIOUS_EDUCATION',true,false,'thematic',4),('P3','learning_area','PRIMARY_PHYSICAL_EDUCATION',true,false,'thematic',5),('P3','learning_area','PRIMARY_CPA',true,false,'thematic',6),('P3','learning_area','PRIMARY_NEWS',true,false,'thematic',7),
  ('P4','subject','ENG',true,false,'transition',1),('P4','subject','MATH',true,false,'transition',2),
  ('P4','subject','SST',true,false,'transition',3),('P4','subject','SCI',true,false,'transition',4),
- ('P4','subject','CRE',true,false,'transition',5),('P4','subject','CAPE',true,false,'transition',6),
- ('P4','subject','LUG',true,false,'transition',7),
+ ('P4','subject','CRE',true,false,'religious',5),('P4','subject','IRE',false,false,'religious',5),('P4','subject','CAPE',true,false,'transition',6),
+ ('P4','subject','LOCAL_LANG',true,false,'transition',7),
  ('P5','subject','ENG',true,false,'upper_primary',1),('P5','subject','MATH',true,false,'upper_primary',2),
  ('P5','subject','SCI',true,false,'upper_primary',3),('P5','subject','SST',true,false,'upper_primary',4),
- ('P5','subject','CRE',true,false,'upper_primary',5),('P5','subject','LUG',true,false,'upper_primary',6),('P5','subject','CAPE',true,false,'upper_primary',7),
+ ('P5','subject','CRE',true,false,'religious',5),('P5','subject','IRE',false,false,'religious',5),('P5','subject','LOCAL_LANG',true,false,'upper_primary',6),('P5','subject','CAPE',true,false,'upper_primary',7),
  ('P6','subject','ENG',true,false,'upper_primary',1),('P6','subject','MATH',true,false,'upper_primary',2),
  ('P6','subject','SCI',true,false,'upper_primary',3),('P6','subject','SST',true,false,'upper_primary',4),
- ('P6','subject','CRE',true,false,'upper_primary',5),('P6','subject','LUG',true,false,'upper_primary',6),('P6','subject','CAPE',true,false,'upper_primary',7),
+ ('P6','subject','CRE',true,false,'religious',5),('P6','subject','IRE',false,false,'religious',5),('P6','subject','LOCAL_LANG',true,false,'upper_primary',6),('P6','subject','CAPE',true,false,'upper_primary',7),
  ('P7','subject','ENG',true,true,'ple',1),('P7','subject','MATH',true,true,'ple',2),
- ('P7','subject','SCI',true,true,'ple',3),('P7','subject','SST',true,true,'ple',4),('P7','subject','CRE',true,true,'ple',5),
- ('P7','subject','LUG',false,false,'ple_support',6),('P7','subject','CAPE',false,false,'ple_support',7)
+ ('P7','subject','SCI',true,true,'ple',3),('P7','subject','SST',true,true,'ple',4),('P7','subject','CRE',true,true,'religious',5),('P7','subject','IRE',false,true,'religious',5),
+ ('P7','subject','LOCAL_LANG',false,false,'ple_support',6),('P7','subject','CAPE',false,false,'ple_support',7)
 ) v(level_code,item_type,item_code,compulsory,examined,grp,ord)
 left join a on a.code=v.item_code and v.item_type='learning_area'
 left join s on s.code=v.item_code and v.item_type='subject'
 where (v.item_type='learning_area' and a.id is not null) or (v.item_type='subject' and s.id is not null)
+on conflict do nothing;
+
+-- CAPE's three learning areas are separately assessable in upper primary.
+with f as (select id from public.curriculum_frameworks where code='ug-primary'),
+a as (select id,code from public.curriculum_learning_areas where framework_id=(select id from f))
+insert into public.curriculum_level_items(framework_id,level_code,item_type,learning_area_id,is_compulsory,is_examined,group_code,ordinal)
+select f.id,v.level_code,'learning_area',a.id,true,false,'cape_learning_area',v.ord
+from f cross join (values
+ ('P4','CAPE_MDD',1),('P4','CAPE_PE',2),('P4','CAPE_ART_TECH',3),
+ ('P5','CAPE_MDD',1),('P5','CAPE_PE',2),('P5','CAPE_ART_TECH',3),
+ ('P6','CAPE_MDD',1),('P6','CAPE_PE',2),('P6','CAPE_ART_TECH',3),
+ ('P7','CAPE_MDD',1),('P7','CAPE_PE',2),('P7','CAPE_ART_TECH',3)
+) v(level_code,code,ord) join a on a.code=v.code
 on conflict do nothing;
 
 -- Nursery levels use the same developmental framework, not subjects or formal exams.
@@ -224,6 +237,16 @@ s as (select id,code from public.curriculum_subjects)
 insert into public.curriculum_level_items(framework_id,level_code,item_type,subject_id,is_compulsory,is_examined,group_code,ordinal)
 select f.id,v.level_code,'subject',s.id,false,true,'religious',12
 from f cross join (values ('S1','IRE'),('S2','IRE'),('S3','CRE'),('S3','IRE'),('S4','CRE'),('S4','IRE')) v(level_code,code)
+join s on s.code=v.code on conflict do nothing;
+
+-- General Paper is a compulsory A-Level subsidiary; Subsidiary Mathematics and ICT remain options.
+with f as (select id from public.curriculum_frameworks where code='ug-secondary'),
+s as (select id,code from public.curriculum_subjects)
+insert into public.curriculum_level_items(framework_id,level_code,item_type,subject_id,is_compulsory,is_examined,group_code,ordinal)
+select f.id,v.level_code,'subject',s.id,v.compulsory,true,v.grp,v.ord
+from f cross join (values ('S5','GP',true,'subsidiary',50),('S6','GP',true,'subsidiary',50),
+ ('S5','SUBMATH',false,'subsidiary',51),('S5','SUBICT',false,'subsidiary',52),
+ ('S6','SUBMATH',false,'subsidiary',51),('S6','SUBICT',false,'subsidiary',52)) v(level_code,code,compulsory,grp,ord)
 join s on s.code=v.code on conflict do nothing;
 
 -- Subject catalogue available for school selection. The catalogue is centrally controlled;

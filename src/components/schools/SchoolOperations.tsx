@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { Activity, BookOpen, CalendarDays, CheckCircle2, CircleDollarSign, GraduationCap, Loader2, Plus, RefreshCw, Search, ShieldCheck, UserPlus, Users, Wallet } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
@@ -25,13 +25,13 @@ const inputClass='w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3
 const labelClass='mb-1.5 block text-xs font-bold text-slate-500'
 const buttonClass='inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50'
 
-function Field({label,children}:{label:string;children:React.ReactNode}) {
+function Field({label,children}:{label:string;children:ReactNode}) {
  return <label className="block min-w-0"><span className={labelClass}>{label}</span>{children}</label>
 }
 function Empty({title,detail}:{title:string;detail:string}) {
  return <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center"><p className="font-bold text-slate-700">{title}</p><p className="mt-1 text-sm text-slate-500">{detail}</p></div>
 }
-function Panel({title,detail,children}:{title:string;detail?:string;children:React.ReactNode}) {
+function Panel({title,detail,children}:{title:string;detail?:string;children:ReactNode}) {
  return <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"><div className="mb-5"><h2 className="text-lg font-extrabold text-slate-900">{title}</h2>{detail&&<p className="mt-1 text-sm text-slate-500">{detail}</p>}</div>{children}</section>
 }
 
@@ -88,7 +88,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
     setClasses((classResult.data||[]) as SchoolClass[]);setYears((yearResult.data||[]) as AcademicYear[]);setTerms((termResult.data||[]) as Term[])
    }
    if(section==='finance'){
-    const [itemsResult,paymentsResult]=await Promise.all([
+    const [itemsResult,paymentsResult,yearResult,classResult]=await Promise.all([
      supabase.from('school_fee_items').select('id,name,amount,currency_code,due_date,active,academic_year_id,class_id').eq('school_id',schoolId).order('created_at',{ascending:false}),
      supabase.from('school_fee_payments').select('id,student_id,fee_item_id,amount,currency_code,paid_on,payment_method,reference').eq('school_id',schoolId).order('paid_on',{ascending:false}).limit(100)
     ])
@@ -99,7 +99,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
    }
   }catch(err){setError(err instanceof Error?err.message:'Unable to load this school module.')}
   finally{setLoading(false)}
- },[section,schoolId,loadStudents,paymentForm.student_id])
+ },[section,schoolId,loadStudents])
 
  useEffect(()=>{void load()},[load])
  const filteredStudents=useMemo(()=>students.filter(student=>[student.admission_no,student.learner_id,student.person?.first_name,student.person?.last_name,student.person?.other_names].join(' ').toLowerCase().includes(search.toLowerCase())),[students,search])

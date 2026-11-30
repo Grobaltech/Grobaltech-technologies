@@ -16,7 +16,7 @@ type School = { id: string; name: string; slug: string; status: string }
 type Membership = { school_id: string; role: string; school: School | null }
 type Branding = { logo_url: string | null; primary_color: string; secondary_color: string; accent_color: string; font_family: string; corner_style: 'rounded'|'soft'|'square' }
 type Metrics = { students: number; staff: number; classes: number; academicYears: number }
-type Section = 'overview'|'themes'|'website'|'brand'|'students'|'staff'|'academics'|'finance'|'settings'
+type Section = 'overview'|'themes'|'website'|'brand'|'students'|'staff'|'academics'|'finance'|'settings'|'users'
 type WebsiteTheme = { id: string; name: string; category: string; description: string; colors: [string,string,string]; tag: string }
 type HeaderIdentity = { mode:'full'|'custom'|'logo'; displayName:string; tagline:string; fontSize:number; maxWidth:number }
 const defaultHeaderIdentity:HeaderIdentity={mode:'custom',displayName:'',tagline:'Learning • Growing • Thriving',fontSize:19,maxWidth:190}
@@ -47,7 +47,7 @@ const finance = [...leadership,'bursar','assistant_bursar']
 const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; roles: string[] }[] = [
   { id:'overview', label:'Overview', icon:LayoutDashboard, roles:['*'] },
   { id:'students', label:'Students & guardians', icon:GraduationCap, roles:[...academics,'assistant_secretary','staff'] },
-  { id:'staff', label:'Staff management', icon:Users, roles:[...leadership,'secretary','assistant_secretary','staff'] },
+  { id:'staff', label:'Staff management', icon:Users, roles:[...leadership,'secretary','assistant_secretary','staff'] },\n  { id:'users', label:'User & role management', icon:ShieldCheck, roles:leadership },
   { id:'academics', label:'Academics', icon:BookOpen, roles:academics },
   { id:'finance', label:'Fees & finance', icon:Wallet, roles:finance },
   { id:'themes', label:'Website themes', icon:Sparkles, roles:leadership },
@@ -151,7 +151,7 @@ export default function SchoolDashboard() {
 
   const panelClass='rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6'
   const headingClass='text-lg font-extrabold tracking-tight text-slate-900'
-  const navButton=(item:typeof navItems[number])=>{const Icon=item.icon;return <button key={item.id} onClick={()=>{setSection(item.id);setMobileMenu(false);setNotice('');setError('')}} className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left text-sm font-semibold transition ${section===item.id?'bg-[var(--school-primary)] text-white shadow-lg shadow-blue-950/10':'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`}><Icon size={18}/>{item.label}{section===item.id&&<ChevronRight className="ml-auto" size={16}/>}</button>}
+  const navButton=(item:typeof navItems[number])=>{const Icon=item.icon;return <button key={item.id} onClick={()=>{setMobileMenu(false);if(item.id==='users'){navigate('/schools/users?schoolId='+encodeURIComponent(schoolId));return}setSection(item.id);setNotice('');setError('')}} className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left text-sm font-semibold transition ${section===item.id?'bg-[var(--school-primary)] text-white shadow-lg shadow-blue-950/10':'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`}><Icon size={18}/>{item.label}{section===item.id&&<ChevronRight className="ml-auto" size={16}/>}</button>}
   return <div style={themeStyle} className="min-h-screen bg-[#f4f6fa] text-slate-900">
     {mobileMenu&&<button aria-label="Close menu" onClick={()=>setMobileMenu(false)} className="fixed inset-0 z-40 bg-slate-950/40 lg:hidden"/>}
     <aside className={`fixed inset-y-0 left-0 z-50 flex w-[286px] flex-col border-r border-slate-200 bg-white p-4 transition-transform lg:translate-x-0 ${mobileMenu?'translate-x-0':'-translate-x-full'}`}>

@@ -20,6 +20,8 @@ create table if not exists public.school_fee_items (
     references public.classes(school_id, id)
 );
 
+create unique index if not exists school_fee_items_school_id_id_uidx on public.school_fee_items (school_id, id);
+
 create table if not exists public.school_fee_payments (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.schools(id) on delete cascade,

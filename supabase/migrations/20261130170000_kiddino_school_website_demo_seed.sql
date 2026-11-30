@@ -17,7 +17,12 @@ begin
     (school_id,primary_color,secondary_color,accent_color,font_family,corner_style)
   values
     (p_school_id,'#F47B45','#20334B','#F7C85A','Nunito','rounded')
-  on conflict (school_id) do nothing;
+  on conflict (school_id) do update
+    set primary_color=case when public.school_branding.primary_color='#3157D5' then excluded.primary_color else public.school_branding.primary_color end,
+        secondary_color=case when public.school_branding.secondary_color='#13213C' then excluded.secondary_color else public.school_branding.secondary_color end,
+        accent_color=case when public.school_branding.accent_color='#F4B740' then excluded.accent_color else public.school_branding.accent_color end,
+        font_family=case when public.school_branding.font_family='Plus Jakarta Sans' then excluded.font_family else public.school_branding.font_family end,
+        updated_at=now();
 
   insert into public.school_website_settings (school_id,theme_id,theme_settings)
   values (p_school_id,'nursery-playful','{"template":"kiddino-inspired","demo_content":true,"demo_label":"Sample school website — customise before launch"}'::jsonb)
@@ -56,8 +61,57 @@ begin
 (p_school_id, 'Admissions', 'admissions', '{"sections":[{"id":"topbar","type":"topbar","visible":true,"eyebrow":"WELCOME TO OUR SCHOOL","title":"A happy place to learn, play and grow","body":"Call or email our friendly school team.","imageUrl":"","buttonText":"","buttonUrl":"#contact","background":"light","layout":"grid","items":[]},{"id":"header","type":"header","visible":true,"eyebrow":"SCHOOL IDENTITY","title":"A warm welcome to every family","body":"Home · Our story · Programmes · Our people · Admissions · Contact","imageUrl":"","buttonText":"","buttonUrl":"#contact","background":"light","layout":"grid","items":[]},{"id":"hero","type":"hero","visible":true,"eyebrow":"ADMISSIONS","title":"A wonderful journey begins here","body":"Guide families through your school''s enquiry and enrolment process.","imageUrl":"","buttonText":"","buttonUrl":"#contact","background":"light","layout":"grid","items":[{"id":"join-our-community","title":"Join our community","subtitle":"YOUR NEXT STEP","body":"Contact our team to learn about programmes, availability and school visits.","imageUrl":"https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=1800&q=85","meta":"Admissions information","price":"","buttonText":"","buttonUrl":"#contact"}]},{"id":"about","type":"about","visible":true,"eyebrow":"HOW TO JOIN","title":"A simple, welcoming admissions journey","body":"Use this page to explain how families enquire, visit, apply and complete admission.","imageUrl":"https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=1200&q=85","buttonText":"","buttonUrl":"#contact","background":"light","layout":"grid","items":[{"id":"1-get-in-touch","title":"1. Get in touch","subtitle":"","body":"Contact the school and ask any questions.","imageUrl":"","meta":"","price":"","buttonText":"","buttonUrl":"#contact"},{"id":"2-visit-the-school","title":"2. Visit the school","subtitle":"","body":"Meet the team and explore the learning environment.","imageUrl":"","meta":"","price":"","buttonText":"","buttonUrl":"#contact"},{"id":"3-complete-admission","title":"3. Complete admission","subtitle":"","body":"Receive the application and joining information.","imageUrl":"","meta":"","price":"","buttonText":"","buttonUrl":"#contact"}]},{"id":"admissions","type":"admissions","visible":true,"eyebrow":"LET''S GET STARTED","title":"We look forward to meeting your family","body":"Contact the admissions team to take the next step.","imageUrl":"","buttonText":"Make an enquiry","buttonUrl":"#contact","background":"dark","layout":"grid","items":[]},{"id":"footer","type":"footer","visible":true,"eyebrow":"STAY CONNECTED","title":"Growing together, every day","body":"A caring learning community where little minds and big dreams belong.","imageUrl":"","buttonText":"","buttonUrl":"#contact","background":"light","layout":"grid","items":[]}]}'::jsonb, 'published', 7, now(), 'Admissions', 'admissions', '{"sections":[{"id":"topbar","type":"topbar","visible":true,"eyebrow":"WELCOME TO OUR SCHOOL","title":"A happy place to learn, play and grow","body":"Call or email our friendly school team.","imageUrl":"","buttonText":"","buttonUrl":"#contact","background":"light","layout":"grid","items":[]},{"id":"header","type":"header","visible":true,"eyebrow":"SCHOOL IDENTITY","title":"A warm welcome to every family","body":"Home · Our story · Programmes · Our people · Admissions · Contact","imageUrl":"","buttonText":"","buttonUrl":"#contact","background":"light","layout":"grid","items":[]},{"id":"hero","type":"hero","visible":true,"eyebrow":"ADMISSIONS","title":"A wonderful journey begins here","body":"Guide families through your school''s enquiry and enrolment process.","imageUrl":"","buttonText":"","buttonUrl":"#contact","background":"light","layout":"grid","items":[{"id":"join-our-community","title":"Join our community","subtitle":"YOUR NEXT STEP","body":"Contact our team to learn about programmes, availability and school visits.","imageUrl":"https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=1800&q=85","meta":"Admissions information","price":"","buttonText":"","buttonUrl":"#contact"}]},{"id":"about","type":"about","visible":true,"eyebrow":"HOW TO JOIN","title":"A simple, welcoming admissions journey","body":"Use this page to explain how families enquire, visit, apply and complete admission.","imageUrl":"https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=1200&q=85","buttonText":"","buttonUrl":"#contact","background":"light","layout":"grid","items":[{"id":"1-get-in-touch","title":"1. Get in touch","subtitle":"","body":"Contact the school and ask any questions.","imageUrl":"","meta":"","price":"","buttonText":"","buttonUrl":"#contact"},{"id":"2-visit-the-school","title":"2. Visit the school","subtitle":"","body":"Meet the team and explore the learning environment.","imageUrl":"","meta":"","price":"","buttonText":"","buttonUrl":"#contact"},{"id":"3-complete-admission","title":"3. Complete admission","subtitle":"","body":"Receive the application and joining information.","imageUrl":"","meta":"","price":"","buttonText":"","buttonUrl":"#contact"}]},{"id":"admissions","type":"admissions","visible":true,"eyebrow":"LET''S GET STARTED","title":"We look forward to meeting your family","body":"Contact the admissions team to take the next step.","imageUrl":"","buttonText":"Make an enquiry","buttonUrl":"#contact","background":"dark","layout":"grid","items":[]},{"id":"footer","type":"footer","visible":true,"eyebrow":"STAY CONNECTED","title":"Growing together, every day","body":"A caring learning community where little minds and big dreams belong.","imageUrl":"","buttonText":"","buttonUrl":"#contact","background":"light","layout":"grid","items":[]}]}'::jsonb),
 (p_school_id, 'Contact', 'contact', '{"sections":[{"id":"topbar","type":"topbar","visible":true,"eyebrow":"WELCOME TO OUR SCHOOL","title":"A happy place to learn, play and grow","body":"Call or email our friendly school team.","imageUrl":"","buttonText":"","buttonUrl":"#contact","background":"light","layout":"grid","items":[]},{"id":"header","type":"header","visible":true,"eyebrow":"SCHOOL IDENTITY","title":"A warm welcome to every family","body":"Home · Our story · Programmes · Our people · Admissions · Contact","imageUrl":"","buttonText":"","buttonUrl":"#contact","background":"light","layout":"grid","items":[]},{"id":"hero","type":"hero","visible":true,"eyebrow":"CONTACT OUR SCHOOL","title":"We are here to help your family","body":"Ask about programmes, arrange a visit or speak with our friendly team.","imageUrl":"","buttonText":"","buttonUrl":"#contact","background":"light","layout":"grid","items":[{"id":"let-s-connect","title":"Let''s connect","subtitle":"GET IN TOUCH","body":"Our school contact information is shown below.","imageUrl":"https://images.unsplash.com/photo-1472162072942-cd5147eb3902?auto=format&fit=crop&w=1800&q=85","meta":"","price":"","buttonText":"","buttonUrl":"#contact"}]},{"id":"contact","type":"contact","visible":true,"eyebrow":"SPEAK WITH OUR TEAM","title":"We would love to hear from you","body":"Call, email or visit us using the school''s updated contact details.","imageUrl":"","buttonText":"","buttonUrl":"#contact","background":"soft","layout":"grid","items":[]},{"id":"footer","type":"footer","visible":true,"eyebrow":"STAY CONNECTED","title":"Growing together, every day","body":"A caring learning community where little minds and big dreams belong.","imageUrl":"","buttonText":"","buttonUrl":"#contact","background":"light","layout":"grid","items":[]}]}'::jsonb, 'published', 8, now(), 'Contact', 'contact', '{"sections":[{"id":"topbar","type":"topbar","visible":true,"eyebrow":"WELCOME TO OUR SCHOOL","title":"A happy place to learn, play and grow","body":"Call or email our friendly school team.","imageUrl":"","buttonText":"","buttonUrl":"#contact","background":"light","layout":"grid","items":[]},{"id":"header","type":"header","visible":true,"eyebrow":"SCHOOL IDENTITY","title":"A warm welcome to every family","body":"Home · Our story · Programmes · Our people · Admissions · Contact","imageUrl":"","buttonText":"","buttonUrl":"#contact","background":"light","layout":"grid","items":[]},{"id":"hero","type":"hero","visible":true,"eyebrow":"CONTACT OUR SCHOOL","title":"We are here to help your family","body":"Ask about programmes, arrange a visit or speak with our friendly team.","imageUrl":"","buttonText":"","buttonUrl":"#contact","background":"light","layout":"grid","items":[{"id":"let-s-connect","title":"Let''s connect","subtitle":"GET IN TOUCH","body":"Our school contact information is shown below.","imageUrl":"https://images.unsplash.com/photo-1472162072942-cd5147eb3902?auto=format&fit=crop&w=1800&q=85","meta":"","price":"","buttonText":"","buttonUrl":"#contact"}]},{"id":"contact","type":"contact","visible":true,"eyebrow":"SPEAK WITH OUR TEAM","title":"We would love to hear from you","body":"Call, email or visit us using the school''s updated contact details.","imageUrl":"","buttonText":"","buttonUrl":"#contact","background":"soft","layout":"grid","items":[]},{"id":"footer","type":"footer","visible":true,"eyebrow":"STAY CONNECTED","title":"Growing together, every day","body":"A caring learning community where little minds and big dreams belong.","imageUrl":"","buttonText":"","buttonUrl":"#contact","background":"light","layout":"grid","items":[]}]}'::jsonb)
   on conflict (school_id,slug) do nothing;
+
+  -- Complete the original starter homepage without overwriting owner-edited content.
+  update public.school_website_pages p
+  set page_content=jsonb_set(
+        p.page_content,
+        '{sections}',
+        coalesce(p.page_content->'sections','[]'::jsonb) ||
+        case when exists (
+          select 1 from jsonb_array_elements(coalesce(p.page_content->'sections','[]'::jsonb)) s
+          where s->>'type'='blog'
+        ) then '[]'::jsonb else jsonb_build_array((
+          select s from public.school_website_pages news,
+          lateral jsonb_array_elements(coalesce(news.page_content->'sections','[]'::jsonb)) s
+          where news.school_id=p_school_id and news.slug='news' and s->>'type'='blog'
+          limit 1
+        )) end,
+        true
+      ),
+      published_content=jsonb_set(
+        case when p.published_content is null then p.page_content else p.published_content end,
+        '{sections}',
+        coalesce(
+          case when p.published_content is null then p.page_content else p.published_content end->'sections',
+          '[]'::jsonb
+        ) ||
+        case when exists (
+          select 1 from jsonb_array_elements(coalesce(
+            case when p.published_content is null then p.page_content else p.published_content end->'sections',
+            '[]'::jsonb
+          )) s where s->>'type'='blog'
+        ) then '[]'::jsonb else jsonb_build_array((
+          select s from public.school_website_pages news,
+          lateral jsonb_array_elements(coalesce(news.page_content->'sections','[]'::jsonb)) s
+          where news.school_id=p_school_id and news.slug='news' and s->>'type'='blog'
+          limit 1
+        )) end,
+        true
+      ),
+      status=case when p.published_content is null then 'published' else p.status end,
+      published_title=coalesce(p.published_title,p.title),
+      published_slug=coalesce(p.published_slug,p.slug),
+      published_at=coalesce(p.published_at,now()),
+      updated_at=now()
+  where p.school_id=p_school_id and p.slug='home'
+    and p.published_content is null
+    and exists (
+      select 1 from jsonb_array_elements(coalesce(p.page_content->'sections','[]'::jsonb)) s
+      where s->>'type'='hero' and s->>'title'='We prepare your child for life'
+    );
 end;
-$$;
+$;
 
 revoke all on function public.seed_school_website_demo(uuid) from public, anon, authenticated;
 

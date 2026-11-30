@@ -1,0 +1,238 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
+import { Activity, BookOpen, CalendarDays, CheckCircle2, CircleDollarSign, GraduationCap, Loader2, Plus, RefreshCw, Search, ShieldCheck, UserPlus, Users, Wallet } from 'lucide-react'
+import { supabase } from '../../lib/supabase'
+
+type Section = 'students'|'staff'|'academics'|'finance'
+type Person = { id:string; first_name:string; last_name:string; other_names:string|null; phone:string|null; email:string|null; date_of_birth:string|null; sex:string|null }
+type Student = { id:string; person_id:string; admission_no:string|null; learner_id:string|null; status:string; boarding:boolean; person?:Person }
+type Staff = { user_id:string; email:string; full_name:string; role:string; active:boolean; created_at:string }
+type SchoolClass = { id:string; name:string; level_code:string }
+type AcademicYear = { id:string; name:string; starts_on:string; ends_on:string }
+type Term = { id:string; academic_year_id:string; number:number; starts_on:string; ends_on:string; status:string }
+type FeeItem = { id:string; name:string; amount:number; currency_code:string; due_date:string|null; active:boolean; academic_year_id:string|null; class_id:string|null }
+type FeePayment = { id:string; student_id:string; fee_item_id:string|null; amount:number; currency_code:string; paid_on:string; payment_method:string; reference:string|null }
+type Props = { section:Section; schoolId:string; primaryColor:string }
+
+const roleOptions = [
+ ['school_director','School Director'],['headteacher','Headteacher'],['deputy_headteacher','Deputy Headteacher'],
+ ['director_of_studies','Director of Studies'],['assistant_director_of_studies','Assistant Director of Studies'],
+ ['bursar','Bursar'],['assistant_bursar','Assistant Bursar'],['secretary','Secretary'],['assistant_secretary','Assistant Secretary'],
+ ['registrar','Registrar'],['class_teacher','Class Teacher'],['subject_teacher','Subject Teacher'],
+ ['general_teacher','General Teacher'],['teacher','Teacher'],['catering','Catering'],['sports','Sports'],['staff','General Staff']
+]
+const inputClass='w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-50'
+const labelClass='mb-1.5 block text-xs font-bold text-slate-500'
+const buttonClass='inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50'
+
+function Field({label,children}:{label:string;children:React.ReactNode}) {
+ return <label className="block min-w-0"><span className={labelClass}>{label}</span>{children}</label>
+}
+function Empty({title,detail}:{title:string;detail:string}) {
+ return <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center"><p className="font-bold text-slate-700">{title}</p><p className="mt-1 text-sm text-slate-500">{detail}</p></div>
+}
+function Panel({title,detail,children}:{title:string;detail?:string;children:React.ReactNode}) {
+ return <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"><div className="mb-5"><h2 className="text-lg font-extrabold text-slate-900">{title}</h2>{detail&&<p className="mt-1 text-sm text-slate-500">{detail}</p>}</div>{children}</section>
+}
+
+export default function SchoolOperations({section,schoolId,primaryColor}:Props) {
+ const [loading,setLoading]=useState(true)
+ const [saving,setSaving]=useState(false)
+ const [error,setError]=useState('')
+ const [notice,setNotice]=useState('')
+ const [search,setSearch]=useState('')
+ const [students,setStudents]=useState<Student[]>([])
+ const [staff,setStaff]=useState<Staff[]>([])
+ const [classes,setClasses]=useState<SchoolClass[]>([])
+ const [years,setYears]=useState<AcademicYear[]>([])
+ const [terms,setTerms]=useState<Term[]>([])
+ const [feeItems,setFeeItems]=useState<FeeItem[]>([])
+ const [payments,setPayments]=useState<FeePayment[]>([])
+ const [studentForm,setStudentForm]=useState({first_name:'',last_name:'',other_names:'',admission_no:'',phone:'',email:'',date_of_birth:'',sex:'',boarding:false})
+ const [staffForm,setStaffForm]=useState({email:'',role:'teacher'})
+ const [classForm,setClassForm]=useState({name:'',level_code:'P1'})
+ const [yearForm,setYearForm]=useState({name:'',starts_on:'',ends_on:''})
+ const [termForm,setTermForm]=useState({academic_year_id:'',number:'1',starts_on:'',ends_on:''})
+ const [feeForm,setFeeForm]=useState({name:'',amount:'',currency_code:'UGX',academic_year_id:'',class_id:'',due_date:''})
+ const [paymentForm,setPaymentForm]=useState({student_id:'',fee_item_id:'',amount:'',currency_code:'UGX',paid_on:new Date().toISOString().slice(0,10),payment_method:'cash',reference:''})
+
+ const loadStudents=useCallback(async()=>{
+  const {data,error:loadError}=await supabase.from('students').select('id,person_id,admission_no,learner_id,status,boarding').eq('school_id',schoolId).order('admission_no',{ascending:true})
+  if(loadError)throw loadError
+  const rows=(data||[]) as Student[]
+  const ids=rows.map(row=>row.person_id)
+  let people:Person[]=[]
+  if(ids.length){const result=await supabase.from('persons').select('id,first_name,last_name,other_names,phone,email,date_of_birth,sex').eq('school_id',schoolId).in('id',ids);if(result.error)throw result.error;people=(result.data||[]) as Person[]}
+  const byId=new Map(people.map(person=>[person.id,person]))
+  const merged=rows.map(row=>({...row,person:byId.get(row.person_id)}))
+  setStudents(merged)
+  return merged
+ },[schoolId])
+
+ const load=useCallback(async()=>{
+  setLoading(true);setError('')
+  try{
+   if(section==='students'){await loadStudents()}
+   if(section==='staff'){
+    const {data,error:loadError}=await supabase.rpc('platform_list_school_members',{p_school_id:schoolId})
+    if(loadError)throw loadError
+    setStaff((data||[]) as Staff[])
+   }
+   if(section==='academics'){
+    const [classResult,yearResult,termResult]=await Promise.all([
+     supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('level_code'),
+     supabase.from('academic_years').select('id,name,starts_on,ends_on').eq('school_id',schoolId).order('starts_on',{ascending:false}),
+     supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on,status').eq('school_id',schoolId).order('number')
+    ])
+    if(classResult.error)throw classResult.error;if(yearResult.error)throw yearResult.error;if(termResult.error)throw termResult.error
+    setClasses((classResult.data||[]) as SchoolClass[]);setYears((yearResult.data||[]) as AcademicYear[]);setTerms((termResult.data||[]) as Term[])
+   }
+   if(section==='finance'){
+    const [itemsResult,paymentsResult]=await Promise.all([
+     supabase.from('school_fee_items').select('id,name,amount,currency_code,due_date,active,academic_year_id,class_id').eq('school_id',schoolId).order('created_at',{ascending:false}),
+     supabase.from('school_fee_payments').select('id,student_id,fee_item_id,amount,currency_code,paid_on,payment_method,reference').eq('school_id',schoolId).order('paid_on',{ascending:false}).limit(100)
+    ])
+    if(itemsResult.error)throw itemsResult.error;if(paymentsResult.error)throw paymentsResult.error
+    setFeeItems((itemsResult.data||[]) as FeeItem[]);setPayments((paymentsResult.data||[]) as FeePayment[])
+    const rows=await loadStudents()
+    if(rows.length&&!paymentForm.student_id)setPaymentForm(current=>({...current,student_id:rows[0].id}))
+   }
+  }catch(err){setError(err instanceof Error?err.message:'Unable to load this school module.')}
+  finally{setLoading(false)}
+ },[section,schoolId,loadStudents,paymentForm.student_id])
+
+ useEffect(()=>{void load()},[load])
+ const filteredStudents=useMemo(()=>students.filter(student=>[student.admission_no,student.learner_id,student.person?.first_name,student.person?.last_name,student.person?.other_names].join(' ').toLowerCase().includes(search.toLowerCase())),[students,search])
+ const filteredStaff=useMemo(()=>staff.filter(member=>[member.full_name,member.email,member.role].join(' ').toLowerCase().includes(search.toLowerCase())),[staff,search])
+ const totalByCurrency=useMemo(()=>payments.reduce<Record<string,number>>((totals,payment)=>{totals[payment.currency_code]=(totals[payment.currency_code]||0)+Number(payment.amount);return totals},{}),[payments])
+ const title=section==='students'?'Students & guardians':section==='staff'?'Staff management':section==='academics'?'Academics & school calendar':'Fees & finance'
+ const subtitle=section==='students'?'Maintain learner records and admission details for this school.':section==='staff'?'Assign school roles to existing user accounts and control their access.':section==='academics'?'Manage classes, academic years and terms.':'Set school fees, record receipts and review collections.'
+ const icon=section==='students'?GraduationCap:section==='staff'?Users:section==='academics'?BookOpen:Wallet
+ const Icon=icon
+
+ async function submitStudent(event:FormEvent){
+  event.preventDefault();setSaving(true);setError('');setNotice('')
+  const personResult=await supabase.from('persons').insert({school_id:schoolId,first_name:studentForm.first_name.trim(),last_name:studentForm.last_name.trim(),other_names:studentForm.other_names.trim()||null,phone:studentForm.phone.trim()||null,email:studentForm.email.trim()||null,date_of_birth:studentForm.date_of_birth||null,sex:studentForm.sex||null}).select('id').single()
+  if(personResult.error){setError(personResult.error.message);setSaving(false);return}
+  const studentResult=await supabase.from('students').insert({school_id:schoolId,person_id:personResult.data.id,admission_no:studentForm.admission_no.trim()||null,status:'applicant',boarding:studentForm.boarding}).select('id').single()
+  if(studentResult.error){await supabase.from('persons').delete().eq('id',personResult.data.id).eq('school_id',schoolId);setError(studentResult.error.message);setSaving(false);return}
+  setStudentForm({first_name:'',last_name:'',other_names:'',admission_no:'',phone:'',email:'',date_of_birth:'',sex:'',boarding:false})
+  setNotice('Student record created. The learner is saved as an applicant until admission is confirmed.')
+  await loadStudents();setSaving(false)
+ }
+
+ async function assignStaff(event:FormEvent){
+  event.preventDefault();setSaving(true);setError('');setNotice('')
+  const {error:actionError}=await supabase.rpc('platform_assign_school_role',{p_school_id:schoolId,p_email:staffForm.email.trim(),p_role:staffForm.role})
+  if(actionError)setError(actionError.message)
+  else{setNotice('School role assigned successfully.');setStaffForm({email:'',role:'teacher'});const {data}=await supabase.rpc('platform_list_school_members',{p_school_id:schoolId});setStaff((data||[]) as Staff[])}
+  setSaving(false)
+ }
+
+ async function setMemberActive(member:Staff,active:boolean){
+  setSaving(true);setError('');setNotice('')
+  const {error:actionError}=await supabase.rpc('platform_set_school_member_active',{p_school_id:schoolId,p_user_id:member.user_id,p_active:active})
+  if(actionError)setError(actionError.message)
+  else{setStaff(current=>current.map(item=>item.user_id===member.user_id?{...item,active}:item));setNotice(active?'Staff access restored.':'Staff access suspended.')}
+  setSaving(false)
+ }
+
+ async function addClass(event:FormEvent){
+  event.preventDefault();setSaving(true);setError('');setNotice('')
+  const {error:actionError}=await supabase.from('classes').insert({school_id:schoolId,name:classForm.name.trim(),level_code:classForm.level_code.trim()})
+  if(actionError)setError(actionError.message);else{setClassForm({name:'',level_code:'P1'});setNotice('Class created.');}
+  await load();setSaving(false)
+ }
+ async function addYear(event:FormEvent){
+  event.preventDefault();setSaving(true);setError('');setNotice('')
+  const {error:actionError}=await supabase.from('academic_years').insert({school_id:schoolId,name:yearForm.name.trim(),starts_on:yearForm.starts_on,ends_on:yearForm.ends_on})
+  if(actionError)setError(actionError.message);else{setYearForm({name:'',starts_on:'',ends_on:''});setNotice('Academic year created.');}
+  await load();setSaving(false)
+ }
+ async function addTerm(event:FormEvent){
+  event.preventDefault();setSaving(true);setError('');setNotice('')
+  const {error:actionError}=await supabase.from('terms').insert({school_id:schoolId,academic_year_id:termForm.academic_year_id,number:Number(termForm.number),starts_on:termForm.starts_on,ends_on:termForm.ends_on})
+  if(actionError)setError(actionError.message);else{setTermForm({academic_year_id:'',number:'1',starts_on:'',ends_on:''});setNotice('Academic term created.');}
+  await load();setSaving(false)
+ }
+
+ async function addFeeItem(event:FormEvent){
+  event.preventDefault();setSaving(true);setError('');setNotice('')
+  const {error:actionError}=await supabase.from('school_fee_items').insert({school_id:schoolId,name:feeForm.name.trim(),amount:Number(feeForm.amount),currency_code:feeForm.currency_code.toUpperCase(),academic_year_id:feeForm.academic_year_id||null,class_id:feeForm.class_id||null,due_date:feeForm.due_date||null})
+  if(actionError)setError(actionError.message);else{setFeeForm({name:'',amount:'',currency_code:'UGX',academic_year_id:'',class_id:'',due_date:''});setNotice('School fee item created.');}
+  await load();setSaving(false)
+ }
+ async function recordPayment(event:FormEvent){
+  event.preventDefault();setSaving(true);setError('');setNotice('')
+  const selectedFee=feeItems.find(item=>item.id===paymentForm.fee_item_id)
+  const {data:auth}=await supabase.auth.getUser()
+  const {error:actionError}=await supabase.from('school_fee_payments').insert({school_id:schoolId,student_id:paymentForm.student_id,fee_item_id:paymentForm.fee_item_id||null,amount:Number(paymentForm.amount),currency_code:(selectedFee?.currency_code||paymentForm.currency_code).toUpperCase(),paid_on:paymentForm.paid_on,payment_method:paymentForm.payment_method,reference:paymentForm.reference.trim()||null,received_by:auth.user?.id||null})
+  if(actionError)setError(actionError.message);else{setPaymentForm(current=>({...current,amount:'',reference:''}));setNotice('Payment receipt recorded successfully.');}
+  await load();setSaving(false)
+ }
+
+ const studentName=(id:string)=>{const student=students.find(item=>item.id===id);return student?.person?[student.person.first_name,student.person.other_names,student.person.last_name].filter(Boolean).join(' '):'Student'}
+ const date=(value:string|null)=>value?new Date(value+'T00:00:00').toLocaleDateString():'—'
+ const money=(value:number,currency:string)=>new Intl.NumberFormat(undefined,{style:'currency',currency,maximumFractionDigits:0}).format(value)
+
+ return <div className="space-y-5">
+  <div className="flex flex-wrap items-end justify-between gap-3"><div className="flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-2xl text-white" style={{background:primaryColor}}><Icon size={22}/></div><div><h2 className="text-xl font-extrabold text-slate-900">{title}</h2><p className="mt-1 text-sm text-slate-500">{subtitle}</p></div></div><button onClick={()=>void load()} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"><RefreshCw size={15}/> Refresh data</button></div>
+  {error&&<div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+  {notice&&<div role="status" className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800"><CheckCircle2 size={17}/>{notice}</div>}
+  {loading?<div className="grid min-h-48 place-items-center rounded-3xl border border-slate-200 bg-white text-sm text-slate-500"><Loader2 className="animate-spin" size={24}/></div>:null}
+
+  {section==='students'&&!loading&&<>
+   <div className="grid gap-4 sm:grid-cols-3"><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Total learners</p><p className="mt-2 text-2xl font-black">{students.length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Enrolled</p><p className="mt-2 text-2xl font-black">{students.filter(item=>item.status==='enrolled').length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Applicants</p><p className="mt-2 text-2xl font-black">{students.filter(item=>item.status==='applicant').length}</p></div></div>
+   <Panel title="Register a learner" detail="Create the learner's identity record and admission profile.">
+    <form onSubmit={submitStudent} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+     <Field label="First name"><input required value={studentForm.first_name} onChange={e=>setStudentForm(v=>({...v,first_name:e.target.value}))} className={inputClass}/></Field>
+     <Field label="Last name"><input required value={studentForm.last_name} onChange={e=>setStudentForm(v=>({...v,last_name:e.target.value}))} className={inputClass}/></Field>
+     <Field label="Other names"><input value={studentForm.other_names} onChange={e=>setStudentForm(v=>({...v,other_names:e.target.value}))} className={inputClass}/></Field>
+     <Field label="Admission number"><input value={studentForm.admission_no} onChange={e=>setStudentForm(v=>({...v,admission_no:e.target.value}))} placeholder="Optional" className={inputClass}/></Field>
+     <Field label="Phone"><input value={studentForm.phone} onChange={e=>setStudentForm(v=>({...v,phone:e.target.value}))} className={inputClass}/></Field>
+     <Field label="Email"><input type="email" value={studentForm.email} onChange={e=>setStudentForm(v=>({...v,email:e.target.value}))} className={inputClass}/></Field>
+     <Field label="Date of birth"><input type="date" value={studentForm.date_of_birth} onChange={e=>setStudentForm(v=>({...v,date_of_birth:e.target.value}))} className={inputClass}/></Field>
+     <Field label="Sex"><select value={studentForm.sex} onChange={e=>setStudentForm(v=>({...v,sex:e.target.value}))} className={inputClass}><option value="">Not specified</option><option>Female</option><option>Male</option></select></Field>
+     <Field label="Boarding status"><select value={studentForm.boarding?'boarding':'day'} onChange={e=>setStudentForm(v=>({...v,boarding:e.target.value==='boarding'}))} className={inputClass}><option value="day">Day scholar</option><option value="boarding">Boarding</option></select></Field>
+     <div className="flex items-end"><button className={buttonClass} disabled={saving}><UserPlus size={16}/>{saving?'Saving…':'Register learner'}</button></div>
+    </form>
+   </Panel>
+   <Panel title="Learner directory" detail="Search by learner name or admission number.">
+    <div className="mb-4 max-w-md"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search learners…" className={inputClass+' pl-10'}/></div></div>
+    {filteredStudents.length===0?<Empty title="No learners found" detail="Register the first learner above or change your search."/>:<div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead><tr className="border-b border-slate-100 text-xs text-slate-400"><th className="px-3 py-3">Learner</th><th className="px-3 py-3">Admission no.</th><th className="px-3 py-3">Phone</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Type</th></tr></thead><tbody>{filteredStudents.map(student=><tr key={student.id} className="border-b border-slate-50"><td className="px-3 py-3 font-bold text-slate-800">{student.person?[student.person.first_name,student.person.other_names,student.person.last_name].filter(Boolean).join(' '):'Learner'}</td><td className="px-3 py-3 text-slate-500">{student.admission_no||student.learner_id||'—'}</td><td className="px-3 py-3 text-slate-500">{student.person?.phone||'—'}</td><td className="px-3 py-3"><span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold capitalize text-blue-700">{student.status}</span></td><td className="px-3 py-3 text-slate-500">{student.boarding?'Boarding':'Day'}</td></tr>)}</tbody></table></div>}
+   </Panel>
+  </>}
+
+  {section==='staff'&&!loading&&<>
+   <div className="grid gap-4 sm:grid-cols-3"><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Staff accounts</p><p className="mt-2 text-2xl font-black">{staff.length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Active access</p><p className="mt-2 text-2xl font-black">{staff.filter(item=>item.active).length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Suspended</p><p className="mt-2 text-2xl font-black">{staff.filter(item=>!item.active).length}</p></div></div>
+   <Panel title="Assign a staff role" detail="The staff member must already have registered a Grobaltech school account with this email.">
+    <form onSubmit={assignStaff} className="grid gap-4 sm:grid-cols-[1fr_1fr_auto]"><Field label="Staff email"><input required type="email" value={staffForm.email} onChange={e=>setStaffForm(v=>({...v,email:e.target.value}))} className={inputClass} placeholder="person@example.com"/></Field><Field label="School role"><select value={staffForm.role} onChange={e=>setStaffForm(v=>({...v,role:e.target.value}))} className={inputClass}>{roleOptions.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></Field><div className="flex items-end"><button disabled={saving} className={buttonClass}><Plus size={16}/> Assign role</button></div></form>
+   </Panel>
+   <Panel title="School staff directory" detail="Manage role assignments and active access.">
+    <div className="mb-4 max-w-md"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search staff…" className={inputClass+' pl-10'}/></div></div>
+    {filteredStaff.length===0?<Empty title="No staff accounts yet" detail="Assign an existing registered account to begin building the directory."/>:<div className="space-y-2">{filteredStaff.map(member=><div key={member.user_id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 p-4"><div className="min-w-0"><p className="truncate font-bold text-slate-800">{member.full_name||member.email}</p><p className="mt-1 truncate text-xs text-slate-500">{member.email}</p><p className="mt-1 text-xs font-bold capitalize" style={{color:primaryColor}}>{member.role.replaceAll('_',' ')}</p></div><div className="flex items-center gap-2"><span className={'rounded-full px-2.5 py-1 text-[10px] font-bold '+(member.active?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-500')}>{member.active?'Active':'Suspended'}</span><button disabled={saving} onClick={()=>void setMemberActive(member,!member.active)} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">{member.active?'Suspend':'Restore'}</button></div></div>)}</div>}
+   </Panel>
+  </>}
+
+  {section==='academics'&&!loading&&<>
+   <div className="grid gap-4 sm:grid-cols-3"><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Classes</p><p className="mt-2 text-2xl font-black">{classes.length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Academic years</p><p className="mt-2 text-2xl font-black">{years.length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Terms</p><p className="mt-2 text-2xl font-black">{terms.length}</p></div></div>
+   <div className="grid gap-5 xl:grid-cols-2">
+    <Panel title="Create a class" detail="Add a class or level to the school's class list."><form onSubmit={addClass} className="grid gap-3 sm:grid-cols-2"><Field label="Class name"><input required value={classForm.name} onChange={e=>setClassForm(v=>({...v,name:e.target.value}))} placeholder="Primary 1" className={inputClass}/></Field><Field label="Level code"><input required value={classForm.level_code} onChange={e=>setClassForm(v=>({...v,level_code:e.target.value}))} placeholder="P1" className={inputClass}/></Field><button disabled={saving} className={buttonClass}><Plus size={16}/> Add class</button></form></Panel>
+    <Panel title="Create academic year" detail="Define the school year and its date range."><form onSubmit={addYear} className="grid gap-3 sm:grid-cols-2"><Field label="Year label"><input required value={yearForm.name} onChange={e=>setYearForm(v=>({...v,name:e.target.value}))} placeholder="2027" className={inputClass}/></Field><Field label="Starts on"><input required type="date" value={yearForm.starts_on} onChange={e=>setYearForm(v=>({...v,starts_on:e.target.value}))} className={inputClass}/></Field><Field label="Ends on"><input required type="date" value={yearForm.ends_on} onChange={e=>setYearForm(v=>({...v,ends_on:e.target.value}))} className={inputClass}/></Field><button disabled={saving} className={buttonClass}><CalendarDays size={16}/> Save academic year</button></form></Panel>
+    <Panel title="Create a term" detail="Connect each term to an academic year."><form onSubmit={addTerm} className="grid gap-3 sm:grid-cols-2"><Field label="Academic year"><select required value={termForm.academic_year_id} onChange={e=>setTermForm(v=>({...v,academic_year_id:e.target.value}))} className={inputClass}><option value="">Select year</option>{years.map(year=><option key={year.id} value={year.id}>{year.name}</option>)}</select></Field><Field label="Term number"><select value={termForm.number} onChange={e=>setTermForm(v=>({...v,number:e.target.value}))} className={inputClass}><option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option></select></Field><Field label="Starts on"><input required type="date" value={termForm.starts_on} onChange={e=>setTermForm(v=>({...v,starts_on:e.target.value}))} className={inputClass}/></Field><Field label="Ends on"><input required type="date" value={termForm.ends_on} onChange={e=>setTermForm(v=>({...v,ends_on:e.target.value}))} className={inputClass}/></Field><button disabled={saving||!years.length} className={buttonClass}><Plus size={16}/> Add term</button></form></Panel>
+    <Panel title="Configured classes" detail="Classes available to admissions and enrolment.">{classes.length?<div className="space-y-2">{classes.map(item=><div key={item.id} className="flex items-center justify-between rounded-xl bg-slate-50 p-3"><strong className="text-sm text-slate-800">{item.name}</strong><span className="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-slate-500">{item.level_code}</span></div>)}</div>:<Empty title="No classes configured" detail="Create your first class above."/>}</Panel>
+    <Panel title="Academic calendar" detail="Years and terms configured for this school.">{years.length?<div className="space-y-3">{years.map(year=><div key={year.id} className="rounded-xl bg-slate-50 p-3"><div className="flex justify-between gap-2"><strong className="text-sm">{year.name}</strong><span className="text-xs text-slate-500">{date(year.starts_on)} – {date(year.ends_on)}</span></div><div className="mt-2 flex flex-wrap gap-2">{terms.filter(term=>term.academic_year_id===year.id).map(term=><span key={term.id} className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-slate-600">Term {term.number}: {date(term.starts_on)} – {date(term.ends_on)}</span>)}</div></div>)}</div>:<Empty title="No academic years configured" detail="Create the first academic year above."/>}</Panel>
+   </div>
+  </>}
+
+  {section==='finance'&&!loading&&<>
+   <div className="grid gap-4 sm:grid-cols-3"><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Fee schedules</p><p className="mt-2 text-2xl font-black">{feeItems.length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Receipts recorded</p><p className="mt-2 text-2xl font-black">{payments.length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Collections by currency</p><div className="mt-2 flex flex-wrap gap-2">{Object.entries(totalByCurrency).length?Object.entries(totalByCurrency).map(([currency,total])=><span key={currency} className="text-lg font-black">{money(total,currency)}</span>):<span className="text-sm text-slate-400">No receipts yet</span>}</div></div></div>
+   <div className="grid gap-5 xl:grid-cols-2">
+    <Panel title="Create a fee item" detail="Set a fee for the whole school or target a class and academic year."><form onSubmit={addFeeItem} className="grid gap-3 sm:grid-cols-2"><Field label="Fee description"><input required value={feeForm.name} onChange={e=>setFeeForm(v=>({...v,name:e.target.value}))} placeholder="Tuition – Term 1" className={inputClass}/></Field><Field label="Amount"><input required min="1" type="number" value={feeForm.amount} onChange={e=>setFeeForm(v=>({...v,amount:e.target.value}))} className={inputClass}/></Field><Field label="Currency"><select value={feeForm.currency_code} onChange={e=>setFeeForm(v=>({...v,currency_code:e.target.value}))} className={inputClass}><option>UGX</option><option>USD</option><option>KES</option><option>RWF</option><option>TZS</option></select></Field><Field label="Academic year"><select value={feeForm.academic_year_id} onChange={e=>setFeeForm(v=>({...v,academic_year_id:e.target.value}))} className={inputClass}><option value="">All years</option>{years.map(year=><option key={year.id} value={year.id}>{year.name}</option>)}</select></Field><Field label="Class (optional)"><select value={feeForm.class_id} onChange={e=>setFeeForm(v=>({...v,class_id:e.target.value}))} className={inputClass}><option value="">All classes</option>{classes.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></Field><Field label="Due date"><input type="date" value={feeForm.due_date} onChange={e=>setFeeForm(v=>({...v,due_date:e.target.value}))} className={inputClass}/></Field><button disabled={saving} className={buttonClass}><Plus size={16}/> Save fee item</button></form></Panel>
+    <Panel title="Record a school payment" detail="Capture a receipt against a learner. The receipt is kept in the school's own ledger."><form onSubmit={recordPayment} className="grid gap-3 sm:grid-cols-2"><Field label="Learner"><select required value={paymentForm.student_id} onChange={e=>setPaymentForm(v=>({...v,student_id:e.target.value}))} className={inputClass}><option value="">Select learner</option>{students.map(student=><option key={student.id} value={student.id}>{studentName(student.id)}{student.admission_no?' · '+student.admission_no:''}</option>)}</select></Field><Field label="Fee item"><select value={paymentForm.fee_item_id} onChange={e=>{const item=feeItems.find(f=>f.id===e.target.value);setPaymentForm(v=>({...v,fee_item_id:e.target.value,currency_code:item?.currency_code||v.currency_code}))}} className={inputClass}><option value="">Other / unallocated</option>{feeItems.filter(item=>item.active).map(item=><option key={item.id} value={item.id}>{item.name} · {money(Number(item.amount),item.currency_code)}</option>)}</select></Field><Field label="Amount received"><input required min="1" type="number" value={paymentForm.amount} onChange={e=>setPaymentForm(v=>({...v,amount:e.target.value}))} className={inputClass}/></Field><Field label="Currency"><select value={paymentForm.currency_code} onChange={e=>setPaymentForm(v=>({...v,currency_code:e.target.value}))} className={inputClass}><option>UGX</option><option>USD</option><option>KES</option><option>RWF</option><option>TZS</option></select></Field><Field label="Payment date"><input required type="date" value={paymentForm.paid_on} onChange={e=>setPaymentForm(v=>({...v,paid_on:e.target.value}))} className={inputClass}/></Field><Field label="Method"><select value={paymentForm.payment_method} onChange={e=>setPaymentForm(v=>({...v,payment_method:e.target.value}))} className={inputClass}><option value="cash">Cash</option><option value="mobile_money">Mobile money</option><option value="bank">Bank</option><option value="card">Card</option><option value="other">Other</option></select></Field><Field label="Reference / receipt number"><input value={paymentForm.reference} onChange={e=>setPaymentForm(v=>({...v,reference:e.target.value}))} className={inputClass}/></Field><div className="flex items-end"><button disabled={saving||!students.length} className={buttonClass}><CircleDollarSign size={16}/> Record payment</button></div></form>{!students.length&&<p className="mt-3 text-xs text-amber-700">Register a learner before recording a payment.</p>}</Panel>
+    <Panel title="Fee schedule" detail="Configured fees for this school.">{feeItems.length?<div className="space-y-2">{feeItems.map(item=><div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3"><div><strong className="text-sm text-slate-800">{item.name}</strong><p className="mt-1 text-xs text-slate-500">{item.due_date?'Due '+date(item.due_date):'No due date'} · {item.active?'Active':'Inactive'}</p></div><strong className="text-sm" style={{color:primaryColor}}>{money(Number(item.amount),item.currency_code)}</strong></div>)}</div>:<Empty title="No fees configured" detail="Create the first fee item above."/>}</Panel>
+    <Panel title="Recent receipts" detail="Latest 100 school fee receipts.">{payments.length?<div className="space-y-2">{payments.slice(0,20).map(payment=><div key={payment.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3"><div><strong className="text-sm text-slate-800">{studentName(payment.student_id)}</strong><p className="mt-1 text-xs text-slate-500">{date(payment.paid_on)} · {payment.payment_method.replaceAll('_',' ')}{payment.reference?' · '+payment.reference:''}</p></div><strong className="text-sm" style={{color:primaryColor}}>{money(Number(payment.amount),payment.currency_code)}</strong></div>)}</div>:<Empty title="No payments recorded" detail="Receipts will appear here after the bursar records a payment."/>}</Panel>
+   </div>
+  </>}
+ </div>
+}

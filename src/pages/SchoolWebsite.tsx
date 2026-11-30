@@ -16,7 +16,7 @@ type School={id:string;name:string;slug:string;country:string;district:string|nu
 type Brand={logo_url:string|null;primary_color:string;secondary_color:string;accent_color:string;font_family:string;corner_style:string}
 type Page={id:string;title?:string;published_title:string|null;slug?:string;published_slug:string|null;page_content?:{sections?:WebsiteSection[]}|null;published_content:{sections?:WebsiteSection[]}|null;sort_order:number}
 type WebsiteSettings={theme_id:string;theme_settings:Record<string,unknown>}
-const emptyBrand:Brand={logo_url:null,primary_color:'#F47B45',secondary_color:'#20334B',accent_color:'#F7C85A',font_family:'Nunito',corner_style:'rounded'}
+const emptyBrand:Brand={logo_url:null,primary_color:'#E91E63',secondary_color:'#4B176E',accent_color:'#FFD600',font_family:'Nunito',corner_style:'rounded'}
 function ActionLink({href,children,primaryColor,className=''}:{href:string;children:ReactNode;primaryColor:string;className?:string}){
  return <a href={href||'#contact'} className={'inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-extrabold text-white shadow-sm transition hover:-translate-y-0.5 '+className} style={{background:primaryColor}}>{children}<ArrowRight size={16}/></a>
 }
@@ -41,10 +41,11 @@ function GalleryGrid({items}:{items:WebsiteItem[]}){
 }
 function SectionContent({section,brand,school}:{section:WebsiteSection;brand:Brand;school:School}){
  const items=section.items||[]
- const dark=section.background==='dark'
+ const primary=section.background==='primary'
+ const dark=section.background==='dark'||primary
  const soft=section.background==='soft'
  const accent=section.background==='accent'
- const background=dark?brand.secondary_color:accent?brand.accent_color:soft?'#FFF7ED':'#FFFFFF'
+ const background=primary?brand.primary_color:section.background==='dark'?brand.secondary_color:accent?brand.accent_color:soft?'#FFF7ED':'#FFFFFF'
  const textColor=dark?'#fff':brand.secondary_color
  const anchor=section.type==='classes'?'programmes':section.type==='teachers'?'teachers':section.type==='contact'?'contact':section.type
  const shell='relative overflow-hidden px-5 py-16 sm:px-8 sm:py-20'
@@ -124,11 +125,17 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
   </div>{mobileOpen&&<nav className="grid gap-1 border-t border-orange-100 bg-white p-4 lg:hidden"><button onClick={()=>{setActiveSlug('home');setMobileOpen(false)}} className="rounded-lg p-3 text-left text-sm font-bold">Home</button>{navPages.map(page=><button key={page.id} onClick={()=>{setActiveSlug(page.published_slug||page.slug);setMobileOpen(false)}} className="rounded-lg p-3 text-left text-sm font-bold">{page.published_title||page.title}</button>)}</nav>}</header>
   <WebsiteMotionRoot>
    {hero&&<Swiper modules={[Autoplay,EffectFade,Navigation,Pagination]} effect="fade" loop={heroSlides.length>1} autoplay={heroSlides.length>1?{delay:5800,disableOnInteraction:false}:false} navigation pagination={{clickable:true}} className="school-hero-swiper">
-    {heroSlides.map((slide,index)=><SwiperSlide key={slide.id||index}><section className="relative flex min-h-[570px] items-center overflow-hidden bg-slate-900 sm:min-h-[690px]">
+    {heroSlides.map((slide,index)=><SwiperSlide key={slide.id||index}><section className="relative flex min-h-[570px] items-center overflow-hidden bg-slate-100 sm:min-h-[690px]">
      {slide.imageUrl&&<img src={slide.imageUrl} alt="" fetchPriority={index===0?'high':'auto'} className="absolute inset-0 h-full w-full object-cover"/>}
-     <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/55 to-slate-950/10"/>
-     <div className="absolute -right-20 -top-24 h-80 w-80 rounded-full border-[48px] border-white/10"/>
-     <div className="relative mx-auto w-full max-w-7xl px-6 py-24 sm:px-10"><div className="max-w-3xl text-white"><span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[10px] font-black uppercase tracking-[.2em] backdrop-blur"><Sparkles size={13} className="text-amber-300"/>{slide.subtitle||hero.eyebrow}</span><h1 className="mt-6 text-4xl font-black leading-[1.08] sm:text-6xl lg:text-7xl">{slide.title}</h1><p className="mt-6 max-w-2xl text-base leading-8 text-white/80 sm:text-lg">{slide.body||hero.body}</p>{slide.buttonText&&<div className="mt-9"><ActionLink href={slide.buttonUrl||'#contact'} primaryColor={brand.primary_color}>{slide.buttonText}</ActionLink></div>}</div></div>
+     <div className="absolute inset-0 bg-gradient-to-r from-slate-950/35 via-slate-950/10 to-transparent"/>
+     <div className="absolute -right-20 -top-24 h-80 w-80 rounded-full border-[48px]" style={{borderColor:brand.accent_color+'88'}}/>
+     <div className="relative mx-auto w-full max-w-7xl px-6 py-24 sm:px-10"><div className="relative max-w-2xl rounded-[42px] px-7 py-9 text-white shadow-[0_24px_70px_rgba(30,10,55,.28)] sm:px-12 sm:py-12" style={{background:brand.secondary_color,borderBottomRightRadius:'76px'}}>
+      <span className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[10px] font-black uppercase tracking-[.2em]" style={{background:brand.primary_color}}><Sparkles size={13} style={{color:brand.accent_color}}/>{slide.subtitle||hero.eyebrow}</span>
+      <h1 className="mt-6 text-4xl font-black leading-[1.08] sm:text-5xl lg:text-6xl">{slide.title}</h1>
+      <p className="mt-5 max-w-xl text-sm leading-7 text-white/80 sm:text-base">{slide.body||hero.body}</p>
+      {slide.buttonText&&<div className="mt-8"><ActionLink href={slide.buttonUrl||'#contact'} primaryColor={brand.primary_color}>{slide.buttonText}</ActionLink></div>}
+      <span className="pointer-events-none absolute -bottom-5 -right-5 h-16 w-16 rounded-full border-[9px]" style={{borderColor:brand.accent_color}}/>
+     </div></div>
     </section></SwiperSlide>)}
    </Swiper>}
    {!hero&&<section className="bg-orange-50 px-6 py-24"><div className="mx-auto max-w-7xl"><p className="text-xs font-black uppercase tracking-widest" style={{color:brand.primary_color}}>{school.name}</p><h1 className="mt-4 text-4xl font-black" style={{color:brand.secondary_color}}>Welcome to {school.name}</h1></div></section>}

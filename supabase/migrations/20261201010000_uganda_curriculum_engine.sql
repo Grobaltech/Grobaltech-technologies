@@ -287,6 +287,11 @@ begin
     or (f.code='ug-primary' and 'primary'=any(p_cycles))
     or (f.code='ug-secondary' and ('o_level'=any(p_cycles) or 'a_level'=any(p_cycles)))
  on conflict do nothing;
+ -- Turn off previously selected optional subjects when a school changes its offering list.
+ update public.school_subject_offerings so set enabled=false
+ where so.school_id=p_school_id and so.cycle_code=any(p_cycles)
+   and so.subject_id in (select s.id from public.curriculum_subjects s where s.code not in ('ENG','MATH','HIST','GEO','PHY','BIO','CHEM','PE','ENT','KIS'))
+   and not exists(select 1 from public.curriculum_subjects chosen where chosen.id=so.subject_id and chosen.code=any(p_subject_codes));
  -- The lower-secondary core is provisioned centrally; CRE or IRE is a school choice.
  if 'o_level'=any(p_cycles) then
   if ('CRE'=any(p_subject_codes)) = ('IRE'=any(p_subject_codes)) then

@@ -220,16 +220,16 @@ from f cross join (values
  ('P3','learning_area','PRIMARY_LITERACY_I',true,false,'thematic',1),('P3','learning_area','PRIMARY_LITERACY_II',true,false,'thematic',2),('P3','learning_area','PRIMARY_MATHEMATICS',true,false,'thematic',3),('P3','learning_area','PRIMARY_RELIGIOUS_EDUCATION',true,false,'thematic',4),('P3','learning_area','PRIMARY_PHYSICAL_EDUCATION',true,false,'thematic',5),('P3','learning_area','PRIMARY_CPA',true,false,'thematic',6),('P3','learning_area','PRIMARY_NEWS',true,false,'thematic',7),
  ('P4','subject','ENG',true,false,'transition',1),('P4','subject','MATH',true,false,'transition',2),
  ('P4','subject','SST',true,false,'transition',3),('P4','subject','SCI',true,false,'transition',4),
- ('P4','subject','CRE',true,false,'religious',5),('P4','subject','IRE',false,false,'religious',5),('P4','subject','CAPE',true,false,'transition',6),
+ ('P4','subject','CRE',true,false,'religious',5),('P4','subject','IRE',true,false,'religious',5),('P4','subject','CAPE',true,false,'transition',6),
  ('P4','subject','LOCAL_LANG',true,false,'transition',7),
  ('P5','subject','ENG',true,false,'upper_primary',1),('P5','subject','MATH',true,false,'upper_primary',2),
  ('P5','subject','SCI',true,false,'upper_primary',3),('P5','subject','SST',true,false,'upper_primary',4),
- ('P5','subject','CRE',true,false,'religious',5),('P5','subject','IRE',false,false,'religious',5),('P5','subject','LOCAL_LANG',true,false,'upper_primary',6),('P5','subject','CAPE',true,false,'upper_primary',7),
+ ('P5','subject','CRE',true,false,'religious',5),('P5','subject','IRE',true,false,'religious',5),('P5','subject','LOCAL_LANG',true,false,'upper_primary',6),('P5','subject','CAPE',true,false,'upper_primary',7),
  ('P6','subject','ENG',true,false,'upper_primary',1),('P6','subject','MATH',true,false,'upper_primary',2),
  ('P6','subject','SCI',true,false,'upper_primary',3),('P6','subject','SST',true,false,'upper_primary',4),
- ('P6','subject','CRE',true,false,'religious',5),('P6','subject','IRE',false,false,'religious',5),('P6','subject','LOCAL_LANG',true,false,'upper_primary',6),('P6','subject','CAPE',true,false,'upper_primary',7),
+ ('P6','subject','CRE',true,false,'religious',5),('P6','subject','IRE',true,false,'religious',5),('P6','subject','LOCAL_LANG',true,false,'upper_primary',6),('P6','subject','CAPE',true,false,'upper_primary',7),
  ('P7','subject','ENG',true,true,'ple',1),('P7','subject','MATH',true,true,'ple',2),
- ('P7','subject','SCI',true,true,'ple',3),('P7','subject','SST',true,true,'ple',4),('P7','subject','CRE',true,true,'religious',5),('P7','subject','IRE',false,true,'religious',5),
+ ('P7','subject','SCI',true,true,'ple',3),('P7','subject','SST',true,true,'ple',4),('P7','subject','CRE',true,true,'religious',5),('P7','subject','IRE',true,true,'religious',5),
  ('P7','subject','LOCAL_LANG',false,false,'ple_support',6),('P7','subject','CAPE',false,false,'ple_support',7)
 ) v(level_code,item_type,item_code,compulsory,examined,grp,ord)
 left join a on a.code=v.item_code and v.item_type='learning_area'
@@ -265,8 +265,8 @@ s as (select id,code from public.curriculum_subjects)
 insert into public.curriculum_level_items(framework_id,level_code,item_type,subject_id,is_compulsory,is_examined,group_code,ordinal)
 select f.id,v.level_code,'subject',s.id,v.compulsory,true,v.grp,v.ord
 from f cross join (values
- ('S1','ENG',true,'core',1),('S1','MATH',true,'core',2),('S1','HIST',true,'core',3),('S1','GEO',true,'core',4),('S1','PHY',true,'core',5),('S1','BIO',true,'core',6),('S1','CHEM',true,'core',7),('S1','PE',true,'core',8),('S1','CRE',false,'religious',9),('S1','ENT',true,'core',10),('S1','KIS',true,'core',11),
- ('S2','ENG',true,'core',1),('S2','MATH',true,'core',2),('S2','HIST',true,'core',3),('S2','GEO',true,'core',4),('S2','PHY',true,'core',5),('S2','BIO',true,'core',6),('S2','CHEM',true,'core',7),('S2','PE',true,'core',8),('S2','CRE',false,'religious',9),('S2','ENT',true,'core',10),('S2','KIS',true,'core',11),
+ ('S1','ENG',true,'core',1),('S1','MATH',true,'core',2),('S1','HIST',true,'core',3),('S1','GEO',true,'core',4),('S1','PHY',true,'core',5),('S1','BIO',true,'core',6),('S1','CHEM',true,'core',7),('S1','PE',true,'core',8),('S1','CRE',true,'religious',9),('S1','ENT',true,'core',10),('S1','KIS',true,'core',11),
+ ('S2','ENG',true,'core',1),('S2','MATH',true,'core',2),('S2','HIST',true,'core',3),('S2','GEO',true,'core',4),('S2','PHY',true,'core',5),('S2','BIO',true,'core',6),('S2','CHEM',true,'core',7),('S2','PE',true,'core',8),('S2','CRE',true,'religious',9),('S2','ENT',true,'core',10),('S2','KIS',true,'core',11),
  ('S3','ENG',true,'core',1),('S3','MATH',true,'core',2),('S3','HIST',true,'core',3),('S3','GEO',true,'core',4),('S3','PHY',true,'core',5),('S3','BIO',true,'core',6),('S3','CHEM',true,'core',7),
  ('S4','ENG',true,'core',1),('S4','MATH',true,'core',2),('S4','HIST',true,'core',3),('S4','GEO',true,'core',4),('S4','PHY',true,'core',5),('S4','BIO',true,'core',6),('S4','CHEM',true,'core',7)
 ) v(level_code,code,compulsory,grp,ord) join s on s.code=v.code

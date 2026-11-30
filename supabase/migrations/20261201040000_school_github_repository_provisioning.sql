@@ -18,7 +18,7 @@ drop policy if exists "platform admins read school repository provisioning" on p
 create policy "platform admins read school repository provisioning"
   on public.school_repository_provisioning
   for select to authenticated
-  using (public.is_platform_admin());
+  using (private.is_platform_admin());
 
 revoke all on public.school_repository_provisioning from anon, authenticated;
 grant select on public.school_repository_provisioning to authenticated;

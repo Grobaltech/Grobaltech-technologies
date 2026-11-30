@@ -192,7 +192,7 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
    </div></div>
   </footer>})()}
   <div className="fixed right-0 top-[42%] z-30 flex flex-col overflow-hidden rounded-l-xl bg-white shadow-[0_8px_35px_rgba(15,23,42,.22)]">
-   <a href="#admissions" aria-label="Admissions and registration" title="Admissions" className="grid h-16 w-[68px] place-items-center text-slate-900 transition hover:bg-slate-50" ><ShoppingCart size={25} strokeWidth={1.5}/></a>
+   <a href="#admissions" aria-label="Admissions and registration" title="Admissions" className="grid h-14 w-[54px] place-items-center sm:h-16 sm:w-[68px] text-slate-900 transition hover:bg-slate-50" ><ShoppingCart size={25} strokeWidth={1.5}/></a>
    <Link to={pagePath(navPages.find(page=>(page.published_slug||page.slug||'').includes('programme'))?.published_slug||'programmes')} aria-label="Programmes" title="Programmes" className="grid h-16 w-[68px] place-items-center text-slate-900 transition hover:bg-slate-50"><BookOpen size={25} strokeWidth={1.5}/></Link>
    <a href={school.contact_phone?'tel:'+school.contact_phone:'#contact'} aria-label="Contact the school" title="Contact" className="grid h-16 w-[68px] place-items-center text-slate-900 transition hover:bg-slate-50"><Headphones size={25} strokeWidth={1.5}/></a>
   </div>

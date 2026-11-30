@@ -50,6 +50,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
  const [staff,setStaff]=useState<Staff[]>([])
  const [classes,setClasses]=useState<SchoolClass[]>([])
  const [selectedCycles,setSelectedCycles]=useState<string[]>([])
+ const [configuredCycles,setConfiguredCycles]=useState<string[]>([])
  const [catalogueSubjects,setCatalogueSubjects]=useState<CatalogueSubject[]>([])
  const [selectedSubjects,setSelectedSubjects]=useState<string[]>([])
  const [instructionMedium,setInstructionMedium]=useState('local_language')
@@ -87,9 +88,10 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
   setLoading(true);setError('')
   try{
    if(section==='students'){
-    const [_,frameworkResult]=await Promise.all([loadStudents(),supabase.from('curriculum_frameworks').select('id').eq('code','ug-ecce').maybeSingle()])
+    const [__,frameworkResult,nurseryLevelResult]=await Promise.all([loadStudents(),supabase.from('curriculum_frameworks').select('id').eq('code','ug-ecce').maybeSingle(),supabase.from('school_levels').select('level_code').eq('school_id',schoolId).in('level_code',['BABY','MIDDLE','TOP'])])
     if(frameworkResult.error)throw frameworkResult.error
-    if(frameworkResult.data){const areas=await supabase.from('curriculum_learning_areas').select('id,code,name').eq('framework_id',frameworkResult.data.id).order('ordinal');if(areas.error)throw areas.error;setNurseryAreas((areas.data||[]) as LearningArea[])}
+    if(nurseryLevelResult.error)throw nurseryLevelResult.error
+    if(frameworkResult.data&&nurseryLevelResult.data?.length){const areas=await supabase.from('curriculum_learning_areas').select('id,code,name').eq('framework_id',frameworkResult.data.id).order('ordinal');if(areas.error)throw areas.error;setNurseryAreas((areas.data||[]) as LearningArea[])}else setNurseryAreas([])
     const observations=await supabase.from('student_competency_observations').select('id,student_id,learning_area_id,competency,observation,progress_level,observed_on').eq('school_id',schoolId).order('observed_on',{ascending:false}).limit(30)
     if(observations.error)throw observations.error
     setNurseryObservations((observations.data||[]) as NurseryObservation[])
@@ -116,6 +118,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
     const cycleByLevel=new Map((levelResult.data||[]).map((level:any)=>[level.code,level.cycle_code]))
     const enabledCycles=[...new Set((schoolLevelResult.data||[]).map((item:any)=>cycleByLevel.get(item.level_code)).filter(Boolean))] as string[]
     setSelectedCycles(enabledCycles)
+    setConfiguredCycles(enabledCycles)
     const subjectRows=(subjectResult.data||[]) as CatalogueSubject[]
     setCatalogueSubjects(subjectRows)
     const selectedIds=new Set((offeringResult.data||[]).map((item:any)=>item.subject_id))
@@ -311,11 +314,11 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
   {section==='academics'&&!loading&&<>
    <div className="grid gap-4 sm:grid-cols-3"><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Classes</p><p className="mt-2 text-2xl font-black">{classes.length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Academic years</p><p className="mt-2 text-2xl font-black">{years.length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Terms</p><p className="mt-2 text-2xl font-black">{terms.length}</p></div></div>
    <div className="grid gap-5 xl:grid-cols-2">
-    <Panel title="School education structure" detail="Choose the sections your school offers. Grobaltech automatically creates the standard classes and connects the appropriate curriculum.">
+    <Panel title="School education structure" detail="Choose the sections your school offers. Grobaltech automatically creates the standard classes and connects the appropriate curriculum. Existing sections and classes are retained.">
      <div className="grid gap-3 sm:grid-cols-2">
-      {[['nursery','Nursery / ECCE','Baby, Middle and Top'],['primary','Primary','P1 to P7'],['o_level','O-Level','S1 to S4'],['a_level','A-Level','S5 to S6']].map(([code,name,detail])=><label key={code} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 p-4"><input type="checkbox" checked={selectedCycles.includes(code)} onChange={e=>setSelectedCycles(current=>e.target.checked?[...current,code]:current.filter(item=>item!==code))} className="mt-1 h-4 w-4 accent-blue-600"/><span><strong className="block text-sm text-slate-800">{name}</strong><span className="mt-1 block text-xs text-slate-500">{detail}</span></span></label>)}
+      {[['nursery','Nursery / ECCE','Baby, Middle and Top'],['primary','Primary','P1 to P7'],['o_level','O-Level','S1 to S4'],['a_level','A-Level','S5 to S6']].map(([code,name,detail])=><label key={code} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 p-4"><input type="checkbox" checked={selectedCycles.includes(code)} disabled={configuredCycles.includes(code)} onChange={e=>setSelectedCycles(current=>e.target.checked?[...current,code]:current.filter(item=>item!==code))} className="mt-1 h-4 w-4 accent-blue-600"/><span><strong className="block text-sm text-slate-800">{name}</strong><span className="mt-1 block text-xs text-slate-500">{detail}</span></span></label>)}
      </div>
-     {selectedCycles.some(code=>code==='o_level'||code==='a_level')&&<div className="mt-5"><h3 className="mb-2 text-sm font-bold text-slate-800">Subjects offered by this school</h3><p className="mb-3 text-xs text-slate-500">Select the subjects available at your school. CRE and IRE are separate options. Compulsory curriculum requirements remain identified centrally.</p><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{catalogueSubjects.filter(subject=>!['primary'].includes(subject.category)).map(subject=><label key={subject.id} className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-sm"><input type="checkbox" checked={selectedSubjects.includes(subject.code)} onChange={e=>setSelectedSubjects(current=>e.target.checked?[...current,subject.code]:current.filter(code=>code!==subject.code))} className="h-4 w-4 accent-blue-600"/><span>{subject.name}</span></label>)}</div></div>}
+     {selectedCycles.some(code=>code==='o_level'||code==='a_level')&&<div className="mt-5"><h3 className="mb-2 text-sm font-bold text-slate-800">Subjects offered by this school</h3><p className="mb-3 text-xs text-slate-500">Select the subjects available at your school. CRE and IRE are separate options. Compulsory curriculum requirements remain identified centrally.</p><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{catalogueSubjects.filter(subject=>subject.category!=='primary'&&(selectedCycles.includes('a_level')||!['a_level','subsidiary'].includes(subject.category))).map(subject=><label key={subject.id} className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-sm"><input type="checkbox" checked={selectedSubjects.includes(subject.code)} onChange={e=>setSelectedSubjects(current=>e.target.checked?[...current,subject.code]:current.filter(code=>code!==subject.code))} className="h-4 w-4 accent-blue-600"/><span>{subject.name}</span></label>)}</div></div>}
      <div className="mt-5 grid gap-3 sm:grid-cols-2">
       <Field label="Primary medium of instruction"><select value={instructionMedium} onChange={e=>setInstructionMedium(e.target.value)} className={inputClass}><option value="local_language">Local language</option><option value="english">English</option><option value="bilingual">Bilingual</option></select></Field>
       <Field label="Local language taught"><select value={localLanguageCode} onChange={e=>setLocalLanguageCode(e.target.value)} className={inputClass}><option value="">Choose local language</option>{catalogueSubjects.filter(subject=>localLanguageCodes.includes(subject.code)).map(subject=><option key={subject.code} value={subject.code}>{subject.name}</option>)}</select></Field>

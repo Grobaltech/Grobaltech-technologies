@@ -140,6 +140,16 @@ insert into public.curriculum_subjects(code,name,category) values
  ('PRINC_IP','Principal ICT','a_level')
 on conflict(code) do update set name=excluded.name,category=excluded.category,is_active=true;
 
+-- Add the centrally curated optional menu to each secondary year; school offerings determine availability.
+insert into public.curriculum_level_items(framework_id,level_code,item_type,subject_id,is_compulsory,is_examined,group_code,ordinal)
+select f.id,l.code,'subject',s.id,false,true,'optional',100
+from public.curriculum_frameworks f
+join public.levels l on (f.code='ug-secondary' and l.cycle_code in ('o_level','a_level'))
+join public.curriculum_subjects s on s.category in ('elective','language','a_level')
+where f.code='ug-secondary'
+on conflict do nothing;
+
+
 -- Primary thematic and transition learning areas are distinct from ECCE developmental areas.
 with f as (select id from public.curriculum_frameworks where code='ug-primary')
 insert into public.curriculum_learning_areas(framework_id,code,name,description,ordinal)
@@ -215,15 +225,6 @@ insert into public.curriculum_level_items(framework_id,level_code,item_type,subj
 select f.id,v.level_code,'subject',s.id,false,true,'religious',12
 from f cross join (values ('S1','IRE'),('S2','IRE'),('S3','CRE'),('S3','IRE'),('S4','CRE'),('S4','IRE')) v(level_code,code)
 join s on s.code=v.code on conflict do nothing;
-
--- Add the centrally curated optional menu to each secondary year; school offerings determine availability.
-insert into public.curriculum_level_items(framework_id,level_code,item_type,subject_id,is_compulsory,is_examined,group_code,ordinal)
-select f.id,l.code,'subject',s.id,false,true,'optional',100
-from public.curriculum_frameworks f
-join public.levels l on (f.code='ug-secondary' and l.cycle_code in ('o_level','a_level'))
-join public.curriculum_subjects s on s.category in ('elective','language','a_level')
-where f.code='ug-secondary'
-on conflict do nothing;
 
 -- Subject catalogue available for school selection. The catalogue is centrally controlled;
 -- schools choose their own offerings. CRE and IRE are separate choices.

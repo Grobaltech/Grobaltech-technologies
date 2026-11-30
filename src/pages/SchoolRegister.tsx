@@ -18,7 +18,6 @@ export default function SchoolRegister() {
   const [district, setDistrict] = useState('')
   const [address, setAddress] = useState('')
   const domainType = 'subdomain' as const
-  const [subdomain, setSubdomain] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -27,7 +26,6 @@ export default function SchoolRegister() {
     setSchoolName(value)
     const next = slugifySchoolName(value)
     setSlug(next)
-    if (!subdomain || subdomain === slug) setSubdomain(next)
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -46,7 +44,7 @@ export default function SchoolRegister() {
       district: district.trim(),
       address: address.trim(),
       domain_type: domainType,
-      desired_subdomain: domainType === 'subdomain' ? slugifySchoolName(subdomain) : null,
+      desired_subdomain: domainType === 'subdomain' ? cleanSlug : null,
       custom_domain: null,
     }
 
@@ -54,8 +52,8 @@ export default function SchoolRegister() {
       setError('The school registration service is not configured yet. Please contact Grobaltech.')
       return
     }
-    if (!draft.school_slug || (domainType === 'subdomain' && !draft.desired_subdomain)) {
-      setError('Please enter a valid school name and subdomain.')
+    if (!draft.school_slug) {
+      setError('Please enter a valid school name and school identifier.')
       return
     }
 
@@ -101,7 +99,7 @@ export default function SchoolRegister() {
           <div className="mt-8 space-y-4">
             <div className="flex gap-3"><ShieldCheck className="mt-1 shrink-0 text-primary-600" /><p className="text-sm text-slate-600">Every school gets its own protected workspace and records.</p></div>
             <div className="flex gap-3"><CheckCircle2 className="mt-1 shrink-0 text-primary-600" /><p className="text-sm text-slate-600">Registration is reviewed and approved before activation.</p></div>
-            <div className="flex gap-3"><ArrowRight className="mt-1 shrink-0 text-primary-600" /><p className="text-sm text-slate-600">Every school starts with a Grobaltech subdomain. You can connect your own domain later without rebuilding the website.</p></div>
+            <div className="flex gap-3"><ArrowRight className="mt-1 shrink-0 text-primary-600" /><p className="text-sm text-slate-600">Every school receives a working website on the Grobaltech development platform. Dedicated school subdomains and custom domains can be connected when the permanent Grobaltech domain is configured.</p></div>
           </div>
           <p className="mt-8 text-sm text-slate-500">Already registered? <Link className="font-semibold text-primary-600 hover:underline" to="/schools/login">Sign in</Link></p>
         </section>
@@ -131,14 +129,13 @@ export default function SchoolRegister() {
               </div>
             </div>
             <div>
-              <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-slate-500">Your initial school website address</h3>
-              <label className="block text-sm font-medium text-slate-700">Preferred future school subdomain<input className={inputClass + ' mt-1.5'} value={subdomain} onChange={e => setSubdomain(slugifySchoolName(e.target.value))} placeholder="st-marys-college" required /><span className="mt-1 block text-xs text-slate-400">Grobaltech will reserve this subdomain name after approval for activation when the permanent domain is configured.</span></label>
-              <div className="mt-3 rounded-xl border border-primary-100 bg-primary-50 p-4">
-                <p className="text-xs font-bold uppercase tracking-wider text-primary-700">Development website address</p>
-                <p className="mt-2 break-all text-sm font-bold text-primary-900">{window.location.origin}/school/{slugifySchoolName(slug) || 'your-school-name'}</p>
-                <p className="mt-2 text-xs leading-5 text-primary-800">This is the current development address and uses your school website identifier above. Your preferred subdomain will be activated later when the permanent Grobaltech domain is configured. The website itself will not need rebuilding or moving.</p>
+              <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-slate-500">Your school website address</h3>
+              <div className="rounded-2xl border border-primary-100 bg-primary-50 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wider text-primary-700">Development address</p>
+                <p className="mt-2 break-all text-sm font-bold text-slate-900">{window.location.origin}/school/{slug || 'your-school'}</p>
+                <p className="mt-2 text-xs leading-5 text-slate-600">This address becomes available after Grobaltech approves and publishes your school website. The school identifier above determines this address.</p>
               </div>
-              <p className="mt-3 text-xs leading-5 text-slate-500">Your school can later connect its own registered domain. Website pages, images, branding, settings and school records remain attached to the same school workspace.</p>
+              <p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">When the permanent Grobaltech domain is configured, we can activate a dedicated school subdomain. A school may also connect its own registered domain later. Website pages, images, branding and school records remain in the same workspace.</p>
             </div>
             <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-full bg-primary-600 px-6 py-3.5 font-bold text-white shadow-lg shadow-primary-600/20 transition hover:bg-primary-700 disabled:cursor-wait disabled:opacity-60">
               {busy ? 'Submitting registration…' : 'Create account & submit application'} <ArrowRight size={18} />

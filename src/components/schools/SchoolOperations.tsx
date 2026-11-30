@@ -10,6 +10,7 @@ type Staff = { user_id:string; email:string; full_name:string; role:string; acti
 type SchoolClass = { id:string; name:string; level_code:string }
 type CatalogueSubject = { id:string; code:string; name:string; category:string }
 type LearningArea = { id:string; code:string; name:string }
+type NurseryObservation = { id:string; student_id:string; learning_area_id:string; competency:string; observation:string|null; progress_level:string; observed_on:string }
 type SchoolCombination = { id:string; code:string; name:string }
 type AcademicYear = { id:string; name:string; starts_on:string; ends_on:string }
 type Term = { id:string; academic_year_id:string; number:number; starts_on:string; ends_on:string; status:string }
@@ -56,6 +57,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
  const [combinations,setCombinations]=useState<SchoolCombination[]>([])
  const [combinationForm,setCombinationForm]=useState({code:'',name:'',principal1:'',principal2:'',principal3:'',subsidiary:''})
  const [nurseryAreas,setNurseryAreas]=useState<LearningArea[]>([])
+ const [nurseryObservations,setNurseryObservations]=useState<NurseryObservation[]>([])
  const [observationForm,setObservationForm]=useState({student_id:'',learning_area_id:'',competency:'',observation:'',progress_level:'emerging'})
  const [years,setYears]=useState<AcademicYear[]>([])
  const [terms,setTerms]=useState<Term[]>([])
@@ -88,6 +90,9 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
     const [_,frameworkResult]=await Promise.all([loadStudents(),supabase.from('curriculum_frameworks').select('id').eq('code','ug-ecce').maybeSingle()])
     if(frameworkResult.error)throw frameworkResult.error
     if(frameworkResult.data){const areas=await supabase.from('curriculum_learning_areas').select('id,code,name').eq('framework_id',frameworkResult.data.id).order('ordinal');if(areas.error)throw areas.error;setNurseryAreas((areas.data||[]) as LearningArea[])}
+    const observations=await supabase.from('student_competency_observations').select('id,student_id,learning_area_id,competency,observation,progress_level,observed_on').eq('school_id',schoolId).order('observed_on',{ascending:false}).limit(30)
+    if(observations.error)throw observations.error
+    setNurseryObservations((observations.data||[]) as NurseryObservation[])
    }
    if(section==='staff'){
     const {data,error:loadError}=await supabase.rpc('platform_list_school_members',{p_school_id:schoolId})
@@ -164,7 +169,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
    progress_level:observationForm.progress_level,observed_by:auth.user?.id||null
   })
   if(actionError)setError(actionError.message)
-  else{setObservationForm({student_id:'',learning_area_id:'',competency:'',observation:'',progress_level:'emerging'});setNotice('Developmental observation saved to the learner portfolio.')}
+  else{setObservationForm({student_id:'',learning_area_id:'',competency:'',observation:'',progress_level:'emerging'});setNotice('Developmental observation saved to the learner portfolio.');const latest=await supabase.from('student_competency_observations').select('id,student_id,learning_area_id,competency,observation,progress_level,observed_on').eq('school_id',schoolId).order('observed_on',{ascending:false}).limit(30);if(!latest.error)setNurseryObservations((latest.data||[]) as NurseryObservation[])}
   setSaving(false)
  }
 
@@ -284,6 +289,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
      <div className="sm:col-span-2"><Field label="Teacher observation / evidence"><textarea value={observationForm.observation} onChange={e=>setObservationForm(v=>({...v,observation:e.target.value}))} rows={3} className={inputClass} placeholder="Describe what the child did during play or daily activity…"/></Field></div>
      <button disabled={saving||!students.length} className={buttonClass}><CheckCircle2 size={16}/> Save observation</button>
     </form>
+    <div className="mt-5 border-t border-slate-100 pt-4"><h3 className="mb-3 text-sm font-bold text-slate-800">Recent developmental records</h3>{nurseryObservations.length?<div className="space-y-2">{nurseryObservations.map(item=><div key={item.id} className="rounded-xl bg-slate-50 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sm">{studentName(item.student_id)}</strong><span className="text-xs capitalize text-slate-500">{item.progress_level.replaceAll('_',' ')} · {date(item.observed_on)}</span></div><p className="mt-1 text-sm text-slate-700">{nurseryAreas.find(area=>area.id===item.learning_area_id)?.name||'Learning area'} — {item.competency}</p>{item.observation&&<p className="mt-1 text-xs text-slate-500">{item.observation}</p>}</div>)}</div>:<Empty title="No observations recorded" detail="Teacher observations will appear here as children progress through play-based activities."/>}</div>
    </Panel>}
    <Panel title="Learner directory" detail="Search by learner name or admission number.">
     <div className="mb-4 max-w-md"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search learners…" className={inputClass+' pl-10'}/></div></div>

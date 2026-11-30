@@ -24,6 +24,15 @@ insert into public.levels(code,name,cycle_code,ordinal,next_level_code,is_cycle_
  ('S5','Senior 5','a_level',15,'S6',false),('S6','Senior 6','a_level',16,null,true)
 on conflict(code) do update set name=excluded.name,cycle_code=excluded.cycle_code,ordinal=excluded.ordinal,next_level_code=excluded.next_level_code,is_cycle_final=excluded.is_cycle_final;
 
+alter table public.levels add column if not exists age_min_months integer;
+alter table public.levels add column if not exists age_max_months integer;
+alter table public.levels drop constraint if exists levels_age_range_check;
+alter table public.levels add constraint levels_age_range_check
+ check(age_min_months is null or age_max_months is null or age_max_months>=age_min_months);
+update public.levels set age_min_months=36,age_max_months=47 where code='BABY';
+update public.levels set age_min_months=48,age_max_months=59 where code='MIDDLE';
+update public.levels set age_min_months=60,age_max_months=71 where code='TOP';
+
 create table if not exists public.curriculum_frameworks (
  id uuid primary key default gen_random_uuid(),
  code text not null unique,

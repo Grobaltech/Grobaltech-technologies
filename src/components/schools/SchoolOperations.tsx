@@ -89,12 +89,12 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
   try{
    if(section==='students'){
     const [,frameworkResult,nurseryLevelResult]=await Promise.all([loadStudents(),supabase.from('curriculum_frameworks').select('id').eq('code','ug-ecce').maybeSingle(),supabase.from('school_levels').select('level_code').eq('school_id',schoolId).in('level_code',['BABY','MIDDLE','TOP'])])
-    if(frameworkResult.error)throw frameworkResult.error
-    if(nurseryLevelResult.error)throw nurseryLevelResult.error
-    if(frameworkResult.data&&nurseryLevelResult.data?.length){const areas=await supabase.from('curriculum_learning_areas').select('id,code,name').eq('framework_id',frameworkResult.data.id).order('ordinal');if(areas.error)throw areas.error;setNurseryAreas((areas.data||[]) as LearningArea[])}else setNurseryAreas([])
-    const observations=await supabase.from('student_competency_observations').select('id,student_id,learning_area_id,competency,observation,progress_level,observed_on').eq('school_id',schoolId).order('observed_on',{ascending:false}).limit(30)
-    if(observations.error)throw observations.error
-    setNurseryObservations((observations.data||[]) as NurseryObservation[])
+    if(frameworkResult.data&&nurseryLevelResult.data?.length){
+     const areas=await supabase.from('curriculum_learning_areas').select('id,code,name').eq('framework_id',frameworkResult.data.id).order('ordinal')
+     if(!areas.error)setNurseryAreas((areas.data||[]) as LearningArea[]);else setNurseryAreas([])
+     const observations=await supabase.from('student_competency_observations').select('id,student_id,learning_area_id,competency,observation,progress_level,observed_on').eq('school_id',schoolId).order('observed_on',{ascending:false}).limit(30)
+     if(!observations.error)setNurseryObservations((observations.data||[]) as NurseryObservation[]);else setNurseryObservations([])
+    }else{setNurseryAreas([]);setNurseryObservations([])}
    }
    if(section==='staff'){
     const {data,error:loadError}=await supabase.rpc('platform_list_school_members',{p_school_id:schoolId})
@@ -113,7 +113,9 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
      supabase.from('school_academic_settings').select('primary_medium_of_instruction,local_language_code').eq('school_id',schoolId).maybeSingle(),
      supabase.from('school_subject_combinations').select('id,code,name').eq('school_id',schoolId).eq('active',true).order('code')
     ])
-    for(const result of [classResult,yearResult,termResult,schoolLevelResult,levelResult,subjectResult,offeringResult,settingsResult,combinationResult])if(result.error)throw result.error
+    for(const result of [classResult,yearResult,termResult,schoolLevelResult,levelResult])if(result.error)throw result.error
+    const curriculumReady=[subjectResult,offeringResult,settingsResult,combinationResult].every(result=>!result.error)
+    if(!curriculumReady)setError('The curriculum database migration is still pending. Existing academic records remain available; curriculum setup will appear after the migration is applied.')
     setClasses((classResult.data||[]) as SchoolClass[]);setYears((yearResult.data||[]) as AcademicYear[]);setTerms((termResult.data||[]) as Term[])
     const cycleByLevel=new Map((levelResult.data||[]).map((level:any)=>[level.code,level.cycle_code]))
     const enabledCycles=[...new Set((schoolLevelResult.data||[]).map((item:any)=>cycleByLevel.get(item.level_code)).filter(Boolean))] as string[]

@@ -140,6 +140,23 @@ insert into public.curriculum_subjects(code,name,category) values
  ('PRINC_IP','Principal ICT','a_level')
 on conflict(code) do update set name=excluded.name,category=excluded.category,is_active=true;
 
+-- Primary thematic and transition learning areas are distinct from ECCE developmental areas.
+with f as (select id from public.curriculum_frameworks where code='ug-primary')
+insert into public.curriculum_learning_areas(framework_id,code,name,description,ordinal)
+select f.id,v.code,v.name,v.description,v.ordinal from f cross join (values
+ ('PRIMARY_LITERACY_I','Literacy I','Early literacy in the local language',1),
+ ('PRIMARY_LITERACY_II','Literacy II','Early English literacy',2),
+ ('PRIMARY_MATHEMATICS','Mathematics','Mathematical concepts and numeracy',3),
+ ('PRIMARY_RELIGIOUS_EDUCATION','Religious Education','CRE or IRE',4),
+ ('PRIMARY_PHYSICAL_EDUCATION','Physical Education','Movement and physical development',5),
+ ('PRIMARY_CPA','Creative Performing Arts','Art, craft, music, dance and drama',6),
+ ('PRIMARY_NEWS','News and Oral Communication','Listening, speaking and news',7),
+ ('CAPE_MDD','CAPE 1 – Music, Dance and Drama','Creative performance',8),
+ ('CAPE_PE','CAPE 2 – Physical Education','Physical education',9),
+ ('CAPE_ART_TECH','CAPE 3 – Art and Technology','Art, craft and technology',10)
+) v(code,name,description,ordinal)
+on conflict(framework_id,code) do update set name=excluded.name,description=excluded.description,ordinal=excluded.ordinal;
+
 -- Curriculum maps: P1-P3 thematic, P4 transition, P5-P7 subject-based.
 with f as (select id from public.curriculum_frameworks where code='ug-primary'),
 a as (select id,code from public.curriculum_learning_areas where framework_id=(select id from f)),
@@ -147,18 +164,9 @@ s as (select id,code from public.curriculum_subjects)
 insert into public.curriculum_level_items(framework_id,level_code,item_type,learning_area_id,subject_id,is_compulsory,is_examined,group_code,ordinal)
 select f.id,v.level_code,v.item_type,a.id,s.id,v.compulsory,v.examined,v.grp,v.ord
 from f cross join (values
- ('P1','learning_area','LIT1',true,false,'thematic',1),('P1','learning_area','LIT2',true,false,'thematic',2),
- ('P1','learning_area','MATHEMATICS',true,false,'thematic',3),('P1','learning_area','PERSONAL_SOCIAL',true,false,'thematic',4),
- ('P1','learning_area','ENVIRONMENT',true,false,'thematic',5),('P1','learning_area','CREATIVE_CULTURAL',true,false,'thematic',6),
- ('P1','learning_area','PHYSICAL_HEALTH_NUTRITION',true,false,'thematic',7),
- ('P2','learning_area','LIT1',true,false,'thematic',1),('P2','learning_area','LIT2',true,false,'thematic',2),
- ('P2','learning_area','MATHEMATICS',true,false,'thematic',3),('P2','learning_area','PERSONAL_SOCIAL',true,false,'thematic',4),
- ('P2','learning_area','ENVIRONMENT',true,false,'thematic',5),('P2','learning_area','CREATIVE_CULTURAL',true,false,'thematic',6),
- ('P2','learning_area','PHYSICAL_HEALTH_NUTRITION',true,false,'thematic',7),
- ('P3','learning_area','LIT1',true,false,'thematic',1),('P3','learning_area','LIT2',true,false,'thematic',2),
- ('P3','learning_area','MATHEMATICS',true,false,'thematic',3),('P3','learning_area','PERSONAL_SOCIAL',true,false,'thematic',4),
- ('P3','learning_area','ENVIRONMENT',true,false,'thematic',5),('P3','learning_area','CREATIVE_CULTURAL',true,false,'thematic',6),
- ('P3','learning_area','PHYSICAL_HEALTH_NUTRITION',true,false,'thematic',7),
+ ('P1','learning_area','PRIMARY_LITERACY_I',true,false,'thematic',1),('P1','learning_area','PRIMARY_LITERACY_II',true,false,'thematic',2),('P1','learning_area','PRIMARY_MATHEMATICS',true,false,'thematic',3),('P1','learning_area','PRIMARY_RELIGIOUS_EDUCATION',true,false,'thematic',4),('P1','learning_area','PRIMARY_PHYSICAL_EDUCATION',true,false,'thematic',5),('P1','learning_area','PRIMARY_CPA',true,false,'thematic',6),('P1','learning_area','PRIMARY_NEWS',true,false,'thematic',7),
+ ('P2','learning_area','PRIMARY_LITERACY_I',true,false,'thematic',1),('P2','learning_area','PRIMARY_LITERACY_II',true,false,'thematic',2),('P2','learning_area','PRIMARY_MATHEMATICS',true,false,'thematic',3),('P2','learning_area','PRIMARY_RELIGIOUS_EDUCATION',true,false,'thematic',4),('P2','learning_area','PRIMARY_PHYSICAL_EDUCATION',true,false,'thematic',5),('P2','learning_area','PRIMARY_CPA',true,false,'thematic',6),('P2','learning_area','PRIMARY_NEWS',true,false,'thematic',7),
+ ('P3','learning_area','PRIMARY_LITERACY_I',true,false,'thematic',1),('P3','learning_area','PRIMARY_LITERACY_II',true,false,'thematic',2),('P3','learning_area','PRIMARY_MATHEMATICS',true,false,'thematic',3),('P3','learning_area','PRIMARY_RELIGIOUS_EDUCATION',true,false,'thematic',4),('P3','learning_area','PRIMARY_PHYSICAL_EDUCATION',true,false,'thematic',5),('P3','learning_area','PRIMARY_CPA',true,false,'thematic',6),('P3','learning_area','PRIMARY_NEWS',true,false,'thematic',7),
  ('P4','subject','ENG',true,false,'transition',1),('P4','subject','MATH',true,false,'transition',2),
  ('P4','subject','SST',true,false,'transition',3),('P4','subject','SCI',true,false,'transition',4),
  ('P4','subject','CRE',true,false,'transition',5),('P4','subject','CAPE',true,false,'transition',6),

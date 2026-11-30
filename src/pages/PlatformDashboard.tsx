@@ -176,7 +176,7 @@ export default function PlatformDashboard() {
       <div className="border-t border-slate-100 p-3">
         <Link to="/" onClick={()=>setMobileMenu(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-slate-800"><Globe2 size={17}/>{(!collapsed || inMobile) && 'View corporate website'}<ArrowUpRight size={13} className="ml-auto"/></Link>
         <button onClick={()=>void signOut()} disabled={signingOut} className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"><LogOut size={17}/>{(!collapsed || inMobile) && (signingOut ? 'Signing out…' : 'Sign out')}</button>
-        <button onClick={()=>setCollapsed(value=>!value)} className="mt-2 hidden w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-400 transition hover:bg-slate-50 hover:text-slate-700 lg:flex" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>{collapsed ? <ChevronRight size={17}/> : <ChevronLeft size={17}/ >}{(!collapsed || inMobile) && 'Collapse menu'}</button>
+        <button onClick={()=>setCollapsed(value=>!value)} className="mt-2 hidden w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-400 transition hover:bg-slate-50 hover:text-slate-700 lg:flex" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>{collapsed ? <ChevronRight size={17}/> : <ChevronLeft size={17}/>}{(!collapsed || inMobile) && 'Collapse menu'}</button>
       </div>
     </div>
   )
@@ -184,8 +184,8 @@ export default function PlatformDashboard() {
   return (
     <main className="min-h-screen bg-[#f7f8fc] text-slate-900">
       <div className="flex min-h-screen">
-        <aside className={`sticky top-0 hidden h-screen shrink-0 border-r border-slate-100 bg-white transition-[width] duration-300 lg:block ${collapsed ? 'w-[76px]' : 'w-[260px]'}`}><SidebarContent/></aside>
-        {mobileMenu && <div className="fixed inset-0 z-50 lg:hidden"><button aria-label="Close navigation" onClick={()=>setMobileMenu(false)} className="absolute inset-0 bg-slate-950/30"/><aside className="relative z-10 h-full w-[min(86vw,300px)] bg-white shadow-2xl"><SidebarContent inMobile/></aside></div>}
+        <aside className={`sticky top-0 hidden h-screen shrink-0 border-r border-slate-100 bg-white transition-[width] duration-300 lg:block ${collapsed ? 'w-[76px]' : 'w-[260px]'}`}>{SidebarContent()}</aside>
+        {mobileMenu && <div className="fixed inset-0 z-50 lg:hidden"><button aria-label="Close navigation" onClick={()=>setMobileMenu(false)} className="absolute inset-0 bg-slate-950/30"/><aside className="relative z-10 h-full w-[min(86vw,300px)] bg-white shadow-2xl">{SidebarContent(true)}</aside></div>}
         <section className="min-w-0 flex-1">
           <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-slate-100 bg-white/90 px-4 backdrop-blur-xl sm:px-7">
             <div className="flex min-w-0 items-center gap-3">

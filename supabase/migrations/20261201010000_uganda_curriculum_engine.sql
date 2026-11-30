@@ -396,7 +396,8 @@ begin
   public.has_school_role(p_school_id,array['owner','admin']::public.member_role[])
   or exists(select 1 from public.platform_admins pa where pa.user_id=actor and pa.active=true)
  ) then raise exception 'Not authorised to manage this school''s combinations' using errcode='42501'; end if;
- if cardinality(p_principal_codes)<>3 then raise exception 'An A-Level combination must contain exactly three principal subjects' using errcode='22023'; end if;
+ if coalesce(cardinality(p_principal_codes),0)<>3 then raise exception 'An A-Level combination must contain exactly three principal subjects' using errcode='22023'; end if;
+ if nullif(trim(p_code),'') is null or nullif(trim(p_name),'') is null then raise exception 'Combination code and name are required' using errcode='22023'; end if;
  if cardinality(p_principal_codes || coalesce(p_subsidiary_codes,'{}')) <>
     (select count(distinct code) from unnest(p_principal_codes || coalesce(p_subsidiary_codes,'{}')) requested(code)) then
   raise exception 'A subject can only appear once in a combination' using errcode='22023';
@@ -420,7 +421,7 @@ begin
  from unnest(p_principal_codes) requested(code) join public.curriculum_subjects s on s.code=requested.code;
  insert into public.school_subject_combination_items(school_id,combination_id,subject_id,subject_role)
  select p_school_id,v_combination_id,s.id,'subsidiary'
- from unnest(coalesce(p_subsidiary_codes,'{}')) requested(code) join public.curriculum_subjects s on s.code=requested.code;
+ from unnest(array['GP']::text[] || coalesce(p_subsidiary_codes,'{}')) requested(code) join public.curriculum_subjects s on s.code=requested.code;
  return v_combination_id;
 end $$;
 revoke all on function public.save_school_subject_combination(uuid,text,text,text[],text[]) from public,anon;

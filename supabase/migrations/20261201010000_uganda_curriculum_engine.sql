@@ -94,6 +94,32 @@ create table if not exists public.school_learning_area_offerings (
  enabled boolean not null default true,
  primary key(school_id,learning_area_id)
 );
+create table if not exists public.school_academic_settings (
+ school_id uuid primary key references public.schools(id) on delete cascade,
+ primary_medium_of_instruction text not null default 'local_language'
+   check(primary_medium_of_instruction in ('local_language','english','bilingual')),
+ local_language_code text references public.curriculum_subjects(code),
+ updated_at timestamptz not null default now()
+);
+create table if not exists public.school_subject_combinations (
+ id uuid primary key default gen_random_uuid(),
+ school_id uuid not null references public.schools(id) on delete cascade,
+ code text not null,
+ name text not null,
+ active boolean not null default true,
+ created_at timestamptz not null default now(),
+ unique(school_id,code),
+ unique(id,school_id)
+);
+create table if not exists public.school_subject_combination_items (
+ school_id uuid not null,
+ combination_id uuid not null,
+ subject_id uuid not null references public.curriculum_subjects(id),
+ subject_role text not null default 'principal' check(subject_role in ('principal','subsidiary')),
+ primary key(combination_id,subject_id),
+ foreign key(combination_id,school_id) references public.school_subject_combinations(id,school_id) on delete cascade
+);
+
 create table if not exists public.student_competency_observations (
  id uuid primary key default gen_random_uuid(),
  school_id uuid not null references public.schools(id) on delete cascade,
@@ -347,6 +373,11 @@ begin
   execute format('create policy "school members read curriculum selection" on public.%I for select to authenticated using (school_id in (select public.my_school_ids()) or public.is_platform_admin())',t);
   execute format('create policy "school admins manage curriculum selection" on public.%I for all to authenticated using (public.has_school_role(school_id,array[''owner'',''admin'']::public.member_role[]) or public.is_platform_admin()) with check (public.has_school_role(school_id,array[''owner'',''admin'']::public.member_role[]) or public.is_platform_admin())',t);
  end loop;
+ foreach t in array array['school_academic_settings','school_subject_combinations','school_subject_combination_items'] loop
+  execute format('alter table public.%I enable row level security',t);
+  execute format('create policy "school members read academic settings" on public.%I for select to authenticated using (school_id in (select public.my_school_ids()) or public.is_platform_admin())',t);
+  execute format('create policy "school admins manage academic settings" on public.%I for all to authenticated using (public.has_school_role(school_id,array[''owner'',''admin'']::public.member_role[]) or public.is_platform_admin()) with check (public.has_school_role(school_id,array[''owner'',''admin'']::public.member_role[]) or public.is_platform_admin())',t);
+ end loop;
  alter table public.student_competency_observations enable row level security;
  create policy "school members read competency observations" on public.student_competency_observations for select to authenticated using(school_id in (select public.my_school_ids()) or public.is_platform_admin());
  create policy "teachers record competency observations" on public.student_competency_observations for insert to authenticated with check(public.has_school_role(school_id,array['owner','admin','teacher','registrar']::public.member_role[]));
@@ -356,4 +387,5 @@ end $$;
 grant select on public.curriculum_frameworks,public.curriculum_learning_areas,public.curriculum_subjects,public.curriculum_level_items to authenticated;
 grant select,insert,update,delete on public.school_curriculum_frameworks,public.school_subject_offerings,public.school_learning_area_offerings to authenticated;
 grant select,insert,update on public.student_competency_observations to authenticated;
+grant select,insert,update,delete on public.school_academic_settings,public.school_subject_combinations,public.school_subject_combination_items to authenticated;
 grant execute on function public.configure_school_academics(uuid,text[],text[]) to authenticated;

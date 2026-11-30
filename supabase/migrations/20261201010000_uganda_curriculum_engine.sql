@@ -315,7 +315,7 @@ as $$
 declare actor uuid := (select auth.uid()); c text; lv record; made integer:=0; cycle_count integer:=0;
 begin
  if actor is null or not (
-   public.has_school_role(p_school_id,array['owner','admin']::public.member_role[])
+   private.has_school_role(p_school_id,array['owner','admin']::public.member_role[])
    or exists(select 1 from public.platform_admins pa where pa.user_id=actor and pa.active=true)
  ) then raise exception 'Not authorised to configure this school''s academics' using errcode='42501'; end if;
  if coalesce(cardinality(p_cycles),0)=0 then raise exception 'Select at least one education section' using errcode='22023'; end if;
@@ -401,7 +401,7 @@ as $$
 declare actor uuid := (select auth.uid()); v_combination_id uuid;
 begin
  if actor is null or not (
-  public.has_school_role(p_school_id,array['owner','admin']::public.member_role[])
+  private.has_school_role(p_school_id,array['owner','admin']::public.member_role[])
   or exists(select 1 from public.platform_admins pa where pa.user_id=actor and pa.active=true)
  ) then raise exception 'Not authorised to manage this school''s combinations' using errcode='42501'; end if;
  if coalesce(cardinality(p_principal_codes),0)<>3 then raise exception 'An A-Level combination must contain exactly three principal subjects' using errcode='22023'; end if;
@@ -448,18 +448,18 @@ begin
  end loop;
  foreach t in array array['school_curriculum_frameworks','school_subject_offerings','school_learning_area_offerings'] loop
   execute format('alter table public.%I enable row level security',t);
-  execute format('create policy "school members read curriculum selection" on public.%I for select to authenticated using (school_id in (select public.my_school_ids()) or public.is_platform_admin())',t);
-  execute format('create policy "school admins manage curriculum selection" on public.%I for all to authenticated using (public.has_school_role(school_id,array[''owner'',''admin'']::public.member_role[]) or public.is_platform_admin()) with check (public.has_school_role(school_id,array[''owner'',''admin'']::public.member_role[]) or public.is_platform_admin())',t);
+  execute format('create policy "school members read curriculum selection" on public.%I for select to authenticated using (school_id in (select private.my_school_ids()) or private.is_platform_admin())',t);
+  execute format('create policy "school admins manage curriculum selection" on public.%I for all to authenticated using (private.has_school_role(school_id,array[''owner'',''admin'']::public.member_role[]) or private.is_platform_admin()) with check (private.has_school_role(school_id,array[''owner'',''admin'']::public.member_role[]) or private.is_platform_admin())',t);
  end loop;
  foreach t in array array['school_academic_settings','school_subject_combinations','school_subject_combination_items'] loop
   execute format('alter table public.%I enable row level security',t);
-  execute format('create policy "school members read academic settings" on public.%I for select to authenticated using (school_id in (select public.my_school_ids()) or public.is_platform_admin())',t);
-  execute format('create policy "school admins manage academic settings" on public.%I for all to authenticated using (public.has_school_role(school_id,array[''owner'',''admin'']::public.member_role[]) or public.is_platform_admin()) with check (public.has_school_role(school_id,array[''owner'',''admin'']::public.member_role[]) or public.is_platform_admin())',t);
+  execute format('create policy "school members read academic settings" on public.%I for select to authenticated using (school_id in (select private.my_school_ids()) or private.is_platform_admin())',t);
+  execute format('create policy "school admins manage academic settings" on public.%I for all to authenticated using (private.has_school_role(school_id,array[''owner'',''admin'']::public.member_role[]) or private.is_platform_admin()) with check (private.has_school_role(school_id,array[''owner'',''admin'']::public.member_role[]) or private.is_platform_admin())',t);
  end loop;
  alter table public.student_competency_observations enable row level security;
- create policy "school members read competency observations" on public.student_competency_observations for select to authenticated using(school_id in (select public.my_school_ids()) or public.is_platform_admin());
- create policy "teachers record competency observations" on public.student_competency_observations for insert to authenticated with check(public.has_school_role(school_id,array['owner','admin','teacher','registrar']::public.member_role[]));
- create policy "school admins update competency observations" on public.student_competency_observations for update to authenticated using(public.has_school_role(school_id,array['owner','admin','teacher']::public.member_role[])) with check(public.has_school_role(school_id,array['owner','admin','teacher']::public.member_role[]));
+ create policy "school members read competency observations" on public.student_competency_observations for select to authenticated using(school_id in (select private.my_school_ids()) or private.is_platform_admin());
+ create policy "teachers record competency observations" on public.student_competency_observations for insert to authenticated with check(private.has_school_role(school_id,array['owner','admin','teacher','registrar']::public.member_role[]));
+ create policy "school admins update competency observations" on public.student_competency_observations for update to authenticated using(private.has_school_role(school_id,array['owner','admin','teacher']::public.member_role[])) with check(private.has_school_role(school_id,array['owner','admin','teacher']::public.member_role[]));
 end $$;
 
 grant select on public.curriculum_frameworks,public.curriculum_learning_areas,public.curriculum_subjects,public.curriculum_level_items to authenticated;

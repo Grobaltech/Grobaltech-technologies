@@ -31,11 +31,16 @@ function HostDomainRouter() {
     }
 
     let active = true
-    supabase.rpc('resolve_school_website', { p_hostname: hostname }).then(({ data, error }) => {
-      if (!active) return
-      if (!error && typeof data === 'string' && data) setSchoolSlug(data)
-      setChecked(true)
-    }).catch(() => { if (active) setChecked(true) })
+    void (async () => {
+      try {
+        const { data, error } = await supabase.rpc('resolve_school_website', { p_hostname: hostname })
+        if (!active) return
+        if (!error && typeof data === 'string' && data) setSchoolSlug(data)
+        setChecked(true)
+      } catch {
+        if (active) setChecked(true)
+      }
+    })()
 
     return () => { active = false }
   }, [])

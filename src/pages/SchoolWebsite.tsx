@@ -146,16 +146,8 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
     </div>
     <nav className="px-7 pb-10">
      <Link to={homePath} onClick={()=>setMobileOpen(false)} className="flex items-center gap-3 border-b border-slate-100 py-5 text-[18px] font-extrabold text-slate-950"><ChevronRight size={19} style={{color:brand.secondary_color}}/>Home</Link>
-     <div className="border-b border-slate-100">
-      <button onClick={()=>setMobileExpanded(mobileExpanded==='about'?'':'about')} className="flex w-full items-center justify-between py-5 text-left text-[18px] font-extrabold text-slate-950"><span className="flex items-center gap-3"><ChevronRight size={19} style={{color:brand.secondary_color}}/>About</span><span className="grid h-10 w-10 place-items-center rounded-full text-white" style={{background:brand.secondary_color}}>{mobileExpanded==='about'?<X size={17}/>:<Plus size={19}/>}</span></button>
-      {mobileExpanded==='about'&&<div className="grid gap-1 pb-4 pl-9">{navPages.filter(page=>(page.published_slug||page.slug||'').includes('about')).map(page=><Link key={page.id} to={pagePath(page.published_slug||page.slug||'')} onClick={()=>setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-bold text-slate-600">{page.published_title||page.title}</Link>)}</div>}
-     </div>
-     <div className="border-b border-slate-100">
-      <button onClick={()=>setMobileExpanded(mobileExpanded==='pages'?'':'pages')} className="flex w-full items-center justify-between py-5 text-left text-[18px] font-extrabold text-slate-950"><span className="flex items-center gap-3"><ChevronRight size={19} style={{color:brand.secondary_color}}/>Pages</span><span className="grid h-10 w-10 place-items-center rounded-full text-white" style={{background:brand.secondary_color}}>{mobileExpanded==='pages'?<X size={17}/>:<Plus size={19}/>}</span></button>
-      {mobileExpanded==='pages'&&<div className="grid gap-1 pb-4 pl-9">{navPages.filter(page=>!(page.published_slug||page.slug||'').includes('about')).map(page=><Link key={page.id} to={pagePath(page.published_slug||page.slug||'')} onClick={()=>setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-bold text-slate-600">{page.published_title||page.title}</Link>)}</div>}
-     </div>
-     <Link to={pagePath('contact')} onClick={()=>setMobileOpen(false)} className="flex items-center gap-3 border-b border-slate-100 py-5 text-[18px] font-extrabold text-slate-950"><ChevronRight size={19} style={{color:brand.secondary_color}}/>Contact</Link>
-     <a href={headerSection?.buttonUrl||'#contact'} onClick={()=>setMobileOpen(false)} className="mt-7 flex items-center justify-center rounded-full px-6 py-4 text-sm font-black text-white" style={{background:brand.primary_color}}>{headerButton}<ArrowRight size={17}/></a>
+     {navPages.map(page=>{const pageSlug=page.published_slug||page.slug||'';return <Link key={page.id} to={pagePath(pageSlug)} onClick={()=>setMobileOpen(false)} className="flex items-center gap-3 border-b border-slate-100 py-5 text-[17px] font-bold text-slate-700"><ChevronRight size={18} style={{color:brand.secondary_color}}/>{page.published_title||page.title||'Page'}</Link>})}
+     <a href={headerSection?.buttonUrl||'#contact'} onClick={()=>setMobileOpen(false)} className="mt-7 flex items-center justify-center gap-2 rounded-full px-6 py-4 text-sm font-black text-white" style={{background:brand.primary_color}}>{headerButton}<ArrowRight size={17}/></a>
     </nav>
    </aside>
   </div>}

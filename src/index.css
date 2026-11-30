@@ -227,3 +227,15 @@ html[data-pattern="grid"] body { background-image:linear-gradient(#94a3b818 1px,
   .website-motion .wow { visibility:visible!important; }
   .school-owl-carousel .owl-nav button { transition:none!important; }
 }
+
+
+/* School hero slide image motion presets */
+.school-hero-swiper .hero-image-zoom { animation: schoolHeroZoom 8s ease-out both; }
+.school-hero-swiper .hero-image-kenburns { animation: schoolHeroKenBurns 10s ease-in-out both; }
+.school-hero-swiper .hero-image-blur { animation: schoolHeroBlur 1.2s ease-out both; }
+@keyframes schoolHeroZoom { from { transform: scale(1); } to { transform: scale(1.12); } }
+@keyframes schoolHeroKenBurns { from { transform: scale(1.08) translate3d(-1%,0,0); } to { transform: scale(1.18) translate3d(1.5%,-1%,0); } }
+@keyframes schoolHeroBlur { from { opacity: .35; filter: blur(12px); transform: scale(1.04); } to { opacity: 1; filter: blur(0); transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+ .school-hero-swiper .hero-image-zoom, .school-hero-swiper .hero-image-kenburns, .school-hero-swiper .hero-image-blur { animation: none; }
+}

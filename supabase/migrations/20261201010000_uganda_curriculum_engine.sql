@@ -361,14 +361,18 @@ create or replace function public.save_school_subject_combination(
  p_school_id uuid,p_code text,p_name text,p_principal_codes text[],p_subsidiary_codes text[] default '{}'
 ) returns uuid
 language plpgsql security definer set search_path=''
-as $
-declare actor uuid := (select auth.uid()); combination_id uuid;
+as $$
+declare actor uuid := (select auth.uid()); v_combination_id uuid;
 begin
  if actor is null or not (
   public.has_school_role(p_school_id,array['owner','admin']::public.member_role[])
   or exists(select 1 from public.platform_admins pa where pa.user_id=actor and pa.active=true)
  ) then raise exception 'Not authorised to manage this school''s combinations' using errcode='42501'; end if;
  if cardinality(p_principal_codes)<>3 then raise exception 'An A-Level combination must contain exactly three principal subjects' using errcode='22023'; end if;
+ if cardinality(p_principal_codes || coalesce(p_subsidiary_codes,'{}')) <>
+    (select count(distinct code) from unnest(p_principal_codes || coalesce(p_subsidiary_codes,'{}')) requested(code)) then
+  raise exception 'A subject can only appear once in a combination' using errcode='22023';
+ end if;
  if exists(
   select 1 from unnest(p_principal_codes || coalesce(p_subsidiary_codes,'{}')) requested(code)
   where not exists(
@@ -380,16 +384,17 @@ begin
  insert into public.school_subject_combinations(school_id,code,name,active)
  values(p_school_id,upper(trim(p_code)),trim(p_name),true)
  on conflict(school_id,code) do update set name=excluded.name,active=true
- returning id into combination_id;
- delete from public.school_subject_combination_items where school_id=p_school_id and school_subject_combination_items.combination_id=save_school_subject_combination.combination_id;
+ returning id into v_combination_id;
+ delete from public.school_subject_combination_items items
+ where items.school_id=p_school_id and items.combination_id=v_combination_id;
  insert into public.school_subject_combination_items(school_id,combination_id,subject_id,subject_role)
- select p_school_id,combination_id,s.id,'principal'
+ select p_school_id,v_combination_id,s.id,'principal'
  from unnest(p_principal_codes) requested(code) join public.curriculum_subjects s on s.code=requested.code;
  insert into public.school_subject_combination_items(school_id,combination_id,subject_id,subject_role)
- select p_school_id,combination_id,s.id,'subsidiary'
+ select p_school_id,v_combination_id,s.id,'subsidiary'
  from unnest(coalesce(p_subsidiary_codes,'{}')) requested(code) join public.curriculum_subjects s on s.code=requested.code;
- return combination_id;
-end $;
+ return v_combination_id;
+end $$;
 revoke all on function public.save_school_subject_combination(uuid,text,text,text[],text[]) from public,anon;
 grant execute on function public.save_school_subject_combination(uuid,text,text,text[],text[]) to authenticated;
 

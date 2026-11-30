@@ -157,8 +157,10 @@ on conflict(code) do update set name=excluded.name,category=excluded.category,is
 insert into public.curriculum_level_items(framework_id,level_code,item_type,subject_id,is_compulsory,is_examined,group_code,ordinal)
 select f.id,l.code,'subject',s.id,false,true,'optional',100
 from public.curriculum_frameworks f
-join public.levels l on (f.code='ug-secondary' and l.cycle_code in ('o_level','a_level'))
-join public.curriculum_subjects s on s.category in ('core','elective','language','a_level','subsidiary')
+join public.levels l on f.code='ug-secondary' and l.cycle_code in ('o_level','a_level')
+join public.curriculum_subjects s on
+ (l.cycle_code='o_level' and s.category in ('core','elective','language','religious_education'))
+ or (l.cycle_code='a_level' and s.category in ('core','elective','language','a_level','subsidiary','religious_education'))
 where f.code='ug-secondary'
 on conflict do nothing;
 

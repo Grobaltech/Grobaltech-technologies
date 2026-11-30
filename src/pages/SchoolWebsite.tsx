@@ -115,7 +115,7 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
  const navPages=pages.filter(page=>(page.published_slug||page.slug)!=='home')
  const pagePath=(pageSlug:string)=>slugOverride?'/'+pageSlug:(location.pathname.startsWith('/schools/')?'/schools/'+school?.slug+'/'+pageSlug:'/school/'+school?.slug+'/'+pageSlug)
  const homePath=slugOverride?'/':(location.pathname.startsWith('/schools/')?'/schools/'+school?.slug:'/school/'+school?.slug)
- const currentTitle=current?.published_title||current?.title||school.name
+ const currentTitle=current?.published_title||current?.title||school?.name||'School'
  if(loading)return <main className="grid min-h-screen place-items-center bg-orange-50 text-slate-500"><div className="text-center"><div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-orange-200 border-t-orange-500"/><p className="text-sm font-bold">Preparing a little world of discovery…</p></div></main>
  if(!school)return <main className="grid min-h-screen place-items-center p-6 text-center"><div><h1 className="text-2xl font-extrabold">School website unavailable</h1><p className="mt-2 text-sm text-slate-500">This school website is not published or is currently unavailable.</p><Link to="/" className="mt-5 inline-block font-bold text-blue-600">Visit Grobaltech Technologies</Link></div></main>
  const heroSlides:WebsiteItem[]=hero?.items?.length?hero.items:hero?[{id:hero.id,title:hero.title,subtitle:hero.eyebrow,body:hero.body,imageUrl:hero.imageUrl,meta:'',price:'',buttonText:hero.buttonText,buttonUrl:hero.buttonUrl}]:[]

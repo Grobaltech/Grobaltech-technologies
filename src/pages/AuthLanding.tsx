@@ -8,10 +8,16 @@ export default function AuthLanding() {
 
   useEffect(() => {
     const fragment = new URLSearchParams(location.hash.replace(/^#/, ''))
-    const authType = fragment.get('type')
-    const hasAuthTokens = fragment.has('access_token') || fragment.has('error_code')
+    const query = new URLSearchParams(location.search)
+    const authType = fragment.get('type') || query.get('type')
+    const hasAuthPayload =
+      fragment.has('access_token') ||
+      fragment.has('error_code') ||
+      query.has('code') ||
+      query.has('token_hash') ||
+      query.has('error_code')
 
-    if ((authType === 'invite' || authType === 'recovery' || authType === 'signup') && hasAuthTokens) {
+    if (hasAuthPayload || ['invite', 'recovery', 'signup'].includes(authType || '')) {
       navigate({
         pathname: '/auth/complete',
         search: location.search,

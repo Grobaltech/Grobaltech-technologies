@@ -121,6 +121,14 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
   await loadStudents();setSaving(false)
  }
 
+ async function updateStudentStatus(student:Student,status:string){
+  setSaving(true);setError('');setNotice('')
+  const {error:actionError}=await supabase.from('students').update({status}).eq('id',student.id).eq('school_id',schoolId)
+  if(actionError)setError(actionError.message)
+  else{setStudents(current=>current.map(item=>item.id===student.id?{...item,status}:item));setNotice('Learner status updated.')}
+  setSaving(false)
+ }
+
  async function assignStaff(event:FormEvent){
   event.preventDefault();setSaving(true);setError('');setNotice('')
   const {error:actionError}=await supabase.rpc('platform_assign_school_role',{p_school_id:schoolId,p_email:staffForm.email.trim(),p_role:staffForm.role})
@@ -199,7 +207,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
    </Panel>
    <Panel title="Learner directory" detail="Search by learner name or admission number.">
     <div className="mb-4 max-w-md"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search learners…" className={inputClass+' pl-10'}/></div></div>
-    {filteredStudents.length===0?<Empty title="No learners found" detail="Register the first learner above or change your search."/>:<div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead><tr className="border-b border-slate-100 text-xs text-slate-400"><th className="px-3 py-3">Learner</th><th className="px-3 py-3">Admission no.</th><th className="px-3 py-3">Phone</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Type</th></tr></thead><tbody>{filteredStudents.map(student=><tr key={student.id} className="border-b border-slate-50"><td className="px-3 py-3 font-bold text-slate-800">{student.person?[student.person.first_name,student.person.other_names,student.person.last_name].filter(Boolean).join(' '):'Learner'}</td><td className="px-3 py-3 text-slate-500">{student.admission_no||student.learner_id||'—'}</td><td className="px-3 py-3 text-slate-500">{student.person?.phone||'—'}</td><td className="px-3 py-3"><span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold capitalize text-blue-700">{student.status}</span></td><td className="px-3 py-3 text-slate-500">{student.boarding?'Boarding':'Day'}</td></tr>)}</tbody></table></div>}
+    {filteredStudents.length===0?<Empty title="No learners found" detail="Register the first learner above or change your search."/>:<div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead><tr className="border-b border-slate-100 text-xs text-slate-400"><th className="px-3 py-3">Learner</th><th className="px-3 py-3">Admission no.</th><th className="px-3 py-3">Phone</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Type</th></tr></thead><tbody>{filteredStudents.map(student=><tr key={student.id} className="border-b border-slate-50"><td className="px-3 py-3 font-bold text-slate-800">{student.person?[student.person.first_name,student.person.other_names,student.person.last_name].filter(Boolean).join(' '):'Learner'}</td><td className="px-3 py-3 text-slate-500">{student.admission_no||student.learner_id||'—'}</td><td className="px-3 py-3 text-slate-500">{student.person?.phone||'—'}</td><td className="px-3 py-3"><select aria-label="Learner status" disabled={saving} value={student.status} onChange={e=>void updateStudentStatus(student,e.target.value)} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold capitalize text-slate-700">{['applicant','enrolled','transferred','completed','withdrawn'].map(status=><option key={status} value={status}>{status}</option>)}</select></td><td className="px-3 py-3 text-slate-500">{student.boarding?'Boarding':'Day'}</td></tr>)}</tbody></table></div>}
    </Panel>
   </>}
 

@@ -144,7 +144,13 @@ insert into public.curriculum_subjects(code,name,category) values
  ('SST','Social Studies','primary'),('SCI','Integrated Science','primary'),('CAPE','Creative Arts and Physical Education','primary'),
  ('LIT1','Literacy I','primary'),('LIT2','Literacy II','primary'),('NEWS','News and Oral Communication','primary'),('LOCAL_LANG','Local Language','primary'),
  ('GP','General Paper','subsidiary'),('SUBMATH','Subsidiary Mathematics','subsidiary'),('SUBICT','Subsidiary ICT','subsidiary'),
- ('PRINC_IP','Principal ICT','a_level')
+ ('PRINC_IP','Principal ICT','a_level'),
+ ('GENSCI','General Science','core'),('ATESO','Ateso','language'),('DHOP','Dhopadhola','language'),
+ ('LEB_ACOLI','Leb Acoli','language'),('LEBLANGO','Leblango','language'),('LUGBARATI','Lugbarati','language'),
+ ('LUMASAABA','Lumasaaba','language'),('LUSOGA','Lusoga','language'),('RUNYORO','Runyoro-Rutooro','language'),
+ ('RUNYANKORE','Runyankore-Rukiga','language'),('CLOTH','Clothing and Textile','a_level'),
+ ('ECON','Economics','a_level'),('METAL','Metal Work','a_level'),('MUSIC','Music','a_level'),
+ ('TECHDRAW','Technical Drawing','a_level'),('WOOD','Wood Work','a_level')
 on conflict(code) do update set name=excluded.name,category=excluded.category,is_active=true;
 
 -- Add the centrally curated optional menu to each secondary year; school offerings determine availability.

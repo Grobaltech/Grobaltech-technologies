@@ -115,7 +115,7 @@ export default function WebsiteStudio({schoolId,schoolName,schoolSlug,primaryCol
       </div>}
       </>}
      </article>)}</div>:null}
-     <div className="flex items-center justify-between border-t border-slate-100 pt-4"><button onClick={()=>void remove()} className="inline-flex items-center gap-2 text-xs font-semibold text-red-600"><Trash2 size={14}/> Delete page</button>{selected.status==='published'&&<button onClick={()=>void unpublish()} disabled={saving} className="rounded-full border border-amber-200 px-4 py-2 text-xs font-bold text-amber-700">Unpublish page</button>}</div>
+     {workspaceStep!=="pages"&&<div className="flex items-center justify-between border-t border-slate-100 pt-4"><button onClick={()=>void remove()} className="inline-flex items-center gap-2 text-xs font-semibold text-red-600"><Trash2 size={14}/> Delete page</button>{selected.status==='published'&&<button onClick={()=>void unpublish()} disabled={saving} className="rounded-full border border-amber-200 px-4 py-2 text-xs font-bold text-amber-700">Unpublish page</button>}</div>}
     </div>}</div>
    </div>
   </section>

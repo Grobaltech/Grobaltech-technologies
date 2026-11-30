@@ -78,9 +78,9 @@ The same central database now also holds Grobaltech's own company profile, platf
 
 ### School domain lifecycle
 
-- Every new school starts with a reserved Grobaltech subdomain label; the full hostname is activated when the Grobaltech domain root is configured in Cloudflare.
+- During development, every approved school website is reached through the existing Worker using `/school/<school-slug>`, for example `https://grobaltech-technologies.grobaltechtechnologies.workers.dev/school/green-valley`. The registration form displays this preview address.
 - Configure the root hostname in the super-admin **Platform → System settings** workspace using the key `school_subdomain_root`. Store the value as a JSON string, for example `"schools.example.com"`.
-- Public school sites resolve from the incoming hostname through the `resolve_school_website(hostname)` database function. The school website remains the same application and tenant; no separate deployment is created per school.
+- The current `workers.dev` hostname is the single development host; it is not treated as a wildcard DNS zone. Once a permanent Grobaltech domain with wildcard DNS and Worker routing is configured, school subdomains and verified custom hostnames can resolve through `resolve_school_website(hostname)`. The school website remains the same application and tenant; no separate deployment is created per school.
 - A school can later add a verified custom domain as an additional domain record. Its pages, published content, branding, theme settings, media references and academic records remain attached to the same `school_id`; switching the primary domain does not copy or recreate website content.
 - Cloudflare wildcard DNS/Worker routing and custom-hostname TLS provisioning must be configured after the final Grobaltech root domain is present in the Cloudflare account. Do not use the Tidori Ministries zone for this platform.
 

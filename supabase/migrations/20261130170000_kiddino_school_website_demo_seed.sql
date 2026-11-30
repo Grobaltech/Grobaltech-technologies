@@ -16,11 +16,11 @@ begin
   insert into public.school_branding
     (school_id,primary_color,secondary_color,accent_color,font_family,corner_style)
   values
-    (p_school_id,'#F47B45','#20334B','#F7C85A','Nunito','rounded')
+    (p_school_id,'#E91E63','#4B176E','#FFD600','Nunito','rounded')
   on conflict (school_id) do update
-    set primary_color=case when public.school_branding.primary_color='#3157D5' then excluded.primary_color else public.school_branding.primary_color end,
-        secondary_color=case when public.school_branding.secondary_color='#13213C' then excluded.secondary_color else public.school_branding.secondary_color end,
-        accent_color=case when public.school_branding.accent_color='#F4B740' then excluded.accent_color else public.school_branding.accent_color end,
+    set primary_color=case when public.school_branding.primary_color in ('#3157D5','#F47B45') then excluded.primary_color else public.school_branding.primary_color end,
+        secondary_color=case when public.school_branding.secondary_color in ('#13213C','#20334B') then excluded.secondary_color else public.school_branding.secondary_color end,
+        accent_color=case when public.school_branding.accent_color in ('#F4B740','#F7C85A') then excluded.accent_color else public.school_branding.accent_color end,
         font_family=case when public.school_branding.font_family='Plus Jakarta Sans' then excluded.font_family else public.school_branding.font_family end,
         updated_at=now();
 

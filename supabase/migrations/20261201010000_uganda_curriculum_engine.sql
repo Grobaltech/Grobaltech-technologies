@@ -69,6 +69,13 @@ create table if not exists public.curriculum_level_items (
      or (item_type='subject' and subject_id is not null and learning_area_id is null)),
  unique(framework_id,level_code,item_type,learning_area_id,subject_id)
 );
+create unique index if not exists curriculum_level_items_area_unique
+ on public.curriculum_level_items(framework_id,level_code,learning_area_id)
+ where item_type='learning_area';
+create unique index if not exists curriculum_level_items_subject_unique
+ on public.curriculum_level_items(framework_id,level_code,subject_id)
+ where item_type='subject';
+
 create table if not exists public.school_curriculum_frameworks (
  school_id uuid not null references public.schools(id) on delete cascade,
  framework_id uuid not null references public.curriculum_frameworks(id),

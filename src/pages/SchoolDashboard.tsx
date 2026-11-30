@@ -19,13 +19,13 @@ type Metrics = { students: number; staff: number; classes: number; academicYears
 type Section = 'overview'|'themes'|'website'|'brand'|'students'|'staff'|'academics'|'finance'|'settings'
 type WebsiteTheme = { id: string; name: string; category: string; description: string; colors: [string,string,string]; tag: string }
 const websiteThemes: WebsiteTheme[] = [
-  { id:'nursery-playful', name:'Little Explorers', category:'Nursery & Kindergarten', description:'A cheerful, playful design for early learning, playgroups and kindergarten communities.', colors:['#F58B45','#263B59','#F7D66B'], tag:'Kiddino-inspired' },
+  { id:'nursery-playful', name:'Little Explorers', category:'Nursery & Kindergarten', description:'A cheerful, playful design for early learning, playgroups and kindergarten communities.', colors:['#F47B45','#20334B','#F7C85A'], tag:'Ready-to-edit Kiddino demo' },
   { id:'primary-discovery', name:'Bright Futures', category:'Primary School', description:'A welcoming academic layout for school life, learning programmes, achievements and admissions.', colors:['#2476B9','#17334D','#F3B544'], tag:'Coming next' },
   { id:'secondary-academic', name:'Campus Edge', category:'Secondary School', description:'A confident, structured design for academics, departments, student life and leadership.', colors:['#174A73','#102B43','#C8A45D'], tag:'Coming next' },
   { id:'institution-modern', name:'Modern Institution', category:'College & Institution', description:'A clean, editorial design for programmes, facilities, research and institutional news.', colors:['#3157D5','#13213C','#56B9A8'], tag:'Coming next' },
 ]
 
-const defaultBrand: Branding = { logo_url: null, primary_color: '#3157D5', secondary_color: '#13213C', accent_color: '#F4B740', font_family: 'Plus Jakarta Sans', corner_style: 'rounded' }
+const defaultBrand: Branding = { logo_url: null, primary_color: '#F47B45', secondary_color: '#20334B', accent_color: '#F7C85A', font_family: 'Nunito', corner_style: 'rounded' }
 const roleNames: Record<string,string> = {
   owner:'School Director', school_director:'School Director',
   admin:'Headteacher', headteacher:'Headteacher',

@@ -104,7 +104,7 @@ export default function SchoolDashboard() {
       setUserEmail(auth.user.email||'')
       try{
         const {data:platformAdmin}=await supabase.from('platform_admins').select('role,active').eq('user_id',auth.user.id).maybeSingle()
-        if(platformAdmin?.active){
+        if(platformAdmin?.active && platformAdmin.role === 'super_admin'){
           const requestedSchoolId=new URLSearchParams(window.location.search).get('schoolId')
           if(!requestedSchoolId){navigate('/platform/schools',{replace:true});return}
           const {data:school,error:schoolError}=await supabase.from('schools').select('id,name,slug,status').eq('id',requestedSchoolId).is('deleted_at',null).maybeSingle()

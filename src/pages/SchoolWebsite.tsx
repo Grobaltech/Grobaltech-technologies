@@ -76,7 +76,7 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
  const [activeSlug,setActiveSlug]=useState('home')
  useEffect(()=>{let alive=true;async function load(){
   setLoading(true)
-  const found=await supabase.from('schools').select('id,name,slug,country,district,address,contact_phone,contact_email').eq('slug',slug).eq('status','active').is('deleted_at',null).maybeSingle()
+  const found=await supabase.from('schools').select('id,name,slug,country,district,address,contact_phone,contact_email').eq('slug',slug).in('status',['active','pending_setup']).is('deleted_at',null).maybeSingle()
   if(!alive)return
   if(found.error||!found.data){setSchool(null);setLoading(false);return}
   setSchool(found.data as School)

@@ -208,6 +208,23 @@ from f cross join (values
 ) v(level_code,code,compulsory,grp,ord) join s on s.code=v.code
 on conflict do nothing;
 
+-- Secondary religious education is a choice between CRE and IRE, never both as compulsory papers.
+with f as (select id from public.curriculum_frameworks where code='ug-secondary'),
+s as (select id,code from public.curriculum_subjects)
+insert into public.curriculum_level_items(framework_id,level_code,item_type,subject_id,is_compulsory,is_examined,group_code,ordinal)
+select f.id,v.level_code,'subject',s.id,false,true,'religious',12
+from f cross join (values ('S1','IRE'),('S2','IRE'),('S3','CRE'),('S3','IRE'),('S4','CRE'),('S4','IRE')) v(level_code,code)
+join s on s.code=v.code on conflict do nothing;
+
+-- Add the centrally curated optional menu to each secondary year; school offerings determine availability.
+insert into public.curriculum_level_items(framework_id,level_code,item_type,subject_id,is_compulsory,is_examined,group_code,ordinal)
+select f.id,l.code,'subject',s.id,false,true,'optional',100
+from public.curriculum_frameworks f
+join public.levels l on (f.code='ug-secondary' and l.cycle_code in ('o_level','a_level'))
+join public.curriculum_subjects s on s.category in ('elective','language','a_level')
+where f.code='ug-secondary'
+on conflict do nothing;
+
 -- Subject catalogue available for school selection. The catalogue is centrally controlled;
 -- schools choose their own offerings. CRE and IRE are separate choices.
 create or replace function public.configure_school_academics(p_school_id uuid,p_cycles text[],p_subject_codes text[] default '{}')
@@ -239,6 +256,18 @@ begin
     or (f.code='ug-primary' and 'primary'=any(p_cycles))
     or (f.code='ug-secondary' and ('o_level'=any(p_cycles) or 'a_level'=any(p_cycles)))
  on conflict do nothing;
+ -- The lower-secondary core is provisioned centrally; CRE or IRE is a school choice.
+ if 'o_level'=any(p_cycles) then
+  if not ('CRE'=any(p_subject_codes) or 'IRE'=any(p_subject_codes)) then
+   raise exception 'For O-Level, select either CRE or IRE as the religious education option' using errcode='22023';
+  end if;
+  insert into public.school_subject_offerings(school_id,subject_id,cycle_code,enabled)
+  select p_school_id,s.id,'o_level',true
+  from public.curriculum_subjects s
+  where s.code in ('ENG','MATH','HIST','GEO','PHY','BIO','CHEM','PE','ENT','KIS')
+     or s.code=any(p_subject_codes)
+  on conflict(school_id,subject_id,cycle_code) do update set enabled=true;
+ end if;
  -- Save only valid central catalogue entries. Subjects are school offerings, not school-created records.
  if coalesce(cardinality(p_subject_codes),0)>0 then
   insert into public.school_subject_offerings(school_id,subject_id,cycle_code,enabled)

@@ -17,9 +17,8 @@ export default function SchoolRegister() {
   const [country, setCountry] = useState('Uganda')
   const [district, setDistrict] = useState('')
   const [address, setAddress] = useState('')
-  const [domainType, setDomainType] = useState<'subdomain' | 'custom'>('subdomain')
+  const domainType = 'subdomain' as const
   const [subdomain, setSubdomain] = useState('')
-  const [customDomain, setCustomDomain] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -48,10 +47,10 @@ export default function SchoolRegister() {
       address: address.trim(),
       domain_type: domainType,
       desired_subdomain: domainType === 'subdomain' ? slugifySchoolName(subdomain) : null,
-      custom_domain: domainType === 'custom' ? customDomain.trim().toLowerCase() : null,
+      custom_domain: null,
     }
 
-    if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
+    if (!import.meta.env.VITE_SUPABASE_URL || !(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY)) {
       setError('The school registration service is not configured yet. Please contact Grobaltech.')
       return
     }
@@ -106,7 +105,7 @@ export default function SchoolRegister() {
           <div className="mt-8 space-y-4">
             <div className="flex gap-3"><ShieldCheck className="mt-1 shrink-0 text-primary-600" /><p className="text-sm text-slate-600">Every school gets its own protected workspace and records.</p></div>
             <div className="flex gap-3"><CheckCircle2 className="mt-1 shrink-0 text-primary-600" /><p className="text-sm text-slate-600">Registration is reviewed and approved before activation.</p></div>
-            <div className="flex gap-3"><ArrowRight className="mt-1 shrink-0 text-primary-600" /><p className="text-sm text-slate-600">Choose a Grobaltech subdomain or connect your own domain.</p></div>
+            <div className="flex gap-3"><ArrowRight className="mt-1 shrink-0 text-primary-600" /><p className="text-sm text-slate-600">Every school starts with a Grobaltech subdomain. You can connect your own domain later without rebuilding the website.</p></div>
           </div>
           <p className="mt-8 text-sm text-slate-500">Already registered? <Link className="font-semibold text-primary-600 hover:underline" to="/schools/login">Sign in</Link></p>
         </section>
@@ -136,20 +135,9 @@ export default function SchoolRegister() {
               </div>
             </div>
             <div>
-              <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-slate-500">School domain preference</h3>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <button type="button" onClick={() => setDomainType('subdomain')} className={`rounded-2xl border p-4 text-left transition ${domainType === 'subdomain' ? 'border-primary-500 bg-primary-50 ring-2 ring-primary-100' : 'border-slate-200 hover:border-primary-300'}`}>
-                  <span className="block font-bold text-slate-900">Grobaltech subdomain</span><span className="mt-1 block text-xs text-slate-500">A school address under Grobaltech's domain.</span>
-                </button>
-                <button type="button" onClick={() => setDomainType('custom')} className={`rounded-2xl border p-4 text-left transition ${domainType === 'custom' ? 'border-primary-500 bg-primary-50 ring-2 ring-primary-100' : 'border-slate-200 hover:border-primary-300'}`}>
-                  <span className="block font-bold text-slate-900">My own domain</span><span className="mt-1 block text-xs text-slate-500">Connect a domain owned or registered by your school.</span>
-                </button>
-              </div>
-              {domainType === 'subdomain' ? (
-                <label className="mt-4 block text-sm font-medium text-slate-700">Preferred school name / subdomain label<input className={inputClass + ' mt-1.5'} value={subdomain} onChange={e => setSubdomain(slugifySchoolName(e.target.value))} placeholder="st-marys-college" required /><span className="mt-1 block text-xs text-slate-400">The final web address will be assigned after approval and domain configuration.</span></label>
-              ) : (
-                <label className="mt-4 block text-sm font-medium text-slate-700">Custom domain<input className={inputClass + ' mt-1.5'} value={customDomain} onChange={e => setCustomDomain(e.target.value)} placeholder="www.stmarys.ac.ug" required /><span className="mt-1 block text-xs text-slate-400">You can connect a domain already owned by your school or request assistance registering one.</span></label>
-              )}
+              <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-slate-500">Your initial school website address</h3>
+              <label className="block text-sm font-medium text-slate-700">Preferred school address<input className={inputClass + ' mt-1.5'} value={subdomain} onChange={e => setSubdomain(slugifySchoolName(e.target.value))} placeholder="st-marys-college" required /><span className="mt-1 block text-xs text-slate-400">Grobaltech will reserve this name after approval. The full web address will be activated when the Grobaltech domain is configured.</span></label>
+              <p className="mt-3 rounded-xl bg-primary-50 p-3 text-xs leading-5 text-primary-800">Your school can later connect its own registered domain. Your website pages, images, branding and school records will remain in the same workspace.</p>
             </div>
             <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-full bg-primary-600 px-6 py-3.5 font-bold text-white shadow-lg shadow-primary-600/20 transition hover:bg-primary-700 disabled:cursor-wait disabled:opacity-60">
               {busy ? 'Submitting registration…' : 'Create account & submit application'} <ArrowRight size={18} />

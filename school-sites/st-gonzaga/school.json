@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "school": {
+    "id": "70fb33ec-8f00-4352-bf49-24555be30509",
+    "name": "St. Gonzaga School High-school Bushenyi",
+    "slug": "st-gonzaga",
+    "country": "Uganda",
+    "district": "Bushenyi",
+    "address": "Along ishaka mbarara rwentuha town",
+    "contact_phone": "0782888593",
+    "contact_email": "www.babwicos@gmail.com",
+    "status": "pending_setup",
+    "created_at": "2026-11-30T10:30:44.475061+00:00"
+  },
+  "tenant_id": "70fb33ec-8f00-4352-bf49-24555be30509",
+  "generated_at": "2026-12-01T07:41:06.487Z"
+}

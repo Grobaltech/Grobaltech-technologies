@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, GraduationCap, LogIn } from 'lucide-react'
+import { ArrowLeft, GraduationCap, LogIn } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { resolveDashboardDestination } from '../lib/dashboard-routing'
 
@@ -39,7 +39,6 @@ export default function SchoolLogin({schoolSlug:schoolSlugOverride}:{schoolSlug?
       navigate(destination.path,{replace:true})
     }catch(err){setError(err instanceof Error?err.message:'Signed in, but your school profile could not be verified.');setBusy(false)}
   }
-  const primary='#2563eb'
   return <main className="relative grid min-h-screen place-items-center overflow-hidden bg-slate-50 px-4 py-12">
     <div className="pointer-events-none absolute -left-28 -top-28 h-80 w-80 rounded-full bg-blue-100 blur-3xl"/>
     <div className="pointer-events-none absolute -bottom-32 -right-20 h-96 w-96 rounded-full bg-indigo-100 blur-3xl"/>

@@ -89,7 +89,7 @@ export default function SchoolAdmin() {
         const reason = provisionError?.message || provisionResult?.error || 'GitHub folder provisioning is pending.'
         setNotice(`School approved and tenant created. GitHub folder setup needs attention: ${reason}`)
       } else {
-        setNotice(`School approved. Its tenant, owner access and GitHub website folder are ready at ${provisionResult.path}.`)
+        setNotice(`School approved. Its tenant, School Director access and GitHub website folder are ready at ${provisionResult.path}.`)
       }
       await load()
     }

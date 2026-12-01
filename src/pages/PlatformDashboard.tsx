@@ -27,8 +27,8 @@ const emptyMetrics: Metrics = {
 const navigation = [
   { heading: 'Workspace', items: [
     { label: 'Dashboard', to: '/platform', icon: LayoutDashboard },
-    { label: 'Schools & applications', to: '/platform/schools', icon: GraduationCap },
-    { label: 'School onboarding', to: '/schools/register', icon: Building2 },
+    { label: 'Schools directory', to: '/platform/schools', icon: GraduationCap },
+    { label: 'School applications', to: '/platform/applications', icon: ClipboardList },
   ]},
   { heading: 'People & operations', items: [
     { label: 'User & role management', to: '/platform/users', icon: Users },

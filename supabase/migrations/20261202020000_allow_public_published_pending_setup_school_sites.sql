@@ -38,3 +38,4 @@ USING (
       AND s.deleted_at IS NULL
   )
 );
+GRANT SELECT ON TABLE public.school_website_pages TO anon, authenticated;

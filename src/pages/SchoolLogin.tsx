@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, GraduationCap, LogIn } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { resolveDashboardDestination } from '../lib/dashboard-routing'
+import { getSchoolApplicationDraft, submitSchoolApplication } from '../features/schools/application'
 
 type SchoolInfo={id:string;name:string;slug:string;primary_color:string|null;secondary_color:string|null;logo_url:string|null}
 export default function SchoolLogin({schoolSlug:schoolSlugOverride}:{schoolSlug?:string}={}) {
@@ -20,6 +21,15 @@ export default function SchoolLogin({schoolSlug:schoolSlugOverride}:{schoolSlug?
     const {data,error:loginError}=await supabase.auth.signInWithPassword({email:email.trim(),password})
     if(loginError||!data.user){setError(loginError?.message||'Unable to sign in.');setBusy(false);return}
     try{
+      if(!school){
+        const registrationDraft=getSchoolApplicationDraft(data.user)
+        if(registrationDraft){
+          const registration=await submitSchoolApplication(data.user.id,registrationDraft)
+          if(registration.error)throw registration.error
+          navigate('/schools/status',{replace:true})
+          return
+        }
+      }
       if(school){
         await supabase.rpc('link_school_portal_account',{p_school_id:school.id})
       }

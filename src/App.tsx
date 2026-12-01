@@ -47,7 +47,7 @@ function HostDomainRouter() {
   }, [])
 
   if (!checked) return <main className="grid min-h-screen place-items-center bg-slate-50 text-sm font-semibold text-slate-500">Loading your website…</main>
-  if (schoolSlug) return window.location.pathname.replace(/\\/$/, '') === '/login' ? <SchoolLogin schoolSlug={schoolSlug} /> : <SchoolWebsite slugOverride={schoolSlug} />
+  if (schoolSlug) return (window.location.pathname === '/login' || window.location.pathname === '/login/') ? <SchoolLogin schoolSlug={schoolSlug} /> : <SchoolWebsite slugOverride={schoolSlug} />
   return <ApplicationRoutes />
 }
 

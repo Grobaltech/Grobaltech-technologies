@@ -8,6 +8,7 @@ type Tenant = Record<string, any>
 type Application = {
   id: string
   school_name: string
+  school_category: 'nursery_primary' | 'secondary' | 'combined'
   school_slug: string
   contact_name: string
   contact_email: string
@@ -55,7 +56,7 @@ export default function SchoolAdmin() {
     setAuthorized(true)
     const { data, error: listError } = await supabase
       .from('school_applications')
-      .select('id,school_name,school_slug,contact_name,contact_email,contact_phone,country,district,domain_type,desired_subdomain,custom_domain,created_at')
+      .select('id,school_name,school_category,school_slug,contact_name,contact_email,contact_phone,country,district,domain_type,desired_subdomain,custom_domain,created_at')
       .eq('status', 'pending')
       .order('created_at', { ascending: true })
     if (listError) setError(listError.message)
@@ -149,7 +150,7 @@ export default function SchoolAdmin() {
           <div id="applications" className="mt-8 grid gap-5">
             {applications.map(app => <article key={app.id} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div><h2 className="text-xl font-bold text-dark-900">{app.school_name}</h2><p className="mt-1 text-xs text-slate-400">Submitted {new Date(app.created_at).toLocaleString()}</p></div>
+                <div><h2 className="text-xl font-bold text-dark-900">{app.school_name}</h2><p className="mt-1 text-xs text-slate-400">Submitted {new Date(app.created_at).toLocaleString()}</p><p className="mt-2 inline-flex rounded-full bg-primary-50 px-3 py-1 text-xs font-bold text-primary-700">{app.school_category === 'secondary' ? 'Secondary' : app.school_category === 'combined' ? 'Nursery, Primary & Secondary' : 'Nursery & Primary'}</p></div>
                 <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold uppercase text-amber-800">Pending review</span>
               </div>
               <div className="mt-5 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">

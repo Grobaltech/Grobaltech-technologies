@@ -51,7 +51,6 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
  const [classes,setClasses]=useState<SchoolClass[]>([])
  const [selectedCycles,setSelectedCycles]=useState<string[]>([])
  const [schoolCategory,setSchoolCategory]=useState<'nursery_primary'|'secondary'|null>(null)
- const [configuredCycles,setConfiguredCycles]=useState<string[]>([])
  const [catalogueSubjects,setCatalogueSubjects]=useState<CatalogueSubject[]>([])
  const [selectedSubjects,setSelectedSubjects]=useState<string[]>([])
  const [instructionMedium,setInstructionMedium]=useState('local_language')
@@ -125,7 +124,6 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
     const fixedCategoryCycles=category==='secondary'?['o_level','a_level']:category==='nursery_primary'?['nursery','primary']:enabledCycles
     setSchoolCategory(category==='secondary'||category==='nursery_primary'?category:null)
     setSelectedCycles(fixedCategoryCycles)
-    setConfiguredCycles(enabledCycles)
     const subjectRows=(subjectResult.data||[]) as CatalogueSubject[]
     setCatalogueSubjects(subjectRows)
     const selectedIds=new Set((offeringResult.data||[]).map((item:any)=>item.subject_id))
@@ -322,8 +320,10 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
    <div className="grid gap-4 sm:grid-cols-3"><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Classes</p><p className="mt-2 text-2xl font-black">{classes.length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Academic years</p><p className="mt-2 text-2xl font-black">{years.length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Terms</p><p className="mt-2 text-2xl font-black">{terms.length}</p></div></div>
    <div className="grid gap-5 xl:grid-cols-2">
     <Panel title="School education structure" detail="Choose the sections your school offers. Grobaltech automatically creates the standard classes and connects the appropriate curriculum. Existing sections and classes are retained.">
-     <div className="grid gap-3 sm:grid-cols-2">
-      {[['nursery','Nursery / ECCE','Baby, Middle and Top'],['primary','Primary','P1 to P7'],['o_level','O-Level','S1 to S4'],['a_level','A-Level','S5 to S6']].map(([code,name,detail])=><label key={code} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 p-4"><input type="checkbox" checked={selectedCycles.includes(code)} disabled={configuredCycles.includes(code)} onChange={e=>setSelectedCycles(current=>e.target.checked?[...current,code]:current.filter(item=>item!==code))} className="mt-1 h-4 w-4 accent-blue-600"/><span><strong className="block text-sm text-slate-800">{name}</strong><span className="mt-1 block text-xs text-slate-500">{detail}</span></span></label>)}
+     <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4">
+      <p className="text-xs font-bold uppercase tracking-wider text-blue-700">School category selected during registration</p>
+      <p className="mt-2 text-base font-extrabold text-slate-900">{schoolCategory==='secondary'?'O-Level & A-Level':schoolCategory==='nursery_primary'?'Nursery & Primary':'Existing education sections'}</p>
+      <p className="mt-1 text-xs leading-5 text-slate-600">{selectedCycles.includes('o_level')?'Senior 1–4 and Senior 5–6 will be generated from this category.':'Baby, Middle, Top and Primary 1–7 will be generated from this category.'} The category is set once during registration and is not selected again here.</p>
      </div>
      {selectedCycles.some(code=>code==='o_level'||code==='a_level')&&<div className="mt-5"><h3 className="mb-2 text-sm font-bold text-slate-800">Subjects offered by this school</h3><p className="mb-3 text-xs text-slate-500">Select the subjects available at your school. CRE and IRE are separate options. Compulsory curriculum requirements remain identified centrally.</p><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{catalogueSubjects.filter(subject=>subject.category!=='primary'&&(selectedCycles.includes('a_level')||!['a_level','subsidiary'].includes(subject.category))).map(subject=><label key={subject.id} className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-sm"><input type="checkbox" checked={selectedSubjects.includes(subject.code)} onChange={e=>setSelectedSubjects(current=>e.target.checked?[...current,subject.code]:current.filter(code=>code!==subject.code))} className="h-4 w-4 accent-blue-600"/><span>{subject.name}</span></label>)}</div></div>}
      <div className="mt-5 grid gap-3 sm:grid-cols-2">

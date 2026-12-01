@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CalendarDays, Check, RefreshCw, Save, ShieldCheck, SlidersHorizontal } from 'lucide-react'
+import { RefreshCw, Save, ShieldCheck, SlidersHorizontal } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
 type Props = { schoolId: string; primaryColor: string; canManage: boolean }
 type Framework = { id: string; code: string; name: string }
-type Subject = { id: string; name: string; code: string; compulsory: boolean; offered: boolean }
+type Subject = { id: string; name: string; code: string; offered: boolean }
 type RuleRow = { school_id: string; framework_id: string; level_code: string; subject_id: string; subject_status: 'compulsory'|'elective'|'not_offered' }
 type Settings = { o_level_subject_selection_start_level: string; subject_selection_opens_on: string; subject_selection_closes_on: string }
 const levels = ['S1','S2','S3','S4']
@@ -53,8 +53,7 @@ export default function SchoolSubjectPolicy({schoolId,primaryColor,canManage}:Pr
    const offeredIds=new Set((offered.data||[]).map((x:any)=>x.subject_id))
    const subjectRows=(catalogue.data||[]).map((s:any)=>({
     id:s.id,name:s.name,code:s.code,
-    compulsory:levels.some(l=>compulsoryByLevel.get(key(l,s.id))===true),
-    offered:offeredIds.has(s.id)
+        offered:offeredIds.has(s.id)
    })) as Subject[]
    setSubjects(subjectRows)
    const saved=new Map((ruleRows.data||[]).map((x:any)=>[key(x.level_code,x.subject_id),x.subject_status]))

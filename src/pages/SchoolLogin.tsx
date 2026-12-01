@@ -1,52 +1,64 @@
-import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, GraduationCap } from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, GraduationCap, LogIn } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { resolveDashboardDestination } from '../lib/dashboard-routing'
 
-export default function SchoolLogin() {
-  const navigate = useNavigate()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setBusy(true)
-    setError('')
-    const { data, error: loginError } = await supabase.auth.signInWithPassword({ email, password })
-    if (loginError || !data.user) {
-      setError(loginError?.message || 'Unable to sign in.')
-      setBusy(false)
-      return
-    }
-
-    try {
-      const destination = await resolveDashboardDestination(data.user.id)
-      navigate(destination.path, { replace: true })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Signed in, but your account profile could not be verified.')
-      setBusy(false)
-    }
+type SchoolInfo={id:string;name:string;slug:string;primary_color:string|null;secondary_color:string|null;logo_url:string|null}
+export default function SchoolLogin({schoolSlug:schoolSlugOverride}:{schoolSlug?:string}={}) {
+  const navigate=useNavigate()
+  const params=useParams()
+  const schoolSlug=schoolSlugOverride||params.slug||''
+  const [school,setSchool]=useState<SchoolInfo|null>(null)
+  const [email,setEmail]=useState('')
+  const [password,setPassword]=useState('')
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  useEffect(()=>{let alive=true;async function load(){if(!schoolSlug)return;const {data}=await supabase.from('schools').select('id,name,slug').eq('slug',schoolSlug).in('status',['active','pending_setup']).is('deleted_at',null).maybeSingle();if(alive&&data)setSchool(data as SchoolInfo)}void load();return()=>{alive=false}},[schoolSlug])
+  async function submit(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();setBusy(true);setError('')
+    const {data,error:loginError}=await supabase.auth.signInWithPassword({email:email.trim(),password})
+    if(loginError||!data.user){setError(loginError?.message||'Unable to sign in.');setBusy(false);return}
+    try{
+      const [student,guardian]=await Promise.all([
+        supabase.from('students').select('id,school_id').eq('auth_user_id',data.user.id).limit(1).maybeSingle(),
+        supabase.from('guardians').select('id,school_id').eq('auth_user_id',data.user.id).limit(1).maybeSingle()
+      ])
+      const portalProfile=student.data||guardian.data
+      if(portalProfile){
+        if(school&&portalProfile.school_id!==school.id){
+          const linked=await supabase.from('students').select('id,school_id').eq('auth_user_id',data.user.id).eq('school_id',school.id).maybeSingle()
+          const linkedGuardian=await supabase.from('guardians').select('id,school_id').eq('auth_user_id',data.user.id).eq('school_id',school.id).maybeSingle()
+          if(!linked.data&&!linkedGuardian.data){setError('This account is not linked to '+school.name+'. Please use the correct school portal.');setBusy(false);return}
+        }
+        const destinationSchool=school?.id||portalProfile.school_id
+        navigate('/schools/portal?schoolId='+encodeURIComponent(destinationSchool),{replace:true})
+        return
+      }
+      const destination=await resolveDashboardDestination(data.user.id)
+      navigate(destination.path,{replace:true})
+    }catch(err){setError(err instanceof Error?err.message:'Signed in, but your school profile could not be verified.');setBusy(false)}
   }
-
-  return (
-    <main className="min-h-[70vh] bg-slate-50 px-4 py-16">
-      <form onSubmit={submit} className="mx-auto max-w-md rounded-3xl border border-slate-200 bg-white p-7 shadow-xl shadow-slate-900/5">
-        <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-100 text-primary-600"><GraduationCap size={28} /></div>
-        <p className="text-xs font-bold uppercase tracking-[.2em] text-primary-600">Grobaltech School System</p>
-        <h1 className="mt-2 text-3xl font-extrabold text-dark-900">Welcome back</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-500">Sign in to continue your school registration or access your institution workspace.</p>
-        {error && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-        <div className="mt-6 space-y-4">
-          <label className="block text-sm font-medium text-slate-700">Email address<input className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-100" type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" /></label>
-          <label className="block text-sm font-medium text-slate-700">Password<input className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-100" type="password" value={password} onChange={e => setPassword(e.target.value)} required autoComplete="current-password" /></label>
-          <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-full bg-primary-600 px-5 py-3.5 font-bold text-white transition hover:bg-primary-700 disabled:opacity-60">{busy ? 'Signing in…' : 'Sign in'} <ArrowRight size={18} /></button>
-        </div>
-        <p className="mt-6 text-center text-sm text-slate-500">New to the platform? <Link to="/schools/register" className="font-bold text-primary-600 hover:underline">Register your school</Link></p>
-        <p className="mt-4 text-center text-xs text-slate-400">Grobaltech platform administrators can open the <Link to="/platform/schools" className="underline">school review desk</Link> after signing in.</p>
-      </form>
-    </main>
-  )
+  const primary='#2563eb'
+  return <main className="relative grid min-h-screen place-items-center overflow-hidden bg-slate-50 px-4 py-12">
+    <div className="pointer-events-none absolute -left-28 -top-28 h-80 w-80 rounded-full bg-blue-100 blur-3xl"/>
+    <div className="pointer-events-none absolute -bottom-32 -right-20 h-96 w-96 rounded-full bg-indigo-100 blur-3xl"/>
+    <form onSubmit={submit} className="relative w-full max-w-md rounded-[30px] border border-slate-200 bg-white p-7 shadow-2xl shadow-slate-900/10 sm:p-9">
+      <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-700"><GraduationCap size={29}/></div>
+      <p className="text-[10px] font-black uppercase tracking-[.22em] text-blue-700">{school?.name||'Grobaltech School System'}</p>
+      <h1 className="mt-2 text-3xl font-black text-slate-950">School portal login</h1>
+      <p className="mt-2 text-sm leading-6 text-slate-500">Sign in as a school leader, staff member, parent, guardian or student. Your account will open the workspace assigned to you.</p>
+      {error&&<p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      <div className="mt-6 space-y-4">
+        <label className="block text-sm font-bold text-slate-700">Email address<input className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100" type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="username"/></label>
+        <label className="block text-sm font-bold text-slate-700">Password<input className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100" type="password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="current-password"/></label>
+        <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-full bg-blue-700 px-5 py-3.5 font-extrabold text-white transition hover:bg-blue-800 disabled:opacity-60">{busy?'Signing in…':'Sign in securely'} <LogIn size={17}/></button>
+      </div>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-slate-500">
+        {schoolSlug?<Link to={'/'+schoolSlug} className="inline-flex items-center gap-1 hover:text-blue-700"><ArrowLeft size={14}/> Back to school website</Link>:<Link to="/" className="inline-flex items-center gap-1 hover:text-blue-700"><ArrowLeft size={14}/> Grobaltech home</Link>}
+        {!schoolSlug&&<Link to="/schools/register" className="text-blue-700 hover:underline">Register a school</Link>}
+      </div>
+      <p className="mt-6 text-center text-[11px] leading-5 text-slate-400">If you do not yet have portal credentials, contact your school office. Student and guardian accounts must be linked to the correct learner record by authorised school staff.</p>
+    </form>
+  </main>
 }

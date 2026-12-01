@@ -1,7 +1,10 @@
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
 
+export type SchoolCategory = 'nursery_primary' | 'secondary' | 'combined'
+
 export type SchoolApplicationDraft = {
+  school_category: SchoolCategory
   school_name: string
   school_slug: string
   contact_name: string
@@ -32,6 +35,7 @@ export function getSchoolApplicationDraft(user: User): SchoolApplicationDraft | 
   ) return null
   return {
     school_name: draft.school_name,
+    school_category: ['nursery_primary', 'secondary', 'combined'].includes(String(draft.school_category)) ? draft.school_category as SchoolCategory : 'nursery_primary',
     school_slug: draft.school_slug,
     contact_name: draft.contact_name,
     contact_phone: draft.contact_phone,

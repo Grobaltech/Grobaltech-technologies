@@ -1,0 +1,249 @@
+{
+  "title": "Our Teachers",
+  "slug": "teachers",
+  "status": "published",
+  "sort_order": 3,
+  "page_content": {
+    "sections": [
+      {
+        "id": "topbar",
+        "body": "Call or email our friendly school team.",
+        "type": "topbar",
+        "items": [],
+        "title": "A happy place to learn, play and grow",
+        "layout": "grid",
+        "eyebrow": "WELCOME TO OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "header",
+        "body": "Home · Our story · Programmes · Our people · Admissions · Contact",
+        "type": "header",
+        "items": [],
+        "title": "A warm welcome to every family",
+        "layout": "grid",
+        "eyebrow": "SCHOOL IDENTITY",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "hero",
+        "body": "Replace these sample profiles with your real school team.",
+        "type": "hero",
+        "items": [
+          {
+            "id": "a-team-that-cares",
+            "body": "Every child deserves patient guidance, encouragement and a safe place to learn.",
+            "meta": "",
+            "price": "",
+            "title": "A team that cares",
+            "imageUrl": "https://images.unsplash.com/photo-1580894732444-8ecded7900cd?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "OUR EDUCATORS",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Meet the caring people behind every discovery",
+        "layout": "grid",
+        "eyebrow": "OUR PEOPLE",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "teachers",
+        "body": "Sample staff profiles for your preview. Replace all names, roles and photos before launch.",
+        "type": "teachers",
+        "items": [
+          {
+            "id": "sarah-namusoke",
+            "body": "A sample profile for the educator who leads our early learning community.",
+            "meta": "Demo profile",
+            "price": "",
+            "title": "Sarah Namusoke",
+            "imageUrl": "https://images.unsplash.com/photo-1580894732444-8ecded7900cd?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "Head of Early Years",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "daniel-okello",
+            "body": "A sample profile focused on curiosity, creativity and discovery.",
+            "meta": "Demo profile",
+            "price": "",
+            "title": "Daniel Okello",
+            "imageUrl": "https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "Creative Learning Lead",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "grace-atim",
+            "body": "A sample profile for a caring classroom educator.",
+            "meta": "Demo profile",
+            "price": "",
+            "title": "Grace Atim",
+            "imageUrl": "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "Class Teacher",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Educators who help little minds blossom",
+        "layout": "grid",
+        "eyebrow": "MEET THE TEAM",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "footer",
+        "body": "A caring learning community where little minds and big dreams belong.",
+        "type": "footer",
+        "items": [],
+        "title": "Growing together, every day",
+        "layout": "grid",
+        "eyebrow": "STAY CONNECTED",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      }
+    ]
+  },
+  "published_title": "Our Teachers",
+  "published_slug": "teachers",
+  "published_content": {
+    "sections": [
+      {
+        "id": "topbar",
+        "body": "Call or email our friendly school team.",
+        "type": "topbar",
+        "items": [],
+        "title": "A happy place to learn, play and grow",
+        "layout": "grid",
+        "eyebrow": "WELCOME TO OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "header",
+        "body": "Home · Our story · Programmes · Our people · Admissions · Contact",
+        "type": "header",
+        "items": [],
+        "title": "A warm welcome to every family",
+        "layout": "grid",
+        "eyebrow": "SCHOOL IDENTITY",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "hero",
+        "body": "Replace these sample profiles with your real school team.",
+        "type": "hero",
+        "items": [
+          {
+            "id": "a-team-that-cares",
+            "body": "Every child deserves patient guidance, encouragement and a safe place to learn.",
+            "meta": "",
+            "price": "",
+            "title": "A team that cares",
+            "imageUrl": "https://images.unsplash.com/photo-1580894732444-8ecded7900cd?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "OUR EDUCATORS",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Meet the caring people behind every discovery",
+        "layout": "grid",
+        "eyebrow": "OUR PEOPLE",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "teachers",
+        "body": "Sample staff profiles for your preview. Replace all names, roles and photos before launch.",
+        "type": "teachers",
+        "items": [
+          {
+            "id": "sarah-namusoke",
+            "body": "A sample profile for the educator who leads our early learning community.",
+            "meta": "Demo profile",
+            "price": "",
+            "title": "Sarah Namusoke",
+            "imageUrl": "https://images.unsplash.com/photo-1580894732444-8ecded7900cd?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "Head of Early Years",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "daniel-okello",
+            "body": "A sample profile focused on curiosity, creativity and discovery.",
+            "meta": "Demo profile",
+            "price": "",
+            "title": "Daniel Okello",
+            "imageUrl": "https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "Creative Learning Lead",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "grace-atim",
+            "body": "A sample profile for a caring classroom educator.",
+            "meta": "Demo profile",
+            "price": "",
+            "title": "Grace Atim",
+            "imageUrl": "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "Class Teacher",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Educators who help little minds blossom",
+        "layout": "grid",
+        "eyebrow": "MEET THE TEAM",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "footer",
+        "body": "A caring learning community where little minds and big dreams belong.",
+        "type": "footer",
+        "items": [],
+        "title": "Growing together, every day",
+        "layout": "grid",
+        "eyebrow": "STAY CONNECTED",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      }
+    ]
+  },
+  "published_at": "2026-11-30T14:55:08.813365+00:00"
+}

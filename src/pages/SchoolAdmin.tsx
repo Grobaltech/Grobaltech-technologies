@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Check, ExternalLink, ShieldCheck, X, Trash2, Power, PauseCircle } from 'lucide-react'
+import { Check, ExternalLink, ShieldCheck, X, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Tenant = Record<string, any>

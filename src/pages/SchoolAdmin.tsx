@@ -181,8 +181,15 @@ export default function SchoolAdmin() {
                 const schoolId = String(selectedTenant.id)
                 setRepositoryBusyId(schoolId)
                 const { data, error: syncError } = await supabase.functions.invoke('provision-school-github', { body: { school_id: schoolId } })
-                if (syncError || data?.error) setError(syncError?.message || data?.error || 'Unable to synchronise the school folder.')
-                else setNotice(`GitHub folder synchronised: ${data.path} (${data.files_written} files).`)
+                if (syncError || data?.error) {
+                  let detail = data?.error || syncError?.message || 'Unable to synchronise the school folder.'
+                  const context = (syncError as any)?.context
+                  if (context && typeof context.json === 'function') {
+                    const body = await context.clone().json().catch(() => null)
+                    if (body?.error) detail = body.error
+                  }
+                  setError(detail)
+                } else setNotice(`GitHub folder synchronised: ${data.path} (${data.files_written} files).`)
                 setRepositoryBusyId('')
               }} className="rounded-full bg-primary-600 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{repositoryBusyId === String(selectedTenant.id) ? 'Synchronising…' : 'Create / sync GitHub folder'}</button>
             </div>

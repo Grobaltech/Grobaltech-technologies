@@ -4,7 +4,7 @@
 DROP POLICY IF EXISTS "public read active school profiles" ON public.schools;
 CREATE POLICY "public read published school profiles" ON public.schools
 FOR SELECT TO anon
-USING (status IN ('active'::public.school_status,'pending_setup'::public.school_status) AND deleted_at IS NULL);
+USING (status = 'active'::public.school_status AND deleted_at IS NULL);
 
 DROP POLICY IF EXISTS "public read active school branding" ON public.school_branding;
 CREATE POLICY "public read published school branding" ON public.school_branding
@@ -12,7 +12,7 @@ FOR SELECT TO anon
 USING (EXISTS (
   SELECT 1 FROM public.schools s
   WHERE s.id=school_branding.school_id
-    AND s.status IN ('active'::public.school_status,'pending_setup'::public.school_status)
+    AND s.status = 'active'::public.school_status
     AND s.deleted_at IS NULL
 ));
 
@@ -22,7 +22,7 @@ FOR SELECT TO anon
 USING (EXISTS (
   SELECT 1 FROM public.schools s
   WHERE s.id=school_website_settings.school_id
-    AND s.status IN ('active'::public.school_status,'pending_setup'::public.school_status)
+    AND s.status = 'active'::public.school_status
     AND s.deleted_at IS NULL
 ));
 
@@ -34,7 +34,7 @@ USING (
   AND EXISTS (
     SELECT 1 FROM public.schools s
     WHERE s.id=school_website_pages.school_id
-      AND s.status IN ('active'::public.school_status,'pending_setup'::public.school_status)
+      AND s.status = 'active'::public.school_status
       AND s.deleted_at IS NULL
   )
 );

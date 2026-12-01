@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Check, ExternalLink, ShieldCheck, X } from 'lucide-react'
+import { Check, ExternalLink, ShieldCheck, X, Trash2, Power, PauseCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Tenant = Record<string, any>
@@ -8,7 +8,7 @@ type Tenant = Record<string, any>
 type Application = {
   id: string
   school_name: string
-  school_category: 'nursery_primary' | 'secondary' | 'combined'
+  school_category: 'nursery_primary' | 'secondary'
   school_slug: string
   contact_name: string
   contact_email: string
@@ -27,6 +27,7 @@ export default function SchoolAdmin() {
   const [applications, setApplications] = useState<Application[]>([])
   const [tenants, setTenants] = useState<Tenant[]>([])
   const [selectedTenant, setSelectedTenant] = useState<Tenant | null>(null)
+  const [statusDraft, setStatusDraft] = useState('active')
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState('')
   const [reasons, setReasons] = useState<Record<string, string>>({})
@@ -96,6 +97,21 @@ export default function SchoolAdmin() {
     setBusyId('')
   }
 
+  async function changeTenantStatus(nextStatus: string) {
+    if (!selectedTenant?.id) return
+    if (nextStatus === 'deleted' && !window.confirm('Delete this school tenant? It will be soft-deleted and hidden from public access. Its records will be retained for audit and recovery.')) return
+    setBusyId(String(selectedTenant.id)); setError(''); setNotice('')
+    const { error: statusError } = await supabase.rpc('platform_set_school_status', { p_school_id: selectedTenant.id, p_status: nextStatus })
+    if (statusError) setError(statusError.message)
+    else {
+      const label = nextStatus === 'pending_setup' ? 'Pending' : nextStatus === 'inactive' ? 'Deactivated' : nextStatus === 'deleted' ? 'Deleted' : nextStatus[0].toUpperCase()+nextStatus.slice(1)
+      setNotice(`${selectedTenant.name || 'School'} status changed to ${label}.`)
+      setSelectedTenant(null)
+      await load()
+    }
+    setBusyId('')
+  }
+
   async function reject(id: string) {
     setBusyId(id)
     setError('')
@@ -128,8 +144,8 @@ export default function SchoolAdmin() {
               {tenants.map((tenant,index) => {
                 const schoolName = tenant.name || tenant.school_name || tenant.school || 'Unnamed school'
                 const identifier = tenant.slug || tenant.school_slug || tenant.id || '—'
-                return <button key={tenant.id || identifier || index} type="button" onClick={() => setSelectedTenant(tenant)} className="rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-primary-200 hover:shadow-md">
-                  <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="truncate text-base font-extrabold text-slate-900">{schoolName}</h3><p className="mt-1 break-all text-xs text-slate-400">{identifier}</p></div><span className="shrink-0 rounded-full bg-primary-50 px-3 py-1 text-[10px] font-bold uppercase text-primary-700">Open details</span></div>
+                return <button key={tenant.id || identifier || index} type="button" onClick={() => { setSelectedTenant(tenant); setStatusDraft(tenant.status || 'pending_setup') }} className="rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-primary-200 hover:shadow-md">
+                  <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="truncate text-base font-extrabold text-slate-900">{schoolName}</h3><p className="mt-1 break-all text-xs text-slate-400">{identifier}</p><p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Status: {tenant.deleted_at ? 'Deleted' : tenant.status === 'pending_setup' ? 'Pending' : tenant.status === 'inactive' ? 'Deactivated' : tenant.status || 'Unknown'}</p></div><span className="shrink-0 rounded-full bg-primary-50 px-3 py-1 text-[10px] font-bold uppercase text-primary-700">Open details</span></div>
                   <div className="mt-4 grid grid-cols-2 gap-3 text-xs"><div><p className="text-slate-400">Country</p><p className="mt-1 font-semibold text-slate-700">{tenant.country || '—'}</p></div><div><p className="text-slate-400">Created</p><p className="mt-1 font-semibold text-slate-700">{tenant.created_at ? new Date(tenant.created_at).toLocaleDateString() : '—'}</p></div></div>
                 </button>
               })}
@@ -150,7 +166,7 @@ export default function SchoolAdmin() {
           <div id="applications" className="mt-8 grid gap-5">
             {applications.map(app => <article key={app.id} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div><h2 className="text-xl font-bold text-dark-900">{app.school_name}</h2><p className="mt-1 text-xs text-slate-400">Submitted {new Date(app.created_at).toLocaleString()}</p><p className="mt-2 inline-flex rounded-full bg-primary-50 px-3 py-1 text-xs font-bold text-primary-700">{app.school_category === 'secondary' ? 'Secondary' : app.school_category === 'combined' ? 'Nursery, Primary & Secondary' : 'Nursery & Primary'}</p></div>
+                <div><h2 className="text-xl font-bold text-dark-900">{app.school_name}</h2><p className="mt-1 text-xs text-slate-400">Submitted {new Date(app.created_at).toLocaleString()}</p><p className="mt-2 inline-flex rounded-full bg-primary-50 px-3 py-1 text-xs font-bold text-primary-700">{app.school_category === 'secondary' ? 'O-Level & A-Level' : 'Nursery & Primary'}</p></div>
                 <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold uppercase text-amber-800">Pending review</span>
               </div>
               <div className="mt-5 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -176,6 +192,23 @@ export default function SchoolAdmin() {
           <section className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8" onClick={event => event.stopPropagation()}>
             <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-primary-600">School tenant record</p><h2 className="mt-2 text-2xl font-extrabold text-slate-900">{selectedTenant.name || selectedTenant.school_name || 'School details'}</h2><p className="mt-1 text-xs text-slate-400">Complete fields currently stored in the schools table</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={() => navigate(`/schools/dashboard?schoolId=${encodeURIComponent(String(selectedTenant.id))}`)} className="rounded-full bg-primary-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700">Open school CRM</button><button type="button" onClick={() => setSelectedTenant(null)} className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50">Close</button></div></div>
             <div className="mt-6 grid gap-3 sm:grid-cols-2">{Object.entries(selectedTenant).map(([field,value]) => <div key={field} className="min-w-0 rounded-xl bg-slate-50 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{field.replaceAll('_',' ')}</p><p className="mt-1 break-words text-sm font-medium text-slate-800">{value === null || value === '' ? '—' : typeof value === 'object' ? JSON.stringify(value,null,2) : typeof value === 'boolean' ? (value ? 'Yes' : 'No') : field.endsWith('_at') ? new Date(String(value)).toLocaleString() : String(value)}</p></div>)}</div>
+            <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div><p className="text-sm font-bold text-slate-900">School operating status</p><p className="mt-1 text-xs text-slate-600">Only the Grobaltech Super Admin can change a tenant's status.</p></div>
+                <span className="rounded-full bg-white px-3 py-1 text-xs font-bold uppercase text-slate-700">{selectedTenant.deleted_at ? 'Deleted' : selectedTenant.status === 'pending_setup' ? 'Pending' : selectedTenant.status === 'inactive' ? 'Deactivated' : selectedTenant.status}</span>
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <select value={statusDraft} onChange={e=>setStatusDraft(e.target.value)} disabled={Boolean(selectedTenant.deleted_at)} className="min-w-[180px] flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary-500">
+                  <option value="active">Active</option>
+                  <option value="pending_setup">Pending</option>
+                  <option value="suspended">Suspended</option>
+                  <option value="inactive">Deactivated</option>
+                </select>
+                <button type="button" disabled={busyId===String(selectedTenant.id)||Boolean(selectedTenant.deleted_at)||statusDraft===selectedTenant.status} onClick={()=>void changeTenantStatus(statusDraft)} className="rounded-xl bg-primary-600 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busyId===String(selectedTenant.id)?'Saving…':'Save status'}</button>
+                <button type="button" disabled={busyId===String(selectedTenant.id)||Boolean(selectedTenant.deleted_at)} onClick={()=>void changeTenantStatus('deleted')} className="inline-flex items-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"><Trash2 size={14}/> Delete school</button>
+              </div>
+              <p className="mt-3 text-[11px] leading-5 text-slate-500">Pending pauses normal operations without deleting records. Suspended blocks the school website and access. Deactivated takes the school offline. Delete hides the tenant and retains its records for audit.</p>
+            </div>
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <div><p className="text-sm font-bold text-slate-800">GitHub website folder</p><p className="mt-1 text-xs text-slate-500">Create or refresh this school's version-controlled website snapshot.</p></div>
               <button type="button" disabled={repositoryBusyId === String(selectedTenant.id)} onClick={async () => {

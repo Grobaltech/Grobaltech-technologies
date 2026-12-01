@@ -1,7 +1,7 @@
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
 
-export type SchoolCategory = 'nursery_primary' | 'secondary' | 'combined'
+export type SchoolCategory = 'nursery_primary' | 'secondary'
 
 export type SchoolApplicationDraft = {
   school_category: SchoolCategory
@@ -35,7 +35,7 @@ export function getSchoolApplicationDraft(user: User): SchoolApplicationDraft | 
   ) return null
   return {
     school_name: draft.school_name,
-    school_category: ['nursery_primary', 'secondary', 'combined'].includes(String(draft.school_category)) ? draft.school_category as SchoolCategory : 'nursery_primary',
+    school_category: ['nursery_primary', 'secondary'].includes(String(draft.school_category)) ? draft.school_category as SchoolCategory : 'nursery_primary',
     school_slug: draft.school_slug,
     contact_name: draft.contact_name,
     contact_phone: draft.contact_phone,
@@ -53,7 +53,7 @@ export function getSchoolApplicationDraft(user: User): SchoolApplicationDraft | 
 export async function submitSchoolApplication(userId: string, draft: SchoolApplicationDraft) {
   const { data: existing, error: lookupError } = await supabase
     .from('school_applications')
-    .select('id,status')
+    .select('id,status,school_id,school_slug')
     .eq('applicant_user_id', userId)
     .in('status', ['pending', 'approved'])
     .order('created_at', { ascending: false })
@@ -66,7 +66,7 @@ export async function submitSchoolApplication(userId: string, draft: SchoolAppli
   const { data, error } = await supabase
     .from('school_applications')
     .insert({ applicant_user_id: userId, ...draft })
-    .select('id,status')
+    .select('id,status,school_id,school_slug')
     .single()
 
   return { data, error }

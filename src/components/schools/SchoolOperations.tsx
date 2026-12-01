@@ -50,6 +50,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
  const [staff,setStaff]=useState<Staff[]>([])
  const [classes,setClasses]=useState<SchoolClass[]>([])
  const [selectedCycles,setSelectedCycles]=useState<string[]>([])
+ const [schoolCategory,setSchoolCategory]=useState<'nursery_primary'|'secondary'|null>(null)
  const [configuredCycles,setConfiguredCycles]=useState<string[]>([])
  const [catalogueSubjects,setCatalogueSubjects]=useState<CatalogueSubject[]>([])
  const [selectedSubjects,setSelectedSubjects]=useState<string[]>([])
@@ -102,7 +103,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
     setStaff((data||[]) as Staff[])
    }
    if(section==='academics'){
-    const [classResult,yearResult,termResult,schoolLevelResult,levelResult,subjectResult,offeringResult,settingsResult,combinationResult]=await Promise.all([
+    const [classResult,yearResult,termResult,schoolLevelResult,levelResult,subjectResult,offeringResult,settingsResult,combinationResult,schoolCategoryResult]=await Promise.all([
      supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('level_code'),
      supabase.from('academic_years').select('id,name,starts_on,ends_on').eq('school_id',schoolId).order('starts_on',{ascending:false}),
      supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on,status').eq('school_id',schoolId).order('number'),
@@ -111,15 +112,19 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
      supabase.from('curriculum_subjects').select('id,code,name,category').eq('is_active',true).order('name'),
      supabase.from('school_subject_offerings').select('subject_id,cycle_code,enabled').eq('school_id',schoolId).eq('enabled',true),
      supabase.from('school_academic_settings').select('primary_medium_of_instruction,local_language_code').eq('school_id',schoolId).maybeSingle(),
-     supabase.from('school_subject_combinations').select('id,code,name').eq('school_id',schoolId).eq('active',true).order('code')
+     supabase.from('school_subject_combinations').select('id,code,name').eq('school_id',schoolId).eq('active',true).order('code'),
+     supabase.from('schools').select('school_category').eq('id',schoolId).maybeSingle()
     ])
-    for(const result of [classResult,yearResult,termResult,schoolLevelResult,levelResult])if(result.error)throw result.error
+    for(const result of [classResult,yearResult,termResult,schoolLevelResult,levelResult,schoolCategoryResult])if(result.error)throw result.error
     const curriculumReady=[subjectResult,offeringResult,settingsResult,combinationResult].every(result=>!result.error)
     if(!curriculumReady)setError('The curriculum database migration is still pending. Existing academic records remain available; curriculum setup will appear after the migration is applied.')
     setClasses((classResult.data||[]) as SchoolClass[]);setYears((yearResult.data||[]) as AcademicYear[]);setTerms((termResult.data||[]) as Term[])
     const cycleByLevel=new Map((levelResult.data||[]).map((level:any)=>[level.code,level.cycle_code]))
     const enabledCycles=[...new Set((schoolLevelResult.data||[]).map((item:any)=>cycleByLevel.get(item.level_code)).filter(Boolean))] as string[]
-    setSelectedCycles(enabledCycles)
+    const category=schoolCategoryResult.data?.school_category
+    const fixedCategoryCycles=category==='secondary'?['o_level','a_level']:category==='nursery_primary'?['nursery','primary']:enabledCycles
+    setSchoolCategory(category==='secondary'||category==='nursery_primary'?category:null)
+    setSelectedCycles(fixedCategoryCycles)
     setConfiguredCycles(enabledCycles)
     const subjectRows=(subjectResult.data||[]) as CatalogueSubject[]
     setCatalogueSubjects(subjectRows)

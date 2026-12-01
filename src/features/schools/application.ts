@@ -31,11 +31,12 @@ export function getSchoolApplicationDraft(user: User): SchoolApplicationDraft | 
   if (
     !draft.school_name || !draft.school_slug || !draft.contact_name ||
     !draft.contact_phone || !draft.contact_email ||
+    !['nursery_primary','secondary'].includes(String(draft.school_category)) ||
     (draft.domain_type !== 'subdomain' && draft.domain_type !== 'custom')
   ) return null
   return {
     school_name: draft.school_name,
-    school_category: ['nursery_primary', 'secondary'].includes(String(draft.school_category)) ? draft.school_category as SchoolCategory : 'nursery_primary',
+    school_category: draft.school_category as SchoolCategory,
     school_slug: draft.school_slug,
     contact_name: draft.contact_name,
     contact_phone: draft.contact_phone,

@@ -9,6 +9,7 @@ const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-4 py-3
 export default function SchoolRegister() {
   const navigate = useNavigate()
   const [schoolName, setSchoolName] = useState('')
+  const [schoolCategory, setSchoolCategory] = useState<'nursery_primary' | 'secondary' | 'combined'>('nursery_primary')
   const [slug, setSlug] = useState('')
   const [contactName, setContactName] = useState('')
   const [email, setEmail] = useState('')
@@ -36,6 +37,7 @@ export default function SchoolRegister() {
     const cleanSlug = slugifySchoolName(slug)
     const draft: SchoolApplicationDraft = {
       school_name: schoolName.trim(),
+      school_category: schoolCategory,
       school_slug: cleanSlug,
       contact_name: contactName.trim(),
       contact_phone: phone.trim(),
@@ -122,6 +124,23 @@ export default function SchoolRegister() {
               <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-slate-500">Institution details</h3>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-sm font-medium text-slate-700 sm:col-span-2">School / institution name<input className={inputClass + ' mt-1.5'} value={schoolName} onChange={e => updateSchoolName(e.target.value)} required /></label>
+                <div className="sm:col-span-2">
+                  <span className="mb-2 block text-sm font-semibold text-slate-700">School category</span>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    {([
+                      ['nursery_primary', 'Nursery & Primary', 'Baby, Middle, Top and Primary 1–7'],
+                      ['secondary', 'Secondary', 'Senior 1–6 with O-Level and A-Level'],
+                      ['combined', 'Combined school', 'Nursery, Primary and Secondary sections'],
+                    ] as const).map(([value, title, detail]) => (
+                      <label key={value} className={`cursor-pointer rounded-2xl border p-4 transition ${schoolCategory === value ? 'border-primary-500 bg-primary-50 ring-2 ring-primary-100' : 'border-slate-200 hover:border-primary-200'}`}>
+                        <input type="radio" name="school_category" value={value} checked={schoolCategory === value} onChange={() => setSchoolCategory(value)} className="sr-only" />
+                        <span className="block text-sm font-bold text-slate-900">{title}</span>
+                        <span className="mt-1 block text-xs leading-5 text-slate-500">{detail}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-xs text-slate-500">Grobaltech preloads the matching classes and Uganda curriculum when your application is approved. You can add further sections later.</p>
+                </div>
                 <label className="text-sm font-medium text-slate-700">School website identifier<input className={inputClass + ' mt-1.5'} value={slug} onChange={e => setSlug(slugifySchoolName(e.target.value))} required /><span className="mt-1 block text-xs text-slate-400">This forms the school website address on the current development host.</span></label>
                 <label className="text-sm font-medium text-slate-700">Country<input className={inputClass + ' mt-1.5'} value={country} onChange={e => setCountry(e.target.value)} required /></label>
                 <label className="text-sm font-medium text-slate-700">District / region<input className={inputClass + ' mt-1.5'} value={district} onChange={e => setDistrict(e.target.value)} /></label>

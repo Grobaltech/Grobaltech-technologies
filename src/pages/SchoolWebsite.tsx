@@ -80,7 +80,8 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
  const [mobileOpen,setMobileOpen]=useState(false)
  const location=useLocation()
  const pathParts=location.pathname.split('/').filter(Boolean)
- const routePageSlug=slugOverride?(pathParts[0]||'home'):(pathParts[2]||'home')
+ const shortSlugRoute=!slugOverride&&pathParts.length>0&&!['school','schools'].includes(pathParts[0])
+ const routePageSlug=slugOverride?(pathParts[0]||'home'):shortSlugRoute?(pathParts[1]||'home'):(pathParts[2]||'home')
  const activeSlug=routePageSlug
  useEffect(()=>{let alive=true;async function load(){
   setLoading(true)
@@ -116,8 +117,8 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
  const footer=sections.find(section=>section.type==='footer')
  const bodySections=sections.filter(section=>!['hero','header','topbar','footer'].includes(section.type))
  const navPages=pages.filter(page=>(page.published_slug||page.slug)!=='home')
- const pagePath=(pageSlug:string)=>slugOverride?'/'+pageSlug:(location.pathname.startsWith('/schools/')?'/schools/'+school?.slug+'/'+pageSlug:'/school/'+school?.slug+'/'+pageSlug)
- const homePath=slugOverride?'/':(location.pathname.startsWith('/schools/')?'/schools/'+school?.slug:'/school/'+school?.slug)
+ const pagePath=(pageSlug:string)=>slugOverride?'/'+pageSlug:shortSlugRoute?'/'+school?.slug+'/'+pageSlug:(location.pathname.startsWith('/schools/')?'/schools/'+school?.slug+'/'+pageSlug:'/school/'+school?.slug+'/'+pageSlug)
+ const homePath=slugOverride?'/':shortSlugRoute?'/'+school?.slug:(location.pathname.startsWith('/schools/')?'/schools/'+school?.slug:'/school/'+school?.slug)
  const currentTitle=current?.published_title||current?.title||school?.name||'School'
  if(loading)return <main className="grid min-h-screen place-items-center bg-orange-50 text-slate-500"><div className="text-center"><div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-orange-200 border-t-orange-500"/><p className="text-sm font-bold">Preparing a little world of discovery…</p></div></main>
  if(!school)return <main className="grid min-h-screen place-items-center p-6 text-center"><div><h1 className="text-2xl font-extrabold">School website unavailable</h1><p className="mt-2 text-sm text-slate-500">This school website is not published or is currently unavailable.</p><Link to="/" className="mt-5 inline-block font-bold text-blue-600">Visit Grobaltech Technologies</Link></div></main>

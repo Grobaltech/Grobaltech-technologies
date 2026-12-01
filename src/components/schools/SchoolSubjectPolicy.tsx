@@ -82,10 +82,10 @@ export default function SchoolSubjectPolicy({schoolId,primaryColor,canManage}:Pr
   setRules(current=>({...current,[key(levelCode,subjectId)]:status}))
  }
  async function save(){
-  if(!framework)throw new Error('Curriculum framework is not available.')
-  if(settings.subject_selection_opens_on&&settings.subject_selection_closes_on&&settings.subject_selection_closes_on<settings.subject_selection_opens_on)throw new Error('The closing date cannot be earlier than the opening date.')
   setSaving(true);setError('');setNotice('')
   try{
+   if(!framework)throw new Error('The Uganda secondary curriculum is not configured for this school.')
+   if(settings.subject_selection_opens_on&&settings.subject_selection_closes_on&&settings.subject_selection_closes_on<settings.subject_selection_opens_on)throw new Error('The closing date cannot be earlier than the opening date.')
    const auth=await supabase.auth.getUser()
    const settingsSave=await supabase.from('school_academic_settings').upsert({
     school_id:schoolId,
@@ -121,9 +121,9 @@ export default function SchoolSubjectPolicy({schoolId,primaryColor,canManage}:Pr
    {notice&&<div role="status" className="mt-5 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
    {loading?<p className="py-12 text-center text-sm text-slate-500">Loading your curriculum policy…</p>:<>
     <div className="mt-6 grid gap-4 lg:grid-cols-3">
-     <label><span className={label}>Subject selection begins</span><select disabled={!canManage} className={input} value={settings.o_level_subject_selection_start_level} onChange={e=>setSettings(x=>({...x,o_level_subject_selection_start_level:e.target.value}))}>{levels.map(l=><option key={l} value={l}>{l}</option>)}</select></label>
-     <label><span className={label}>Selection opens (optional)</span><input disabled={!canManage} type="date" className={input} value={settings.subject_selection_opens_on} onChange={e=>setSettings(x=>({...x,subject_selection_opens_on:e.target.value}))}/></label>
-     <label><span className={label}>Selection closes (optional)</span><input disabled={!canManage} type="date" className={input} value={settings.subject_selection_closes_on} onChange={e=>setSettings(x=>({...x,subject_selection_closes_on:e.target.value}))}/></label>
+     <label><span className={label}>Subject selection begins</span><select disabled={!canManage||!framework} className={input} value={settings.o_level_subject_selection_start_level} onChange={e=>setSettings(x=>({...x,o_level_subject_selection_start_level:e.target.value}))}>{levels.map(l=><option key={l} value={l}>{l}</option>)}</select></label>
+     <label><span className={label}>Selection opens (optional)</span><input disabled={!canManage||!framework} type="date" className={input} value={settings.subject_selection_opens_on} onChange={e=>setSettings(x=>({...x,subject_selection_opens_on:e.target.value}))}/></label>
+     <label><span className={label}>Selection closes (optional)</span><input disabled={!canManage||!framework} type="date" className={input} value={settings.subject_selection_closes_on} onChange={e=>setSettings(x=>({...x,subject_selection_closes_on:e.target.value}))}/></label>
     </div>
     <div className="mt-5 rounded-2xl border border-blue-100 bg-blue-50/60 p-4">
      <p className="text-sm font-extrabold text-slate-800">Current rule</p>
@@ -133,7 +133,7 @@ export default function SchoolSubjectPolicy({schoolId,primaryColor,canManage}:Pr
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
      {subjects.map(subject=>{const status=rules[key(level,subject.id)]||'not_offered';const inLevel=availableSubjectKeys.includes(key(level,subject.id));const selectionBlocked=isBeforeSelection(level);return <article key={subject.id} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 p-3"><div className="min-w-0"><p className="truncate text-sm font-bold text-slate-800">{subject.name}</p><p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{subject.code} · {!subject.offered?'Not in school offering':!inLevel?'Not listed for this class':selectionBlocked?'Compulsory programme only':'Available for classification'}</p></div><select aria-label={subject.name+' classification for '+level} disabled={!canManage||!subject.offered||!inLevel} className="max-w-[145px] rounded-xl border border-slate-200 bg-white px-2 py-2 text-xs font-semibold" value={selectionBlocked&&status==='elective'?'not_offered':status} onChange={e=>setStatus(level,subject.id,e.target.value as RuleRow['subject_status'])}><option value="compulsory">Compulsory</option>{!selectionBlocked&&<option value="elective">Elective</option>}<option value="not_offered">Not offered</option></select></article>})}
     </div>
-    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 p-4"><div className="text-xs text-slate-600"><b>{level}</b> · {compulsoryCount} compulsory · {electiveCount} elective · {selectedSubjects.length} school-offered subjects</div>{canManage&&<button disabled={saving} onClick={()=>void save()} className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white disabled:opacity-50" style={{background:primaryColor}}><Save size={16}/>{saving?'Saving…':'Save policy'}</button>}</div>
+    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 p-4"><div className="text-xs text-slate-600"><b>{level}</b> · {compulsoryCount} compulsory · {electiveCount} elective · {selectedSubjects.length} school-offered subjects</div>{canManage&&framework&&<button disabled={saving} onClick={()=>void save()} className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white disabled:opacity-50" style={{background:primaryColor}}><Save size={16}/>{saving?'Saving…':'Save policy'}</button>}</div>
     {!canManage&&<p className="mt-4 flex items-center gap-2 text-xs text-slate-500"><ShieldCheck size={15}/> Only the School Director or Headteacher can change this policy.</p>}
    </>}
   </section>

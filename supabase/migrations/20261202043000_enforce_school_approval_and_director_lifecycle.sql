@@ -260,7 +260,7 @@ BEGIN
 
   INSERT INTO public.school_members(school_id,user_id,role,active)
   VALUES(new_school_id,app.applicant_user_id,'school_director'::public.member_role,true)
-  ON CONFLICT (school_id,user_id) DO UPDATE SET role='school_director'::public.member_role,active=true;
+  ON CONFLICT (school_id,user_id,role) DO UPDATE SET active=true;
 
   UPDATE public.school_applications
     SET status='approved',reviewed_by=(select auth.uid()),reviewed_at=now(),school_id=new_school_id

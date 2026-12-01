@@ -218,3 +218,44 @@ USING (status='published' AND EXISTS(SELECT 1 FROM public.schools s WHERE s.id=s
 UPDATE public.schools s SET status='active'::public.school_status
 WHERE s.slug='st-gonzaga' AND s.status='pending_setup'::public.school_status
 AND EXISTS(SELECT 1 FROM public.school_members sm WHERE sm.school_id=s.id AND sm.role='school_director'::public.member_role AND sm.active=true);
+
+-- Legacy Super Admin approval desk compatibility: any pre-existing pending
+-- application that is manually approved also receives an Active tenant.
+CREATE OR REPLACE FUNCTION private.approve_school_application(p_application_id uuid)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+DECLARE
+  app public.school_applications%rowtype;
+  new_school_id uuid;
+  initial_cycles text[];
+  initial_subjects text[];
+BEGIN
+  IF NOT private.is_platform_admin() THEN
+    RAISE EXCEPTION 'Only Grobaltech platform administrators can approve school applications';
+  END IF;
+  SELECT * INTO app FROM public.school_applications WHERE id=p_application_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Application not found'; END IF;
+  IF app.status <> 'pending' THEN RAISE EXCEPTION 'Only pending applications can be approved'; END IF;
+  IF app.school_category NOT IN ('nursery_primary','secondary') THEN RAISE EXCEPTION 'Unsupported school category'; END IF;
+  initial_cycles := CASE app.school_category
+    WHEN 'secondary' THEN ARRAY['o_level','a_level']::text[]
+    ELSE ARRAY['nursery','primary']::text[]
+  END;
+  initial_subjects := CASE WHEN app.school_category='secondary' THEN ARRAY['CRE']::text[] ELSE ARRAY[]::text[] END;
+  INSERT INTO public.schools(name,slug,country,district,address,contact_phone,contact_email,status,school_category)
+  VALUES(app.school_name,app.school_slug,app.country,app.district,app.address,app.contact_phone,app.contact_email,'active'::public.school_status,app.school_category)
+  RETURNING id INTO new_school_id;
+  INSERT INTO public.school_members(school_id,user_id,role,active)
+  VALUES(new_school_id,app.applicant_user_id,'school_director',true);
+  IF app.domain_type='subdomain' THEN
+    INSERT INTO public.school_domains(school_id,domain_type,subdomain_label,development_path,status)
+    VALUES(new_school_id,'subdomain'::public.school_domain_type,app.desired_subdomain,'/'||app.school_slug,'pending_configuration'::public.school_domain_status);
+  ELSE
+    INSERT INTO public.school_domains(school_id,domain_type,hostname,development_path,status)
+    VALUES(new_school_id,'custom'::public.school_domain_type,lower(app.custom_domain),'/school/'||app.school_slug,'awaiting_dns'::public.school_domain_status);
+  END IF;
+  UPDATE public.school_applications SET status='approved',reviewed_by=(select auth.uid()),reviewed_at=now(),school_id=new_school_id WHERE id=p_application_id;
+  PERFORM public.configure_school_academics(new_school_id,initial_cycles,initial_subjects);
+  RETURN new_school_id;
+END;
+$function$;

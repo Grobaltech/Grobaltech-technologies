@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { CalendarDays, ClipboardList, GraduationCap, Printer, RefreshCw, Save, Users } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
@@ -17,7 +17,7 @@ type Term={id:string;academic_year_id:string;number:number}
 const input='w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-400'
 const btn='inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50'
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
-function Field({label,children}:{label:string;children:React.ReactNode}){return <label className="block"><span className="mb-1.5 block text-xs font-bold text-slate-500">{label}</span>{children}</label>}
+function Field({label,children}:{label:string;children:ReactNode}){return <label className="block"><span className="mb-1.5 block text-xs font-bold text-slate-500">{label}</span>{children}</label>}
 function Panel({title,detail,children}:{title:string;detail:string;children:React.ReactNode}){return <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"><h3 className="font-extrabold text-slate-900">{title}</h3><p className="mb-4 mt-1 text-xs text-slate-500">{detail}</p>{children}</section>}
 
 export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:Props){
@@ -37,7 +37,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
  const load=useCallback(async()=>{
   setLoading(true);setError('')
   try{
-   const [c,y,t,s,staffResult,off,a,e,m,l]=await Promise.all([
+   const [c,y,t,s,staffResult,off,a,e,m,l,lessonResult]=await Promise.all([
     supabase.from('classes').select('id,name').eq('school_id',schoolId).order('name'),
     supabase.from('academic_years').select('id,name').eq('school_id',schoolId).order('name',{ascending:false}),
     supabase.from('terms').select('id,academic_year_id,number').eq('school_id',schoolId).order('number'),
@@ -61,7 +61,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
    setStudents(learners);setClasses((c.data||[]) as Row[]);setYears((y.data||[]) as Row[]);setTerms((t.data||[]) as Term[])
    setStaff(((staffResult.data||[]) as Staff[]).filter(x=>x.active&&['teacher','subject_teacher','class_teacher','general_teacher','director_of_studies','assistant_director_of_studies'].includes(x.role)))
    setSubjects(subs);setAssignments((a.data||[]) as Assignment[]);setAssessments((e.data||[]) as Assessment[])
-   setEnrolments((m.data||[]) as Enrolment[]);setMarks((l.data||[]) as Mark[]);setLessons((arguments[0] as any)||[]) 
+   setEnrolments((m.data||[]) as Enrolment[]);setMarks((l.data||[]) as Mark[]);setLessons((lessonResult.data||[]) as Lesson[]) 
   }catch(e){setError(e instanceof Error?e.message:'Unable to load academic records.')}
   finally{setLoading(false)}
  },[schoolId])

@@ -20,19 +20,25 @@ export default function SchoolLogin({schoolSlug:schoolSlugOverride}:{schoolSlug?
     const {data,error:loginError}=await supabase.auth.signInWithPassword({email:email.trim(),password})
     if(loginError||!data.user){setError(loginError?.message||'Unable to sign in.');setBusy(false);return}
     try{
-      const [student,guardian]=await Promise.all([
-        supabase.from('students').select('id,school_id').eq('auth_user_id',data.user.id).limit(1).maybeSingle(),
-        supabase.from('guardians').select('id,school_id').eq('auth_user_id',data.user.id).limit(1).maybeSingle()
-      ])
+      if(school){
+        await supabase.rpc('link_school_portal_account',{p_school_id:school.id})
+      }
+      const studentRequest=school
+        ? supabase.from('students').select('id,school_id').eq('auth_user_id',data.user.id).eq('school_id',school.id).maybeSingle()
+        : supabase.from('students').select('id,school_id').eq('auth_user_id',data.user.id).limit(1).maybeSingle()
+      const guardianRequest=school
+        ? supabase.from('guardians').select('id,school_id').eq('auth_user_id',data.user.id).eq('school_id',school.id).maybeSingle()
+        : supabase.from('guardians').select('id,school_id').eq('auth_user_id',data.user.id).limit(1).maybeSingle()
+      const [student,guardian]=await Promise.all([studentRequest,guardianRequest])
       const portalProfile=student.data||guardian.data
       if(portalProfile){
-        if(school&&portalProfile.school_id!==school.id){
-          const linked=await supabase.from('students').select('id,school_id').eq('auth_user_id',data.user.id).eq('school_id',school.id).maybeSingle()
-          const linkedGuardian=await supabase.from('guardians').select('id,school_id').eq('auth_user_id',data.user.id).eq('school_id',school.id).maybeSingle()
-          if(!linked.data&&!linkedGuardian.data){setError('This account is not linked to '+school.name+'. Please use the correct school portal.');setBusy(false);return}
-        }
         const destinationSchool=school?.id||portalProfile.school_id
         navigate('/schools/portal?schoolId='+encodeURIComponent(destinationSchool),{replace:true})
+        return
+      }
+      if(school){
+        setError('This account is not linked to '+school.name+'. If you are a parent or student, use the email address recorded with the school or contact the school office.')
+        setBusy(false)
         return
       }
       const destination=await resolveDashboardDestination(data.user.id)

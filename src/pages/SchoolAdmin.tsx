@@ -112,11 +112,30 @@ export default function SchoolAdmin() {
     <main className="min-h-screen bg-slate-50 px-4 py-12 sm:px-6">
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div><p className="text-xs font-bold uppercase tracking-[.2em] text-primary-600">Grobaltech platform</p><h1 className="mt-2 text-3xl font-extrabold text-dark-900">School approval desk</h1><p className="mt-1 text-sm text-slate-500">Review applications before creating school tenants.</p></div>
+          <div><p className="text-xs font-bold uppercase tracking-[.2em] text-primary-600">Grobaltech platform</p><h1 className="mt-2 text-3xl font-extrabold text-dark-900">School administration</h1><p className="mt-1 text-sm text-slate-500">Manage registered school tenants first, then review new applications.</p></div>
           <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-primary-600 hover:underline">Corporate website <ExternalLink size={15} /></Link>
         </div>
         {error && <p role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
         {notice && <p role="status" className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
+        <section className="mt-10">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div><p className="text-xs font-bold uppercase tracking-[.18em] text-primary-600">Tenant directory</p><h2 className="mt-1 text-2xl font-extrabold text-slate-900">Registered school tenants</h2><p className="mt-1 text-sm text-slate-500">Open any school to inspect its saved tenant information and configuration.</p></div>
+            <span className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600">{tenants.length} schools loaded</span>
+          </div>
+          {tenants.length === 0 ? <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">No registered school tenants were found.</div> : (
+            <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {tenants.map((tenant,index) => {
+                const schoolName = tenant.name || tenant.school_name || tenant.school || 'Unnamed school'
+                const identifier = tenant.slug || tenant.school_slug || tenant.id || '—'
+                return <button key={tenant.id || identifier || index} type="button" onClick={() => setSelectedTenant(tenant)} className="rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-primary-200 hover:shadow-md">
+                  <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="truncate text-base font-extrabold text-slate-900">{schoolName}</h3><p className="mt-1 break-all text-xs text-slate-400">{identifier}</p></div><span className="shrink-0 rounded-full bg-primary-50 px-3 py-1 text-[10px] font-bold uppercase text-primary-700">Open details</span></div>
+                  <div className="mt-4 grid grid-cols-2 gap-3 text-xs"><div><p className="text-slate-400">Country</p><p className="mt-1 font-semibold text-slate-700">{tenant.country || '—'}</p></div><div><p className="text-slate-400">Created</p><p className="mt-1 font-semibold text-slate-700">{tenant.created_at ? new Date(tenant.created_at).toLocaleDateString() : '—'}</p></div></div>
+                </button>
+              })}
+            </div>
+          )}
+        </section>
+
         {loading ? <p className="py-16 text-center text-slate-500">Loading approval desk…</p> : authorized === false ? (
           <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
             <ShieldCheck className="mx-auto text-primary-600" size={36} />
@@ -125,9 +144,9 @@ export default function SchoolAdmin() {
             <button onClick={() => navigate('/schools/login?next=/platform/schools')} className="mt-6 rounded-full bg-primary-600 px-6 py-3 font-semibold text-white">Sign in</button>
           </section>
         ) : applications.length === 0 ? (
-          <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-10 text-center"><Check className="mx-auto text-emerald-600" size={32} /><h2 className="mt-3 text-xl font-bold text-dark-900">All caught up</h2><p className="mt-1 text-sm text-slate-500">There are no pending school applications.</p></section>
+          <section id="applications" className="mt-8 rounded-3xl border border-slate-200 bg-white p-10 text-center"><Check className="mx-auto text-emerald-600" size={32} /><h2 className="mt-3 text-xl font-bold text-dark-900">All caught up</h2><p className="mt-1 text-sm text-slate-500">There are no pending school applications.</p></section>
         ) : (
-          <div className="mt-8 grid gap-5">
+          <div id="applications" className="mt-8 grid gap-5">
             {applications.map(app => <article key={app.id} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div><h2 className="text-xl font-bold text-dark-900">{app.school_name}</h2><p className="mt-1 text-xs text-slate-400">Submitted {new Date(app.created_at).toLocaleString()}</p></div>
@@ -150,24 +169,7 @@ export default function SchoolAdmin() {
           </div>
         )}
 
-        <section className="mt-10">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div><p className="text-xs font-bold uppercase tracking-[.18em] text-primary-600">Tenant directory</p><h2 className="mt-1 text-2xl font-extrabold text-slate-900">Registered school tenants</h2><p className="mt-1 text-sm text-slate-500">Open any school to inspect its saved tenant information and configuration.</p></div>
-            <span className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600">{tenants.length} schools loaded</span>
-          </div>
-          {tenants.length === 0 ? <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">No registered school tenants were found.</div> : (
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {tenants.map((tenant,index) => {
-                const schoolName = tenant.name || tenant.school_name || tenant.school || 'Unnamed school'
-                const identifier = tenant.slug || tenant.school_slug || tenant.id || '—'
-                return <button key={tenant.id || identifier || index} type="button" onClick={() => setSelectedTenant(tenant)} className="rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-primary-200 hover:shadow-md">
-                  <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="truncate text-base font-extrabold text-slate-900">{schoolName}</h3><p className="mt-1 break-all text-xs text-slate-400">{identifier}</p></div><span className="shrink-0 rounded-full bg-primary-50 px-3 py-1 text-[10px] font-bold uppercase text-primary-700">Open details</span></div>
-                  <div className="mt-4 grid grid-cols-2 gap-3 text-xs"><div><p className="text-slate-400">Country</p><p className="mt-1 font-semibold text-slate-700">{tenant.country || '—'}</p></div><div><p className="text-slate-400">Created</p><p className="mt-1 font-semibold text-slate-700">{tenant.created_at ? new Date(tenant.created_at).toLocaleDateString() : '—'}</p></div></div>
-                </button>
-              })}
-            </div>
-          )}
-        </section>
+
 
         {selectedTenant && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="dialog" aria-modal="true" aria-label="School tenant details" onClick={() => setSelectedTenant(null)}>
           <section className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8" onClick={event => event.stopPropagation()}>

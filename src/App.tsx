@@ -9,6 +9,7 @@ const ProductDetail = lazy(() => import('./pages/ProductDetail'))
 const Contact = lazy(() => import('./pages/Contact'))
 const SchoolRegister = lazy(() => import('./pages/SchoolRegister'))
 const SchoolLogin = lazy(() => import('./pages/SchoolLogin'))
+const SchoolPortal = lazy(() => import('./pages/SchoolPortal'))
 const SchoolStatus = lazy(() => import('./pages/SchoolStatus'))
 const SchoolAdmin = lazy(() => import('./pages/SchoolAdmin'))
 const PlatformDashboard = lazy(() => import('./pages/PlatformDashboard'))
@@ -46,7 +47,7 @@ function HostDomainRouter() {
   }, [])
 
   if (!checked) return <main className="grid min-h-screen place-items-center bg-slate-50 text-sm font-semibold text-slate-500">Loading your website…</main>
-  if (schoolSlug) return <SchoolWebsite slugOverride={schoolSlug} />
+  if (schoolSlug) return window.location.pathname.replace(/\\/$/, '') === '/login' ? <SchoolLogin schoolSlug={schoolSlug} /> : <SchoolWebsite slugOverride={schoolSlug} />
   return <ApplicationRoutes />
 }
 
@@ -63,6 +64,10 @@ function ApplicationRoutes() {
 
         {/* Application workspaces and school websites are split into route-level bundles. */}
         <Route path="/schools/login" element={<SchoolLogin />} />
+        <Route path="/schools/portal" element={<SchoolPortal />} />
+        <Route path="/school/:slug/login" element={<SchoolLogin />} />
+        <Route path="/schools/:slug/login" element={<SchoolLogin />} />
+        <Route path="/:slug/login" element={<SchoolLogin />} />
         <Route path="/schools/status" element={<SchoolStatus />} />
         <Route path="/auth/complete" element={<AuthComplete />} />
         <Route path="/dashboard" element={<DashboardRouter />} />

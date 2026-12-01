@@ -21,7 +21,7 @@ function Field({label,children}:{label:string;children:ReactNode}){return <label
 function Panel({title,detail,children}:{title:string;detail:string;children:ReactNode}){return <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"><h3 className="font-extrabold text-slate-900">{title}</h3><p className="mb-4 mt-1 text-xs text-slate-500">{detail}</p>{children}</section>}
 
 export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:Props){
- const [tab,setTab]=useState(section==='timetable'?'enrolment':'assessments')
+ const [tab,setTab]=useState(section==='timetable'?'timetable':'assessments')
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const [classes,setClasses]=useState<Row[]>([]),[years,setYears]=useState<Row[]>([]),[terms,setTerms]=useState<Term[]>([])
  const [students,setStudents]=useState<Student[]>([]),[staff,setStaff]=useState<Staff[]>([]),[subjects,setSubjects]=useState<Subject[]>([])

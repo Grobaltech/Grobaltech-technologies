@@ -181,6 +181,12 @@ BEGIN
     nullif(trim(NEW.contact_email),''),'pending_setup'::public.school_status,NEW.school_category)
   RETURNING id INTO new_school_id;
 
+  -- Link the still-Pending application before creating any Director membership,
+  -- so membership triggers can never mistake this tenant for a legacy school.
+  UPDATE public.school_applications
+    SET school_id=new_school_id,school_slug=clean_slug
+    WHERE id=NEW.id;
+
   -- Temporarily active only inside this transaction so the existing academic
   -- provisioning authorization succeeds. The membership is immediately made
   -- inactive and cannot activate the tenant.
@@ -194,10 +200,6 @@ BEGIN
     INSERT INTO public.school_domains(school_id,domain_type,hostname,development_path,is_primary,status)
     VALUES(new_school_id,'custom'::public.school_domain_type,lower(NEW.custom_domain),'/school/'||clean_slug,true,'awaiting_dns'::public.school_domain_status);
   END IF;
-
-  UPDATE public.school_applications
-    SET school_id=new_school_id,school_slug=clean_slug
-    WHERE id=NEW.id;
 
   PERFORM public.configure_school_academics(new_school_id,initial_cycles,initial_subjects);
 

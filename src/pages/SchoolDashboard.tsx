@@ -37,7 +37,7 @@ const roleNames: Record<string,string> = {
   director_of_studies:'Director of Studies',
   assistant_director_of_studies:'Assistant Director of Studies',
   bursar:'Bursar', assistant_bursar:'Assistant Bursar',
-  registrar:'Secretary', secretary:'Secretary',
+  registrar:'Registrar', secretary:'Secretary',
   assistant_secretary:'Assistant Secretary / Secretarial Assistant',
   class_teacher:'Class Teacher', subject_teacher:'Subject Teacher',
   teacher:'Teacher (General / Assistant Teacher)', general_teacher:'Teacher (General / Assistant Teacher)',

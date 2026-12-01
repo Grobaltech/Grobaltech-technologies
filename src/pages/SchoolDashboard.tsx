@@ -47,7 +47,7 @@ const leadership = ['owner','school_director','admin','headteacher']
 const academicLeaders = [...leadership,'deputy_headteacher','director_of_studies','assistant_director_of_studies']
 const academics = [...academicLeaders,'registrar','secretary','assistant_secretary','class_teacher','subject_teacher','teacher','general_teacher']
 const finance = ['owner','school_director','admin','headteacher','bursar','assistant_bursar']
-const staffDirectory = [...leadership,'deputy_headteacher','secretary','assistant_secretary','staff']
+const staffDirectory = leadership
 const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; roles: string[] }[] = [
   { id:'overview', label:'Overview', icon:LayoutDashboard, roles:['*'] },
   { id:'students', label:'Students & guardians', icon:GraduationCap, roles:[...academics,'assistant_secretary','staff'] },

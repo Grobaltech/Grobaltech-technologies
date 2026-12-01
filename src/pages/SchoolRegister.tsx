@@ -97,17 +97,17 @@ export default function SchoolRegister() {
           <div className="mb-5 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-100 text-primary-600"><GraduationCap size={28} /></div>
           <p className="text-xs font-bold uppercase tracking-[.2em] text-primary-600">Grobaltech School System</p>
           <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-dark-900 sm:text-5xl">Give your school a smarter way to run.</h1>
-          <p className="mt-5 max-w-lg leading-7 text-slate-600">Register as the School Director and your school tenant is created and activated automatically. Grobaltech Super Admin can later change its operating status.</p>
+          <p className="mt-5 max-w-lg leading-7 text-slate-600">Register as the proposed School Director. Your school workspace is created in Pending status and becomes Active only after Grobaltech approves both the Director and the school.</p>
           <div className="mt-8 space-y-4">
             <div className="flex gap-3"><ShieldCheck className="mt-1 shrink-0 text-primary-600" /><p className="text-sm text-slate-600">Every school gets its own protected workspace and records.</p></div>
-            <div className="flex gap-3"><CheckCircle2 className="mt-1 shrink-0 text-primary-600" /><p className="text-sm text-slate-600">Your school becomes active as soon as the Director account and school registration are submitted.</p></div>
+            <div className="flex gap-3"><CheckCircle2 className="mt-1 shrink-0 text-primary-600" /><p className="text-sm text-slate-600">Your school remains Pending until the Director and school application are formally approved.</p></div>
             <div className="flex gap-3"><ArrowRight className="mt-1 shrink-0 text-primary-600" /><p className="text-sm text-slate-600">Every school receives a working website on the Grobaltech development platform. Dedicated school subdomains and custom domains can be connected when the permanent Grobaltech domain is configured.</p></div>
           </div>
           <p className="mt-8 text-sm text-slate-500">Already registered? <Link className="font-semibold text-primary-600 hover:underline" to="/schools/login">Sign in</Link></p>
         </section>
 
         <form onSubmit={submit} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/5 sm:p-8">
-          <div className="mb-7"><h2 className="text-2xl font-bold text-dark-900">School registration</h2><p className="mt-1 text-sm text-slate-500">Register the School Director and activate the school workspace.</p></div>
+          <div className="mb-7"><h2 className="text-2xl font-bold text-dark-900">School registration</h2><p className="mt-1 text-sm text-slate-500">Register the proposed School Director and submit the school for approval.</p></div>
           {error && <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
           {message && <div role="status" className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{message}<p className="mt-3"><Link to="/schools/login" className="font-bold underline">Continue to sign in</Link></p></div>}
           <fieldset disabled={busy || Boolean(message)} className="space-y-6">
@@ -151,15 +151,15 @@ export default function SchoolRegister() {
               <div className="rounded-2xl border border-primary-100 bg-primary-50 p-4">
                 <p className="text-xs font-semibold uppercase tracking-wider text-primary-700">Development address</p>
                 <p className="mt-2 break-all text-sm font-bold text-slate-900">{window.location.origin}/school/{slug || 'your-school'}</p>
-                <p className="mt-2 text-xs leading-5 text-slate-600">Your school website address is reserved automatically when the Director registers. Website content can then be configured and published.</p>
+                <p className="mt-2 text-xs leading-5 text-slate-600">Your school website address is reserved when the application is submitted. The public website becomes available only after approval and activation.</p>
               </div>
               <p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">When the permanent Grobaltech domain is configured, we can activate a dedicated school subdomain. A school may also connect its own registered domain later. Website pages, images, branding and school records remain in the same workspace.</p>
             </div>
             <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-full bg-primary-600 px-6 py-3.5 font-bold text-white shadow-lg shadow-primary-600/20 transition hover:bg-primary-700 disabled:cursor-wait disabled:opacity-60">
-              {busy ? 'Submitting registration…' : 'Register Director & activate school'} <ArrowRight size={18} />
+              {busy ? 'Submitting registration…' : 'Submit school application'} <ArrowRight size={18} />
             </button>
           </fieldset>
-          <p className="mt-5 text-center text-xs leading-5 text-slate-400">Submitting this form registers the Director and automatically creates an active school tenant. The Super Admin can suspend, deactivate, mark pending or delete a tenant later.</p>
+          <p className="mt-5 text-center text-xs leading-5 text-slate-400">Submitting creates a Pending school tenant. It becomes Active only after the Director and school are approved. A school cannot remain Active without an active approved Director.</p>
         </form>
       </div>
     </main>

@@ -1,0 +1,26 @@
+-- Index the new academic-operation foreign keys and remove redundant parent indexes.
+drop index if exists public.classes_id_school_id_uidx;
+drop index if exists public.students_id_school_id_uidx;
+drop index if exists public.academic_years_id_school_id_uidx;
+drop index if exists public.terms_id_school_id_uidx;
+create index if not exists school_student_enrolments_student_fk_idx on public.school_student_enrolments(student_id,school_id);
+create index if not exists school_student_enrolments_class_fk_idx on public.school_student_enrolments(class_id,school_id);
+create index if not exists school_student_enrolments_year_fk_idx on public.school_student_enrolments(academic_year_id,school_id);
+create index if not exists school_student_enrolments_term_fk_idx on public.school_student_enrolments(term_id,school_id);
+create index if not exists school_teacher_assignments_teacher_fk_idx on public.school_teacher_assignments(teacher_user_id);
+create index if not exists school_teacher_assignments_class_fk_idx on public.school_teacher_assignments(class_id,school_id);
+create index if not exists school_teacher_assignments_subject_fk_idx on public.school_teacher_assignments(subject_id);
+create index if not exists school_teacher_assignments_year_fk_idx on public.school_teacher_assignments(academic_year_id,school_id);
+create index if not exists school_timetable_entries_teacher_fk_idx on public.school_timetable_entries(teacher_user_id);
+create index if not exists school_timetable_entries_subject_fk_idx on public.school_timetable_entries(subject_id);
+create index if not exists school_timetable_entries_class_fk_idx on public.school_timetable_entries(class_id,school_id);
+create index if not exists school_timetable_entries_year_fk_idx on public.school_timetable_entries(academic_year_id,school_id);
+create index if not exists school_timetable_entries_term_fk_idx on public.school_timetable_entries(term_id,school_id);
+create index if not exists school_assessments_subject_fk_idx on public.school_assessments(subject_id);
+create index if not exists school_assessments_created_by_fk_idx on public.school_assessments(created_by);
+create index if not exists school_assessments_class_fk_idx on public.school_assessments(class_id,school_id);
+create index if not exists school_assessments_year_fk_idx on public.school_assessments(academic_year_id,school_id);
+create index if not exists school_assessments_term_fk_idx on public.school_assessments(term_id,school_id);
+create index if not exists school_assessment_marks_entered_by_fk_idx on public.school_assessment_marks(entered_by);
+create index if not exists school_assessment_marks_assessment_fk_idx on public.school_assessment_marks(assessment_id);
+create index if not exists school_assessment_marks_student_fk_idx on public.school_assessment_marks(student_id,school_id);

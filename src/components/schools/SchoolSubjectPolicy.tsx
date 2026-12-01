@@ -46,7 +46,8 @@ export default function SchoolSubjectPolicy({schoolId,primaryColor,canManage}:Pr
    const catalogue=ids.length?await supabase.from('curriculum_subjects').select('id,name,code').in('id',ids).order('name'):({data:[],error:null} as any)
    if(catalogue.error)throw catalogue.error
    const compulsoryByLevel=new Map<string,boolean>()
-   for(const item of items.data||[])if(item.subject_id)compulsoryByLevel.set(key(item.level_code,item.subject_id),Boolean(item.is_compulsory))
+   const availableByLevel=new Set<string>()
+   for(const item of items.data||[])if(item.subject_id){const itemKey=key(item.level_code,item.subject_id);availableByLevel.add(itemKey);compulsoryByLevel.set(itemKey,Boolean(item.is_compulsory))}
    const offeredIds=new Set((offered.data||[]).map((x:any)=>x.subject_id))
    const subjectRows=(catalogue.data||[]).map((s:any)=>({
     id:s.id,name:s.name,code:s.code,
@@ -55,10 +56,14 @@ export default function SchoolSubjectPolicy({schoolId,primaryColor,canManage}:Pr
    })) as Subject[]
    setSubjects(subjectRows)
    const saved=new Map((ruleRows.data||[]).map((x:any)=>[key(x.level_code,x.subject_id),x.subject_status]))
+   const startLevel=settingResult.data?.o_level_subject_selection_start_level||'S3'
    const next:Record<string,RuleRow['subject_status']>={}
    for(const l of levels)for(const s of subjectRows){
-    const savedStatus=saved.get(key(l,s.id)) as RuleRow['subject_status']|undefined
-    next[key(l,s.id)]=savedStatus||(s.offered?(compulsoryByLevel.get(key(l,s.id))?'compulsory':'elective'):'not_offered')
+    const itemKey=key(l,s.id)
+    const savedStatus=saved.get(itemKey) as RuleRow['subject_status']|undefined
+    const beforeSelection=levels.indexOf(l)<levels.indexOf(startLevel)
+    const defaultStatus=!s.offered||!availableByLevel.has(itemKey)?'not_offered':compulsoryByLevel.get(itemKey)?'compulsory':beforeSelection?'not_offered':'elective'
+    next[itemKey]=savedStatus||(defaultStatus as RuleRow['subject_status'])
    }
    setRules(next)
    if(settingResult.data)setSettings({
@@ -91,7 +96,7 @@ export default function SchoolSubjectPolicy({schoolId,primaryColor,canManage}:Pr
    if(settingsSave.error)throw settingsSave.error
    const rows=levels.flatMap(levelCode=>selectedSubjects.map(subject=>({
     school_id:schoolId,framework_id:framework.id,level_code:levelCode,subject_id:subject.id,
-    subject_status:rules[key(levelCode,subject.id)]||'not_offered',
+    subject_status:(isBeforeSelection(levelCode)&&rules[key(levelCode,subject.id)]==='elective'?'not_offered':rules[key(levelCode,subject.id)]||'not_offered'),
     updated_by:auth.data.user?.id||null,updated_at:new Date().toISOString()
    })))
    if(rows.length){
@@ -125,7 +130,7 @@ export default function SchoolSubjectPolicy({schoolId,primaryColor,canManage}:Pr
     </div>
     <div className="mt-6 flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-extrabold text-slate-900">Subject classification by class</h3><p className="mt-1 text-xs text-slate-500">Choose whether each subject is compulsory, elective or not offered at each level. Only subjects enabled for this school appear as selectable options.</p></div><div className="flex flex-wrap gap-2">{levels.map(l=><button key={l} onClick={()=>setLevel(l)} className="rounded-xl px-4 py-2 text-xs font-bold" style={level===l?{background:primaryColor,color:'white'}:{background:'#f1f5f9',color:'#475569'}}>{l}</button>)}</div></div>
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
-     {subjects.map(subject=>{const status=rules[key(level,subject.id)]||'not_offered';return <article key={subject.id} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 p-3"><div className="min-w-0"><p className="truncate text-sm font-bold text-slate-800">{subject.name}</p><p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{subject.code} · {subject.offered?'Offered by school':'Not in school offering'}</p></div><select aria-label={subject.name+' classification for '+level} disabled={!canManage||!subject.offered} className="max-w-[145px] rounded-xl border border-slate-200 bg-white px-2 py-2 text-xs font-semibold" value={status} onChange={e=>setStatus(level,subject.id,e.target.value as RuleRow['subject_status'])}><option value="compulsory">Compulsory</option><option value="elective">Elective</option><option value="not_offered">Not offered</option></select></article>})}
+     {subjects.map(subject=>{const status=rules[key(level,subject.id)]||'not_offered';const inLevel=availableByLevel.has(key(level,subject.id));const selectionBlocked=isBeforeSelection(level);return <article key={subject.id} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 p-3"><div className="min-w-0"><p className="truncate text-sm font-bold text-slate-800">{subject.name}</p><p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{subject.code} · {!subject.offered?'Not in school offering':!inLevel?'Not listed for this class':selectionBlocked?'Compulsory programme only':'Available for classification'}</p></div><select aria-label={subject.name+' classification for '+level} disabled={!canManage||!subject.offered||!inLevel} className="max-w-[145px] rounded-xl border border-slate-200 bg-white px-2 py-2 text-xs font-semibold" value={selectionBlocked&&status==='elective'?'not_offered':status} onChange={e=>setStatus(level,subject.id,e.target.value as RuleRow['subject_status'])}><option value="compulsory">Compulsory</option>{!selectionBlocked&&<option value="elective">Elective</option>}<option value="not_offered">Not offered</option></select></article>})}
     </div>
     <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 p-4"><div className="text-xs text-slate-600"><b>{level}</b> · {compulsoryCount} compulsory · {electiveCount} elective · {selectedSubjects.length} school-offered subjects</div>{canManage&&<button disabled={saving} onClick={()=>void save()} className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white disabled:opacity-50" style={{background:primaryColor}}><Save size={16}/>{saving?'Saving…':'Save policy'}</button>}</div>
     {!canManage&&<p className="mt-4 flex items-center gap-2 text-xs text-slate-500"><ShieldCheck size={15}/> Only the School Director or Headteacher can change this policy.</p>}

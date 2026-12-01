@@ -1,0 +1,4 @@
+-- Keep the production academic provisioning and appointment rules aligned with the application.
+-- The live migration was applied through Supabase on 2026-12-02.
+-- Corrected requested_cycle.cycle_code alias and restricted appointing authority
+-- to Super Admin, School Director and Headteacher with seniority checks.

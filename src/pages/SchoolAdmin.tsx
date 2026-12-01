@@ -180,7 +180,7 @@ export default function SchoolAdmin() {
               <label className="mt-5 block text-sm font-medium text-slate-700">Rejection note (only used if rejecting)<textarea value={reasons[app.id] || ''} onChange={e => setReasons(current => ({ ...current, [app.id]: e.target.value }))} className="mt-1.5 min-h-20 w-full rounded-xl border border-slate-200 p-3 outline-none focus:border-primary-500" placeholder="Explain what needs clarification or correction." /></label>
               <div className="mt-5 flex flex-wrap justify-end gap-3">
                 <button disabled={busyId === app.id} onClick={() => void reject(app.id)} className="inline-flex items-center gap-2 rounded-full border border-red-200 px-5 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"><X size={16} /> Reject</button>
-                <button disabled={busyId === app.id} onClick={() => void approve(app.id)} className="inline-flex items-center gap-2 rounded-full bg-primary-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"><Check size={16} /> {busyId === app.id ? 'Processing…' : 'Approve & provision tenant'}</button>
+                <button disabled={busyId === app.id} onClick={() => void approve(app.id)} className="inline-flex items-center gap-2 rounded-full bg-primary-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"><Check size={16} /> {busyId === app.id ? 'Processing…' : 'Approve Director & school'}</button>
               </div>
             </article>)}
           </div>

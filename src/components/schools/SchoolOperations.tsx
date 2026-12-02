@@ -11,7 +11,8 @@ type LearnerEnrolment = { id:string; enrolled_on:string; status:string; roll_num
 type LearnerGuardian = { id:string; name:string; relationship:string; phone:string|null; email:string|null; pays_fees:boolean; primary_sms:boolean }
 type LearnerMark = { id:string; score:number; remarks:string|null; title:string; max_score:number; subject:string; year:string; term:string; year_id:string; term_id:string }
 type LearnerTermReport = { key:string; year:string; term:string; subjects:{subject:string;score:number;max_score:number;percentage:number;remarks:string[]}[]; total_score:number; total_max:number; average:number; assessment_count:number }
-type LearnerProfile = { enrolments:LearnerEnrolment[]; guardians:LearnerGuardian[]; marks:LearnerMark[]; reports:LearnerTermReport[]; observations:NurseryObservation[] }
+type LearnerIssuedReport = { id:string; report_number:string; term_id:string; academic_year_id:string; overall_percentage:number|null; overall_grade:string|null; published_at:string|null; qr_token:string }
+type LearnerProfile = { enrolments:LearnerEnrolment[]; guardians:LearnerGuardian[]; marks:LearnerMark[]; reports:LearnerTermReport[]; issuedReports:LearnerIssuedReport[]; observations:NurseryObservation[] }
 
 type SchoolClass = { id:string; name:string; level_code:string }
 type CatalogueSubject = { id:string; code:string; name:string; category:string }
@@ -206,14 +207,15 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
    const classIds=[...new Set(enrolments.map((row:any)=>row.class_id))]
    const yearIds=[...new Set(enrolments.map((row:any)=>row.academic_year_id))]
    const termIds=[...new Set(enrolments.map((row:any)=>row.term_id).filter(Boolean))]
-   const [classResult,yearResult,termResult,linkResult,markResult]=await Promise.all([
+   const [classResult,yearResult,termResult,linkResult,markResult,issuedReportResult]=await Promise.all([
     classIds.length?supabase.from('classes').select('id,name').eq('school_id',schoolId).in('id',classIds):Promise.resolve({data:[],error:null}),
     yearIds.length?supabase.from('academic_years').select('id,name').eq('school_id',schoolId).in('id',yearIds):Promise.resolve({data:[],error:null}),
     termIds.length?supabase.from('terms').select('id,number').eq('school_id',schoolId).in('id',termIds):Promise.resolve({data:[],error:null}),
     supabase.from('student_guardians').select('guardian_id,relationship,pays_fees,primary_sms').eq('school_id',schoolId).eq('student_id',student.id),
-    supabase.from('school_assessment_marks').select('id,score,remarks,assessment_id').eq('school_id',schoolId).eq('student_id',student.id).order('updated_at',{ascending:false}).limit(150)
+    supabase.from('school_assessment_marks').select('id,score,remarks,assessment_id').eq('school_id',schoolId).eq('student_id',student.id).order('updated_at',{ascending:false}).limit(150),
+    supabase.from('school_term_reports').select('id,report_number,term_id,academic_year_id,overall_percentage,overall_grade,published_at,qr_token').eq('school_id',schoolId).eq('student_id',student.id).eq('status','published').order('published_at',{ascending:false})
    ])
-   for(const result of [classResult,yearResult,termResult,linkResult,markResult])if(result.error)throw result.error
+   for(const result of [classResult,yearResult,termResult,linkResult,markResult,issuedReportResult])if(result.error)throw result.error
    const classMap=new Map((classResult.data||[]).map((row:any)=>[row.id,row.name]))
    const yearMap=new Map((yearResult.data||[]).map((row:any)=>[row.id,row.name]))
    const termMap=new Map((termResult.data||[]).map((row:any)=>[row.id,'Term '+row.number]))
@@ -254,7 +256,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
    const reports=[...grouped.values()].map(report=>({...report,average:report.total_max?report.total_score/report.total_max*100:0,subjects:report.subjects.map(subject=>({...subject,percentage:subject.max_score?subject.score/subject.max_score*100:0}))})).sort((a,b)=>b.year.localeCompare(a.year)||b.term.localeCompare(a.term))
    const observationResult=await supabase.from('student_competency_observations').select('id,student_id,learning_area_id,competency,observation,progress_level,observed_on').eq('school_id',schoolId).eq('student_id',student.id).order('observed_on',{ascending:false}).limit(50)
    if(observationResult.error)throw observationResult.error
-   setLearnerProfile({enrolments:history,guardians,marks:performance,reports,observations:(observationResult.data||[]) as NurseryObservation[]})
+   setLearnerProfile({enrolments:history,guardians,marks:performance,reports,issuedReports:(issuedReportResult.data||[]) as LearnerIssuedReport[],observations:(observationResult.data||[]) as NurseryObservation[]})
   }catch(err){setProfileError(err instanceof Error?err.message:'Unable to load this learner profile.')}
   finally{setProfileLoading(false)}
  }
@@ -415,6 +417,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
         <div className="overflow-x-auto"><table className="w-full min-w-[540px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-400"><th className="px-3 py-2">Subject</th><th className="px-3 py-2">Total score</th><th className="px-3 py-2">Percentage</th><th className="px-3 py-2">Teacher comments</th></tr></thead><tbody>{report.subjects.map(subject=><tr key={subject.subject} className="border-b border-slate-50"><td className="px-3 py-3 font-semibold">{subject.subject}</td><td className="px-3 py-3">{subject.score.toFixed(1)} / {subject.max_score.toFixed(1)}</td><td className="px-3 py-3 font-bold">{subject.percentage.toFixed(1)}%</td><td className="px-3 py-3 text-slate-500">{subject.remarks.length?subject.remarks.join('; '):'—'}</td></tr>)}</tbody></table></div>
        </div>)}</div>:<Empty title="No term reports available" detail="A term summary appears when assessment marks are linked to an academic year and term."/>}
       </Panel>
+      <Panel title="Official report cards" detail="Published report cards issued by the school for this learner."><div className="space-y-2">{learnerProfile.issuedReports.length?learnerProfile.issuedReports.map(report=><div key={report.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3"><div><p className="text-sm font-bold">{yearLabel(report.academic_year_id)} · {termLabel(report.term_id)}</p><p className="mt-1 text-xs text-slate-500">{report.report_number} · {report.published_at?date(report.published_at.slice(0,10)):'Published'}</p><p className="mt-1 text-xs font-semibold">{report.overall_percentage===null?'—':Number(report.overall_percentage).toFixed(1)+'%'} · {report.overall_grade||'No grade'}</p></div><a href={'/reports/verify/'+report.qr_token} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-blue-700">Verify report</a></div>):<Empty title="No official reports issued" detail="Published report cards will appear here after they are issued from the class reports register."/>}</div></Panel>
       <Panel title="Assessment history" detail="Individual assessment marks used to calculate term summaries.">
        {learnerProfile.marks.length?<div className="overflow-x-auto"><table className="w-full min-w-[640px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-400"><th className="px-3 py-2">Assessment</th><th className="px-3 py-2">Subject</th><th className="px-3 py-2">Year / term</th><th className="px-3 py-2">Score</th><th className="px-3 py-2">Percentage</th></tr></thead><tbody>{learnerProfile.marks.map(item=><tr key={item.id} className="border-b border-slate-50"><td className="px-3 py-3">{item.title}</td><td className="px-3 py-3">{item.subject}</td><td className="px-3 py-3">{item.year} · {item.term}</td><td className="px-3 py-3 font-bold">{item.score} / {item.max_score}</td><td className="px-3 py-3">{item.max_score?Math.round(item.score/item.max_score*100)+'%':'—'}</td></tr>)}</tbody></table></div>:<Empty title="No examination results yet" detail="Assessment marks will appear here as teachers enter results."/>}
       </Panel>

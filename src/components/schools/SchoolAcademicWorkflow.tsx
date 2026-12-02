@@ -51,7 +51,9 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
     supabase.from('school_assessment_marks').select('id,assessment_id,student_id,score,remarks').eq('school_id',schoolId),
     supabase.from('school_timetable_entries').select('id,class_id,subject_id,teacher_user_id,term_id,day_of_week,starts_at,ends_at,room').eq('school_id',schoolId).order('day_of_week').order('starts_at')
    ])
-   for(const r of [c,y,t,s,staffResult,off,a,e,m,l,lessonResult])if(r.error)throw r.error
+   // Staff directory access is intentionally narrower than academic-record access.
+   // A teacher or registrar may view examination records without permission to list every staff account.
+   for(const r of [c,y,t,s,off,a,e,m,l,lessonResult])if(r.error)throw r.error
    const sr=(s.data||[]) as Student[],ids=sr.map(x=>x.person_id);let people:any[]=[]
    if(ids.length){const p=await supabase.from('persons').select('id,first_name,last_name,other_names').eq('school_id',schoolId).in('id',ids);if(p.error)throw p.error;people=p.data||[]}
    const byId=new Map(people.map(x=>[x.id,x]))
@@ -60,7 +62,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
    if(subjectIds.length){const q=await supabase.from('curriculum_subjects').select('id,name,code').in('id',subjectIds).order('name');if(q.error)throw q.error;subs=(q.data||[]) as Subject[]}
    const learners=sr.map(x=>({...x,person:byId.get(x.person_id)}))
    setStudents(learners);setClasses((c.data||[]) as Row[]);setYears((y.data||[]) as Row[]);setTerms((t.data||[]) as Term[])
-   setStaff(((staffResult.data||[]) as Staff[]).filter(x=>x.active&&['teacher','subject_teacher','class_teacher','general_teacher','director_of_studies','assistant_director_of_studies'].includes(x.role)))
+   setStaff((staffResult.error?[]:(staffResult.data||[]) as Staff[]).filter(x=>x.active&&['teacher','subject_teacher','class_teacher','general_teacher','director_of_studies','assistant_director_of_studies'].includes(x.role)))
    setSubjects(subs);setAssignments((a.data||[]) as Assignment[]);setAssessments((e.data||[]) as Assessment[])
    setEnrolments((m.data||[]) as Enrolment[]);setMarks((l.data||[]) as Mark[]);setLessons((lessonResult.data||[]) as Lesson[]) 
   }catch(e){setError(e instanceof Error?e.message:'Unable to load academic records.')}

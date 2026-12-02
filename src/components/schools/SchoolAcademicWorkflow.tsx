@@ -34,6 +34,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
  const [assignments,setAssignments]=useState<Assignment[]>([]),[assessments,setAssessments]=useState<Assessment[]>([])
  const [enrolments,setEnrolments]=useState<Enrolment[]>([]),[marks,setMarks]=useState<Mark[]>([]),[lessons,setLessons]=useState<Lesson[]>([])
  const [reports,setReports]=useState<TermReport[]>([]),[gradeBands,setGradeBands]=useState<GradeBand[]>([])
+ const [primarySubjectPolicy,setPrimarySubjectPolicy]=useState<{p1_p3:string[];p4_p7:string[]}>({p1_p3:['PENG','MATH','LIT1','LIT2','RE'],p4_p7:['PENG','MATH','SCI','SST']})
  const [attendanceRecords,setAttendanceRecords]=useState<Attendance[]>([]),[competencyRecords,setCompetencyRecords]=useState<Competency[]>([])
  const [schoolInfo,setSchoolInfo]=useState({name:'School',contact_phone:'',contact_email:'',address:'',district:'',logo_url:''})
  const [gradeDraft,setGradeDraft]=useState({grade:'A',min:'80',max:'100',remark:'Excellent'})
@@ -57,14 +58,14 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
     supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on').eq('school_id',schoolId).order('number'),
     supabase.from('students').select('id,person_id,admission_no,passport_photo_path').eq('school_id',schoolId).eq('status','enrolled'),
     supabase.rpc('platform_list_school_members',{p_school_id:schoolId}),
-    supabase.from('school_subject_offerings').select('subject_id').eq('school_id',schoolId).eq('enabled',true),
+    supabase.from('school_subject_offerings').select('subject_id,cycle_code').eq('school_id',schoolId).eq('enabled',true),
     supabase.from('school_teacher_assignments').select('id,teacher_user_id,class_id,subject_id,academic_year_id,is_class_teacher').eq('school_id',schoolId).eq('active',true),
     supabase.from('school_assessments').select('id,class_id,subject_id,academic_year_id,term_id,title,assessment_type,max_score,weight,status').eq('school_id',schoolId).order('created_at',{ascending:false}),
     supabase.from('school_student_enrolments').select('id,student_id,class_id,stream_id,academic_year_id,term_id,status').eq('school_id',schoolId).eq('status','active'),
     supabase.from('school_assessment_marks').select('id,assessment_id,student_id,score,remarks').eq('school_id',schoolId),
     supabase.from('school_timetable_entries').select('id,class_id,subject_id,teacher_user_id,term_id,day_of_week,starts_at,ends_at,room').eq('school_id',schoolId).order('day_of_week').order('starts_at'),
     supabase.from('school_term_reports').select('id,student_id,stream_id,term_id,report_number,qr_token,status,class_teacher_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,results_snapshot,overall_percentage,overall_grade,published_at,learner_snapshot,school_snapshot,attendance_snapshot,competency_snapshot').eq('school_id',schoolId),
-    supabase.from('school_academic_settings').select('report_grade_scale').eq('school_id',schoolId).maybeSingle(),
+    supabase.from('school_academic_settings').select('report_grade_scale,primary_subject_policy').eq('school_id',schoolId).maybeSingle(),
     supabase.from('schools').select('name,contact_phone,contact_email,address,district').eq('id',schoolId).maybeSingle(),
     supabase.from('student_attendance_records').select('id,student_id,attendance_date,session_type,status,remarks').eq('school_id',schoolId),
     supabase.from('student_competency_observations').select('id,student_id,observed_on,competency,observation,progress_level').eq('school_id',schoolId)
@@ -83,7 +84,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
    setStaff((staffResult.error?[]:(staffResult.data||[]) as Staff[]).filter(x=>x.active&&['teacher','subject_teacher','class_teacher','general_teacher','director_of_studies','assistant_director_of_studies'].includes(x.role)))
    setSubjects(subs);setAssignments((a.data||[]) as Assignment[]);setAssessments((e.data||[]) as Assessment[])
    setEnrolments((m.data||[]) as Enrolment[]);setMarks((l.data||[]) as Mark[]);setLessons((lessonResult.data||[]) as Lesson[])
-   setReports((reportResult.data||[]) as TermReport[]);setGradeBands((settingsResult.data?.report_grade_scale||[]) as GradeBand[])
+   setReports((reportResult.data||[]) as TermReport[]);setGradeBands((settingsResult.data?.report_grade_scale||[]) as GradeBand[]);const savedPolicy=settingsResult.data?.primary_subject_policy as {p1_p3?:string[];p4_p7?:string[]}|null;setPrimarySubjectPolicy({p1_p3:savedPolicy?.p1_p3||['PENG','MATH','LIT1','LIT2','RE'],p4_p7:savedPolicy?.p4_p7||['PENG','MATH','SCI','SST']})
    setAttendanceRecords((attendanceResult.data||[]) as Attendance[]);setCompetencyRecords((competencyResult.data||[]) as Competency[])
    if(schoolResult.data){const branding=await supabase.from('school_branding').select('logo_url').eq('school_id',schoolId).maybeSingle();setSchoolInfo({name:schoolResult.data.name||'School',contact_phone:schoolResult.data.contact_phone||'',contact_email:schoolResult.data.contact_email||'',address:schoolResult.data.address||'',district:schoolResult.data.district||'',logo_url:branding.data?.logo_url||'/assets/grobaltech-logo.svg'})} 
   }catch(e){setError(e instanceof Error?e.message:'Unable to load academic records.')}
@@ -92,6 +93,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
  useEffect(()=>{void load()},[load])
  const learnerName=(id:string)=>{const s=students.find(x=>x.id===id);return s?.person?[s.person.first_name,s.person.other_names,s.person.last_name].filter(Boolean).join(' '):'Learner'}
  const className=(id:string)=>classes.find(x=>x.id===id)?.name||'Class'
+ const subjectsForClass=(id:string)=>{const level=classes.find(x=>x.id===id)?.level_code||'';const codes=level==='P1'||level==='P2'||level==='P3'?primarySubjectPolicy.p1_p3:level==='P4'||level==='P5'||level==='P6'||level==='P7'?primarySubjectPolicy.p4_p7:null;return codes?subjects.filter(x=>codes.includes(x.code)):subjects}
  const subjectName=(id:string)=>subjects.find(x=>x.id===id)?.name||'Subject'
  const staffName=(id:string)=>{const x=staff.find(y=>y.user_id===id);return x?.full_name||x?.email||'Teacher'}
  const termName=(id:string)=>{const x=terms.find(y=>y.id===id);return x?'Term '+x.number:'Term'}
@@ -156,8 +158,8 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
     <Panel title="Current class register" detail="Active enrolments in this school.">{enrolments.length?enrolments.map(x=><div key={x.id} className="mb-2 rounded-xl bg-slate-50 p-3"><b className="text-sm">{learnerName(x.student_id)}</b><p className="mt-1 text-xs text-slate-500">{className(x.class_id)} · Stream {streams.find(s=>s.id===x.stream_id)?.name||'—'} · {termName(x.term_id)}</p></div>):<p className="py-8 text-center text-sm text-slate-400">No class enrolments recorded.</p>}</Panel></div>}
    {tab==='teachers'&&<div className="grid gap-5 xl:grid-cols-2"><Panel title="Allocate subject teacher" detail="Choose an active school staff account, class, subject and academic year."><form onSubmit={e=>void perform(e,allocateTeacher)} className="grid gap-3 sm:grid-cols-2">
     <Field label="Teacher"><select required className={input} value={teacher.teacher_user_id} onChange={e=>setTeacher(x=>({...x,teacher_user_id:e.target.value}))}><option value="">Choose teacher</option>{staff.map(x=><option key={x.user_id} value={x.user_id}>{x.full_name||x.email} · {x.role.replaceAll('_',' ')}</option>)}</select></Field>
-    <Field label="Class"><select required className={input} value={teacher.class_id} onChange={e=>setTeacher(x=>({...x,class_id:e.target.value}))}><option value="">Choose class</option>{classes.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
-    <Field label="Subject"><select required className={input} value={teacher.subject_id} onChange={e=>setTeacher(x=>({...x,subject_id:e.target.value}))}><option value="">Choose subject</option>{subjects.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+    <Field label="Class"><select required className={input} value={teacher.class_id} onChange={e=>setTeacher(x=>({...x,class_id:e.target.value,subject_id:''}))}><option value="">Choose class</option>{classes.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+    <Field label="Subject"><select required className={input} value={teacher.subject_id} onChange={e=>setTeacher(x=>({...x,subject_id:e.target.value}))}><option value="">Choose subject</option>{subjectsForClass(teacher.class_id).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
     <Field label="Academic year"><select required className={input} value={teacher.academic_year_id} onChange={e=>setTeacher(x=>({...x,academic_year_id:e.target.value}))}><option value="">Choose year</option>{years.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={teacher.is_class_teacher} onChange={e=>setTeacher(x=>({...x,is_class_teacher:e.target.checked}))}/> Also class teacher</label>
     <button disabled={saving||!staff.length||!subjects.length} className={btn}><GraduationCap size={15}/> Save allocation</button></form></Panel>
@@ -172,8 +174,8 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
    {tab==='assessments'&&<div className="grid gap-5 xl:grid-cols-2"><Panel title="Create examination / assessment" detail="Tests, coursework, practicals, mocks and end-of-term examinations."><form onSubmit={e=>void perform(e,createAssessment)} className="grid gap-3 sm:grid-cols-2">
     <Field label="Assessment title"><input required className={input} value={exam.title} onChange={e=>setExam(x=>({...x,title:e.target.value}))} placeholder="Mid-term Mathematics"/></Field>
     <Field label="Type"><select className={input} value={exam.assessment_type} onChange={e=>setExam(x=>({...x,assessment_type:e.target.value}))}>{['test','coursework','project','practical','mid_term','end_of_term','mock','examination'].map(x=><option key={x} value={x}>{x.replaceAll('_',' ')}</option>)}</select></Field>
-    <Field label="Class"><select required className={input} value={exam.class_id} onChange={e=>setExam(x=>({...x,class_id:e.target.value}))}><option value="">Choose class</option>{classes.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
-    <Field label="Subject"><select required className={input} value={exam.subject_id} onChange={e=>setExam(x=>({...x,subject_id:e.target.value}))}><option value="">Choose subject</option>{subjects.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+    <Field label="Class"><select required className={input} value={exam.class_id} onChange={e=>setExam(x=>({...x,class_id:e.target.value,subject_id:''}))}><option value="">Choose class</option>{classes.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+    <Field label="Subject"><select required className={input} value={exam.subject_id} onChange={e=>setExam(x=>({...x,subject_id:e.target.value}))}><option value="">Choose subject</option>{subjectsForClass(exam.class_id).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
     <Field label="Academic year"><select required className={input} value={exam.academic_year_id} onChange={e=>setExam(x=>({...x,academic_year_id:e.target.value,term_id:''}))}><option value="">Choose year</option>{years.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
     <Field label="Term"><select required className={input} value={exam.term_id} onChange={e=>setExam(x=>({...x,term_id:e.target.value}))}><option value="">Choose term</option>{termsFor(exam.academic_year_id).map(x=><option key={x.id} value={x.id}>Term {x.number}</option>)}</select></Field>
     <Field label="Maximum mark"><input required type="number" min="1" step="0.5" className={input} value={exam.max_score} onChange={e=>setExam(x=>({...x,max_score:e.target.value}))}/></Field>

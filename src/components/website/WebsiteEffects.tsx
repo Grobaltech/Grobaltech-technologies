@@ -81,7 +81,8 @@ export function OwlCarousel({ children, className = '', options = {} }: OwlCarou
         await import('owl.carousel')
         if (cancelled || !carouselRef.current) return
         jquery = $
-        $(carouselRef.current).owlCarousel({ ...defaultOwlOptions, ...optionsRef.current })
+        const carousel = $(carouselRef.current) as unknown as { owlCarousel: (settings: object) => unknown }
+        carousel.owlCarousel({ ...defaultOwlOptions, ...optionsRef.current })
         initialized = true
       } catch (error) {
         console.error('Unable to initialize the school website carousel:', error)

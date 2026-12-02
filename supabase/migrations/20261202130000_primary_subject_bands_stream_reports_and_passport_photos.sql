@@ -72,6 +72,11 @@ values ('PENG','English','primary',true),('RE','Religious Education','primary',t
 on conflict (code) do update
 set name=excluded.name,category=excluded.category,is_active=true;
 
+update public.curriculum_subjects set name='Literacy 1' where code='LIT1';
+update public.curriculum_subjects set name='Literacy 2' where code='LIT2';
+update public.curriculum_subjects set name='Religious Education (R.E.)' where code='RE';
+update public.curriculum_subjects set name='Social Studies (SST)' where code='SST';
+
 -- These defaults are stored per tenant; schools can edit their own policy.
 insert into public.school_academic_settings(school_id,primary_subject_policy,updated_at)
 values (

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { BookOpen, CalendarDays, CheckCircle2, CircleDollarSign, GraduationCap, Loader2, Plus, RefreshCw, Search, UserPlus, Users, Wallet } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import SchoolStaffCompensation from './SchoolStaffCompensation'
 
 type Section = 'students'|'staff'|'academics'|'finance'
 type Person = { id:string; first_name:string; last_name:string; other_names:string|null; phone:string|null; email:string|null; date_of_birth:string|null; sex:string|null }
@@ -79,7 +80,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
  const [feeItems,setFeeItems]=useState<FeeItem[]>([])
  const [payments,setPayments]=useState<FeePayment[]>([])
  const [expenses,setExpenses]=useState<Expense[]>([])
- const [financeTab,setFinanceTab]=useState<'fees'|'expenses'>('fees')
+ const [financeTab,setFinanceTab]=useState<'fees'|'expenses'|'payroll'>('fees')
  const [expenseForm,setExpenseForm]=useState({expense_date:new Date().toISOString().slice(0,10),category:'feeding',description:'',amount:'',currency_code:'UGX',payee:'',payment_method:'cash',reference:'',is_recurring:false,period_label:'',notes:''})
  const [studentForm,setStudentForm]=useState({first_name:'',last_name:'',other_names:'',admission_no:'',phone:'',email:'',date_of_birth:'',sex:'',boarding:false})
  const [passportPhoto,setPassportPhoto]=useState<File|null>(null)
@@ -460,6 +461,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
     <div className="mb-4 max-w-md"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search staff…" className={inputClass+' pl-10'}/></div></div>
     {filteredStaff.length===0?<Empty title="No staff accounts yet" detail="Assign an existing registered account to begin building the directory."/>:<div className="space-y-2">{filteredStaff.map(member=><div key={member.user_id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 p-4"><div className="min-w-0"><p className="truncate font-bold text-slate-800">{member.full_name||member.email}</p><p className="mt-1 truncate text-xs text-slate-500">{member.email}</p><p className="mt-1 text-xs font-bold capitalize" style={{color:primaryColor}}>{member.role.replaceAll('_',' ')}</p></div><div className="flex items-center gap-2"><span className={'rounded-full px-2.5 py-1 text-[10px] font-bold '+(member.active?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-500')}>{member.active?'Active':'Suspended'}</span><button disabled={saving} onClick={()=>void setMemberActive(member,!member.active)} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">{member.active?'Suspend':'Restore'}</button></div></div>)}</div>}
    </Panel>
+   <SchoolStaffCompensation schoolId={schoolId} primaryColor={primaryColor} staff={staff} mode="appointments" />
   </>}
 
   {section==='academics'&&!loading&&<>
@@ -500,6 +502,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
    <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2">
     <button type="button" onClick={()=>setFinanceTab('fees')} className={'rounded-xl px-4 py-2.5 text-sm font-bold transition '+(financeTab==='fees'?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-50')}>Fees & collections</button>
     <button type="button" onClick={()=>setFinanceTab('expenses')} className={'rounded-xl px-4 py-2.5 text-sm font-bold transition '+(financeTab==='expenses'?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-50')}>Expenses</button>
+    <button type="button" onClick={()=>setFinanceTab('payroll')} className={'rounded-xl px-4 py-2.5 text-sm font-bold transition '+(financeTab==='payroll'?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-50')}>Staff payroll</button>
    </div>
    {financeTab==='fees'&&<>
    <div className="grid gap-4 sm:grid-cols-3"><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Fee schedules</p><p className="mt-2 text-2xl font-black">{feeItems.length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Receipts recorded</p><p className="mt-2 text-2xl font-black">{payments.length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Collections by currency</p><div className="mt-2 flex flex-wrap gap-2">{Object.entries(totalByCurrency).length?Object.entries(totalByCurrency).map(([currency,total])=><span key={currency} className="text-lg font-black">{money(total,currency)}</span>):<span className="text-sm text-slate-400">No receipts yet</span>}</div></div></div>
@@ -536,6 +539,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
      {expenses.length?<div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead><tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500"><th className="px-3 py-3">Date</th><th className="px-3 py-3">Category / description</th><th className="px-3 py-3">Payee</th><th className="px-3 py-3">Payment</th><th className="px-3 py-3 text-right">Amount</th></tr></thead><tbody>{expenses.map(item=><tr key={item.id} className="border-b border-slate-100"><td className="px-3 py-3 whitespace-nowrap">{date(item.expense_date)}</td><td className="px-3 py-3"><p className="font-bold text-slate-800">{expenseCategories.find(([value])=>value===item.category)?.[1]||item.category}</p><p className="mt-1 text-xs text-slate-500">{item.description}{item.period_label?' · '+item.period_label:''}{item.is_recurring?' · Recurring':''}</p>{item.is_demo_data&&<span className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">DEMO</span>}</td><td className="px-3 py-3">{item.payee||'—'}</td><td className="px-3 py-3 capitalize">{item.payment_method.replaceAll('_',' ')}{item.reference?' · '+item.reference:''}</td><td className="px-3 py-3 text-right font-extrabold whitespace-nowrap">{money(Number(item.amount),item.currency_code)}</td></tr>)}</tbody></table></div>:<Empty title="No expenses recorded" detail="Record the school's first expense above to start its expense history."/>}
     </Panel>
    </>}
+   {financeTab==='payroll'&&<SchoolStaffCompensation schoolId={schoolId} primaryColor={primaryColor} staff={staff} mode="payroll" />}
   </>}
  </div>
 }

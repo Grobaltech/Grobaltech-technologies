@@ -105,3 +105,13 @@ where e.school_id=s.school_id
   and e.stream_id is null
   and s.name='A'
   and e.school_id='119f38fc-0653-43a9-a38e-5c487a67e35c';
+
+update public.school_term_reports r
+set stream_id=e.stream_id
+from public.school_student_enrolments e
+where r.school_id=e.school_id
+  and r.student_id=e.student_id
+  and r.academic_year_id=e.academic_year_id
+  and r.term_id=e.term_id
+  and r.stream_id is null
+  and e.stream_id is not null;

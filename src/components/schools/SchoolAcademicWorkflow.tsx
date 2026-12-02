@@ -15,7 +15,7 @@ type Assessment={id:string;class_id:string;subject_id:string;academic_year_id:st
 type Enrolment={id:string;student_id:string;class_id:string;academic_year_id:string;term_id:string;status:string}
 type Mark={id:string;assessment_id:string;student_id:string;score:number;remarks:string|null}
 type Lesson={id:string;class_id:string;subject_id:string;teacher_user_id:string;term_id:string;day_of_week:number;starts_at:string;ends_at:string;room:string|null}
-type Term={id:string;academic_year_id:string;number:number;starts_on?:string;ends_on?:string}
+type Term={id:string;academic_year_id:string;number:number;starts_on:string;ends_on:string}
 type GradeBand={grade:string;min:number;max:number;remark:string}
 type Attendance={id:string;student_id:string;attendance_date:string;session_type:string;status:string;remarks:string|null}
 type Competency={id:string;student_id:string;observed_on:string;competency:string;observation:string|null;progress_level:string}
@@ -97,7 +97,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
  const currentAssessment=assessments.find(x=>x.id===assessmentId)
  const classLearners=currentAssessment?enrolments.filter(x=>x.class_id===currentAssessment.class_id&&x.academic_year_id===currentAssessment.academic_year_id&&x.term_id===currentAssessment.term_id):[]
  const reportEnrolment=enrolments.find(x=>x.student_id===reportStudent&&x.term_id===reportTerm)
- const reportAssessments=assessments.filter(x=>x.term_id===reportTerm&&(!reportEnrolment||x.class_id===reportEnrolment.class_id))
+ const reportAssessments=assessments.filter(x=>x.term_id===reportTerm&&!!reportEnrolment&&x.class_id===reportEnrolment.class_id)
  const reportHasDraft=reportAssessments.some(x=>x.status!=='published')
  const reportExisting=reports.find(x=>x.student_id===reportStudent&&x.term_id===reportTerm)
  const reportMissingMarks=reportAssessments.filter(a=>!marks.some(m=>m.assessment_id===a.id&&m.student_id===reportStudent))

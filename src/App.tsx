@@ -19,6 +19,7 @@ const AuthComplete = lazy(() => import('./pages/AuthComplete'))
 const DashboardRouter = lazy(() => import('./pages/DashboardRouter'))
 const SchoolDashboard = lazy(() => import('./pages/SchoolDashboard'))
 const SchoolWebsite = lazy(() => import('./pages/SchoolWebsite'))
+const SchoolReportVerification = lazy(() => import('./pages/SchoolReportVerification'))
 
 function HostDomainRouter() {
   const [schoolSlug, setSchoolSlug] = useState<string | null>(null)
@@ -63,6 +64,7 @@ function ApplicationRoutes() {
         </Route>
 
         {/* Application workspaces and school websites are split into route-level bundles. */}
+        <Route path="/reports/verify/:token" element={<SchoolReportVerification />} />
         <Route path="/schools/login" element={<SchoolLogin />} />
         <Route path="/schools/portal" element={<SchoolPortal />} />
         <Route path="/school/:slug/login" element={<SchoolLogin />} />

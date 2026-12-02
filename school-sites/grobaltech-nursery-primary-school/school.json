@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "school": {
+    "id": "119f38fc-0653-43a9-a38e-5c487a67e35c",
+    "name": "Grobaltech Nursery and Primary School",
+    "slug": "grobaltech-nursery-primary-school",
+    "country": "Uganda",
+    "district": "Wakiso",
+    "address": "Demo campus, Wakiso, Uganda",
+    "contact_phone": "+256700000000",
+    "contact_email": "demo@grobaltech.school",
+    "status": "active",
+    "created_at": "2026-12-02T09:00:43.52284+00:00"
+  },
+  "tenant_id": "119f38fc-0653-43a9-a38e-5c487a67e35c",
+  "generated_at": "2026-12-02T09:52:04.059Z"
+}

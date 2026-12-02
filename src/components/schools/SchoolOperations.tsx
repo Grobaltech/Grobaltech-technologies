@@ -173,7 +173,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
  const Icon=icon
 
  async function submitStudent(event:FormEvent){
-  const form=event.currentTarget
+  const form=event.currentTarget as HTMLFormElement
   event.preventDefault();setSaving(true);setError('');setNotice('')
   const personResult=await supabase.from('persons').insert({school_id:schoolId,first_name:studentForm.first_name.trim(),last_name:studentForm.last_name.trim(),other_names:studentForm.other_names.trim()||null,phone:studentForm.phone.trim()||null,email:studentForm.email.trim()||null,date_of_birth:studentForm.date_of_birth||null,sex:studentForm.sex||null}).select('id').single()
   if(personResult.error){setError(personResult.error.message);setSaving(false);return}

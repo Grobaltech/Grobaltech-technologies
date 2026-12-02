@@ -46,12 +46,16 @@ export default function SchoolLogin({schoolSlug:schoolSlugOverride}:{schoolSlug?
         navigate('/schools/portal?schoolId='+encodeURIComponent(destinationSchool),{replace:true})
         return
       }
+      const destination=await resolveDashboardDestination(data.user.id)
+      if(destination.kind==='school'||destination.kind==='platform'){
+        navigate(destination.path,{replace:true})
+        return
+      }
       if(school){
         setError('This account is not linked to '+school.name+'. If you are a parent or student, use the email address recorded with the school or contact the school office.')
         setBusy(false)
         return
       }
-      const destination=await resolveDashboardDestination(data.user.id)
       navigate(destination.path,{replace:true})
     }catch(err){setError(err instanceof Error?err.message:'Signed in, but your school profile could not be verified.');setBusy(false)}
   }

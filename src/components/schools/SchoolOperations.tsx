@@ -5,7 +5,7 @@ import { supabase } from '../../lib/supabase'
 
 type Section = 'students'|'staff'|'academics'|'finance'
 type Person = { id:string; first_name:string; last_name:string; other_names:string|null; phone:string|null; email:string|null; date_of_birth:string|null; sex:string|null }
-type Student = { id:string; person_id:string; admission_no:string|null; learner_id:string|null; status:string; boarding:boolean; person?:Person }
+type Student = { id:string; person_id:string; admission_no:string|null; learner_id:string|null; status:string; boarding:boolean; passport_photo_path?:string|null; passport_photo_url?:string|null; person?:Person }
 type Staff = { user_id:string; email:string; full_name:string; role:string; active:boolean; created_at:string }
 type LearnerEnrolment = { id:string; enrolled_on:string; status:string; roll_number:string|null; class_name:string; academic_year:string; term_label:string|null }
 type LearnerGuardian = { id:string; name:string; relationship:string; phone:string|null; email:string|null; pays_fees:boolean; primary_sms:boolean }
@@ -75,6 +75,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
  const [feeItems,setFeeItems]=useState<FeeItem[]>([])
  const [payments,setPayments]=useState<FeePayment[]>([])
  const [studentForm,setStudentForm]=useState({first_name:'',last_name:'',other_names:'',admission_no:'',phone:'',email:'',date_of_birth:'',sex:'',boarding:false})
+ const [passportPhoto,setPassportPhoto]=useState<File|null>(null)
  const [staffForm,setStaffForm]=useState({email:'',role:'teacher'})
  const [yearForm,setYearForm]=useState({name:'',starts_on:'',ends_on:''})
  const [termForm,setTermForm]=useState({academic_year_id:'',number:'1',starts_on:'',ends_on:''})
@@ -82,14 +83,14 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
  const [paymentForm,setPaymentForm]=useState({student_id:'',fee_item_id:'',amount:'',currency_code:'UGX',paid_on:new Date().toISOString().slice(0,10),payment_method:'cash',reference:''})
 
  const loadStudents=useCallback(async()=>{
-  const {data,error:loadError}=await supabase.from('students').select('id,person_id,admission_no,learner_id,status,boarding').eq('school_id',schoolId).order('admission_no',{ascending:true})
+  const {data,error:loadError}=await supabase.from('students').select('id,person_id,admission_no,learner_id,status,boarding,passport_photo_path').eq('school_id',schoolId).order('admission_no',{ascending:true})
   if(loadError)throw loadError
   const rows=(data||[]) as Student[]
   const ids=rows.map(row=>row.person_id)
   let people:Person[]=[]
   if(ids.length){const result=await supabase.from('persons').select('id,first_name,last_name,other_names,phone,email,date_of_birth,sex').eq('school_id',schoolId).in('id',ids);if(result.error)throw result.error;people=(result.data||[]) as Person[]}
   const byId=new Map(people.map(person=>[person.id,person]))
-  const merged=rows.map(row=>({...row,person:byId.get(row.person_id)}))
+  const merged=await Promise.all(rows.map(async row=>{const signed=row.passport_photo_path?await supabase.storage.from('learner-passport-photos').createSignedUrl(row.passport_photo_path,3600):{data:null};return {...row,passport_photo_url:signed.data?.signedUrl||null,person:byId.get(row.person_id)}}))
   setStudents(merged)
   return merged
  },[schoolId])
@@ -173,6 +174,8 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
   if(personResult.error){setError(personResult.error.message);setSaving(false);return}
   const studentResult=await supabase.from('students').insert({school_id:schoolId,person_id:personResult.data.id,admission_no:studentForm.admission_no.trim()||null,status:'applicant',boarding:studentForm.boarding}).select('id').single()
   if(studentResult.error){await supabase.from('persons').delete().eq('id',personResult.data.id).eq('school_id',schoolId);setError(studentResult.error.message);setSaving(false);return}
+  if(passportPhoto){const ext=(passportPhoto.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';const path=schoolId+'/'+studentResult.data.id+'/'+Date.now()+'.'+ext;const upload=await supabase.storage.from('learner-passport-photos').upload(path,passportPhoto,{contentType:passportPhoto.type,upsert:false});if(upload.error){setError('Learner was registered, but the passport photo could not be uploaded: '+upload.error.message);setSaving(false);await loadStudents();return;}const photoUpdate=await supabase.from('students').update({passport_photo_path:path}).eq('id',studentResult.data.id).eq('school_id',schoolId);if(photoUpdate.error){setError('Learner was registered, but the photo reference could not be saved: '+photoUpdate.error.message);setSaving(false);await loadStudents();return;}}
+  setPassportPhoto(null)
   setStudentForm({first_name:'',last_name:'',other_names:'',admission_no:'',phone:'',email:'',date_of_birth:'',sex:'',boarding:false})
   setNotice('Student record created. The learner is saved as an applicant until admission is confirmed.')
   await loadStudents();setSaving(false)
@@ -357,6 +360,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
      <Field label="Date of birth"><input type="date" value={studentForm.date_of_birth} onChange={e=>setStudentForm(v=>({...v,date_of_birth:e.target.value}))} className={inputClass}/></Field>
      <Field label="Sex"><select value={studentForm.sex} onChange={e=>setStudentForm(v=>({...v,sex:e.target.value}))} className={inputClass}><option value="">Not specified</option><option>Female</option><option>Male</option></select></Field>
      <Field label="Boarding status"><select value={studentForm.boarding?'boarding':'day'} onChange={e=>setStudentForm(v=>({...v,boarding:e.target.value==='boarding'}))} className={inputClass}><option value="day">Day scholar</option><option value="boarding">Boarding</option></select></Field>
+     <Field label="Passport photo (camera or gallery)"><input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required onChange={e=>setPassportPhoto(e.target.files?.[0]||null)} className={inputClass}/><span className="mt-1 block text-xs text-slate-400">A clear passport-style photo, maximum 5 MB.</span></Field>
      <div className="flex items-end"><button className={buttonClass} disabled={saving}><UserPlus size={16}/>{saving?'Saving…':'Register learner'}</button></div>
     </form>
    </Panel>
@@ -380,7 +384,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
   {section==='students'&&selectedLearner&&<div className="fixed inset-0 z-[80] overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-label="Learner profile">
    <div className="mx-auto my-4 max-w-5xl overflow-hidden rounded-3xl bg-white shadow-2xl sm:my-8">
     <div className="flex flex-wrap items-start justify-between gap-4 p-5 text-white sm:p-7" style={{background:primaryColor}}>
-     <div><p className="text-xs font-bold uppercase tracking-widest text-white/75">Learner profile</p><h2 className="mt-1 text-2xl font-black">{selectedLearner.person?[selectedLearner.person.first_name,selectedLearner.person.other_names,selectedLearner.person.last_name].filter(Boolean).join(' '):'Learner'}</h2><p className="mt-1 text-sm text-white/80">{selectedLearner.admission_no||selectedLearner.learner_id||'Admission number not assigned'} · {selectedLearner.status.replaceAll('_',' ')}</p></div>
+     <div className="flex items-center gap-4">{selectedLearner.passport_photo_url?<img src={selectedLearner.passport_photo_url} alt="Learner passport" className="h-20 w-20 rounded-xl border-2 border-white/60 object-cover"/>:<div className="grid h-20 w-20 place-items-center rounded-xl border border-white/40 text-xs">No photo</div>}<div><p className="text-xs font-bold uppercase tracking-widest text-white/75">Learner profile</p><h2 className="mt-1 text-2xl font-black">{selectedLearner.person?[selectedLearner.person.first_name,selectedLearner.person.other_names,selectedLearner.person.last_name].filter(Boolean).join(' '):'Learner'}</h2><p className="mt-1 text-sm text-white/80">{selectedLearner.admission_no||selectedLearner.learner_id||'Admission number not assigned'} · {selectedLearner.status.replaceAll('_',' ')}</p></div></div>
      <button type="button" onClick={()=>{setSelectedLearner(null);setLearnerProfile(null)}} className="rounded-xl border border-white/30 px-3 py-2 text-sm font-bold hover:bg-white/10">Close</button>
     </div>
     <div className="space-y-5 p-4 sm:p-6">

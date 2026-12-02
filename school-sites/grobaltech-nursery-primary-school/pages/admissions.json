@@ -1,0 +1,277 @@
+{
+  "title": "Admissions",
+  "slug": "admissions",
+  "status": "published",
+  "sort_order": 7,
+  "page_content": {
+    "sections": [
+      {
+        "id": "topbar",
+        "body": "Call or email our friendly school team.",
+        "type": "topbar",
+        "items": [],
+        "title": "A happy place to learn, play and grow",
+        "layout": "grid",
+        "eyebrow": "WELCOME TO OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "header",
+        "body": "Home · Our story · Programmes · Our people · Admissions · Contact",
+        "type": "header",
+        "items": [],
+        "title": "A warm welcome to every family",
+        "layout": "grid",
+        "eyebrow": "SCHOOL IDENTITY",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "hero",
+        "body": "Guide families through your school's enquiry and enrolment process.",
+        "type": "hero",
+        "items": [
+          {
+            "id": "join-our-community",
+            "body": "Contact our team to learn about programmes, availability and school visits.",
+            "meta": "Admissions information",
+            "price": "",
+            "title": "Join our community",
+            "imageUrl": "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=1800&q=85",
+            "subtitle": "YOUR NEXT STEP",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "A wonderful journey begins here",
+        "layout": "grid",
+        "eyebrow": "ADMISSIONS",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "about",
+        "body": "Use this page to explain how families enquire, visit, apply and complete admission.",
+        "type": "about",
+        "items": [
+          {
+            "id": "1-get-in-touch",
+            "body": "Contact the school and ask any questions.",
+            "meta": "",
+            "price": "",
+            "title": "1. Get in touch",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "2-visit-the-school",
+            "body": "Meet the team and explore the learning environment.",
+            "meta": "",
+            "price": "",
+            "title": "2. Visit the school",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "3-complete-admission",
+            "body": "Receive the application and joining information.",
+            "meta": "",
+            "price": "",
+            "title": "3. Complete admission",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "A simple, welcoming admissions journey",
+        "layout": "grid",
+        "eyebrow": "HOW TO JOIN",
+        "visible": true,
+        "imageUrl": "https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=1200&q=85",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "admissions",
+        "body": "Contact the admissions team to take the next step.",
+        "type": "admissions",
+        "items": [],
+        "title": "We look forward to meeting your family",
+        "layout": "grid",
+        "eyebrow": "LET'S GET STARTED",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "dark",
+        "buttonText": "Make an enquiry"
+      },
+      {
+        "id": "footer",
+        "body": "A caring learning community where little minds and big dreams belong.",
+        "type": "footer",
+        "items": [],
+        "title": "Growing together, every day",
+        "layout": "grid",
+        "eyebrow": "STAY CONNECTED",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      }
+    ]
+  },
+  "published_title": "Admissions",
+  "published_slug": "admissions",
+  "published_content": {
+    "sections": [
+      {
+        "id": "topbar",
+        "body": "Call or email our friendly school team.",
+        "type": "topbar",
+        "items": [],
+        "title": "A happy place to learn, play and grow",
+        "layout": "grid",
+        "eyebrow": "WELCOME TO OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "header",
+        "body": "Home · Our story · Programmes · Our people · Admissions · Contact",
+        "type": "header",
+        "items": [],
+        "title": "A warm welcome to every family",
+        "layout": "grid",
+        "eyebrow": "SCHOOL IDENTITY",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "hero",
+        "body": "Guide families through your school's enquiry and enrolment process.",
+        "type": "hero",
+        "items": [
+          {
+            "id": "join-our-community",
+            "body": "Contact our team to learn about programmes, availability and school visits.",
+            "meta": "Admissions information",
+            "price": "",
+            "title": "Join our community",
+            "imageUrl": "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=1800&q=85",
+            "subtitle": "YOUR NEXT STEP",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "A wonderful journey begins here",
+        "layout": "grid",
+        "eyebrow": "ADMISSIONS",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "about",
+        "body": "Use this page to explain how families enquire, visit, apply and complete admission.",
+        "type": "about",
+        "items": [
+          {
+            "id": "1-get-in-touch",
+            "body": "Contact the school and ask any questions.",
+            "meta": "",
+            "price": "",
+            "title": "1. Get in touch",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "2-visit-the-school",
+            "body": "Meet the team and explore the learning environment.",
+            "meta": "",
+            "price": "",
+            "title": "2. Visit the school",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "3-complete-admission",
+            "body": "Receive the application and joining information.",
+            "meta": "",
+            "price": "",
+            "title": "3. Complete admission",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "A simple, welcoming admissions journey",
+        "layout": "grid",
+        "eyebrow": "HOW TO JOIN",
+        "visible": true,
+        "imageUrl": "https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=1200&q=85",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "admissions",
+        "body": "Contact the admissions team to take the next step.",
+        "type": "admissions",
+        "items": [],
+        "title": "We look forward to meeting your family",
+        "layout": "grid",
+        "eyebrow": "LET'S GET STARTED",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "dark",
+        "buttonText": "Make an enquiry"
+      },
+      {
+        "id": "footer",
+        "body": "A caring learning community where little minds and big dreams belong.",
+        "type": "footer",
+        "items": [],
+        "title": "Growing together, every day",
+        "layout": "grid",
+        "eyebrow": "STAY CONNECTED",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      }
+    ]
+  },
+  "published_at": "2026-12-02T09:00:43.52284+00:00"
+}

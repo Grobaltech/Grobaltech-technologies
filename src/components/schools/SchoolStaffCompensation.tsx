@@ -16,8 +16,9 @@ const input='w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text
 const label='mb-1 block text-xs font-bold text-slate-500'
 const btn='inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50'
 const today=()=>new Date().toISOString().slice(0,10)
+function currentMonthPeriod(){const now=new Date();const year=now.getFullYear();const month=now.getMonth()+1;const mm=String(month).padStart(2,'0');const last=String(new Date(year,month,0).getDate()).padStart(2,'0');return {period_start:year+'-'+mm+'-01',period_end:year+'-'+mm+'-'+last}}
 function Field({title,children}:{title:string;children:ReactNode}){return <label className="block min-w-0"><span className={label}>{title}</span>{children}</label>}
-function Panel({title,detail,children}:{title:string;detail?:string;children:React.ReactNode}){return <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"><div className="mb-4"><h3 className="font-extrabold text-slate-900">{title}</h3>{detail&&<p className="mt-1 text-xs text-slate-500">{detail}</p>}</div>{children}</section>}
+function Panel({title,detail,children}:{title:string;detail?:string;children:ReactNode}){return <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"><div className="mb-4"><h3 className="font-extrabold text-slate-900">{title}</h3>{detail&&<p className="mt-1 text-xs text-slate-500">{detail}</p>}</div>{children}</section>}
 function fmt(value:number,currency:string){try{return new Intl.NumberFormat(undefined,{style:'currency',currency,maximumFractionDigits:0}).format(value)}catch{return currency+' '+value.toLocaleString()}}
 function nameOf(staff:StaffMember[],id:string){const member=staff.find(x=>x.user_id===id);return member?.full_name||member?.email||'Staff member'}
 function inclusiveDays(start:string,end:string){return Math.max(1,Math.floor((new Date(end+'T00:00:00').getTime()-new Date(start+'T00:00:00').getTime())/86400000)+1)}
@@ -31,7 +32,7 @@ export default function SchoolStaffCompensation({schoolId,primaryColor,staff,mod
  const [error,setError]=useState(''),[notice,setNotice]=useState('')
  const [addonDrafts,setAddonDrafts]=useState<{name:string;amount:string;frequency:string;starts_on:string;ends_on:string}[]>([])
  const [form,setForm]=useState({staff_user_id:'',job_title:'',employment_type:'permanent',start_date:today(),base_salary:'',currency_code:'UGX',base_frequency:'monthly',notes:''})
- const [runForm,setRunForm]=useState({period_start:today().slice(0,7)+'-01',period_end:today()})
+ const [runForm,setRunForm]=useState(()=>currentMonthPeriod())
  const [units,setUnits]=useState<Record<string,string>>({})
  const [addonUnits,setAddonUnits]=useState<Record<string,string>>({})
  const [paymentForm,setPaymentForm]=useState({payroll_item_id:'',amount:'',paid_on:today(),payment_method:'cash',reference:''})
@@ -97,6 +98,9 @@ export default function SchoolStaffCompensation({schoolId,primaryColor,staff,mod
  async function preparePayroll(e:FormEvent){
   e.preventDefault();setSaving(true);setError('');setNotice('')
   if(runForm.period_end<runForm.period_start){setError('The payroll period end must not be before its start.');setSaving(false);return}
+  const periodStartDate=new Date(runForm.period_start+'T00:00:00'),periodEndDate=new Date(runForm.period_end+'T00:00:00')
+  const monthLastDay=new Date(periodStartDate.getFullYear(),periodStartDate.getMonth()+1,0).getDate()
+  if(periodStartDate.getDate()!==1||periodEndDate.getDate()!==monthLastDay||periodStartDate.getFullYear()!==periodEndDate.getFullYear()||periodStartDate.getMonth()!==periodEndDate.getMonth()){setError('Payroll is prepared monthly. Select the first and last day of the same calendar month.');setSaving(false);return}
   const existing=runs.find(x=>x.period_start===runForm.period_start&&x.period_end===runForm.period_end)
   if(existing){setError('A payroll run already exists for this exact period. Open the existing run below.');setSaving(false);return}
   if(!payrollAppointments.length){setError('No staff appointments overlap this payroll period.');setSaving(false);return}
@@ -162,7 +166,7 @@ export default function SchoolStaffCompensation({schoolId,primaryColor,staff,mod
    </Panel>}
   </>}
   {mode==='payroll'&&<>
-   <Panel title="Prepare payroll for a period" detail="Monthly salary is included once. Weekly salary uses the number of weeks in the selected period. Enter quantities for daily and per-appearance earnings, including add-ons.">
+   <Panel title="Prepare payroll for a period" detail="Payroll is prepared for a full calendar month. Monthly salary and monthly add-ons are included once; weekly salary uses the weeks in the month. Enter quantities for daily and per-appearance earnings, including add-ons.">
     <form onSubmit={preparePayroll} className="grid gap-3 sm:grid-cols-3"><Field title="Period starts"><input required type="date" value={runForm.period_start} onChange={e=>setRunForm(v=>({...v,period_start:e.target.value}))} className={input}/></Field><Field title="Period ends"><input required type="date" value={runForm.period_end} onChange={e=>setRunForm(v=>({...v,period_end:e.target.value}))} className={input}/></Field><div className="flex items-end"><button disabled={saving||!activeAppointments.length} className={btn}><Wallet size={16}/> Prepare payroll</button></div></form>
     {payrollAppointments.length?<div className="mt-4 space-y-3">{payrollAppointments.map(a=><div key={a.id} className="rounded-xl border border-slate-100 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-sm font-bold">{nameOf(staff,a.staff_user_id)}</p><p className="text-xs text-slate-500">{a.job_title} · Base {fmt(Number(a.base_salary),a.currency_code)} / {a.base_frequency.replaceAll('_',' ')}</p></div>{!['monthly','weekly'].includes(a.base_frequency)&&<div className="w-28"><Field title={a.base_frequency==='daily'?'Days':'Appearances'}><input type="number" min="0" value={units[a.id]||''} onChange={e=>setUnits(v=>({...v,[a.id]:e.target.value}))} className={input}/></Field></div>}</div>{a.addons.filter(x=>x.active).map(x=><div key={x.id} className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2"><div className="text-xs"><strong>{x.name}</strong><span className="text-slate-500"> · {fmt(Number(x.amount),x.currency_code)} / {x.frequency.replaceAll('_',' ')}</span></div>{x.frequency!=='monthly'&&<div className="w-28"><Field title={x.frequency==='daily'?'Days':x.frequency==='weekly'?'Weeks':'Appearances'}><input type="number" min="0" value={addonUnits[x.id]||''} onChange={e=>setAddonUnits(v=>({...v,[x.id]:e.target.value}))} className={input}/></Field></div>}</div>)}</div>)}</div>:<p className="mt-3 text-sm text-amber-700">No staff appointments overlap the selected period.</p>}
    </Panel>

@@ -25,10 +25,12 @@ create index if not exists school_expenses_school_category_idx
 alter table public.school_expenses enable row level security;
 grant select, insert on public.school_expenses to authenticated;
 
+drop policy if exists "School finance staff can view expenses" on public.school_expenses;
 create policy "School finance staff can view expenses"
   on public.school_expenses for select to authenticated
   using (private.has_school_role(school_id, array['owner','admin','school_director','headteacher','bursar','assistant_bursar']::public.member_role[]));
 
+drop policy if exists "School finance staff can record expenses" on public.school_expenses;
 create policy "School finance staff can record expenses"
   on public.school_expenses for insert to authenticated
   with check (private.has_school_role(school_id, array['owner','admin','school_director','headteacher','bursar','assistant_bursar']::public.member_role[]));

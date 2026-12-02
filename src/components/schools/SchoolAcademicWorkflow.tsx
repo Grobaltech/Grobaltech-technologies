@@ -117,7 +117,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
  const displaySchool=reportExisting?.status==='published'?(reportExisting.school_snapshot||{}):null
  const yearTerms=terms.filter(x=>x.academic_year_id===reportYear).sort((a,b)=>a.number-b.number)
  const activeTerm=terms.find(x=>x.id===reportTerm)
- const nextTerm=activeTerm?terms.filter(x=>x.academic_year_id===activeTerm.academic_year_id&&x.number>activeTerm.number).sort((a,b)=>a.number-b.number)[0]||terms.filter(x=>x.academic_year_id!==activeTerm.academic_year_id).sort((a,b)=>yearName(a.academic_year_id).localeCompare(yearName(b.academic_year_id))||a.number-b.number)[0]:undefined
+ const nextTerm=activeTerm?terms.filter(x=>x.starts_on>activeTerm.ends_on).sort((a,b)=>a.starts_on.localeCompare(b.starts_on))[0]:undefined
  useEffect(()=>{if(!reportYear&&years.length)setReportYear(years[0].id);if(!reportStudent&&students.length)setReportStudent(students[0].id)},[reportYear,reportStudent,years,students])
  useEffect(()=>{const available=terms.filter(x=>x.academic_year_id===reportYear).sort((a,b)=>a.number-b.number);if(available.length&&!available.some(x=>x.id===reportTerm))setReportTerm(available[0].id)},[reportYear,reportTerm,terms])
  useEffect(()=>{setClassTeacherRemarks(reportExisting?.class_teacher_remarks||'');setHeadteacherRemarks(reportExisting?.headteacher_remarks||'');setNextTermStarts(reportExisting?.next_term_starts_on||nextTerm?.starts_on||'');setNextTermEnds(reportExisting?.next_term_ends_on||nextTerm?.ends_on||'')},[reportExisting?.id,reportTerm,nextTerm?.id])

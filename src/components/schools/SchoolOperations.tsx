@@ -63,6 +63,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
  const [schoolCategory,setSchoolCategory]=useState<'nursery_primary'|'secondary'|null>(null)
  const [catalogueSubjects,setCatalogueSubjects]=useState<CatalogueSubject[]>([])
  const [selectedSubjects,setSelectedSubjects]=useState<string[]>([])
+ const [primarySubjectPolicy,setPrimarySubjectPolicy]=useState<{p1_p3:string[];p4_p7:string[]}>({p1_p3:['PENG','MATH','LIT1','LIT2','RE'],p4_p7:['PENG','MATH','SCI','SST']})
  const [instructionMedium,setInstructionMedium]=useState('local_language')
  const [localLanguageCode,setLocalLanguageCode]=useState('')
  const [combinations,setCombinations]=useState<SchoolCombination[]>([])
@@ -121,7 +122,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
      supabase.from('levels').select('code,cycle_code'),
      supabase.from('curriculum_subjects').select('id,code,name,category').eq('is_active',true).order('name'),
      supabase.from('school_subject_offerings').select('subject_id,cycle_code,enabled').eq('school_id',schoolId).eq('enabled',true),
-     supabase.from('school_academic_settings').select('primary_medium_of_instruction,local_language_code').eq('school_id',schoolId).maybeSingle(),
+     supabase.from('school_academic_settings').select('primary_medium_of_instruction,local_language_code,primary_subject_policy').eq('school_id',schoolId).maybeSingle(),
      supabase.from('school_subject_combinations').select('id,code,name').eq('school_id',schoolId).eq('active',true).order('code'),
      supabase.from('schools').select('school_category').eq('id',schoolId).maybeSingle()
     ])
@@ -140,6 +141,8 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
     const selectedIds=new Set((offeringResult.data||[]).map((item:any)=>item.subject_id))
     setSelectedSubjects(subjectRows.filter(subject=>selectedIds.has(subject.id)).map(subject=>subject.code))
     setInstructionMedium(settingsResult.data?.primary_medium_of_instruction||'local_language')
+    const savedPolicy=settingsResult.data?.primary_subject_policy as {p1_p3?:string[];p4_p7?:string[]}|null
+    setPrimarySubjectPolicy({p1_p3:savedPolicy?.p1_p3||['PENG','MATH','LIT1','LIT2','RE'],p4_p7:savedPolicy?.p4_p7||['PENG','MATH','SCI','SST']})
     setLocalLanguageCode(settingsResult.data?.local_language_code||'')
     setCombinations((combinationResult.data||[]) as SchoolCombination[])
    }
@@ -289,10 +292,17 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
   else{
    const settings=await supabase.from('school_academic_settings').upsert({
     school_id:schoolId,primary_medium_of_instruction:instructionMedium,
-    local_language_code:localLanguageCode||null,updated_at:new Date().toISOString()
+    local_language_code:localLanguageCode||null,primary_subject_policy:primarySubjectPolicy,updated_at:new Date().toISOString()
    },{onConflict:'school_id'})
    if(settings.error)setError(settings.error.message)
-   else{setNotice(`Academic structure saved. ${Number(data?.classes_created||0)} new classes were generated automatically.`);await load()}
+   else if(schoolCategory==='nursery_primary'){
+    await supabase.from('school_subject_offerings').update({enabled:false}).eq('school_id',schoolId).eq('cycle_code','primary')
+    const codes=[...new Set([...primarySubjectPolicy.p1_p3,...primarySubjectPolicy.p4_p7])]
+    const offeringRows=codes.map(code=>catalogueSubjects.find(subject=>subject.code===code)).filter(Boolean).map(subject=>({school_id:schoolId,subject_id:subject!.id,cycle_code:'primary',enabled:true}))
+    const offerings=offeringRows.length?await supabase.from('school_subject_offerings').upsert(offeringRows,{onConflict:'school_id,subject_id,cycle_code'}):{error:null}
+    if(offerings.error)setError(offerings.error.message)
+    else{setNotice(`Academic structure and primary subject policy saved. ${Number(data?.classes_created||0)} new classes were generated automatically.`);await load()}
+   }else{setNotice(`Academic structure saved. ${Number(data?.classes_created||0)} new classes were generated automatically.`);await load()}
   }
   setSaving(false)
  }
@@ -436,6 +446,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
       <p className="mt-1 text-xs leading-5 text-slate-600">{selectedCycles.includes('o_level')?'Senior 1–4 and Senior 5–6 will be generated from this category.':'Baby, Middle, Top and Primary 1–7 will be generated from this category.'} The category is set once during registration and is not selected again here.</p>
      </div>
      {selectedCycles.some(code=>code==='o_level'||code==='a_level')&&<div className="mt-5"><h3 className="mb-2 text-sm font-bold text-slate-800">Subjects offered by this school</h3><p className="mb-3 text-xs text-slate-500">Select the subjects available at your school. CRE and IRE are separate options. Compulsory curriculum requirements remain identified centrally.</p><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{catalogueSubjects.filter(subject=>subject.category!=='primary'&&(selectedCycles.includes('a_level')||!['a_level','subsidiary'].includes(subject.category))).map(subject=><label key={subject.id} className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-sm"><input type="checkbox" checked={selectedSubjects.includes(subject.code)} onChange={e=>setSelectedSubjects(current=>e.target.checked?[...current,subject.code]:current.filter(code=>code!==subject.code))} className="h-4 w-4 accent-blue-600"/><span>{subject.name}</span></label>)}</div></div>}
+     {selectedCycles.includes('primary')&&<div className="mt-5 space-y-4"><div><h3 className="text-sm font-bold text-slate-800">Primary subject structure</h3><p className="mt-1 text-xs text-slate-500">Subjects are assigned by primary class band and apply only to this school.</p></div>{([{key:'p1_p3',title:'Primary 1 to Primary 3',codes:['PENG','MATH','LIT1','LIT2','RE']},{key:'p4_p7',title:'Primary 4 to Primary 7',codes:['PENG','MATH','SCI','SST']}] as const).map(group=><div key={group.key} className="rounded-2xl border border-slate-200 p-4"><h4 className="mb-3 text-sm font-extrabold">{group.title}</h4><div className="grid gap-2 sm:grid-cols-2">{group.codes.map(code=>{const subject=catalogueSubjects.find(x=>x.code===code);if(!subject)return null;return <label key={code} className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-sm"><input type="checkbox" checked={primarySubjectPolicy[group.key].includes(code)} onChange={e=>setPrimarySubjectPolicy(old=>({...old,[group.key]:e.target.checked?[...old[group.key],code]:old[group.key].filter(x=>x!==code)}))} className="h-4 w-4 accent-blue-600"/><span>{subject.name}</span></label>})}</div></div>)}</div>}
      <div className="mt-5 grid gap-3 sm:grid-cols-2">
       <Field label="Primary medium of instruction"><select value={instructionMedium} onChange={e=>setInstructionMedium(e.target.value)} className={inputClass}><option value="local_language">Local language</option><option value="english">English</option><option value="bilingual">Bilingual</option></select></Field>
       <Field label="Local language taught"><select value={localLanguageCode} onChange={e=>setLocalLanguageCode(e.target.value)} className={inputClass}><option value="">Choose local language</option>{catalogueSubjects.filter(subject=>localLanguageCodes.includes(subject.code)).map(subject=><option key={subject.code} value={subject.code}>{subject.name}</option>)}</select></Field>

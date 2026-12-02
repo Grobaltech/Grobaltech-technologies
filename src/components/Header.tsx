@@ -44,9 +44,7 @@ export default function Header() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-primary-500/30">
-              G
-            </div>
+            <img src="/assets/grobaltech-logo.svg" alt="Grobaltech Technologies" className="h-11 w-11 shrink-0 object-contain" />
             <span className="text-xl font-bold tracking-tight text-dark-900">GROBALTECH</span>
           </Link>
 

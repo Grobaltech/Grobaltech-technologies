@@ -80,10 +80,12 @@ export default function SchoolDashboard() {
   const [notice,setNotice] = useState('')
   const [userEmail,setUserEmail] = useState('')
   const [platformAdminMode,setPlatformAdminMode] = useState(false)
+  const [selectedRole,setSelectedRole] = useState<string | null>(null)
 
   const activeMembership = memberships.find(item=>item.school_id===schoolId) || memberships[0]
   const activeSchool = activeMembership?.school
-  const roles = useMemo(()=>[...new Set(memberships.filter(m=>m.school_id===schoolId).map(m=>m.role))],[memberships,schoolId])
+  const assignedRoles = useMemo(()=>[...new Set(memberships.filter(m=>m.school_id===schoolId).map(m=>m.role))],[memberships,schoolId])
+  const roles = useMemo(()=>selectedRole ? [selectedRole] : [],[selectedRole])
   const visibleNav = navItems.filter(item=>item.roles.includes('*')||item.roles.some(role=>roles.includes(role)))
   const themeStyle = { '--school-primary':brand.primary_color, '--school-secondary':brand.secondary_color, '--school-accent':brand.accent_color, fontFamily:brand.font_family } as CSSProperties
 
@@ -139,7 +141,23 @@ export default function SchoolDashboard() {
           const items=(data||[]).map((item:any)=>({school_id:item.school_id,role:item.role,school:Array.isArray(item.schools)?item.schools[0]||null:item.schools||null})) as Membership[]
           if(!active)return
           setMemberships(items)
-          if(items.length){setSchoolId(items[0].school_id);await loadSchoolData(items[0].school_id)}
+          if(items.length){
+            const params=new URLSearchParams(window.location.search)
+            const requestedSchool=params.get('schoolId')
+            const requestedRole=params.get('role')
+            const chosenSchool=items.find(item=>item.school_id===requestedSchool)?.school_id||items[0].school_id
+            setSchoolId(chosenSchool)
+            if(requestedRole && items.some(item=>item.school_id===chosenSchool&&item.role===requestedRole)){
+              const {error:roleError}=await supabase.rpc('set_active_school_role',{p_school_id:chosenSchool,p_role:requestedRole})
+              if(roleError)throw roleError
+              if(active)setSelectedRole(requestedRole)
+            }else{
+              const {error:clearError}=await supabase.rpc('set_active_school_role',{p_school_id:chosenSchool,p_role:null})
+              if(clearError)throw clearError
+              if(active)setSelectedRole(null)
+            }
+            await loadSchoolData(chosenSchool)
+          }
         }
       }catch(err){if(active)setError(err instanceof Error?err.message:'Unable to load your school workspace.')}
       finally{if(active)setLoading(false)}
@@ -148,13 +166,29 @@ export default function SchoolDashboard() {
     return()=>{active=false}
   },[navigate,loadSchoolData])
 
-  async function changeSchool(id:string){setSchoolId(id);setLoading(true);setNotice('');try{await loadSchoolData(id)}catch(err){setError(err instanceof Error?err.message:'Unable to load this school.')}finally{setLoading(false)}}
+  async function changeSchool(id:string){setSchoolId(id);setSelectedRole(null);setLoading(true);setNotice('');try{const {error:clearError}=await supabase.rpc('set_active_school_role',{p_school_id:id,p_role:null});if(clearError)throw clearError;await loadSchoolData(id)}catch(err){setError(err instanceof Error?err.message:'Unable to load this school.')}finally{setLoading(false)}}
+  async function chooseRole(role:string){
+    if(!schoolId||!assignedRoles.includes(role))return
+    setSaving(true);setError('')
+    const {error:roleError}=await supabase.rpc('set_active_school_role',{p_school_id:schoolId,p_role:role})
+    if(roleError){setError(roleError.message);setSaving(false);return}
+    setSelectedRole(role)
+    navigate('/schools/dashboard?schoolId='+encodeURIComponent(schoolId)+'&role='+encodeURIComponent(role),{replace:true})
+    setSaving(false)
+  }
+  async function switchRole(){
+    const {error:clearError}=await supabase.rpc('set_active_school_role',{p_school_id:schoolId,p_role:null})
+    if(clearError){setError(clearError.message);return}
+    setSelectedRole(null);setSection('overview');setNotice('')
+    navigate('/schools/dashboard?schoolId='+encodeURIComponent(schoolId),{replace:true})
+  }
   async function signOut(){await supabase.auth.signOut();navigate('/schools/login',{replace:true})}
   async function applyWebsiteTheme(themeId:string){if(!activeSchool)return;setSaving(true);setError('');setNotice('');const {error:themeError}=await supabase.from('school_website_settings').upsert({school_id:activeSchool.id,theme_id:themeId,updated_at:new Date().toISOString()},{onConflict:'school_id'});if(themeError)setError(themeError.message);else{setSelectedTheme(themeId);setNotice('Website theme selected for this school. You can now customize its identity and build your pages.')}setSaving(false)}
   async function saveBrand(event:FormEvent){event.preventDefault();if(!activeSchool)return;setSaving(true);setError('');setNotice('');const [brandingSave,settingsSave]=await Promise.all([supabase.from('school_branding').upsert({school_id:activeSchool.id,...brand,updated_at:new Date().toISOString()},{onConflict:'school_id'}),supabase.from('school_website_settings').upsert({school_id:activeSchool.id,theme_id:selectedTheme,theme_settings:{...websiteThemeSettings,header_identity:headerIdentity},updated_at:new Date().toISOString()},{onConflict:'school_id'})]);if(brandingSave.error||settingsSave.error)setError(brandingSave.error?.message||settingsSave.error?.message||'Unable to save identity settings.');else{setWebsiteThemeSettings(current=>({...current,header_identity:headerIdentity}));setNotice('Your school identity and mobile header display settings have been saved.')}setSaving(false)}
 
   if(loading)return <main className="min-h-screen grid place-items-center bg-slate-50 text-slate-500">Preparing your school workspace…</main>
   if(!activeSchool)return <main className="min-h-screen grid place-items-center bg-slate-50 p-6"><div className="max-w-lg rounded-3xl bg-white p-8 text-center shadow-sm"><Building2 className="mx-auto text-slate-400" size={36}/><h1 className="mt-4 text-xl font-bold">No active school workspace</h1><p className="mt-2 text-sm text-slate-500">Your account is signed in, but it has no active school membership yet. Contact the school owner or Grobaltech support.</p><button onClick={signOut} className="mt-5 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white">Sign out</button></div></main>
+  if(!platformAdminMode&&!selectedRole)return <main className="min-h-screen bg-[#f4f6fa] px-4 py-10 text-slate-900 sm:px-6"><div className="mx-auto max-w-5xl"><div className="mb-8 flex flex-wrap items-center justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-blue-700">Grobaltech school system</p><h1 className="mt-2 text-3xl font-black">Choose your workspace role</h1><p className="mt-2 text-sm text-slate-500">Select the responsibility you want to work under. Your access will be limited to this selected role.</p></div><button onClick={signOut} className="rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600">Sign out</button></div>{memberships.length>1&&<div className="mb-6 max-w-md"><label className="mb-2 block text-sm font-bold">Choose school</label><select value={schoolId} onChange={e=>void changeSchool(e.target.value)} className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 font-semibold">{memberships.map(m=><option key={m.school_id} value={m.school_id}>{m.school?.name||'School'}</option>)}</select></div>}<section className="mb-6 rounded-3xl bg-slate-900 p-6 text-white"><p className="text-xs font-bold uppercase tracking-wider text-white/60">Selected school</p><h2 className="mt-2 text-2xl font-extrabold">{activeSchool.name}</h2><p className="mt-1 text-sm text-white/60">{assignedRoles.length} assigned role{assignedRoles.length===1?'':'s'} available</p></section>{error&&<div role="alert" className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{assignedRoles.map(role=><button key={role} disabled={saving} onClick={()=>void chooseRole(role)} className="group rounded-3xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-500 hover:shadow-lg disabled:opacity-50"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-blue-50 text-blue-700"><ShieldCheck size={21}/></span><h3 className="mt-4 font-extrabold">{roleNames[role]||role.replaceAll('_',' ')}</h3><p className="mt-1 text-xs leading-5 text-slate-500">Enter the {roleNames[role]||role.replaceAll('_',' ')} workspace with permissions assigned to this role.</p><span className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-blue-700">{saving?'Opening…':'Continue'} <ChevronRight size={14}/></span></button>)}</div></div></main>
 
   const panelClass='rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6'
   const headingClass='text-lg font-extrabold tracking-tight text-slate-900'
@@ -170,7 +204,7 @@ export default function SchoolDashboard() {
     <main className="min-h-screen lg:pl-[286px]">
       <header className="sticky top-0 z-30 flex min-h-[76px] items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-xl sm:px-7">
         <div className="flex min-w-0 items-center gap-3"><button onClick={()=>setMobileMenu(true)} className="rounded-xl border border-slate-200 p-2.5 text-slate-600 lg:hidden"><Menu size={19}/></button><div className="min-w-0"><p className="truncate text-xs font-semibold text-slate-400">{activeSchool.name} <span className="px-1">/</span> {visibleNav.find(n=>n.id===section)?.label}</p><h1 className="truncate text-lg font-extrabold text-slate-900 sm:text-xl">{section==='overview'?'Good day':visibleNav.find(n=>n.id===section)?.label}</h1></div></div>
-        <div className="flex items-center gap-2"><span className="hidden rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 sm:inline-flex"><span className="mr-2 h-1.5 w-1.5 self-center rounded-full bg-emerald-500"/>{activeSchool.status.replaceAll('_',' ')}</span><div className="grid h-9 w-9 place-items-center rounded-full bg-[var(--school-secondary)] text-xs font-extrabold text-white">{activeSchool.name.slice(0,1).toUpperCase()}</div><button type="button" onClick={() => void signOut()} className="inline-flex items-center gap-2 rounded-full bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100"><LogOut size={15}/><span className="hidden sm:inline">Sign out</span></button></div>
+        <div className="flex items-center gap-2"><span className="hidden rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 sm:inline-flex"><span className="mr-2 h-1.5 w-1.5 self-center rounded-full bg-emerald-500"/>{activeSchool.status.replaceAll('_',' ')}</span><button type="button" onClick={()=>void switchRole()} className="rounded-full border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">Switch role</button><div className="grid h-9 w-9 place-items-center rounded-full bg-[var(--school-secondary)] text-xs font-extrabold text-white">{activeSchool.name.slice(0,1).toUpperCase()}</div><button type="button" onClick={() => void signOut()} className="inline-flex items-center gap-2 rounded-full bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100"><LogOut size={15}/><span className="hidden sm:inline">Sign out</span></button></div>
       </header>
       <div className="mx-auto max-w-[1500px] p-4 sm:p-7 xl:p-9">
         {error&&<div role="alert" className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}

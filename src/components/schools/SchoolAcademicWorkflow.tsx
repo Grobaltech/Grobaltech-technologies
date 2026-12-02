@@ -71,7 +71,8 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
     supabase.from('school_academic_settings').select('report_grade_scale,primary_subject_policy,promotion_rules').eq('school_id',schoolId).maybeSingle(),
     supabase.from('schools').select('name,contact_phone,contact_email,address,district').eq('id',schoolId).maybeSingle(),
     supabase.from('student_attendance_records').select('id,student_id,attendance_date,session_type,status,remarks').eq('school_id',schoolId),
-    supabase.from('student_competency_observations').select('id,student_id,observed_on,competency,observation,progress_level').eq('school_id',schoolId)
+    supabase.from('student_competency_observations').select('id,student_id,observed_on,competency,observation,progress_level').eq('school_id',schoolId),
+    supabase.from('levels').select('code,name,next_level_code,is_cycle_final').order('ordinal')
    ])
    // Staff directory access is intentionally narrower than academic-record access.
    // A teacher or registrar may view examination records without permission to list every staff account.
@@ -130,7 +131,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
   const currentLevel=levelProgression.find(x=>x.code===selectedLevel)
   const nextLevel=currentLevel?.next_level_code?levelProgression.find(x=>x.code===currentLevel.next_level_code):undefined
   const nextClass=nextLevel?classes.find(x=>x.level_code===nextLevel.code):undefined
-  const promotionRecommendation=finalTerm?(currentLevel?.is_cycle_final?'Completed final level':promotionRulePass?'Recommended for promotion':'Recommended to repeat'):''
+  const promotionRecommendation=finalTerm?(reportMissingMarks.length?'Awaiting complete marks':currentLevel?.is_cycle_final?'Completed final level':promotionRulePass?'Recommended for promotion':'Recommended to repeat'):''
  const displaySchool=reportExisting?.status==='published'?(reportExisting.school_snapshot||{}):null
  const yearTerms=terms.filter(x=>x.academic_year_id===reportYear).sort((a,b)=>a.number-b.number)
  const reportStreams=streams.filter(x=>x.class_id===reportClass)

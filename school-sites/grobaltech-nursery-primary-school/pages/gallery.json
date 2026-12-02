@@ -1,0 +1,293 @@
+{
+  "title": "Gallery",
+  "slug": "gallery",
+  "status": "published",
+  "sort_order": 4,
+  "page_content": {
+    "sections": [
+      {
+        "id": "topbar",
+        "body": "Call or email our friendly school team.",
+        "type": "topbar",
+        "items": [],
+        "title": "A happy place to learn, play and grow",
+        "layout": "grid",
+        "eyebrow": "WELCOME TO OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "header",
+        "body": "Home · Our story · Programmes · Our people · Admissions · Contact",
+        "type": "header",
+        "items": [],
+        "title": "A warm welcome to every family",
+        "layout": "grid",
+        "eyebrow": "SCHOOL IDENTITY",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "hero",
+        "body": "Share photographs of classrooms, activities, celebrations and school life.",
+        "type": "hero",
+        "items": [
+          {
+            "id": "moments-that-matter",
+            "body": "A sample gallery ready for your own photographs.",
+            "meta": "",
+            "price": "",
+            "title": "Moments that matter",
+            "imageUrl": "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "LIFE AT SCHOOL",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "A colourful look at everyday learning",
+        "layout": "grid",
+        "eyebrow": "SCHOOL GALLERY",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "gallery",
+        "body": "Replace the sample photographs with images from your own school.",
+        "type": "gallery",
+        "items": [
+          {
+            "id": "learning-through-play",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Learning through play",
+            "imageUrl": "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "creative-discoveries",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Creative discoveries",
+            "imageUrl": "https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "our-learning-spaces",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Our learning spaces",
+            "imageUrl": "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "outdoor-adventures",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Outdoor adventures",
+            "imageUrl": "https://images.unsplash.com/photo-1472162072942-cd5147eb3902?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "friendship-and-fun",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Friendship and fun",
+            "imageUrl": "https://images.unsplash.com/photo-1544776193-32d404ae6087?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Little moments. Big discoveries.",
+        "layout": "grid",
+        "eyebrow": "EXPLORE OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "footer",
+        "body": "A caring learning community where little minds and big dreams belong.",
+        "type": "footer",
+        "items": [],
+        "title": "Growing together, every day",
+        "layout": "grid",
+        "eyebrow": "STAY CONNECTED",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      }
+    ]
+  },
+  "published_title": "Gallery",
+  "published_slug": "gallery",
+  "published_content": {
+    "sections": [
+      {
+        "id": "topbar",
+        "body": "Call or email our friendly school team.",
+        "type": "topbar",
+        "items": [],
+        "title": "A happy place to learn, play and grow",
+        "layout": "grid",
+        "eyebrow": "WELCOME TO OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "header",
+        "body": "Home · Our story · Programmes · Our people · Admissions · Contact",
+        "type": "header",
+        "items": [],
+        "title": "A warm welcome to every family",
+        "layout": "grid",
+        "eyebrow": "SCHOOL IDENTITY",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "hero",
+        "body": "Share photographs of classrooms, activities, celebrations and school life.",
+        "type": "hero",
+        "items": [
+          {
+            "id": "moments-that-matter",
+            "body": "A sample gallery ready for your own photographs.",
+            "meta": "",
+            "price": "",
+            "title": "Moments that matter",
+            "imageUrl": "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "LIFE AT SCHOOL",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "A colourful look at everyday learning",
+        "layout": "grid",
+        "eyebrow": "SCHOOL GALLERY",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "gallery",
+        "body": "Replace the sample photographs with images from your own school.",
+        "type": "gallery",
+        "items": [
+          {
+            "id": "learning-through-play",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Learning through play",
+            "imageUrl": "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "creative-discoveries",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Creative discoveries",
+            "imageUrl": "https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "our-learning-spaces",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Our learning spaces",
+            "imageUrl": "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "outdoor-adventures",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Outdoor adventures",
+            "imageUrl": "https://images.unsplash.com/photo-1472162072942-cd5147eb3902?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "friendship-and-fun",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Friendship and fun",
+            "imageUrl": "https://images.unsplash.com/photo-1544776193-32d404ae6087?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Little moments. Big discoveries.",
+        "layout": "grid",
+        "eyebrow": "EXPLORE OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "footer",
+        "body": "A caring learning community where little minds and big dreams belong.",
+        "type": "footer",
+        "items": [],
+        "title": "Growing together, every day",
+        "layout": "grid",
+        "eyebrow": "STAY CONNECTED",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      }
+    ]
+  },
+  "published_at": "2026-12-02T09:00:43.52284+00:00"
+}

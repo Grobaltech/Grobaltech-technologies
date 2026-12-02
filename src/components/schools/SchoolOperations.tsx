@@ -208,7 +208,6 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
    const enrolments=enrolmentResult.data||[]
    const classIds=[...new Set(enrolments.map((row:any)=>row.class_id))]
    const yearIds=[...new Set(enrolments.map((row:any)=>row.academic_year_id))]
-   const termIds=[...new Set(enrolments.map((row:any)=>row.term_id).filter(Boolean))]
    const [classResult,yearResult,termResult,linkResult,markResult,issuedReportResult]=await Promise.all([
     classIds.length?supabase.from('classes').select('id,name').eq('school_id',schoolId).in('id',classIds):Promise.resolve({data:[],error:null}),
     yearIds.length?supabase.from('academic_years').select('id,name').eq('school_id',schoolId).in('id',yearIds):Promise.resolve({data:[],error:null}),

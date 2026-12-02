@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Layout from './components/Layout'
 import { supabase } from './lib/supabase'
+import SchoolWebsite from './pages/SchoolWebsite'
 
 const AuthLanding = lazy(() => import('./pages/AuthLanding'))
 const Products = lazy(() => import('./pages/Products'))
@@ -18,7 +19,6 @@ const PlatformWorkspace = lazy(() => import('./pages/PlatformWorkspace'))
 const AuthComplete = lazy(() => import('./pages/AuthComplete'))
 const DashboardRouter = lazy(() => import('./pages/DashboardRouter'))
 const SchoolDashboard = lazy(() => import('./pages/SchoolDashboard'))
-const SchoolWebsite = lazy(() => import('./pages/SchoolWebsite'))
 const SchoolReportVerification = lazy(() => import('./pages/SchoolReportVerification'))
 
 function HostDomainRouter() {

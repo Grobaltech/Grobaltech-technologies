@@ -129,6 +129,7 @@ export default function SchoolDashboard() {
           if(!school)throw new Error('The selected school tenant could not be found.')
           if(!active)return
           setPlatformAdminMode(true)
+          setSelectedRole('owner')
           const adminMembership:Membership={school_id:school.id,role:'owner',school}
           setMemberships([adminMembership])
           setSchoolId(school.id)
@@ -204,7 +205,7 @@ export default function SchoolDashboard() {
     <main className="min-h-screen lg:pl-[286px]">
       <header className="sticky top-0 z-30 flex min-h-[76px] items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-xl sm:px-7">
         <div className="flex min-w-0 items-center gap-3"><button onClick={()=>setMobileMenu(true)} className="rounded-xl border border-slate-200 p-2.5 text-slate-600 lg:hidden"><Menu size={19}/></button><div className="min-w-0"><p className="truncate text-xs font-semibold text-slate-400">{activeSchool.name} <span className="px-1">/</span> {visibleNav.find(n=>n.id===section)?.label}</p><h1 className="truncate text-lg font-extrabold text-slate-900 sm:text-xl">{section==='overview'?'Good day':visibleNav.find(n=>n.id===section)?.label}</h1></div></div>
-        <div className="flex items-center gap-2"><span className="hidden rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 sm:inline-flex"><span className="mr-2 h-1.5 w-1.5 self-center rounded-full bg-emerald-500"/>{activeSchool.status.replaceAll('_',' ')}</span><button type="button" onClick={()=>void switchRole()} className="rounded-full border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">Switch role</button><div className="grid h-9 w-9 place-items-center rounded-full bg-[var(--school-secondary)] text-xs font-extrabold text-white">{activeSchool.name.slice(0,1).toUpperCase()}</div><button type="button" onClick={() => void signOut()} className="inline-flex items-center gap-2 rounded-full bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100"><LogOut size={15}/><span className="hidden sm:inline">Sign out</span></button></div>
+        <div className="flex items-center gap-2"><span className="hidden rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 sm:inline-flex"><span className="mr-2 h-1.5 w-1.5 self-center rounded-full bg-emerald-500"/>{activeSchool.status.replaceAll('_',' ')}</span>{!platformAdminMode&&<button type="button" onClick={()=>void switchRole()} className="rounded-full border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">Switch role</button>}<div className="grid h-9 w-9 place-items-center rounded-full bg-[var(--school-secondary)] text-xs font-extrabold text-white">{activeSchool.name.slice(0,1).toUpperCase()}</div><button type="button" onClick={() => void signOut()} className="inline-flex items-center gap-2 rounded-full bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100"><LogOut size={15}/><span className="hidden sm:inline">Sign out</span></button></div>
       </header>
       <div className="mx-auto max-w-[1500px] p-4 sm:p-7 xl:p-9">
         {error&&<div role="alert" className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}

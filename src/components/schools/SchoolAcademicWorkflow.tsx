@@ -51,7 +51,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
  const load=useCallback(async()=>{
   setLoading(true);setError('')
   try{
-   const [c,y,t,s,streamsResult,staffResult,off,a,e,m,l,lessonResult,reportResult,settingsResult,schoolResult,attendanceResult,competencyResult]=await Promise.all([
+   const [c,streamsResult,y,t,s,staffResult,off,a,e,m,l,lessonResult,reportResult,settingsResult,schoolResult,attendanceResult,competencyResult]=await Promise.all([
     supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('name'),
     supabase.from('streams').select('id,class_id,name').eq('school_id',schoolId).order('name'),
     supabase.from('academic_years').select('id,name').eq('school_id',schoolId).order('name',{ascending:false}),

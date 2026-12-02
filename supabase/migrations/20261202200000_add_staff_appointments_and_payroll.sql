@@ -137,6 +137,37 @@ drop policy if exists "Finance staff record payroll payments" on public.school_p
 create policy "Finance staff record payroll payments" on public.school_payroll_payments for insert to authenticated
 with check (private.has_school_role(school_id,array['owner','admin','school_director','headteacher','bursar','assistant_bursar']::public.member_role[]));
 
+-- Allow finance officers to view staff names for salary preparation without granting staff-management actions.
+create or replace function public.platform_list_school_members(p_school_id uuid)
+returns table(user_id uuid,email text,full_name text,role text,active boolean,created_at timestamptz,email_confirmed_at timestamptz)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if not private.is_super_admin()
+     and not exists (
+       select 1 from public.school_members sm
+       where sm.school_id = p_school_id
+         and sm.user_id = (select auth.uid())
+         and sm.active = true
+         and sm.role::text in ('owner','school_director','admin','headteacher','bursar','assistant_bursar')
+     )
+  then
+    raise exception 'You do not have permission to view this school staff directory';
+  end if;
+
+  return query
+  select sm.user_id,u.email::text,
+    coalesce(u.raw_user_meta_data->>'full_name',u.raw_user_meta_data->>'name','')::text,
+    sm.role::text,sm.active,sm.created_at,u.email_confirmed_at
+  from public.school_members sm
+  join auth.users u on u.id=sm.user_id
+  where sm.school_id=p_school_id
+  order by sm.active desc,sm.created_at asc;
+end;
+$function$;
+
 -- Enforce tenant membership and same-school references at the database boundary.
 create or replace function private.validate_school_staff_appointment()
 returns trigger language plpgsql set search_path = '' as $

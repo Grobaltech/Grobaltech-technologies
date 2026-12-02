@@ -98,7 +98,6 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
  const classLearners=currentAssessment?enrolments.filter(x=>x.class_id===currentAssessment.class_id&&x.academic_year_id===currentAssessment.academic_year_id&&x.term_id===currentAssessment.term_id):[]
  const reportEnrolment=enrolments.find(x=>x.student_id===reportStudent&&x.term_id===reportTerm)
  const reportAssessments=assessments.filter(x=>x.term_id===reportTerm&&!!reportEnrolment&&x.class_id===reportEnrolment.class_id)
- const reportHasDraft=reportAssessments.some(x=>x.status!=='published')
  const reportExisting=reports.find(x=>x.student_id===reportStudent&&x.term_id===reportTerm)
  const reportMissingMarks=reportAssessments.filter(a=>!marks.some(m=>m.assessment_id===a.id&&m.student_id===reportStudent))
  const reportAllPublished=reportAssessments.length>0&&reportAssessments.every(x=>x.status==='published')

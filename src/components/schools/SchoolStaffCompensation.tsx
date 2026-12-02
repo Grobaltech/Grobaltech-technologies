@@ -9,7 +9,7 @@ type Appointment = { id:string; staff_user_id:string; job_title:string; employme
 type PayrollRun = { id:string; period_start:string; period_end:string; status:string; created_at:string }
 type PayrollItem = { id:string; payroll_run_id:string; appointment_id:string; staff_user_id:string; currency_code:string; base_amount:number; addon_breakdown:any[]; gross_due:number }
 type PayrollPayment = { id:string; payroll_item_id:string; amount:number; paid_on:string; payment_method:string; reference:string|null }
-type Props = { schoolId:string; primaryColor:string; staff:StaffMember[]; mode:'appointments'|'payroll' }
+type Props = { schoolId:string; primaryColor:string; staff:StaffMember[]; mode:'appointments'|'payroll'; onChange?:()=>Promise<void>|void }
 const frequencies = [{value:'daily',label:'Daily'},{value:'weekly',label:'Weekly'},{value:'monthly',label:'Monthly'},{value:'per_appearance',label:'Per appearance'}]
 const methods = [{value:'cash',label:'Cash'},{value:'mobile_money',label:'Mobile money'},{value:'bank',label:'Bank transfer'},{value:'cheque',label:'Cheque'},{value:'card',label:'Card'},{value:'other',label:'Other'}]
 const input='w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-blue-400'
@@ -22,7 +22,7 @@ function fmt(value:number,currency:string){try{return new Intl.NumberFormat(unde
 function nameOf(staff:StaffMember[],id:string){const member=staff.find(x=>x.user_id===id);return member?.full_name||member?.email||'Staff member'}
 function inclusiveDays(start:string,end:string){return Math.max(1,Math.floor((new Date(end+'T00:00:00').getTime()-new Date(start+'T00:00:00').getTime())/86400000)+1)}
 function unitsFor(frequency:string,start:string,end:string,manual:number){const days=inclusiveDays(start,end);if(frequency==='monthly')return 1;if(frequency==='weekly')return Math.max(1,Math.ceil(days/7));return Math.max(0,manual)}
-export default function SchoolStaffCompensation({schoolId,primaryColor,staff,mode}:Props){
+export default function SchoolStaffCompensation({schoolId,primaryColor,staff,mode,onChange}:Props){
  const [appointments,setAppointments]=useState<Appointment[]>([])
  const [runs,setRuns]=useState<PayrollRun[]>([])
  const [items,setItems]=useState<PayrollItem[]>([])
@@ -126,7 +126,7 @@ export default function SchoolStaffCompensation({schoolId,primaryColor,staff,mod
   const {data:auth}=await supabase.auth.getUser()
   const result=await supabase.from('school_payroll_payments').insert({school_id:schoolId,payroll_item_id:item.id,amount,paid_on:paymentForm.paid_on,payment_method:paymentForm.payment_method,reference:paymentForm.reference.trim()||null,recorded_by:auth.user?.id||null})
   if(result.error)setError(result.error.message);else{setPaymentForm({payroll_item_id:'',amount:'',paid_on:today(),payment_method:'cash',reference:''});setNotice('Salary payment recorded. The remaining balance has been recalculated.')}
-  await load();setSaving(false)
+  await load();await onChange?.();setSaving(false)
  }
  const memberOptions=staff.filter(x=>x.active)
  const itemForPayment=items.find(x=>x.id===paymentForm.payroll_item_id)

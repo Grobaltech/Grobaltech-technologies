@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ClipboardList, Printer, Users, UserRoundCheck, Plus, RefreshCw } from 'lucide-react'
+import { ClipboardList, Printer, Plus, RefreshCw } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
 type Props={section:'registers'|'prefects';schoolId:string;primaryColor:string}
@@ -84,7 +84,7 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
  return <div className="space-y-5">
   {error&&<div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
   {notice&&<div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
-  <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-black text-slate-900">{section==='registers'?'Class registers':'Prefects'}</h2><p className="mt-1 text-sm text-slate-500">{section==='registers'?'Take attendance and print the official class list.':'Appoint, review and manage school and class prefects.'}</p></div><button className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold" onClick={()=>window.print()}><Printer size={14} className="mr-1 inline"/> Print</button></div>
+  <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-black" style={{color:primaryColor}}>{section==='registers'?'Class registers':'Prefects'}</h2><p className="mt-1 text-sm text-slate-500">{section==='registers'?'Take attendance and print the official class list.':'Appoint, review and manage school and class prefects.'}</p></div><button className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold" onClick={()=>window.print()}><Printer size={14} className="mr-1 inline"/> Print</button></div>
   <div className="grid gap-3 sm:grid-cols-2"><label className="text-xs font-bold text-slate-500">Class<select className={field+' mt-1'} value={classId} onChange={e=>setClassId(e.target.value)}><option value="">Choose class</option>{classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label className="text-xs font-bold text-slate-500">Academic year<select className={field+' mt-1'} value={yearId} onChange={e=>setYearId(e.target.value)}><option value="">Choose year</option>{years.map(y=><option key={y.id} value={y.id}>{y.name}</option>)}</select></label></div>
   {section==='registers'?<>
    <div className="grid gap-3 sm:grid-cols-3"><label className="text-xs font-bold text-slate-500">Register date<input type="date" className={field+' mt-1'} value={date} onChange={e=>setDate(e.target.value)}/></label><label className="text-xs font-bold text-slate-500">Attendance session<select className={field+' mt-1'} value={session} onChange={e=>setSession(e.target.value)}><option value="school_day">School day</option><option value="winter">Winter</option><option value="prep">Prep</option></select></label><div className="flex items-end"><button className={button+' w-full'} disabled={saving||!classStudents.length} onClick={()=>void saveAttendance()}><ClipboardList size={15}/> Save attendance</button></div></div>

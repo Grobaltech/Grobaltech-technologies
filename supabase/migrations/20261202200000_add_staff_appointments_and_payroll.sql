@@ -86,7 +86,8 @@ alter table public.school_payroll_items enable row level security;
 alter table public.school_payroll_payments enable row level security;
 
 revoke all on public.school_staff_appointments,public.school_salary_addons,public.school_payroll_runs,public.school_payroll_items,public.school_payroll_payments from anon,authenticated;
-grant select,insert,update on public.school_staff_appointments,public.school_salary_addons,public.school_payroll_runs,public.school_payroll_items to authenticated;
+grant select,insert,update on public.school_staff_appointments,public.school_salary_addons,public.school_payroll_runs to authenticated;
+grant select,insert on public.school_payroll_items to authenticated;
 grant select,insert on public.school_payroll_payments to authenticated;
 
 drop policy if exists "School managers view staff appointments" on public.school_staff_appointments;
@@ -135,6 +136,46 @@ using (private.has_school_role(school_id,array['owner','admin','school_director'
 drop policy if exists "Finance staff record payroll payments" on public.school_payroll_payments;
 create policy "Finance staff record payroll payments" on public.school_payroll_payments for insert to authenticated
 with check (private.has_school_role(school_id,array['owner','admin','school_director','headteacher','bursar','assistant_bursar']::public.member_role[]));
+
+-- Enforce tenant membership and same-school references at the database boundary.
+create or replace function private.validate_school_staff_appointment()
+returns trigger language plpgsql set search_path = '' as $
+begin
+ if not exists(select 1 from public.school_members m where m.school_id=new.school_id and m.user_id=new.staff_user_id and m.active is true) then
+  raise exception 'The selected staff account is not an active member of this school';
+ end if;
+ return new;
+end; $;
+revoke all on function private.validate_school_staff_appointment() from public;
+drop trigger if exists validate_school_staff_appointment_before_write on public.school_staff_appointments;
+create trigger validate_school_staff_appointment_before_write before insert or update of school_id,staff_user_id on public.school_staff_appointments for each row execute function private.validate_school_staff_appointment();
+
+create or replace function private.validate_school_salary_addon()
+returns trigger language plpgsql set search_path = '' as $
+begin
+ if not exists(select 1 from public.school_staff_appointments a where a.id=new.appointment_id and a.school_id=new.school_id) then
+  raise exception 'Salary add-on appointment must belong to the same school';
+ end if;
+ return new;
+end; $;
+revoke all on function private.validate_school_salary_addon() from public;
+drop trigger if exists validate_school_salary_addon_before_write on public.school_salary_addons;
+create trigger validate_school_salary_addon_before_write before insert or update of school_id,appointment_id on public.school_salary_addons for each row execute function private.validate_school_salary_addon();
+
+create or replace function private.validate_school_payroll_item()
+returns trigger language plpgsql set search_path = '' as $
+declare v_run_school uuid; v_start date; v_end date; v_appointment_school uuid; v_staff uuid; v_appointment_start date; v_appointment_end date;
+begin
+ select school_id,period_start,period_end into v_run_school,v_start,v_end from public.school_payroll_runs where id=new.payroll_run_id;
+ select school_id,staff_user_id,start_date,end_date into v_appointment_school,v_staff,v_appointment_start,v_appointment_end from public.school_staff_appointments where id=new.appointment_id;
+ if v_run_school is null or v_appointment_school is null then raise exception 'Payroll run or staff appointment not found'; end if;
+ if v_run_school<>new.school_id or v_appointment_school<>new.school_id or v_staff<>new.staff_user_id then raise exception 'Payroll item references must belong to the same school and staff member'; end if;
+ if v_appointment_start>v_end or (v_appointment_end is not null and v_appointment_end<v_start) then raise exception 'Staff appointment does not overlap this payroll period'; end if;
+ return new;
+end; $;
+revoke all on function private.validate_school_payroll_item() from public;
+drop trigger if exists validate_school_payroll_item_before_insert on public.school_payroll_items;
+create trigger validate_school_payroll_item_before_insert before insert on public.school_payroll_items for each row execute function private.validate_school_payroll_item();
 
 -- Prevent duplicate/overpaid salary payments even if multiple users submit concurrently.
 create or replace function private.validate_school_payroll_payment()

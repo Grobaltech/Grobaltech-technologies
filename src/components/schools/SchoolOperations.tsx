@@ -7,6 +7,11 @@ type Section = 'students'|'staff'|'academics'|'finance'
 type Person = { id:string; first_name:string; last_name:string; other_names:string|null; phone:string|null; email:string|null; date_of_birth:string|null; sex:string|null }
 type Student = { id:string; person_id:string; admission_no:string|null; learner_id:string|null; status:string; boarding:boolean; person?:Person }
 type Staff = { user_id:string; email:string; full_name:string; role:string; active:boolean; created_at:string }
+type LearnerEnrolment = { id:string; enrolled_on:string; status:string; roll_number:string|null; class_name:string; academic_year:string; term_label:string|null }
+type LearnerGuardian = { id:string; name:string; relationship:string; phone:string|null; email:string|null; pays_fees:boolean; primary_sms:boolean }
+type LearnerMark = { id:string; score:number; remarks:string|null; title:string; max_score:number; subject:string; year:string; term:string }
+type LearnerProfile = { enrolments:LearnerEnrolment[]; guardians:LearnerGuardian[]; marks:LearnerMark[] }
+
 type SchoolClass = { id:string; name:string; level_code:string }
 type CatalogueSubject = { id:string; code:string; name:string; category:string }
 type LearningArea = { id:string; code:string; name:string }
@@ -46,7 +51,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
  const [search,setSearch]=useState('')
- const [students,setStudents]=useState<Student[]>([])
+ const [students,setStudents]=useState<Student[]>([])\n const [selectedLearner,setSelectedLearner]=useState<Student|null>(null)\n const [learnerProfile,setLearnerProfile]=useState<LearnerProfile|null>(null)\n const [profileLoading,setProfileLoading]=useState(false)\n const [profileError,setProfileError]=useState('')
  const [staff,setStaff]=useState<Staff[]>([])
  const [classes,setClasses]=useState<SchoolClass[]>([])
  const [selectedCycles,setSelectedCycles]=useState<string[]>([])
@@ -181,6 +186,63 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
   setSaving(false)
  }
 
+ async function openLearnerProfile(student:Student){
+  setSelectedLearner(student);setLearnerProfile(null);setProfileError('');setProfileLoading(true)
+  try{
+   const enrolmentResult=await supabase.from('school_student_enrolments').select('id,enrolled_on,status,roll_number,class_id,academic_year_id,term_id').eq('school_id',schoolId).eq('student_id',student.id).order('enrolled_on',{ascending:false})
+   if(enrolmentResult.error)throw enrolmentResult.error
+   const enrolments=enrolmentResult.data||[]
+   const classIds=[...new Set(enrolments.map((row:any)=>row.class_id))]
+   const yearIds=[...new Set(enrolments.map((row:any)=>row.academic_year_id))]
+   const termIds=[...new Set(enrolments.map((row:any)=>row.term_id).filter(Boolean))]
+   const [classResult,yearResult,termResult,linkResult,markResult]=await Promise.all([
+    classIds.length?supabase.from('classes').select('id,name').eq('school_id',schoolId).in('id',classIds):Promise.resolve({data:[],error:null}),
+    yearIds.length?supabase.from('academic_years').select('id,name').eq('school_id',schoolId).in('id',yearIds):Promise.resolve({data:[],error:null}),
+    termIds.length?supabase.from('terms').select('id,number').eq('school_id',schoolId).in('id',termIds):Promise.resolve({data:[],error:null}),
+    supabase.from('student_guardians').select('guardian_id,relationship,pays_fees,primary_sms').eq('school_id',schoolId).eq('student_id',student.id),
+    supabase.from('school_assessment_marks').select('id,score,remarks,assessment_id').eq('school_id',schoolId).eq('student_id',student.id).order('updated_at',{ascending:false}).limit(150)
+   ])
+   for(const result of [classResult,yearResult,termResult,linkResult,markResult])if(result.error)throw result.error
+   const classMap=new Map((classResult.data||[]).map((row:any)=>[row.id,row.name]))
+   const yearMap=new Map((yearResult.data||[]).map((row:any)=>[row.id,row.name]))
+   const termMap=new Map((termResult.data||[]).map((row:any)=>[row.id,'Term '+row.number]))
+   const history=enrolments.map((row:any)=>({id:row.id,enrolled_on:row.enrolled_on,status:row.status,roll_number:row.roll_number,class_name:classMap.get(row.class_id)||'Class not recorded',academic_year:yearMap.get(row.academic_year_id)||'Academic year not recorded',term_label:row.term_id?termMap.get(row.term_id)||null:null}))
+   const guardianLinks=linkResult.data||[]
+   let guardians:LearnerGuardian[]=[]
+   if(guardianLinks.length){
+    const guardianIds=guardianLinks.map((row:any)=>row.guardian_id)
+    const guardianResult=await supabase.from('guardians').select('id,person_id').eq('school_id',schoolId).in('id',guardianIds)
+    if(guardianResult.error)throw guardianResult.error
+    const personIds=(guardianResult.data||[]).map((row:any)=>row.person_id)
+    const peopleResult=personIds.length?await supabase.from('persons').select('id,first_name,last_name,other_names,phone,email').eq('school_id',schoolId).in('id',personIds):{data:[],error:null}
+    if(peopleResult.error)throw peopleResult.error
+    const guardianById=new Map((guardianResult.data||[]).map((row:any)=>[row.id,row]))
+    const personById=new Map((peopleResult.data||[]).map((row:any)=>[row.id,row]))
+    guardians=guardianLinks.map((link:any)=>{const guardian:any=guardianById.get(link.guardian_id);const person:any=guardian?personById.get(guardian.person_id):null;return{id:link.guardian_id,name:person?[person.first_name,person.other_names,person.last_name].filter(Boolean).join(' '):'Guardian',relationship:link.relationship||'Guardian',phone:person?.phone||null,email:person?.email||null,pays_fees:Boolean(link.pays_fees),primary_sms:Boolean(link.primary_sms)}})
+   }
+   const marks=markResult.data||[]
+   const assessmentIds=[...new Set(marks.map((row:any)=>row.assessment_id))]
+   let assessments:any[]=[]
+   if(assessmentIds.length){const result=await supabase.from('school_assessments').select('id,title,max_score,subject_id,academic_year_id,term_id').eq('school_id',schoolId).in('id',assessmentIds);if(result.error)throw result.error;assessments=result.data||[]}
+   const subjectIds=[...new Set(assessments.map(row=>row.subject_id))]
+   const assessmentYearIds=[...new Set(assessments.map(row=>row.academic_year_id))]
+   const assessmentTermIds=[...new Set(assessments.map(row=>row.term_id))]
+   const [subjectResult,assessmentYears,assessmentTerms]=await Promise.all([
+    subjectIds.length?supabase.from('curriculum_subjects').select('id,name').in('id',subjectIds):Promise.resolve({data:[],error:null}),
+    assessmentYearIds.length?supabase.from('academic_years').select('id,name').eq('school_id',schoolId).in('id',assessmentYearIds):Promise.resolve({data:[],error:null}),
+    assessmentTermIds.length?supabase.from('terms').select('id,number').eq('school_id',schoolId).in('id',assessmentTermIds):Promise.resolve({data:[],error:null})
+   ])
+   for(const result of [subjectResult,assessmentYears,assessmentTerms])if(result.error)throw result.error
+   const assessmentMap=new Map(assessments.map(row=>[row.id,row]))
+   const subjectMap=new Map((subjectResult.data||[]).map((row:any)=>[row.id,row.name]))
+   const assessmentYearMap=new Map((assessmentYears.data||[]).map((row:any)=>[row.id,row.name]))
+   const assessmentTermMap=new Map((assessmentTerms.data||[]).map((row:any)=>[row.id,'Term '+row.number]))
+   const performance=marks.map((mark:any)=>{const assessment:any=assessmentMap.get(mark.assessment_id);return{id:mark.id,score:Number(mark.score),remarks:mark.remarks,title:assessment?.title||'Assessment',max_score:Number(assessment?.max_score||100),subject:subjectMap.get(assessment?.subject_id)||'Subject',year:assessmentYearMap.get(assessment?.academic_year_id)||'—',term:assessmentTermMap.get(assessment?.term_id)||'—'}})
+   setLearnerProfile({enrolments:history,guardians,marks:performance})
+  }catch(err){setProfileError(err instanceof Error?err.message:'Unable to load this learner profile.')}
+  finally{setProfileLoading(false)}
+ }
+
  async function updateStudentStatus(student:Student,status:string){
   setSaving(true);setError('');setNotice('')
   const {error:actionError}=await supabase.from('students').update({status}).eq('id',student.id).eq('school_id',schoolId)
@@ -301,10 +363,35 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
    </Panel>}
    <Panel title="Learner directory" detail="Search by learner name or admission number.">
     <div className="mb-4 max-w-md"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search learners…" className={inputClass+' pl-10'}/></div></div>
-    {filteredStudents.length===0?<Empty title="No learners found" detail="Register the first learner above or change your search."/>:<div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead><tr className="border-b border-slate-100 text-xs text-slate-400"><th className="px-3 py-3">Learner</th><th className="px-3 py-3">Admission no.</th><th className="px-3 py-3">Phone</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Type</th></tr></thead><tbody>{filteredStudents.map(student=><tr key={student.id} className="border-b border-slate-50"><td className="px-3 py-3 font-bold text-slate-800">{student.person?[student.person.first_name,student.person.other_names,student.person.last_name].filter(Boolean).join(' '):'Learner'}</td><td className="px-3 py-3 text-slate-500">{student.admission_no||student.learner_id||'—'}</td><td className="px-3 py-3 text-slate-500">{student.person?.phone||'—'}</td><td className="px-3 py-3"><select aria-label="Learner status" disabled={saving} value={student.status} onChange={e=>void updateStudentStatus(student,e.target.value)} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold capitalize text-slate-700">{['applicant','enrolled','transferred','completed','withdrawn'].map(status=><option key={status} value={status}>{status}</option>)}</select></td><td className="px-3 py-3 text-slate-500">{student.boarding?'Boarding':'Day'}</td></tr>)}</tbody></table></div>}
+    {filteredStudents.length===0?<Empty title="No learners found" detail="Register the first learner above or change your search."/>:<div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead><tr className="border-b border-slate-100 text-xs text-slate-400"><th className="px-3 py-3">Learner</th><th className="px-3 py-3">Admission no.</th><th className="px-3 py-3">Phone</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Type</th></tr></thead><tbody>{filteredStudents.map(student=><tr key={student.id} className="border-b border-slate-50"><td className="px-3 py-3"><button type="button" onClick={()=>void openLearnerProfile(student)} className="text-left font-bold text-blue-700 underline-offset-4 hover:underline">{student.person?[student.person.first_name,student.person.other_names,student.person.last_name].filter(Boolean).join(' '):'Learner'}<span className="ml-1 text-[10px] font-semibold text-slate-400">View profile</span></button></td><td className="px-3 py-3 text-slate-500">{student.admission_no||student.learner_id||'—'}</td><td className="px-3 py-3 text-slate-500">{student.person?.phone||'—'}</td><td className="px-3 py-3"><select aria-label="Learner status" disabled={saving} value={student.status} onChange={e=>void updateStudentStatus(student,e.target.value)} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold capitalize text-slate-700">{['applicant','enrolled','transferred','completed','withdrawn'].map(status=><option key={status} value={status}>{status}</option>)}</select></td><td className="px-3 py-3 text-slate-500">{student.boarding?'Boarding':'Day'}</td></tr>)}</tbody></table></div>}
    </Panel>
   </>}
 
+  {section==='students'&&selectedLearner&&<div className="fixed inset-0 z-[80] overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-label="Learner profile">
+   <div className="mx-auto my-4 max-w-5xl overflow-hidden rounded-3xl bg-white shadow-2xl sm:my-8">
+    <div className="flex flex-wrap items-start justify-between gap-4 p-5 text-white sm:p-7" style={{background:primaryColor}}>
+     <div><p className="text-xs font-bold uppercase tracking-widest text-white/75">Learner profile</p><h2 className="mt-1 text-2xl font-black">{selectedLearner.person?[selectedLearner.person.first_name,selectedLearner.person.other_names,selectedLearner.person.last_name].filter(Boolean).join(' '):'Learner'}</h2><p className="mt-1 text-sm text-white/80">{selectedLearner.admission_no||selectedLearner.learner_id||'Admission number not assigned'} · {selectedLearner.status.replaceAll('_',' ')}</p></div>
+     <button type="button" onClick={()=>{setSelectedLearner(null);setLearnerProfile(null)}} className="rounded-xl border border-white/30 px-3 py-2 text-sm font-bold hover:bg-white/10">Close</button>
+    </div>
+    <div className="space-y-5 p-4 sm:p-6">
+     {profileError&&<div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{profileError}</div>}
+     {profileLoading?<div className="grid min-h-40 place-items-center text-sm text-slate-500"><Loader2 className="animate-spin" size={24}/>Loading learner records…</div>:learnerProfile&&<>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+       {[['Date of birth',date(selectedLearner.person?.date_of_birth||null)],['Sex',selectedLearner.person?.sex||'—'],['Learner phone',selectedLearner.person?.phone||'—'],['Email',selectedLearner.person?.email||'—']].map(([label,value])=><div key={label} className="rounded-2xl bg-slate-50 p-4"><p className="text-xs font-bold text-slate-500">{label}</p><p className="mt-1 break-words text-sm font-bold text-slate-800">{value}</p></div>)}
+      </div>
+      <Panel title="Enrolment history" detail="Admission and class placement history across academic years.">
+       {learnerProfile.enrolments.length?<div className="overflow-x-auto"><table className="w-full min-w-[580px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-400"><th className="px-3 py-2">Enrolment date</th><th className="px-3 py-2">Academic year</th><th className="px-3 py-2">Class</th><th className="px-3 py-2">Term</th><th className="px-3 py-2">Roll no.</th><th className="px-3 py-2">Status</th></tr></thead><tbody>{learnerProfile.enrolments.map(item=><tr key={item.id} className="border-b border-slate-50"><td className="px-3 py-3">{date(item.enrolled_on)}</td><td className="px-3 py-3">{item.academic_year}</td><td className="px-3 py-3">{item.class_name}</td><td className="px-3 py-3">{item.term_label||'—'}</td><td className="px-3 py-3">{item.roll_number||'—'}</td><td className="px-3 py-3 capitalize">{item.status}</td></tr>)}</tbody></table></div>:<Empty title="No enrolment history" detail="The learner has not yet been enrolled into a class and academic year."/>}
+      </Panel>
+      <Panel title="Parents & guardians" detail="Contact details and communication responsibilities recorded by the school.">
+       {learnerProfile.guardians.length?<div className="grid gap-3 md:grid-cols-2">{learnerProfile.guardians.map(item=><div key={item.id} className="rounded-2xl border border-slate-100 p-4"><div className="flex items-start justify-between gap-2"><div><h3 className="font-extrabold text-slate-900">{item.name}</h3><p className="mt-1 text-xs capitalize text-slate-500">{item.relationship.replaceAll('_',' ')}</p></div>{item.primary_sms&&<span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700">Primary contact</span>}</div><p className="mt-3 text-sm text-slate-700">{item.phone||'No phone recorded'}</p><p className="mt-1 break-all text-xs text-slate-500">{item.email||'No email recorded'}</p><div className="mt-3 flex flex-wrap gap-2 text-[10px] font-bold text-slate-500">{item.pays_fees&&<span className="rounded-lg bg-slate-50 px-2 py-1">Fee payer</span>}{item.primary_sms&&<span className="rounded-lg bg-slate-50 px-2 py-1">SMS recipient</span>}</div></div>)}</div>:<Empty title="No parent or guardian contacts" detail="Guardian records can be added through learner admission and registration."/>}
+      </Panel>
+      <Panel title="Academic performance" detail="Assessment scores recorded for this learner, newest first.">
+       {learnerProfile.marks.length?<div className="overflow-x-auto"><table className="w-full min-w-[640px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-400"><th className="px-3 py-2">Assessment</th><th className="px-3 py-2">Subject</th><th className="px-3 py-2">Year / term</th><th className="px-3 py-2">Score</th><th className="px-3 py-2">Percentage</th></tr></thead><tbody>{learnerProfile.marks.map(item=><tr key={item.id} className="border-b border-slate-50"><td className="px-3 py-3">{item.title}</td><td className="px-3 py-3">{item.subject}</td><td className="px-3 py-3">{item.year} · {item.term}</td><td className="px-3 py-3 font-bold">{item.score} / {item.max_score}</td><td className="px-3 py-3">{item.max_score?Math.round(item.score/item.max_score*100)+'%':'—'}</td></tr>)}</tbody></table></div>:<Empty title="No examination results yet" detail="Published and recorded assessment marks will appear here as teachers enter results."/>}
+      </Panel>
+     </>}
+    </div>
+   </div>
+  </div>}
   {section==='staff'&&!loading&&<>
    <div className="grid gap-4 sm:grid-cols-3"><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Staff accounts</p><p className="mt-2 text-2xl font-black">{staff.length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Active access</p><p className="mt-2 text-2xl font-black">{staff.filter(item=>item.active).length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Suspended</p><p className="mt-2 text-2xl font-black">{staff.filter(item=>!item.active).length}</p></div></div>
    <Panel title="Assign a staff role" detail="The staff member must already have registered a Grobaltech school account with this email.">

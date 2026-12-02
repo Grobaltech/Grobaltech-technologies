@@ -163,6 +163,9 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
     ])
     if(itemsResult.error)throw itemsResult.error;if(paymentsResult.error)throw paymentsResult.error;if(expenseResult.error)throw expenseResult.error;if(yearResult.error)throw yearResult.error;if(classResult.error)throw classResult.error
     setFeeItems((itemsResult.data||[]) as FeeItem[]);setPayments((paymentsResult.data||[]) as FeePayment[]);setExpenses((expenseResult.data||[]) as Expense[]);setYears((yearResult.data||[]) as AcademicYear[]);setClasses((classResult.data||[]) as SchoolClass[])
+    const staffResult=await supabase.rpc('platform_list_school_members',{p_school_id:schoolId})
+    if(staffResult.error)throw staffResult.error
+    setStaff((staffResult.data||[]) as Staff[])
     const rows=await loadStudents()
     if(rows.length)setPaymentForm(current=>({...current,student_id:rows.some(row=>row.id===current.student_id)?current.student_id:rows[0].id}))
    }

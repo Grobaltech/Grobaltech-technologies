@@ -22,7 +22,7 @@ type NurseryObservation = { id:string; student_id:string; learning_area_id:strin
 type SchoolCombination = { id:string; code:string; name:string }
 type AcademicYear = { id:string; name:string; starts_on:string; ends_on:string }
 type Term = { id:string; academic_year_id:string; number:number; starts_on:string; ends_on:string; status:string }
-type FeeItem = { id:string; name:string; amount:number; currency_code:string; due_date:string|null; active:boolean; academic_year_id:string|null; class_id:string|null }
+type FeeItem = { id:string; name:string; amount:number; currency_code:string; due_date:string|null; active:boolean; academic_year_id:string|null; class_id:string|null; student_category:'all'|'boarder'|'day' }
 type FeePayment = { id:string; student_id:string; fee_item_id:string|null; assessment_id?:string|null; amount:number; currency_code:string; paid_on:string; payment_method:string; reference:string|null }
 type FeeAssessment = { id:string; student_id:string; fee_item_id:string; term_id:string; amount:number; currency_code:string; status:string; due_date:string|null }
 type Expense = { id:string; expense_date:string; category:string; description:string; amount:number; currency_code:string; payee:string|null; payment_method:string; reference:string|null; is_recurring:boolean; period_label:string|null; notes:string|null; is_demo_data:boolean }
@@ -158,7 +158,7 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
    }
    if(section==='finance'){
     const [itemsResult,paymentsResult,expenseResult,yearResult,classResult,termResult,assessmentResult]=await Promise.all([
-     supabase.from('school_fee_items').select('id,name,amount,currency_code,due_date,active,academic_year_id,class_id').eq('school_id',schoolId).order('created_at',{ascending:false}),
+     supabase.from('school_fee_items').select('id,name,amount,currency_code,due_date,active,academic_year_id,class_id,student_category').eq('school_id',schoolId).order('created_at',{ascending:false}),
      supabase.from('school_fee_payments').select('id,student_id,fee_item_id,amount,currency_code,paid_on,payment_method,reference').eq('school_id',schoolId).order('paid_on',{ascending:false}).limit(100),
      supabase.from('school_expenses').select('id,expense_date,category,description,amount,currency_code,payee,payment_method,reference,is_recurring,period_label,notes,is_demo_data').eq('school_id',schoolId).order('expense_date',{ascending:false}).limit(300),
      supabase.from('academic_years').select('id,name,starts_on,ends_on').eq('school_id',schoolId).order('starts_on',{ascending:false}),

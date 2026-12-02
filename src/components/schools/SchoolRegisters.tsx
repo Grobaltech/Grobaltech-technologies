@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { ClipboardList, Printer, Users, UserRoundCheck, Plus, RefreshCw } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
@@ -48,6 +49,7 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
   finally{setLoading(false)}
  }
  useEffect(()=>{void load()},[schoolId,section])
+ useEffect(()=>{if(section!=='registers'||!schoolId)return;let live=true;void supabase.from('student_attendance_records').select('student_id,status').eq('school_id',schoolId).eq('attendance_date',date).eq('session_type',session).then(({data,error})=>{if(!live)return;if(error)setError(error.message);else setAttendance(Object.fromEntries((data||[]).map(x=>[x.student_id,x.status]))) });return()=>{live=false}},[schoolId,section,date,session])
  const classStudents=useMemo(()=>enrolments.filter(x=>x.class_id===classId&&x.academic_year_id===yearId).map(e=>({...students.find(s=>s.id===e.student_id)!,roll_number:e.roll_number})).filter(x=>x.id).sort((a,b)=>(a.roll_number||'').localeCompare(b.roll_number||'')||a.name.localeCompare(b.name)),[enrolments,students,classId,yearId])
  const name=(id:string)=>students.find(x=>x.id===id)?.name||'Learner'
  const className=(id:string)=>classes.find(x=>x.id===id)?.name||'Class'
@@ -63,10 +65,10 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
   }catch(e){setError(e instanceof Error?e.message:'Unable to save attendance.')}
   finally{setSaving(false)}
  }
- async function appointPrefect(e:React.FormEvent){
+ async function appointPrefect(e:FormEvent){
   e.preventDefault();setSaving(true);setError('');setNotice('')
   try{
-   const r=await supabase.from('school_prefect_appointments').insert({school_id:schoolId,...prefectForm,ends_on:prefectForm.ends_on||null,notes:prefectForm.notes||null})
+   const r=await supabase.from('school_prefect_appointments').insert({school_id:schoolId,...prefectForm,class_id:classId,academic_year_id:yearId,ends_on:prefectForm.ends_on||null,notes:prefectForm.notes||null})
    if(r.error)throw r.error
    setNotice('Prefect appointment saved.')
    setPrefectForm(x=>({...x,student_id:'',notes:''}))

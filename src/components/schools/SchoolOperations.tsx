@@ -23,6 +23,8 @@ type AcademicYear = { id:string; name:string; starts_on:string; ends_on:string }
 type Term = { id:string; academic_year_id:string; number:number; starts_on:string; ends_on:string; status:string }
 type FeeItem = { id:string; name:string; amount:number; currency_code:string; due_date:string|null; active:boolean; academic_year_id:string|null; class_id:string|null }
 type FeePayment = { id:string; student_id:string; fee_item_id:string|null; amount:number; currency_code:string; paid_on:string; payment_method:string; reference:string|null }
+type Expense = { id:string; expense_date:string; category:string; description:string; amount:number; currency_code:string; payee:string|null; payment_method:string; reference:string|null; is_recurring:boolean; period_label:string|null; notes:string|null; is_demo_data:boolean }
+const expenseCategories=[['salaries','Staff salaries & wages'],['feeding','Feeding & kitchen'],['transport','Transport & fuel'],['utilities','Water & electricity'],['learning_materials','Books & learning materials'],['maintenance','Repairs & maintenance'],['medical','Medical & first aid'],['rent','Rent & property'],['security','Security'],['administration','Administration'],['other','Other expenses']] as const
 type Props = { section:Section; schoolId:string; primaryColor:string }
 
 const roleOptions = [
@@ -76,6 +78,9 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
  const [terms,setTerms]=useState<Term[]>([])
  const [feeItems,setFeeItems]=useState<FeeItem[]>([])
  const [payments,setPayments]=useState<FeePayment[]>([])
+ const [expenses,setExpenses]=useState<Expense[]>([])
+ const [financeTab,setFinanceTab]=useState<'fees'|'expenses'>('fees')
+ const [expenseForm,setExpenseForm]=useState({expense_date:new Date().toISOString().slice(0,10),category:'feeding',description:'',amount:'',currency_code:'UGX',payee:'',payment_method:'cash',reference:'',is_recurring:false,period_label:'',notes:''})
  const [studentForm,setStudentForm]=useState({first_name:'',last_name:'',other_names:'',admission_no:'',phone:'',email:'',date_of_birth:'',sex:'',boarding:false})
  const [passportPhoto,setPassportPhoto]=useState<File|null>(null)
  const [staffForm,setStaffForm]=useState({email:'',role:'teacher'})
@@ -148,14 +153,15 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
     setCombinations((combinationResult.data||[]) as SchoolCombination[])
    }
    if(section==='finance'){
-    const [itemsResult,paymentsResult,yearResult,classResult]=await Promise.all([
+    const [itemsResult,paymentsResult,expenseResult,yearResult,classResult]=await Promise.all([
      supabase.from('school_fee_items').select('id,name,amount,currency_code,due_date,active,academic_year_id,class_id').eq('school_id',schoolId).order('created_at',{ascending:false}),
      supabase.from('school_fee_payments').select('id,student_id,fee_item_id,amount,currency_code,paid_on,payment_method,reference').eq('school_id',schoolId).order('paid_on',{ascending:false}).limit(100),
+     supabase.from('school_expenses').select('id,expense_date,category,description,amount,currency_code,payee,payment_method,reference,is_recurring,period_label,notes,is_demo_data').eq('school_id',schoolId).order('expense_date',{ascending:false}).limit(300),
      supabase.from('academic_years').select('id,name,starts_on,ends_on').eq('school_id',schoolId).order('starts_on',{ascending:false}),
      supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('level_code')
     ])
-    if(itemsResult.error)throw itemsResult.error;if(paymentsResult.error)throw paymentsResult.error;if(yearResult.error)throw yearResult.error;if(classResult.error)throw classResult.error
-    setFeeItems((itemsResult.data||[]) as FeeItem[]);setPayments((paymentsResult.data||[]) as FeePayment[]);setYears((yearResult.data||[]) as AcademicYear[]);setClasses((classResult.data||[]) as SchoolClass[])
+    if(itemsResult.error)throw itemsResult.error;if(paymentsResult.error)throw paymentsResult.error;if(expenseResult.error)throw expenseResult.error;if(yearResult.error)throw yearResult.error;if(classResult.error)throw classResult.error
+    setFeeItems((itemsResult.data||[]) as FeeItem[]);setPayments((paymentsResult.data||[]) as FeePayment[]);setExpenses((expenseResult.data||[]) as Expense[]);setYears((yearResult.data||[]) as AcademicYear[]);setClasses((classResult.data||[]) as SchoolClass[])
     const rows=await loadStudents()
     if(rows.length)setPaymentForm(current=>({...current,student_id:rows.some(row=>row.id===current.student_id)?current.student_id:rows[0].id}))
    }
@@ -342,6 +348,21 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
   if(actionError)setError(actionError.message);else{setFeeForm({name:'',amount:'',currency_code:'UGX',academic_year_id:'',class_id:'',due_date:''});setNotice('School fee item created.');}
   await load();setSaving(false)
  }
+ async function recordExpense(event:FormEvent){
+  event.preventDefault();setSaving(true);setError('');setNotice('')
+  const {data:auth}=await supabase.auth.getUser()
+  const {error:actionError}=await supabase.from('school_expenses').insert({
+   school_id:schoolId,expense_date:expenseForm.expense_date,category:expenseForm.category,
+   description:expenseForm.description.trim(),amount:Number(expenseForm.amount),currency_code:expenseForm.currency_code.toUpperCase(),
+   payee:expenseForm.payee.trim()||null,payment_method:expenseForm.payment_method,reference:expenseForm.reference.trim()||null,
+   is_recurring:expenseForm.is_recurring,period_label:expenseForm.period_label.trim()||null,notes:expenseForm.notes.trim()||null,
+   created_by:auth.user?.id||null,is_demo_data:false
+  })
+  if(actionError)setError(actionError.message)
+  else{setExpenseForm(current=>({...current,description:'',amount:'',payee:'',reference:'',period_label:'',notes:'',is_recurring:false}));setNotice('Expense recorded in the school expense ledger.')}
+  await load();setSaving(false)
+ }
+
  async function recordPayment(event:FormEvent){
   event.preventDefault();setSaving(true);setError('');setNotice('')
   const selectedFee=feeItems.find(item=>item.id===paymentForm.fee_item_id)
@@ -476,6 +497,11 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
   </>}
 
   {section==='finance'&&!loading&&<>
+   <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2">
+    <button type="button" onClick={()=>setFinanceTab('fees')} className={'rounded-xl px-4 py-2.5 text-sm font-bold transition '+(financeTab==='fees'?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-50')}>Fees & collections</button>
+    <button type="button" onClick={()=>setFinanceTab('expenses')} className={'rounded-xl px-4 py-2.5 text-sm font-bold transition '+(financeTab==='expenses'?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-50')}>Expenses</button>
+   </div>
+   {financeTab==='fees'&&<>
    <div className="grid gap-4 sm:grid-cols-3"><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Fee schedules</p><p className="mt-2 text-2xl font-black">{feeItems.length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Receipts recorded</p><p className="mt-2 text-2xl font-black">{payments.length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Collections by currency</p><div className="mt-2 flex flex-wrap gap-2">{Object.entries(totalByCurrency).length?Object.entries(totalByCurrency).map(([currency,total])=><span key={currency} className="text-lg font-black">{money(total,currency)}</span>):<span className="text-sm text-slate-400">No receipts yet</span>}</div></div></div>
    <div className="grid gap-5 xl:grid-cols-2">
     <Panel title="Create a fee item" detail="Set a fee for the whole school or target a class and academic year."><form onSubmit={addFeeItem} className="grid gap-3 sm:grid-cols-2"><Field label="Fee description"><input required value={feeForm.name} onChange={e=>setFeeForm(v=>({...v,name:e.target.value}))} placeholder="Tuition – Term 1" className={inputClass}/></Field><Field label="Amount"><input required min="1" type="number" value={feeForm.amount} onChange={e=>setFeeForm(v=>({...v,amount:e.target.value}))} className={inputClass}/></Field><Field label="Currency"><select value={feeForm.currency_code} onChange={e=>setFeeForm(v=>({...v,currency_code:e.target.value}))} className={inputClass}><option>UGX</option><option>USD</option><option>KES</option><option>RWF</option><option>TZS</option></select></Field><Field label="Academic year"><select value={feeForm.academic_year_id} onChange={e=>setFeeForm(v=>({...v,academic_year_id:e.target.value}))} className={inputClass}><option value="">All years</option>{years.map(year=><option key={year.id} value={year.id}>{year.name}</option>)}</select></Field><Field label="Class (optional)"><select value={feeForm.class_id} onChange={e=>setFeeForm(v=>({...v,class_id:e.target.value}))} className={inputClass}><option value="">All classes</option>{classes.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></Field><Field label="Due date"><input type="date" value={feeForm.due_date} onChange={e=>setFeeForm(v=>({...v,due_date:e.target.value}))} className={inputClass}/></Field><button disabled={saving} className={buttonClass}><Plus size={16}/> Save fee item</button></form></Panel>
@@ -483,6 +509,33 @@ export default function SchoolOperations({section,schoolId,primaryColor}:Props) 
     <Panel title="Fee schedule" detail="Configured fees for this school.">{feeItems.length?<div className="space-y-2">{feeItems.map(item=><div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3"><div><strong className="text-sm text-slate-800">{item.name}</strong><p className="mt-1 text-xs text-slate-500">{item.due_date?'Due '+date(item.due_date):'No due date'} · {item.active?'Active':'Inactive'}</p></div><strong className="text-sm" style={{color:primaryColor}}>{money(Number(item.amount),item.currency_code)}</strong></div>)}</div>:<Empty title="No fees configured" detail="Create the first fee item above."/>}</Panel>
     <Panel title="Recent receipts" detail="Latest 100 school fee receipts.">{payments.length?<div className="space-y-2">{payments.slice(0,20).map(payment=><div key={payment.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3"><div><strong className="text-sm text-slate-800">{studentName(payment.student_id)}</strong><p className="mt-1 text-xs text-slate-500">{date(payment.paid_on)} · {payment.payment_method.replaceAll('_',' ')}{payment.reference?' · '+payment.reference:''}</p></div><strong className="text-sm" style={{color:primaryColor}}>{money(Number(payment.amount),payment.currency_code)}</strong></div>)}</div>:<Empty title="No payments recorded" detail="Receipts will appear here after the bursar records a payment."/>}</Panel>
    </div>
+   </>}
+   {financeTab==='expenses'&&<>
+    <div className="grid gap-4 sm:grid-cols-3">
+     <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Recorded expenses</p><p className="mt-2 text-2xl font-black">{expenses.length}</p></div>
+     <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Total by currency</p><div className="mt-2 flex flex-wrap gap-2">{Object.entries(expenses.reduce<Record<string,number>>((totals,item)=>{totals[item.currency_code]=(totals[item.currency_code]||0)+Number(item.amount);return totals},{})).map(([currency,total])=><span key={currency} className="text-lg font-black">{money(total,currency)}</span>)}</div></div>
+     <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Recurring expenses</p><p className="mt-2 text-2xl font-black">{expenses.filter(item=>item.is_recurring).length}</p></div>
+    </div>
+    <Panel title="Record an expense" detail="Capture salaries, feeding, transport, utilities and other school operating costs.">
+     <form onSubmit={recordExpense} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <Field label="Expense date"><input required type="date" value={expenseForm.expense_date} onChange={e=>setExpenseForm(v=>({...v,expense_date:e.target.value}))} className={inputClass}/></Field>
+      <Field label="Category"><select value={expenseForm.category} onChange={e=>setExpenseForm(v=>({...v,category:e.target.value}))} className={inputClass}>{expenseCategories.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></Field>
+      <Field label="Description"><input required minLength={2} maxLength={240} value={expenseForm.description} onChange={e=>setExpenseForm(v=>({...v,description:e.target.value}))} placeholder="e.g. October staff salaries" className={inputClass}/></Field>
+      <Field label="Amount"><input required min="1" step="0.01" type="number" value={expenseForm.amount} onChange={e=>setExpenseForm(v=>({...v,amount:e.target.value}))} className={inputClass}/></Field>
+      <Field label="Currency"><select value={expenseForm.currency_code} onChange={e=>setExpenseForm(v=>({...v,currency_code:e.target.value}))} className={inputClass}><option>UGX</option><option>USD</option><option>KES</option><option>RWF</option><option>TZS</option></select></Field>
+      <Field label="Paid to / supplier"><input value={expenseForm.payee} onChange={e=>setExpenseForm(v=>({...v,payee:e.target.value}))} placeholder="Staff member or supplier" className={inputClass}/></Field>
+      <Field label="Payment method"><select value={expenseForm.payment_method} onChange={e=>setExpenseForm(v=>({...v,payment_method:e.target.value}))} className={inputClass}><option value="cash">Cash</option><option value="mobile_money">Mobile money</option><option value="bank">Bank transfer</option><option value="cheque">Cheque</option><option value="card">Card</option><option value="other">Other</option></select></Field>
+      <Field label="Reference / voucher number"><input value={expenseForm.reference} onChange={e=>setExpenseForm(v=>({...v,reference:e.target.value}))} className={inputClass}/></Field>
+      <Field label="Period / month covered"><input value={expenseForm.period_label} onChange={e=>setExpenseForm(v=>({...v,period_label:e.target.value}))} placeholder="e.g. November 2026" className={inputClass}/></Field>
+      <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700"><input type="checkbox" checked={expenseForm.is_recurring} onChange={e=>setExpenseForm(v=>({...v,is_recurring:e.target.checked}))} className="h-4 w-4"/> Recurring expense</label>
+      <Field label="Notes"><input value={expenseForm.notes} onChange={e=>setExpenseForm(v=>({...v,notes:e.target.value}))} placeholder="Optional details" className={inputClass}/></Field>
+      <div className="flex items-end"><button disabled={saving} className={buttonClass}><Plus size={16}/> Record expense</button></div>
+     </form>
+    </Panel>
+    <Panel title="Expense history" detail="Latest 300 expenses recorded for this school.">
+     {expenses.length?<div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead><tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500"><th className="px-3 py-3">Date</th><th className="px-3 py-3">Category / description</th><th className="px-3 py-3">Payee</th><th className="px-3 py-3">Payment</th><th className="px-3 py-3 text-right">Amount</th></tr></thead><tbody>{expenses.map(item=><tr key={item.id} className="border-b border-slate-100"><td className="px-3 py-3 whitespace-nowrap">{date(item.expense_date)}</td><td className="px-3 py-3"><p className="font-bold text-slate-800">{expenseCategories.find(([value])=>value===item.category)?.[1]||item.category}</p><p className="mt-1 text-xs text-slate-500">{item.description}{item.period_label?' · '+item.period_label:''}{item.is_recurring?' · Recurring':''}</p>{item.is_demo_data&&<span className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">DEMO</span>}</td><td className="px-3 py-3">{item.payee||'—'}</td><td className="px-3 py-3 capitalize">{item.payment_method.replaceAll('_',' ')}{item.reference?' · '+item.reference:''}</td><td className="px-3 py-3 text-right font-extrabold whitespace-nowrap">{money(Number(item.amount),item.currency_code)}</td></tr>)}</tbody></table></div>:<Empty title="No expenses recorded" detail="Record the school's first expense above to start its expense history."/>}
+    </Panel>
+   </>}
   </>}
  </div>
 }

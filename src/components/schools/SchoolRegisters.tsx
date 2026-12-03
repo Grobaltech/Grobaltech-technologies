@@ -8,12 +8,13 @@ type Student={id:string;person_id:string;admission_no:string|null;name:string}
 type ClassRow={id:string;name:string;level_code:string}
 type Enrolment={student_id:string;class_id:string;academic_year_id:string;status:string;roll_number:string|null}
 type Prefect={id:string;student_id:string;class_id:string;academic_year_id:string;title:string;appointment_type:string;appointed_on:string;ends_on:string|null;active:boolean;notes:string|null}
+type Term={id:string;academic_year_id:string;number:number;starts_on:string;ends_on:string;status:'open'|'closed'}
 const field='w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-400'
 const button='inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50'
 const prefectTypes=[['head_prefect','Head Prefect'],['deputy_head_prefect','Deputy Head Prefect'],['school_prefect','School Prefect'],['class_prefect','Class Prefect'],['games_prefect','Games Prefect'],['dining_prefect','Dining Prefect'],['library_prefect','Library Prefect'],['health_prefect','Health Prefect'],['other','Other']]
 export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
  const [classes,setClasses]=useState<ClassRow[]>([]),[students,setStudents]=useState<Student[]>([]),[enrolments,setEnrolments]=useState<Enrolment[]>([]),[years,setYears]=useState<{id:string;name:string}[]>([])
- const [attendance,setAttendance]=useState<Record<string,boolean>>({}),[prefects,setPrefects]=useState<Prefect[]>([]),[terms,setTerms]=useState<{id:string;academic_year_id:string;number:number;starts_on:string;ends_on:string}[]>([])
+ const [attendance,setAttendance]=useState<Record<string,boolean>>({}),[prefects,setPrefects]=useState<Prefect[]>([]),[terms,setTerms]=useState<Term[]>([])
  const [classId,setClassId]=useState(''),[yearId,setYearId]=useState(''),[date,setDate]=useState(new Date().toISOString().slice(0,10)),[period,setPeriod]=useState<'week'|'month'|'term'>('week'),[termId,setTermId]=useState(''),[session,setSession]=useState('school_day')
  const [prefectForm,setPrefectForm]=useState({student_id:'',class_id:'',academic_year_id:'',appointment_type:'class_prefect',title:'Class Prefect',appointed_on:new Date().toISOString().slice(0,10),ends_on:'',notes:''})
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
@@ -25,7 +26,7 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
     supabase.from('academic_years').select('id,name').eq('school_id',schoolId).order('starts_on',{ascending:false}),
     supabase.from('students').select('id,person_id,admission_no').eq('school_id',schoolId).eq('status','enrolled'),
     supabase.from('school_student_enrolments').select('student_id,class_id,academic_year_id,status,roll_number').eq('school_id',schoolId).eq('status','active'),
-    supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on').eq('school_id',schoolId).order('number')
+    supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on,status').eq('school_id',schoolId).order('number')
    ])
    for(const r of [c,y,s,e,t])if(r.error)throw r.error
    const peopleIds=(s.data||[]).map(x=>x.person_id)
@@ -34,7 +35,7 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
    const names=new Map((p.data||[]).map(x=>[x.id,[x.first_name,x.other_names,x.last_name].filter(Boolean).join(' ')]))
    setClasses((c.data||[]) as ClassRow[]);setYears((y.data||[]) as {id:string;name:string}[])
    setStudents((s.data||[]).map(x=>({...x,name:names.get(x.person_id)||'Learner'})))
-   setEnrolments((e.data||[]) as Enrolment[]);setTerms((t.data||[]) as {id:string;academic_year_id:string;number:number;starts_on:string;ends_on:string}[])
+   setEnrolments((e.data||[]) as Enrolment[]);setTerms((t.data||[]) as Term[])
    if(!classId&&c.data?.length)setClassId(c.data[0].id)
    if(!yearId&&y.data?.length)setYearId(y.data[0].id)
    if(section==='registers'){
@@ -58,6 +59,7 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
  const dates=useMemo(()=>{const out:string[]=[];const d=new Date(range.from+'T00:00:00');const last=new Date(range.to+'T00:00:00');while(d<=last&&out.length<40){out.push(d.toISOString().slice(0,10));d.setDate(d.getDate()+1)}return out},[range.from,range.to])
  useEffect(()=>{if(section!=='registers'||!schoolId||!range.from||!range.to)return;let live=true;void supabase.from('student_attendance_records').select('student_id,attendance_date,status').eq('school_id',schoolId).gte('attendance_date',range.from).lte('attendance_date',range.to).eq('session_type',session).then(({data,error})=>{if(!live)return;if(error)setError(error.message);else setAttendance(Object.fromEntries((data||[]).map(x=>[x.student_id+':'+x.attendance_date,x.status==='present'||x.status==='late']))) });return()=>{live=false}},[schoolId,section,range.from,range.to,session])
 
+ const isAttendanceDateLocked=(day:string)=>terms.some(term=>term.status==='closed'&&day>=term.starts_on&&day<=term.ends_on)
  const classStudents=useMemo(()=>enrolments.filter(x=>x.class_id===classId&&x.academic_year_id===yearId).map(e=>({...students.find(s=>s.id===e.student_id)!,roll_number:e.roll_number})).filter(x=>x.id).sort((a,b)=>(a.roll_number||'').localeCompare(b.roll_number||'')||a.name.localeCompare(b.name)),[enrolments,students,classId,yearId])
  const name=(id:string)=>students.find(x=>x.id===id)?.name||'Learner'
  const className=(id:string)=>classes.find(x=>x.id===id)?.name||'Class'
@@ -65,11 +67,12 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
  async function saveAttendance(){
   setSaving(true);setError('');setNotice('')
   try{
-   const rows=classStudents.flatMap(s=>dates.map(day=>({school_id:schoolId,student_id:s.id,attendance_date:day,session_type:session,status:attendance[s.id+':'+day]?'present':'absent'})))
-   if(!rows.length)throw new Error('There are no enrolled learners or dates in this register.')
+   const editableDates=dates.filter(day=>!isAttendanceDateLocked(day))
+   const rows=classStudents.flatMap(s=>editableDates.map(day=>({school_id:schoolId,student_id:s.id,attendance_date:day,session_type:session,status:attendance[s.id+':'+day]?'present':'absent'})))
+   if(!rows.length)throw new Error('All dates in this register belong to closed terms. Attendance history is locked.')
    const r=await supabase.from('student_attendance_records').upsert(rows,{onConflict:'school_id,student_id,attendance_date,session_type'})
    if(r.error)throw r.error
-   setNotice('Class attendance register saved for '+dates.length+' days.')
+   setNotice('Class attendance saved for '+editableDates.length+' open days.'+(editableDates.length<dates.length?' Closed-term dates were skipped.':''))
   }catch(e){setError(e instanceof Error?e.message:'Unable to save attendance.')}
   finally{setSaving(false)}
  }
@@ -122,6 +125,7 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
   {section==='registers'?<>
    <div className="grid gap-3 sm:grid-cols-4"><label className="text-xs font-bold text-slate-500">Register period<select className={field+' mt-1'} value={period} onChange={e=>setPeriod(e.target.value as 'week'|'month'|'term')}><option value="week">One week</option><option value="month">Whole month</option><option value="term">Whole term</option></select></label><label className="text-xs font-bold text-slate-500">{period==='term'?'Term':'Choose a date'}{period==='term'?<select className={field+' mt-1'} value={termId} onChange={e=>setTermId(e.target.value)}><option value="">Choose term</option>{terms.filter(t=>t.academic_year_id===yearId).map(t=><option key={t.id} value={t.id}>Term {t.number} ({t.starts_on} – {t.ends_on})</option>)}</select>:<input type="date" className={field+' mt-1'} value={date} onChange={e=>setDate(e.target.value)}/>}</label><label className="text-xs font-bold text-slate-500">Attendance session<select className={field+' mt-1'} value={session} onChange={e=>setSession(e.target.value)}><option value="school_day">School day</option><option value="winter">Winter</option><option value="prep">Prep</option></select></label><div className="flex items-end"><button className={button+' w-full'} disabled={saving||!classStudents.length||!dates.length} onClick={()=>void saveAttendance()}><ClipboardList size={15}/> Save register</button></div></div>
    <div className="attendance-print">
+    {dates.some(isAttendanceDateLocked)&&<div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-800">Some dates fall within closed terms. Those attendance entries are read-only and will be skipped when saving.</div>}
     <div className="mb-3 border-b border-slate-300 pb-3">
      <h3 className="text-center text-lg font-extrabold tracking-wide text-slate-800">ATTENDANCE CONTROL</h3>
      <div className="mt-3 grid grid-cols-2 gap-x-8 gap-y-2 text-xs font-bold uppercase text-slate-700 sm:grid-cols-4">
@@ -142,7 +146,7 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
       <tbody>
        {classStudents.map((s,i)=><tr key={s.id}>
         <td className="attendance-student-name"><span className="attendance-student-number">{i+1}.</span> {s.name}</td>
-        {dates.map(day=>{const key=s.id+':'+day;return <td key={day} className="attendance-mark-cell"><input aria-label={s.name+' '+day+' present'} type="checkbox" className="h-4 w-4 accent-emerald-600 print:appearance-none" checked={!!attendance[key]} onChange={e=>setAttendance(x=>({...x,[key]:e.target.checked}))}/></td>})}
+        {dates.map(day=>{const key=s.id+':'+day;return <td key={day} className="attendance-mark-cell"><input aria-label={s.name+' '+day+' present'} type="checkbox" className="h-4 w-4 accent-emerald-600 print:appearance-none" checked={!!attendance[key]} disabled={isAttendanceDateLocked(day)} title={isAttendanceDateLocked(day)?'This term is closed; attendance is locked.':undefined} onChange={e=>setAttendance(x=>({...x,[key]:e.target.checked}))}/></td>})}
        </tr>)}
       </tbody>
      </table>

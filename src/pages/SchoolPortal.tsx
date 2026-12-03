@@ -101,7 +101,7 @@ export default function SchoolPortal(){
     const result=await supabase.rpc('get_student_o_level_subject_options',{p_school_id:student.school_id,p_academic_year_id:targetYear.id})
     if(result.error)return {studentId:student.id,selection:null,error:result.error.message}
     const value=result.data as any
-    return {studentId:student.id,selection:{schoolId:student.school_id,academicYearId:targetYear.id,academicYearName:targetYear.name,selectionStartLevel:value.selection_start_level||'S3',opensOn:value.opens_on||null,closesOn:value.closes_on||null,selectionOpen:Boolean(value.selection_open),alreadySubmitted:Boolean(value.already_submitted),eligible:Boolean(value.eligible),reason:value.reason||null,subjects:(value.subjects||[]) as SubjectOption[],selectedSubjectIds:(value.selected_subject_ids||[]) as string[]}}
+    return {studentId:student.id,error:null,selection:{schoolId:student.school_id,academicYearId:targetYear.id,academicYearName:targetYear.name,selectionStartLevel:value.selection_start_level||'S3',opensOn:value.opens_on||null,closesOn:value.closes_on||null,selectionOpen:Boolean(value.selection_open),alreadySubmitted:Boolean(value.already_submitted),eligible:Boolean(value.eligible),reason:value.reason||null,subjects:(value.subjects||[]) as SubjectOption[],selectedSubjectIds:(value.selected_subject_ids||[]) as string[]}}
    }))
    setSubjectSelections(Object.fromEntries(selectionResults.filter(x=>x.selection).map(x=>[x.studentId,x.selection as SubjectSelection])))
    const selectionFailure=selectionResults.find(x=>x.error)

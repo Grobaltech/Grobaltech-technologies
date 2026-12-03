@@ -176,7 +176,7 @@ begin
   raise exception 'The selected staff account is not an active member of this school';
  end if;
  return new;
-end; $;
+end; $$;
 revoke all on function private.validate_school_staff_appointment() from public;
 drop trigger if exists validate_school_staff_appointment_before_write on public.school_staff_appointments;
 create trigger validate_school_staff_appointment_before_write before insert or update of school_id,staff_user_id on public.school_staff_appointments for each row execute function private.validate_school_staff_appointment();
@@ -188,7 +188,7 @@ begin
   raise exception 'Salary add-on appointment must belong to the same school';
  end if;
  return new;
-end; $;
+end; $$;
 revoke all on function private.validate_school_salary_addon() from public;
 drop trigger if exists validate_school_salary_addon_before_write on public.school_salary_addons;
 create trigger validate_school_salary_addon_before_write before insert or update of school_id,appointment_id on public.school_salary_addons for each row execute function private.validate_school_salary_addon();
@@ -203,7 +203,7 @@ begin
  if v_run_school<>new.school_id or v_appointment_school<>new.school_id or v_staff<>new.staff_user_id then raise exception 'Payroll item references must belong to the same school and staff member'; end if;
  if v_appointment_start>v_end or (v_appointment_end is not null and v_appointment_end<v_start) then raise exception 'Staff appointment does not overlap this payroll period'; end if;
  return new;
-end; $;
+end; $$;
 revoke all on function private.validate_school_payroll_item() from public;
 drop trigger if exists validate_school_payroll_item_before_insert on public.school_payroll_items;
 create trigger validate_school_payroll_item_before_insert before insert on public.school_payroll_items for each row execute function private.validate_school_payroll_item();

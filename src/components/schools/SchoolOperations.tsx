@@ -404,6 +404,9 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
   const {data:enrolments,error:enrolError}=await supabase.from('school_student_enrolments').select('student_id,class_id').eq('school_id',schoolId).eq('academic_year_id',term.academic_year_id).eq('term_id',term.id).eq('status','active')
   if(enrolError){setError(enrolError.message);setSaving(false);return}
   const eligible=enrolments||[];const studentIds=[...new Set(eligible.map(e=>e.student_id))]
+  const registeredIds=new Set(students.filter(student=>student.status==='enrolled').map(student=>student.id))
+  const missingCount=[...registeredIds].filter(id=>!studentIds.includes(id)).length
+  if(missingCount>0&&!window.confirm('There are '+missingCount+' registered learners without an active enrolment in this term. Only '+studentIds.length+' actively enrolled learners will be billed. Continue?')){setSaving(false);return}
   if(!studentIds.length){setError('No active student enrolments were found for this term. Enrol students into classes first.');setSaving(false);return}
   const {data:studentRows,error:studentError}=await supabase.from('students').select('id,boarding').eq('school_id',schoolId).in('id',studentIds)
   if(studentError){setError(studentError.message);setSaving(false);return}
@@ -597,7 +600,7 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
      <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Total by currency</p><div className="mt-2 flex flex-wrap gap-2">{Object.entries(expenses.reduce<Record<string,number>>((totals,item)=>{totals[item.currency_code]=(totals[item.currency_code]||0)+Number(item.amount);return totals},{})).map(([currency,total])=><span key={currency} className="text-lg font-black">{money(total,currency)}</span>)}</div></div>
      <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Recurring expenses</p><p className="mt-2 text-2xl font-black">{expenses.filter(item=>item.is_recurring).length}</p></div>
     </div>
-    <Panel title="Record an expense" detail="Capture salaries, feeding, transport, utilities and other school operating costs.">
+    <Panel title="Record an expense" detail="Record feeding, transport, utilities and other operating costs. Salary payments made through payroll are added automatically, so do not enter them twice.">
      <form onSubmit={recordExpense} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <Field label="Expense date"><input required type="date" value={expenseForm.expense_date} onChange={e=>setExpenseForm(v=>({...v,expense_date:e.target.value}))} className={inputClass}/></Field>
       <Field label="Category"><select value={expenseForm.category} onChange={e=>setExpenseForm(v=>({...v,category:e.target.value}))} className={inputClass}>{expenseCategories.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></Field>

@@ -11,7 +11,7 @@ type Row={id:string;name:string;level_code?:string}
 type Student={id:string;person_id:string;admission_no:string|null;passport_photo_path?:string|null;passport_photo_url?:string|null;person?:{first_name:string;last_name:string;other_names:string|null;date_of_birth?:string|null;sex?:string|null}}
 type Staff={user_id:string;full_name:string;email:string;role:string;active:boolean}
 type Subject={id:string;name:string;code:string}
-type Assignment={id:string;teacher_user_id:string;class_id:string;subject_id:string;academic_year_id:string;is_class_teacher:boolean}
+type Assignment={id:string;teacher_user_id:string;class_id:string;subject_id:string;academic_year_id:string;is_class_teacher:boolean;is_demo_data?:boolean}
 type Assessment={id:string;class_id:string;subject_id:string;academic_year_id:string;term_id:string;title:string;assessment_type:string;max_score:number;weight:number;status:string}
 type Enrolment={id:string;student_id:string;class_id:string;stream_id:string|null;academic_year_id:string;term_id:string;status:string}
 type Mark={id:string;assessment_id:string;student_id:string;score:number;remarks:string|null}
@@ -63,7 +63,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
     supabase.from('students').select('id,person_id,admission_no,passport_photo_path').eq('school_id',schoolId).eq('status','enrolled'),
     supabase.rpc('platform_list_school_members',{p_school_id:schoolId}),
     supabase.from('school_subject_offerings').select('subject_id,cycle_code').eq('school_id',schoolId).eq('enabled',true),
-    supabase.from('school_teacher_assignments').select('id,teacher_user_id,class_id,subject_id,academic_year_id,is_class_teacher').eq('school_id',schoolId).eq('active',true),
+    supabase.from('school_teacher_assignments').select('id,teacher_user_id,class_id,subject_id,academic_year_id,is_class_teacher,is_demo_data').eq('school_id',schoolId).eq('active',true),
     supabase.from('school_assessments').select('id,class_id,subject_id,academic_year_id,term_id,title,assessment_type,max_score,weight,status').eq('school_id',schoolId).order('created_at',{ascending:false}),
     supabase.from('school_student_enrolments').select('id,student_id,class_id,stream_id,academic_year_id,term_id,status').eq('school_id',schoolId).eq('status','active'),
     supabase.from('school_assessment_marks').select('id,assessment_id,student_id,score,remarks').eq('school_id',schoolId),
@@ -181,7 +181,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
     <button disabled={saving||!staff.length||!subjects.length} className={btn}><GraduationCap size={15}/> Save allocation</button></form></Panel>
     <Panel title="Teacher workload" detail="Current active teacher-to-class assignments.">{assignments.length?assignments.map(x=><div key={x.id} className="mb-2 rounded-xl bg-slate-50 p-3"><b className="text-sm">{staffName(x.teacher_user_id)}</b><p className="mt-1 text-xs text-slate-500">{className(x.class_id)} · {subjectName(x.subject_id)}{x.is_class_teacher?' · Class teacher':''}</p></div>):<p className="py-8 text-center text-sm text-slate-400">No teacher allocations yet.</p>}</Panel></div>}
    {tab==='timetable'&&<div className="grid gap-5 xl:grid-cols-[.8fr_1.2fr]"><Panel title="Add timetable lesson" detail="Lessons inherit class, subject and teacher from an approved teacher allocation."><form onSubmit={e=>void perform(e,addLesson)} className="grid gap-3">
-    <Field label="Teacher allocation"><select required className={input} value={lesson.assignment_id} onChange={e=>setLesson(x=>({...x,assignment_id:e.target.value,term_id:''}))}><option value="">Choose allocation</option>{assignments.map(x=><option key={x.id} value={x.id}>{staffName(x.teacher_user_id)} · {className(x.class_id)} · {subjectName(x.subject_id)}</option>)}</select></Field>
+    <Field label="Teacher allocation"><select required className={input} value={lesson.assignment_id} onChange={e=>setLesson(x=>({...x,assignment_id:e.target.value,term_id:''}))}><option value="">Choose allocation</option>{assignments.map(x=><option key={x.id} value={x.id}>{staffName(x.teacher_user_id)} · {className(x.class_id)} · {subjectName(x.subject_id)}{x.is_demo_data?' · DEMO':''}</option>)}</select></Field>
     <Field label="Term"><select required className={input} value={lesson.term_id} onChange={e=>setLesson(x=>({...x,term_id:e.target.value}))}><option value="">Choose term</option>{termsFor(assignments.find(x=>x.id===lesson.assignment_id)?.academic_year_id||'').map(x=><option key={x.id} value={x.id}>{termName(x.id)}</option>)}</select></Field>
     <Field label="Day"><select className={input} value={lesson.day_of_week} onChange={e=>setLesson(x=>({...x,day_of_week:e.target.value}))}>{days.map((d,i)=><option key={d} value={i+1}>{d}</option>)}</select></Field>
     <div className="grid grid-cols-2 gap-3"><Field label="Starts"><input required type="time" className={input} value={lesson.starts_at} onChange={e=>setLesson(x=>({...x,starts_at:e.target.value}))}/></Field><Field label="Ends"><input required type="time" className={input} value={lesson.ends_at} onChange={e=>setLesson(x=>({...x,ends_at:e.target.value}))}/></Field></div>

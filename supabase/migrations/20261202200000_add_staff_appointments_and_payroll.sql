@@ -170,7 +170,7 @@ $function$;
 
 -- Enforce tenant membership and same-school references at the database boundary.
 create or replace function private.validate_school_staff_appointment()
-returns trigger language plpgsql set search_path = '' as $
+returns trigger language plpgsql set search_path = '' as $$
 begin
  if not exists(select 1 from public.school_members m where m.school_id=new.school_id and m.user_id=new.staff_user_id and m.active is true) then
   raise exception 'The selected staff account is not an active member of this school';
@@ -182,7 +182,7 @@ drop trigger if exists validate_school_staff_appointment_before_write on public.
 create trigger validate_school_staff_appointment_before_write before insert or update of school_id,staff_user_id on public.school_staff_appointments for each row execute function private.validate_school_staff_appointment();
 
 create or replace function private.validate_school_salary_addon()
-returns trigger language plpgsql set search_path = '' as $
+returns trigger language plpgsql set search_path = '' as $$
 begin
  if not exists(select 1 from public.school_staff_appointments a where a.id=new.appointment_id and a.school_id=new.school_id) then
   raise exception 'Salary add-on appointment must belong to the same school';
@@ -194,7 +194,7 @@ drop trigger if exists validate_school_salary_addon_before_write on public.schoo
 create trigger validate_school_salary_addon_before_write before insert or update of school_id,appointment_id on public.school_salary_addons for each row execute function private.validate_school_salary_addon();
 
 create or replace function private.validate_school_payroll_item()
-returns trigger language plpgsql set search_path = '' as $
+returns trigger language plpgsql set search_path = '' as $$
 declare v_run_school uuid; v_start date; v_end date; v_appointment_school uuid; v_staff uuid; v_appointment_start date; v_appointment_end date;
 begin
  select school_id,period_start,period_end into v_run_school,v_start,v_end from public.school_payroll_runs where id=new.payroll_run_id;

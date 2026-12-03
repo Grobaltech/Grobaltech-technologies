@@ -25,6 +25,7 @@ alter table public.school_fee_payments
   add column if not exists receipt_no text;
 
 alter table public.school_fee_payments
+  alter column receipt_no set not null,
   alter column assessment_id set not null,
   alter column fee_item_id set not null;
 
@@ -70,7 +71,6 @@ declare
   v_number bigint;
   v_year integer;
 begin
-  if new.receipt_no is not null then return new; end if;
   v_year := extract(year from new.paid_on)::integer;
   select upper(left(regexp_replace(s.slug,'[^a-zA-Z0-9]','','g'),4))
     into v_prefix from public.schools s where s.id=new.school_id;

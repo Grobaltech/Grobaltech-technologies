@@ -115,7 +115,7 @@ export default function SchoolPortal(){
   if(!selection)return
   if(selection.selectedSubjectIds.length!==2){setSelectionError('Choose exactly two elective subjects before submitting.');return}
   setSelectionSaving(studentId);setSelectionError('');setSelectionNotice('')
-  const {data,error:saveError}=await supabase.rpc('submit_student_o_level_subject_selection',{
+  const {error:saveError}=await supabase.rpc('submit_student_o_level_subject_selection',{
    p_school_id:selection.schoolId,p_academic_year_id:selection.academicYearId,p_subject_ids:selection.selectedSubjectIds
   })
   if(saveError)setSelectionError(saveError.message)

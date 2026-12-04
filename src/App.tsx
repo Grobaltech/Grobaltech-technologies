@@ -5,8 +5,6 @@ import { supabase } from './lib/supabase'
 import SchoolWebsite from './pages/SchoolWebsite'
 
 const AuthLanding = lazy(() => import('./pages/AuthLanding'))
-const SocialPublisher = lazy(() => import('./pages/SocialPublisher'))
-const SocialPublisherConsole = lazy(() => import('./pages/SocialPublisherConsole'))
 const Products = lazy(() => import('./pages/Products'))
 const ProductDetail = lazy(() => import('./pages/ProductDetail'))
 const Contact = lazy(() => import('./pages/Contact'))
@@ -63,10 +61,6 @@ function ApplicationRoutes() {
           <Route path="products" element={<Products />} />
           <Route path="products/:slug" element={<ProductDetail />} />
           <Route path="contact" element={<Contact />} />
-          <Route path="social-publisher" element={<SocialPublisher />} />
-          <Route path="social-publisher/apply" element={<SocialPublisherConsole />} />
-          <Route path="social-publisher/login" element={<SocialPublisherConsole />} />
-          <Route path="social-publisher/workspace" element={<SocialPublisherConsole />} />
           <Route path="schools/register" element={<SchoolRegister />} />
         </Route>
 
@@ -89,7 +83,6 @@ function ApplicationRoutes() {
         <Route path="/:slug/:pageSlug" element={<SchoolWebsite />} />
         <Route path="/:slug" element={<SchoolWebsite />} />
         <Route path="/platform" element={<PlatformDashboard />} />
-        <Route path="/platform/social-publisher" element={<SocialPublisherConsole />} />
         <Route path="/platform/users" element={<PlatformUsers />} />
         <Route path="/schools/users" element={<PlatformUsers />} />
         <Route path="/platform/schools" element={<SchoolAdmin />} />

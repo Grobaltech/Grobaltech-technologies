@@ -35,9 +35,11 @@ export default function Services() {
               </div>
               <h3 className="service-card-title relative z-10 text-xl font-bold text-dark-900 mb-3 transition-colors duration-500">{s.title}</h3>
               <p className="service-card-copy relative z-10 text-slate-500 text-sm leading-relaxed mb-5 transition-colors duration-500">{s.desc}</p>
-              <a href="#" className="service-card-link relative z-10 text-primary-600 font-semibold text-sm inline-flex items-center gap-1 hover:gap-2 transition-all duration-300">
-                See Details →
-              </a>
+              {s.title === 'Social Media Publisher' ? (
+                <Link to="/social-publisher" className="service-card-link relative z-10 text-primary-600 font-semibold text-sm inline-flex items-center gap-1 hover:gap-2 transition-all duration-300">Explore feature →</Link>
+              ) : (
+                <Link to="/contact" className="service-card-link relative z-10 text-primary-600 font-semibold text-sm inline-flex items-center gap-1 hover:gap-2 transition-all duration-300">See Details →</Link>
+              )}
             </div>
           ))}
         </div>

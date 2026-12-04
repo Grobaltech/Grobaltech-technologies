@@ -98,6 +98,8 @@ export default function Header() {
               )}
             </div>
 
+            <Link to="/social-publisher" onClick={() => setFeaturesOpen(false)} className="text-sm font-semibold text-primary-700 transition hover:text-primary-600">Social Publisher</Link>
+
             {navItems.slice(4).map((item) => (
               <NavLink key={item.to} to={item.to} className="text-sm font-medium text-slate-700 transition hover:text-primary-600">
                 {item.label}
@@ -186,6 +188,7 @@ export default function Header() {
                   </div>}
                 </div>
               )}
+              <Link to="/social-publisher" onClick={() => { setOpen(false); setFeaturesOpen(false) }} className="mx-3 mt-1 flex items-center gap-3 rounded-lg bg-primary-50 px-3 py-3 text-sm font-bold text-primary-700"><Share2 className="h-5 w-5"/> Social Media Publisher <span className="ml-auto text-xs">Open →</span></Link>
             </nav>
           </div>
         )}

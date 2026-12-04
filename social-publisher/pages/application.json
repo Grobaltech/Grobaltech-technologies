@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "page_id": "application",
+  "title": "Apply for Social Media Publisher",
+  "subtitle": "Request a managed publishing workspace for your organisation.",
+  "heading": "One organised workspace for your social media team.",
+  "description": "Submit your organisation details. Grobaltech will review your application, agree on a subscription and provision your workspace.",
+  "steps": [
+    "Application review",
+    "Workspace and team setup",
+    "Subscription activation",
+    "Facebook connection after Meta setup"
+  ],
+  "form_title": "Organisation application",
+  "form_description": "Complete the required contact details.",
+  "submit_label": "Submit application",
+  "success_message": "Application received. Grobaltech Technologies will review it and contact you."
+}

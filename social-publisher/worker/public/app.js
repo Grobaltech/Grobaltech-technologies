@@ -48,6 +48,34 @@ function showAccount(identity) {
   billingPanel.hidden = !canBill;
   plansPanel.hidden = !canBill;
   customerPanel.hidden = isPlatformAdmin;
+  if (!isPlatformAdmin) {
+    const list = $("workspace-list");
+    list.replaceChildren();
+    const workspaces = identity.workspaces || [];
+    if (!workspaces.length) {
+      const empty = document.createElement("p"); empty.className = "muted";
+      empty.textContent = "No workspace has been provisioned for this account yet. Submit an application or wait for Grobaltech to review it.";
+      list.append(empty);
+    }
+    for (const workspace of workspaces) {
+      const card = document.createElement("article"); card.className = "workspace-card";
+      const heading = document.createElement("h3"); heading.textContent = workspace.workspace_name;
+      const info = document.createElement("p"); info.className = "muted compact";
+      info.textContent = "Workspace: " + workspace.workspace_status.replaceAll("_"," ") +
+        " · Subscription: " + (workspace.subscription_status || "not assigned").replaceAll("_"," ") +
+        " · Plan: " + (workspace.plan_name || "pending");
+      const role = document.createElement("span"); role.className = "status"; role.textContent = workspace.role;
+      card.append(heading, info, role);
+      if (workspace.workspace_status !== "active" || workspace.subscription_status !== "active") {
+        const notice = document.createElement("p"); notice.className = "notice";
+        notice.textContent = workspace.payment_status === "pending"
+          ? "Your workspace has been created. Publishing will be enabled after Grobaltech confirms your subscription payment."
+          : "Your workspace is not yet enabled for publishing.";
+        card.append(notice);
+      }
+      list.append(card);
+    }
+  }
   if (canReview) loadApplications().catch(showQueueError);
   if (canBill) {
     loadSubscriptions().catch(showSubscriptionError);

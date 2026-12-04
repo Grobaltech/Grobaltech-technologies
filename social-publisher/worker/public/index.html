@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101b2c">
+  <title>Grobaltech Social Publisher</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="/"><span class="brand-mark">G</span><span>GROBALTECH <small>SOCIAL PUBLISHER</small></span></a>
+      <span class="network-pill"><i></i> Facebook first · Multi-network ready</span>
+    </header>
+    <section id="login-view" class="panel login-panel">
+      <p class="eyebrow">PRIVATE PUBLISHING WORKSPACE</p>
+      <h1>Manage your social presence.</h1>
+      <p class="muted">Sign in to connect your Facebook Page, prepare posts and approve publication.</p>
+      <form id="login-form">
+        <label for="password">Workspace password</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <button class="primary" type="submit">Sign in securely</button>
+        <p id="login-error" class="error" role="alert"></p>
+      </form>
+    </section>
+    <section id="app-view" hidden>
+      <div class="welcome">
+        <div><p class="eyebrow">PUBLISHING WORKSPACE</p><h1>Your channels, one workspace.</h1><p class="muted">Facebook publishing is being configured first. Other networks can be added as independent integrations.</p></div>
+        <button id="logout" class="quiet">Sign out</button>
+      </div>
+      <div class="grid">
+        <section class="panel">
+          <div class="section-head"><div><p class="eyebrow">CHANNELS</p><h2>Connected accounts</h2></div><span class="fb-mark">f</span></div>
+          <div id="connections" class="connection-list"><p class="muted">Loading connections…</p></div>
+          <button id="connect-facebook" class="secondary">Connect Facebook Page</button>
+          <p class="hint">You will be redirected to Meta to grant the requested Page permissions.</p>
+        </section>
+        <section class="panel compose">
+          <p class="eyebrow">NEW PUBLICATION</p><h2>Prepare a post</h2>
+          <form id="post-form">
+            <label for="page">Facebook Page</label>
+            <select id="page" required><option value="">Connect a Page first</option></select>
+            <label for="message">Post caption</label>
+            <textarea id="message" rows="6" maxlength="60000" placeholder="Write your Facebook post…" required></textarea>
+            <label for="media">Image URL <span class="optional">optional</span></label>
+            <input id="media" type="url" placeholder="https://… (publicly accessible image)">
+            <button id="save-draft" class="primary" type="submit">Save as draft</button>
+            <p class="hint">Saving a draft does not publish it. You will review and approve publication separately.</p>
+            <p id="compose-error" class="error" role="alert"></p>
+          </form>
+        </section>
+      </div>
+      <section class="panel drafts-panel">
+        <div class="section-head"><div><p class="eyebrow">CONTENT HISTORY</p><h2>Drafts and recent posts</h2></div><button id="refresh" class="quiet">Refresh</button></div>
+        <div id="posts" class="posts-list"><p class="muted">Loading posts…</p></div>
+      </section>
+      <section class="panel audit-panel">
+        <p class="eyebrow">ACCOUNTABILITY</p><h2>Recent activity</h2><div id="audit" class="audit-list"><p class="muted">Loading activity…</p></div>
+      </section>
+    </section>
+    <footer>Grobaltech Technologies <span>·</span> Secure publishing with explicit approval</footer>
+  </main>
+  <script src="/app.js" defer></script>
+</body>
+</html>

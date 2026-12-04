@@ -83,6 +83,26 @@
         </div>
         <div id="application-queue" class="application-queue"><p class="muted">Loading applications…</p></div>
       </section>
+      <section id="billing-panel" class="panel" hidden>
+        <div class="section-head"><div><p class="eyebrow">BILLING OPERATIONS</p><h2>Subscription payments</h2></div>
+          <select id="subscription-status" aria-label="Filter subscriptions"><option value="pending_payment">Awaiting payment</option><option value="active">Active</option><option value="expired">Expired</option><option value="suspended">Suspended</option></select>
+        </div>
+        <div id="subscription-queue" class="application-queue"><p class="muted">Loading subscriptions…</p></div>
+      </section>
+      <section id="plans-panel" class="panel" hidden>
+        <p class="eyebrow">COMMERCIAL SETTINGS</p><h2>Subscription plans</h2>
+        <p class="muted">Create the plans customers can be assigned when their applications are approved.</p>
+        <form id="plan-form">
+          <div class="form-row"><div><label for="plan-code">Plan code</label><input id="plan-code" required maxlength="40" placeholder="starter"></div><div><label for="plan-name">Plan name</label><input id="plan-name" required maxlength="100" placeholder="Starter"></div></div>
+          <label for="plan-description">Description</label><input id="plan-description" maxlength="1000">
+          <div class="form-row"><div><label for="plan-price">Price (minor currency units)</label><input id="plan-price" type="number" min="0" step="1" required></div><div><label for="plan-currency">Currency</label><input id="plan-currency" value="UGX" maxlength="3" required></div></div>
+          <div class="form-row"><div><label for="plan-duration">Duration in days</label><input id="plan-duration" type="number" min="1" max="3660" value="30" required></div><div><label for="plan-interval">Billing interval</label><select id="plan-interval"><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="annually">Annually</option><option value="custom">Custom</option></select></div></div>
+          <div class="form-row"><div><label for="plan-accounts">Maximum social accounts</label><input id="plan-accounts" type="number" min="1" value="1" required></div><div><label for="plan-members">Maximum team members</label><input id="plan-members" type="number" min="1" value="1" required></div></div>
+          <label for="plan-scheduled">Maximum scheduled posts</label><input id="plan-scheduled" type="number" min="0" value="0" required>
+          <button class="primary" id="create-plan" type="submit">Create subscription plan</button><p id="plan-feedback" class="feedback" role="status"></p>
+        </form>
+        <div id="plan-list" class="plan-list"></div>
+      </section>
       <section id="customer-panel" class="panel" hidden>
         <p class="eyebrow">WORKSPACE ONBOARDING</p>
         <h2>Your account is recognised</h2>

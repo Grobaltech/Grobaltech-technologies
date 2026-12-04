@@ -85,10 +85,16 @@ async function audit(env: Env, action: string, provider?: string, entityId?: str
   ).bind(crypto.randomUUID(), action, provider || null, entityId || null, JSON.stringify(details)).run();
 }
 
-async function graph<T>(env: Env, path: string, params: Record<string, string>): Promise<T> {
+async function graph<T>(env: Env, path: string, params: Record<string, string>, method: "GET" | "POST" = "GET"): Promise<T> {
   const url = new URL(`https://graph.facebook.com/${env.META_GRAPH_VERSION}/${path.replace(/^\//, "")}`);
-  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
-  const response = await fetch(url);
+  const options: RequestInit = { method };
+  if (method === "GET") {
+    for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+  } else {
+    options.headers = { "content-type": "application/x-www-form-urlencoded" };
+    options.body = new URLSearchParams(params).toString();
+  }
+  const response = await fetch(url, options);
   const data = await response.json() as any;
   if (!response.ok || data.error) throw new Error(data.error?.message || "Meta Graph API request failed");
   return data as T;
@@ -216,11 +222,11 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       if (post.media_url) {
         result = await graph<any>(env, `${post.provider_account_id}/photos`, {
           url: post.media_url, caption: post.message, access_token: pageToken
-        });
+        }, "POST");
       } else {
         result = await graph<any>(env, `${post.provider_account_id}/feed`, {
           message: post.message, access_token: pageToken
-        });
+        }, "POST");
       }
       await env.DB.prepare("UPDATE social_posts SET status='published',provider_post_id=?,published_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?")
         .bind(result.id || result.post_id || null, id).run();

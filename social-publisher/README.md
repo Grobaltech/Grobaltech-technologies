@@ -24,6 +24,7 @@ Platform roles (`super_admin`, `support_admin`, `billing_admin`) are separate fr
 - `worker/src/saas-api.ts` — initial customer application, bootstrap, authentication and application-review endpoints.
 - `worker/migrations/` — additive D1 migrations.
 - `SAAS-ARCHITECTURE.md` — product and tenant-isolation architecture.
+- `META-INTEGRATION.md` — Facebook/Threads app configuration, permissions and App Review release gates.
 - `worker/SAAS-API.md` — implemented API endpoints, bootstrap instructions and remaining release gates.
 
 ## Current implementation status
@@ -38,17 +39,21 @@ Implemented in the development branch:
 - One-time first-super-admin bootstrap endpoint.
 - SaaS login, logout and current-identity endpoints.
 - Platform application queue and review-state endpoints.
+- Public application form and SaaS sign-in screen.
+- Initial platform application-review interface for super admins and support admins.
 - Legacy single-operator API disabled by default.
+- Meta Facebook/Threads integration and App Review checklist.
 
 Not yet implemented:
-- Workspace provisioning and owner invitations after application approval.
+- Application approval coupled to workspace provisioning and owner invitations.
 - Subscription plans, payments, renewals and expiry enforcement in the live publishing route.
-- Full tenant-scoped social connection and post APIs.
-- Platform-admin and customer workspace interfaces.
-- Email delivery, password recovery, scheduled publishing and media uploads.
+- Tenant-aware Facebook OAuth and tenant-scoped social connection/post APIs.
+- Customer workspace publishing interface.
+- Billing administration screens and email delivery/password recovery.
+- Threads publishing adapter, scheduling and media uploads.
 - Automated tests, staging deployment, Meta App Review and live publishing verification.
 
-**This is not yet ready for paid public customers.** The SaaS endpoints are an initial backend foundation. Do not apply migrations to production or advertise live publishing until the remaining controls and end-to-end tests are complete.
+**This is not yet ready for paid public customers.** The current screens support application intake, sign-in and initial application review only. They do not yet provision customer workspaces or enable customer publishing. Do not apply migrations to production or advertise live publishing until the remaining controls and end-to-end tests are complete.
 
 ## D1 database
 
@@ -65,8 +70,8 @@ The Worker config is in `worker/wrangler.toml`. Keep credentials in Cloudflare W
 Required values include:
 - `APP_BASE_URL` — exact HTTPS origin used by the Worker.
 - `PLATFORM_BOOTSTRAP_KEY` — high-entropy one-time first-admin bootstrap secret; remove it immediately after bootstrap.
-- `META_APP_ID`, `META_APP_SECRET`, `META_REDIRECT_URI` — Meta OAuth configuration when Facebook connection flows are implemented for tenants.
-- `TOKEN_ENCRYPTION_KEY` — base64-encoded random 32-byte AES-GCM key for provider tokens.
+- `META_APP_ID`, `META_APP_SECRET`, `META_REDIRECT_URI` — Meta OAuth configuration only after the tenant-aware callback route is implemented.
+- `TOKEN_ENCRYPTION_KEY` — base64-encoded random 32-byte AES-GCM key.
 
 The legacy `OPERATOR_PASSWORD` path is not part of the SaaS login. Legacy single-operator APIs are disabled unless `LEGACY_OPERATOR_MODE=enabled`; do not enable that switch in a public SaaS environment.
 

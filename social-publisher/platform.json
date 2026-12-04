@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "product": {
+    "name": "Social Media Publisher",
+    "short_name": "Social Publisher",
+    "provider": "Grobaltech Technologies",
+    "description": "A managed social media publishing workspace for organisations and teams."
+  },
+  "integrations": {
+    "facebook": {
+      "status": "not_configured",
+      "label": "Facebook",
+      "message": "Facebook publishing will be enabled after Meta credentials, permissions and platform review are completed."
+    },
+    "instagram": {
+      "status": "planned",
+      "label": "Instagram"
+    },
+    "threads": {
+      "status": "planned",
+      "label": "Threads"
+    },
+    "linkedin": {
+      "status": "planned",
+      "label": "LinkedIn"
+    },
+    "x": {
+      "status": "planned",
+      "label": "X"
+    }
+  },
+  "data_sources": {
+    "customer_accounts": "supabase",
+    "workspace_data": "supabase",
+    "subscriptions": "supabase",
+    "posts_and_history": "supabase",
+    "page_content": "repository_json"
+  }
+}

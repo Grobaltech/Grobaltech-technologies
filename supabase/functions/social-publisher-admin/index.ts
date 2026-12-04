@@ -89,6 +89,10 @@ Deno.serve(async (req) => {
     }).select("id,name,slug").single();
     if (workspaceError || !workspace) return reply({ error: workspaceError?.message || "Workspace creation failed." }, 400);
 
+    await admin.auth.admin.updateUserById(user.id, {
+      user_metadata: { ...(user.user_metadata || {}), social_publisher_workspace: workspace.id },
+    });
+
     const { error: memberError } = await admin.from("social_workspace_members").insert({
       workspace_id: workspace.id, user_id: user.id, role: "owner", active: true,
     });

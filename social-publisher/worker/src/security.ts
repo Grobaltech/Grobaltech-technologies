@@ -58,10 +58,13 @@ export async function hashPassword(password: string): Promise<string> {
   if (password.length < 12 || password.length > 1024) {
     throw new Error("Password must contain at least 12 characters.");
   }
-  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const salt = new Uint8Array(new ArrayBuffer(16));
+  crypto.getRandomValues(salt);
+  const saltBuffer = new ArrayBuffer(salt.byteLength);
+  new Uint8Array(saltBuffer).set(salt);
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", hash: "SHA-256", salt, iterations: PASSWORD_ITERATIONS },
+    { name: "PBKDF2", hash: "SHA-256", salt: saltBuffer, iterations: PASSWORD_ITERATIONS },
     key,
     PASSWORD_BYTES * 8
   );
@@ -75,8 +78,11 @@ export async function verifyPassword(password: string, stored: string): Promise<
       iterations > 1_000_000 || !saltText || !expectedText) return false;
   try {
     const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+    const saltBytes = fromBase64(saltText);
+    const saltBuffer = new ArrayBuffer(saltBytes.byteLength);
+    new Uint8Array(saltBuffer).set(saltBytes);
     const bits = await crypto.subtle.deriveBits(
-      { name: "PBKDF2", hash: "SHA-256", salt: fromBase64(saltText), iterations },
+      { name: "PBKDF2", hash: "SHA-256", salt: saltBuffer, iterations },
       key,
       fromBase64(expectedText).length * 8
     );

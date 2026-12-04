@@ -1,3 +1,4 @@
+# LEGACY D1 PROTOTYPE — DO NOT DEPLOY. The live Social Publisher uses the root Grobaltech app and Supabase Edge Functions.
 name = "grobaltech-social-publisher"
 main = "src/index.ts"
 compatibility_date = "2026-12-04"

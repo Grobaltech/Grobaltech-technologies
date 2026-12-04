@@ -198,9 +198,10 @@ export async function handleSaasApi(request: Request, env: SaasEnv): Promise<Res
     const allowed = ["pending", "under_review", "more_information", "approved", "rejected", "withdrawn"];
     if (!allowed.includes(status)) return json({ error: "Invalid application status." }, 400);
     const rows = await env.DB.prepare(`
-      SELECT id,applicant_name,business_name,email,phone,country,website_url,intended_use,
-        status,review_notes,created_at,updated_at
-      FROM customer_applications WHERE status=? ORDER BY created_at ASC LIMIT 200
+      SELECT a.id,a.applicant_name,a.business_name,a.email,a.phone,a.country,a.website_url,a.intended_use,
+        a.status,a.review_notes,a.created_at,a.updated_at,w.id AS workspace_id,w.status AS workspace_status
+      FROM customer_applications a LEFT JOIN workspaces w ON w.application_id=a.id
+      WHERE a.status=? ORDER BY a.created_at ASC LIMIT 200
     `).bind(status).all();
     return json(rows.results);
   }
@@ -364,6 +365,36 @@ export async function handleSaasApi(request: Request, env: SaasEnv): Promise<Res
       payment: { id: paymentId, amount_minor: plan.price_minor, currency: plan.currency, status: "pending" },
       invitation: { email: application.email, expires_at: inviteExpiry, url: inviteUrl }
     }, 201);
+  }
+
+
+  const reissueInviteMatch = path.match(/^\\/api\\/saas\\/admin\\/workspaces\\/([a-f0-9-]+)\\/owner-invitation$/);
+  if (reissueInviteMatch && method === "POST") {
+    const identity = await requirePlatform(request, env, ["super_admin"]);
+    if (!identity) return json({ error: "Only a platform super administrator can issue owner invitations." }, 403);
+    if (!sameOrigin(request, env)) return json({ error: "Invalid request origin." }, 403);
+    const workspace = await env.DB.prepare(`
+      SELECT w.id,w.name,w.owner_user_id,a.email
+      FROM workspaces w JOIN customer_applications a ON a.id=w.application_id
+      WHERE w.id=?
+    `).bind(reissueInviteMatch[1]).first<{ id: string; name: string; owner_user_id: string | null; email: string }>();
+    if (!workspace || workspace.owner_user_id) return json({ error: "Workspace not found or an owner has already accepted the invitation." }, 404);
+    const invitationId = crypto.randomUUID();
+    const token = randomToken(32);
+    const expiresAt = new Date(Date.now() + 7 * 86400000).toISOString();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE workspace_invitations SET expires_at=? WHERE workspace_id=? AND accepted_at IS NULL")
+        .bind(new Date().toISOString(), workspace.id),
+      env.DB.prepare(`
+        INSERT INTO workspace_invitations (id,workspace_id,email,role,token_hash,invited_by,expires_at)
+        VALUES (?,?,?,'owner',?,?,?)
+      `).bind(invitationId, workspace.id, workspace.email, await digest(token), identity.userId, expiresAt)
+    ]);
+    await writePlatformAudit(env.DB, identity.userId, "workspace_owner_invitation_reissued", {
+      workspaceId: workspace.id, entityType: "workspace_invitation", entityId: invitationId
+    });
+    return json({ ok: true, email: workspace.email, expires_at: expiresAt,
+      url: new URL("/?invite=" + encodeURIComponent(token), env.APP_BASE_URL).toString() }, 201);
   }
 
   if (path === "/api/saas/invitations/accept" && method === "POST") {

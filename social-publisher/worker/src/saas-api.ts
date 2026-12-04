@@ -199,7 +199,7 @@ export async function handleSaasApi(request: Request, env: SaasEnv): Promise<Res
     if (!allowed.includes(status)) return json({ error: "Invalid application status." }, 400);
     const rows = await env.DB.prepare(`
       SELECT a.id,a.applicant_name,a.business_name,a.email,a.phone,a.country,a.website_url,a.intended_use,
-        a.status,a.review_notes,a.created_at,a.updated_at,w.id AS workspace_id,w.status AS workspace_status
+        a.status,a.review_notes,a.created_at,a.updated_at,w.id AS workspace_id,w.status AS workspace_status,w.owner_user_id
       FROM customer_applications a LEFT JOIN workspaces w ON w.application_id=a.id
       WHERE a.status=? ORDER BY a.created_at ASC LIMIT 200
     `).bind(status).all();

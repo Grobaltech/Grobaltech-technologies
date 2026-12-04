@@ -1,4 +1,4 @@
-import { BarChart3, PieChart, Briefcase, Layers } from 'lucide-react'
+import { BarChart3, PieChart, Briefcase, Layers, Share2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 const services = [
@@ -6,6 +6,7 @@ const services = [
   { icon: PieChart, title: 'Strategic Planning', desc: 'Roadmaps and technology strategies aligned with your long-term business vision and market needs.' },
   { icon: Briefcase, title: 'Business Consulting', desc: 'Expert guidance on digital transformation, process optimization, and technology adoption.' },
   { icon: Layers, title: 'Marketing Strategy', desc: 'Data-driven digital marketing and growth strategies powered by modern technology platforms.' },
+  { icon: Share2, title: 'Social Media Publisher', desc: 'Plan, prepare, review and publish content to connected social media pages from one dedicated publishing workspace.' },
 ]
 
 export default function Services() {

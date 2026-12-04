@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router-dom'
-import { Phone, Menu, Search, ChevronDown, GraduationCap, UserRound, LogOut, LayoutDashboard, UserPlus, ExternalLink } from 'lucide-react'
+import { Phone, Menu, Search, ChevronDown, GraduationCap, Share2, UserRound, LogOut, LayoutDashboard, UserPlus, ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
@@ -88,6 +88,7 @@ export default function Header() {
                     <button type="button" onClick={() => setSchoolProjectsOpen(value => !value)} aria-label="Toggle school projects" aria-expanded={schoolProjectsOpen} className="rounded-lg p-2 text-slate-500 hover:bg-primary-50 hover:text-primary-700"><ChevronDown className={`h-4 w-4 transition-transform ${schoolProjectsOpen ? 'rotate-180' : ''}`} /></button>
                   </div>
                   <Link to="/schools/register" onClick={() => setFeaturesOpen(false)} className="mx-3 block rounded-lg px-3 py-2 text-xs font-semibold text-primary-700 hover:bg-primary-50">Register a school <span aria-hidden="true">→</span></Link>
+                  <Link to="/social-publisher" onClick={() => setFeaturesOpen(false)} className="mx-3 mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><Share2 className="h-4 w-4 text-primary-600" /> Social Media Publisher <span className="ml-auto text-xs text-primary-600">Explore →</span></Link>
                   {schoolProjectsOpen && <div className="mt-2 border-t border-slate-100 pt-2"><p className="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">School projects</p>
                     {schoolProjects.map(project => <a key={project.slug} href={`/school/${project.slug}`} target="_blank" rel="noopener noreferrer" onClick={() => setFeaturesOpen(false)} className="flex items-start justify-between gap-3 rounded-xl px-3 py-3 transition hover:bg-primary-50 group">
                       <span><span className="block text-sm font-semibold text-slate-800 group-hover:text-primary-700">{project.label}</span><span className="mt-1 block text-xs text-slate-500">{project.description}</span></span><ExternalLink className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 group-hover:text-primary-600" />
@@ -177,6 +178,7 @@ export default function Header() {
                     <span className="flex items-center gap-3"><GraduationCap className="h-5 w-5 text-primary-600" />School Management System</span><ChevronDown className={`h-4 w-4 transition-transform ${schoolProjectsOpen ? 'rotate-180' : ''}`} />
                   </button>
                   <Link to="/schools/register" onClick={() => { setOpen(false); setFeaturesOpen(false) }} className="ml-9 block rounded-lg px-3 py-2 text-xs font-semibold text-primary-700 hover:bg-primary-50">Register a school →</Link>
+                  <Link to="/social-publisher" onClick={() => { setOpen(false); setFeaturesOpen(false) }} className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><Share2 className="h-5 w-5 text-primary-600" /> Social Media Publisher</Link>
                   {schoolProjectsOpen && <div className="ml-4 mt-1 space-y-1 border-l border-slate-200 pl-2"><p className="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">School projects</p>
                     {schoolProjects.map(project => <a key={project.slug} href={`/school/${project.slug}`} target="_blank" rel="noopener noreferrer" onClick={() => { setOpen(false); setFeaturesOpen(false) }} className="flex items-start justify-between gap-2 rounded-lg px-3 py-3 text-sm text-slate-700 hover:bg-primary-50 hover:text-primary-700">
                       <span><span className="block font-semibold">{project.label}</span><span className="mt-1 block text-xs text-slate-500">{project.description}</span></span><ExternalLink className="mt-0.5 h-4 w-4 shrink-0" />

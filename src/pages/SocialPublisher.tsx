@@ -1,5 +1,4 @@
 import { ArrowRight, CalendarDays, CheckCircle2, Facebook, Layers3, ShieldCheck, Users2 } from 'lucide-react'
-import { Link } from 'react-router-dom'
 
 const capabilities = [
   { icon: CalendarDays, title: 'Plan and organise content', description: 'Prepare drafts and keep your publishing workflow organised in one workspace.' },
@@ -21,8 +20,8 @@ export default function SocialPublisher() {
             <h1 className="mt-7 max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">Your social media, managed in one place.</h1>
             <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-300">Plan, prepare, review and publish content to your connected social channels through one organised workspace built for businesses and teams.</p>
             <div className="mt-9 flex flex-wrap gap-4">
-              <Link to="/social-publisher/apply" className="inline-flex items-center gap-2 rounded-full bg-primary-500 px-7 py-3.5 font-semibold text-white shadow-lg shadow-primary-500/25 transition hover:bg-primary-600">Apply for access <ArrowRight className="h-4 w-4" /></Link>
-              <Link to="/#services" className="inline-flex items-center rounded-full border border-white/20 px-7 py-3.5 font-semibold text-white transition hover:bg-white/10">Explore our services</Link>
+              <a href="/social-publisher/apply/" className="inline-flex items-center gap-2 rounded-full bg-primary-500 px-7 py-3.5 font-semibold text-white shadow-lg shadow-primary-500/25 transition hover:bg-primary-600">Apply for access <ArrowRight className="h-4 w-4" /></a>
+              <a href="/#services" className="inline-flex items-center rounded-full border border-white/20 px-7 py-3.5 font-semibold text-white transition hover:bg-white/10">Explore our services</a>
             </div>
             <p className="mt-5 text-sm text-slate-400">Access is provided following application review and subscription setup.</p>
           </div>
@@ -49,7 +48,7 @@ export default function SocialPublisher() {
         <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {capabilities.map(({ icon: Icon, title, description }) => <article key={title} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-50 text-primary-600"><Icon className="h-6 w-6" /></span><h3 className="mt-5 text-lg font-bold text-slate-900">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{description}</p></article>)}
         </div>
-        <div className="mt-14 rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200 sm:p-12"><h2 className="text-2xl font-bold text-slate-900">Interested in using Social Media Publisher?</h2><p className="mx-auto mt-3 max-w-2xl text-slate-600">Submit an enquiry to Grobaltech Technologies. Our team will guide you through application review, workspace setup and subscription options.</p><Link to="/social-publisher/apply" className="mt-7 inline-flex items-center gap-2 rounded-full bg-primary-500 px-7 py-3 font-semibold text-white transition hover:bg-primary-600">Apply for access <ArrowRight className="h-4 w-4" /></Link><p className="mt-4 text-sm text-slate-500">Already have a workspace? <Link to="/social-publisher/login" className="font-bold text-primary-600 hover:underline">Sign in</Link></p></div>
+        <div className="mt-14 rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200 sm:p-12"><h2 className="text-2xl font-bold text-slate-900">Interested in using Social Media Publisher?</h2><p className="mx-auto mt-3 max-w-2xl text-slate-600">Submit an enquiry to Grobaltech Technologies. Our team will guide you through application review, workspace setup and subscription options.</p><a href="/social-publisher/apply/" className="mt-7 inline-flex items-center gap-2 rounded-full bg-primary-500 px-7 py-3 font-semibold text-white transition hover:bg-primary-600">Apply for access <ArrowRight className="h-4 w-4" /></a><p className="mt-4 text-sm text-slate-500">Already have a workspace? <a href="/social-publisher/login/" className="font-bold text-primary-600 hover:underline">Sign in</a></p></div>
       </section>
     </main>
   )

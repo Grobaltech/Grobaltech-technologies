@@ -2,6 +2,16 @@
 
 Social Publisher is a feature inside the existing Grobaltech Technologies website. It is not a separate site, Cloudflare Worker, or database.
 
+## JSON page configuration
+
+The `social-publisher/` directory also contains versioned JSON configuration, following the organisation used by `school-sites/`:
+
+- `platform.json` — product identity, integration readiness and source-of-truth boundaries.
+- `navigation.json` — canonical public, customer and administration page paths.
+- `pages/landing.json`, `application.json`, `login.json`, `workspace.json`, and `administration.json` — page copy, labels, navigation tabs and presentation configuration.
+
+The React pages import these JSON files at build time. This keeps page content and navigation independently editable without turning the whole website into one route-driven screen. Live customer records and operational data still come from Supabase; JSON files must never contain customer secrets, access tokens or live account data.
+
 ## Production architecture
 
 - **Frontend:** existing React/Vite application in the repository root.

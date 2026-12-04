@@ -54,6 +54,16 @@
             <p id="application-feedback" class="feedback" role="status" aria-live="polite"></p>
           </form>
         </section>
+        <section id="invite-panel" hidden>
+          <p class="eyebrow">WORKSPACE INVITATION</p><h2>Activate your workspace account</h2>
+          <p class="muted">Set your name and password to accept the invitation from Grobaltech.</p>
+          <form id="invite-form">
+            <label for="invite-name">Full name</label><input id="invite-name" autocomplete="name" maxlength="120" required>
+            <label for="invite-password">Create password</label><input id="invite-password" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required>
+            <button id="invite-submit" class="primary" type="submit">Accept invitation</button>
+            <p id="invite-feedback" class="feedback error" role="alert"></p>
+          </form>
+        </section>
         <section id="login-panel" hidden>
           <p class="eyebrow">WELCOME BACK</p>
           <h2>Sign in to your account</h2>

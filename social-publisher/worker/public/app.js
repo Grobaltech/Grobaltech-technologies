@@ -30,12 +30,18 @@ function showAccount(identity) {
   publicView.hidden = true;
   accountView.hidden = false;
   const roles = identity.platform_roles || [];
-  const isPlatformAdmin = roles.includes("super_admin") || roles.includes("support_admin") || roles.includes("billing_admin");
+  const isPlatformAdmin = roles.includes("super_admin") || roles.includes("support_admin");
+  const isBillingAdmin = roles.includes("billing_admin");
   $("account-heading").textContent = "Welcome, " + (identity.user?.full_name || "account holder");
   $("account-subtitle").textContent = identity.user?.email || "";
   adminPanel.hidden = !isPlatformAdmin;
   customerPanel.hidden = isPlatformAdmin;
   if (isPlatformAdmin) loadApplications().catch(showQueueError);
+  if (isBillingAdmin && !isPlatformAdmin) {
+    $("customer-panel").querySelector("h2").textContent = "Billing workspace is being prepared";
+    $("customer-panel").querySelector(".muted").textContent = "Your billing administrator access is recognised. Subscription and payment management screens are part of the next administration phase.";
+    $("customer-panel").querySelector(".notice").hidden = true;
+  }
 }
 
 function showQueueError(error) {

@@ -3,6 +3,10 @@ const publicView = $("public-view");
 const accountView = $("account-view");
 const adminPanel = $("admin-panel");
 const customerPanel = $("customer-panel");
+const billingPanel = $("billing-panel");
+const plansPanel = $("plans-panel");
+let currentIdentity = null;
+let cachedPlans = [];
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
@@ -29,18 +33,22 @@ function showPublic(tab = "apply") {
 function showAccount(identity) {
   publicView.hidden = true;
   accountView.hidden = false;
+  currentIdentity = identity;
   const roles = identity.platform_roles || [];
-  const isPlatformAdmin = roles.includes("super_admin") || roles.includes("support_admin");
-  const isBillingAdmin = roles.includes("billing_admin");
+  const isSuperAdmin = roles.includes("super_admin");
+  const canReview = isSuperAdmin || roles.includes("support_admin");
+  const canBill = isSuperAdmin || roles.includes("billing_admin");
+  const isPlatformAdmin = canReview || canBill;
   $("account-heading").textContent = "Welcome, " + (identity.user?.full_name || "account holder");
   $("account-subtitle").textContent = identity.user?.email || "";
-  adminPanel.hidden = !isPlatformAdmin;
+  adminPanel.hidden = !canReview;
+  billingPanel.hidden = !canBill;
+  plansPanel.hidden = !canBill;
   customerPanel.hidden = isPlatformAdmin;
-  if (isPlatformAdmin) loadApplications().catch(showQueueError);
-  if (isBillingAdmin && !isPlatformAdmin) {
-    $("customer-panel").querySelector("h2").textContent = "Billing workspace is being prepared";
-    $("customer-panel").querySelector(".muted").textContent = "Your billing administrator access is recognised. Subscription and payment management screens are part of the next administration phase.";
-    $("customer-panel").querySelector(".notice").hidden = true;
+  if (canReview) loadApplications().catch(showQueueError);
+  if (canBill) {
+    loadSubscriptions().catch(showSubscriptionError);
+    loadPlans().catch((error) => { $("plan-list").textContent = error.message; });
   }
 }
 
@@ -125,9 +133,132 @@ async function loadApplications() {
       actions.append(button);
     }
     card.append(head, details, notesLabel, notes, actions);
+    if ((currentIdentity?.platform_roles || []).includes("super_admin") && ["pending","under_review","more_information"].includes(item.status)) {
+      const provision = document.createElement("div");
+      provision.className = "provision-row";
+      const planSelect = document.createElement("select");
+      planSelect.setAttribute("aria-label", "Subscription plan");
+      for (const plan of cachedPlans.filter((entry) => entry.is_active)) {
+        const option = document.createElement("option");
+        option.value = plan.id;
+        option.textContent = plan.name + " — " + plan.currency + " " + plan.price_minor + " / " + plan.duration_days + " days";
+        planSelect.append(option);
+      }
+      const approve = document.createElement("button");
+      approve.type = "button"; approve.className = "primary approve-button";
+      approve.textContent = "Approve & create workspace";
+      approve.disabled = !planSelect.options.length;
+      approve.addEventListener("click", async () => {
+        if (!planSelect.value) return;
+        if (!window.confirm("Approve this application, create its workspace and prepare an owner invitation?")) return;
+        approve.disabled = true;
+        try {
+          const result = await api("/api/saas/admin/applications/" + encodeURIComponent(item.id) + "/approve", {
+            method: "POST", body: JSON.stringify({ plan_id: planSelect.value })
+          });
+          const invitation = document.createElement("div");
+          invitation.className = "invite-result";
+          const message = document.createElement("p");
+          message.textContent = "Workspace created. Payment is pending. Copy this owner invitation link and send it securely to " + result.invitation.email + ". It expires " + new Date(result.invitation.expires_at).toLocaleString() + ".";
+          const link = document.createElement("input");
+          link.readOnly = true; link.value = result.invitation.url;
+          const copy = document.createElement("button");
+          copy.type = "button"; copy.className = "secondary small"; copy.textContent = "Copy invitation link";
+          copy.addEventListener("click", async () => { await navigator.clipboard.writeText(link.value); copy.textContent = "Copied"; });
+          invitation.append(message, link, copy);
+          card.append(invitation);
+          approve.textContent = "Workspace provisioned";
+        } catch (error) {
+          window.alert(error.message);
+          approve.disabled = false;
+        }
+      });
+      provision.append(planSelect, approve);
+      card.append(provision);
+    }
+
     queue.append(card);
   }
 }
+
+
+async function loadPlans() {
+  cachedPlans = await api("/api/saas/admin/plans");
+  const list = $("plan-list");
+  list.replaceChildren();
+  if (!cachedPlans.length) {
+    const empty = document.createElement("p"); empty.className = "muted";
+    empty.textContent = "No subscription plans have been created yet.";
+    list.append(empty); return;
+  }
+  for (const plan of cachedPlans) {
+    const item = document.createElement("div"); item.className = "plan-item";
+    const name = document.createElement("strong"); name.textContent = plan.name + " (" + plan.code + ")";
+    const detail = document.createElement("span");
+    detail.textContent = plan.currency + " " + plan.price_minor + " · " + plan.duration_days + " days · " + plan.max_social_accounts + " social accounts · " + plan.max_team_members + " team members";
+    item.append(name, detail); list.append(item);
+  }
+}
+
+function showSubscriptionError(error) {
+  $("subscription-queue").textContent = error.message;
+}
+
+async function loadSubscriptions() {
+  const status = $("subscription-status").value;
+  const rows = await api("/api/saas/admin/subscriptions?status=" + encodeURIComponent(status));
+  const queue = $("subscription-queue"); queue.replaceChildren();
+  if (!rows.length) {
+    const empty = document.createElement("p"); empty.className = "muted";
+    empty.textContent = "No subscriptions in this queue."; queue.append(empty); return;
+  }
+  for (const row of rows) {
+    const card = document.createElement("article"); card.className = "application-card";
+    const title = document.createElement("h3"); title.textContent = row.workspace_name;
+    const details = document.createElement("p"); details.className = "muted compact";
+    details.textContent = row.plan_name + " · " + row.currency + " " + row.price_minor + " · " + row.status.replaceAll("_"," ");
+    card.append(title, details);
+    if (row.status === "pending_payment" && row.payment_status === "pending") {
+      const reference = document.createElement("input"); reference.placeholder = "Payment reference (optional)";
+      const provider = document.createElement("input"); provider.placeholder = "Payment provider (e.g. Pesapal)"; provider.value = "manual";
+      const confirm = document.createElement("button"); confirm.type = "button"; confirm.className = "secondary small"; confirm.textContent = "Confirm payment & activate";
+      confirm.addEventListener("click", async () => {
+        if (!window.confirm("Confirm that payment has actually been received?")) return;
+        confirm.disabled = true;
+        try {
+          await api("/api/saas/admin/subscriptions/" + encodeURIComponent(row.subscription_id) + "/confirm-payment", {
+            method: "POST", body: JSON.stringify({ provider: provider.value.trim(), provider_reference: reference.value.trim() })
+          });
+          await loadSubscriptions();
+        } catch (error) { window.alert(error.message); confirm.disabled = false; }
+      });
+      card.append(provider, reference, confirm);
+    }
+    queue.append(card);
+  }
+}
+
+$("subscription-status").addEventListener("change", () => loadSubscriptions().catch(showSubscriptionError));
+$("plan-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = $("create-plan"); const feedback = $("plan-feedback");
+  button.disabled = true; feedback.textContent = "";
+  try {
+    await api("/api/saas/admin/plans", { method: "POST", body: JSON.stringify({
+      code: $("plan-code").value.trim(), name: $("plan-name").value.trim(),
+      description: $("plan-description").value.trim(), price_minor: Number($("plan-price").value),
+      currency: $("plan-currency").value.trim(), billing_interval: $("plan-interval").value,
+      duration_days: Number($("plan-duration").value), max_social_accounts: Number($("plan-accounts").value),
+      max_team_members: Number($("plan-members").value), max_scheduled_posts: Number($("plan-scheduled").value)
+    })});
+    $("plan-form").reset(); $("plan-currency").value = "UGX";
+    $("plan-duration").value = "30"; $("plan-accounts").value = "1";
+    $("plan-members").value = "1"; $("plan-scheduled").value = "0";
+    feedback.className = "feedback success"; feedback.textContent = "Subscription plan created.";
+    await loadPlans();
+  } catch (error) { feedback.className = "feedback error"; feedback.textContent = error.message; }
+  finally { button.disabled = false; }
+});
 
 $("tab-apply").addEventListener("click", () => showPublic("apply"));
 $("tab-login").addEventListener("click", () => showPublic("login"));

@@ -381,13 +381,18 @@ export async function handleSaasApi(request: Request, env: SaasEnv): Promise<Res
       }
       userId = existingIdentity.userId;
     } else {
-      const existingUser = await env.DB.prepare("SELECT id FROM users WHERE email=? COLLATE NOCASE")
-        .bind(invitation.email).first<{ id: string }>();
-      if (existingUser) return json({ error: "An account already exists for this email. Sign in first, then accept the invitation again." }, 409);
-      userId = crypto.randomUUID();
+      const existingUser = await env.DB.prepare("SELECT id,password_hash,status FROM users WHERE email=? COLLATE NOCASE")
+        .bind(invitation.email).first<{ id: string; password_hash: string; status: string }>();
+      if (existingUser) {
+        if (existingUser.status !== "active" || !(await verifyPassword(body.password, existingUser.password_hash))) {
+          return json({ error: "An account already exists for this email. Enter its existing password to accept this invitation." }, 401);
+        }
+        userId = existingUser.id;
+      } else userId = crypto.randomUUID();
     }
     const statements = [];
-    if (!existingIdentity) {
+    const userAlreadyExists = !!(await env.DB.prepare("SELECT id FROM users WHERE id=?").bind(userId).first<{ id: string }>());
+    if (!existingIdentity && !userAlreadyExists) {
       const passwordHash = await hashPassword(body.password);
       statements.push(env.DB.prepare(`
         INSERT INTO users (id,email,full_name,password_hash) VALUES (?,?,?,?)

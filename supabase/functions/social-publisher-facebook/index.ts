@@ -50,13 +50,49 @@ Deno.serve(async(req)=>{
   }catch(error){return fail(error instanceof Error?error.message:"Facebook connection failed.");}
  }
  if(req.method!=="POST")return json({error:"Method not allowed."},405);
+ let body:any;try{body=await req.json()}catch{return json({error:"Invalid request body."},400)}
+ if(body.action==="scheduled"){
+  const timestamp=Number(req.headers.get("x-cron-timestamp")||"0");
+  const signature=req.headers.get("x-cron-signature")||"";
+  const schedulerBody='{"action":"scheduled"}';
+  const {data:verified,error:verifyError}=await admin.rpc("verify_social_scheduler_signature",{p_timestamp:timestamp,p_body:schedulerBody,p_signature:signature});
+  if(verifyError||verified!==true)return json({error:"Scheduled publishing request was not authenticated."},401);
+  const {data:due,error:claimError}=await admin.rpc("claim_social_due_posts",{p_limit:25});
+  if(claimError)return json({error:"Unable to claim scheduled posts."},500);
+  let published=0,failed=0;
+  for(const post of due||[]){
+   const fail=async(message:string)=>{
+    await admin.from("social_posts").update({status:"failed",error_message:message.slice(0,500),updated_at:new Date().toISOString()}).eq("id",post.id);
+    await admin.from("social_publish_history").insert({workspace_id:post.workspace_id,post_id:post.id,provider:"facebook",action:"scheduled_publish",status:"failed",response_summary:{error:message.slice(0,300)}});
+    failed++;
+   };
+   try{
+    const {data:workspace}=await admin.from("social_workspaces").select("status").eq("id",post.workspace_id).maybeSingle();
+    const {data:subscription}=await admin.from("social_subscriptions").select("status,ends_at").eq("workspace_id",post.workspace_id).in("status",["active","trialing"]).order("ends_at",{ascending:false}).limit(1).maybeSingle();
+    if(workspace?.status!=="active"||!subscription||(subscription.ends_at&&new Date(subscription.ends_at)<=new Date())){await fail("Workspace or subscription is inactive or expired.");continue}
+    if(!post.connection_id){await fail("Choose a connected Facebook Page before scheduling this post.");continue}
+    const {data:connection}=await admin.from("social_connections").select("id,provider,provider_account_id,status").eq("id",post.connection_id).eq("workspace_id",post.workspace_id).eq("provider","facebook").eq("status","connected").maybeSingle();
+    if(!connection){await fail("The scheduled Facebook Page is disconnected. Reconnect it and retry.");continue}
+    const {data:secret}=await admin.from("social_connection_secrets").select("access_token_ciphertext").eq("connection_id",connection.id).maybeSingle();
+    if(!secret||!Deno.env.get("TOKEN_ENCRYPTION_KEY")){await fail("Facebook Page token is unavailable. Reconnect Facebook.");continue}
+    const pageToken=await decrypt(secret.access_token_ciphertext,Deno.env.get("TOKEN_ENCRYPTION_KEY")!);
+    const result=post.media_url
+      ? await graph(connection.provider_account_id+"/photos",{url:post.media_url,caption:post.message,access_token:pageToken},"POST")
+      : await graph(connection.provider_account_id+"/feed",{message:post.message,access_token:pageToken},"POST");
+    await admin.from("social_posts").update({status:"published",provider_post_id:result.id||result.post_id||null,published_at:new Date().toISOString(),error_message:null,updated_at:new Date().toISOString()}).eq("id",post.id);
+    await admin.from("social_publish_history").insert({workspace_id:post.workspace_id,post_id:post.id,provider:"facebook",action:"scheduled_publish",status:"published",provider_post_id:result.id||result.post_id||null});
+    await admin.from("social_audit_logs").insert({workspace_id:post.workspace_id,action:"scheduled_facebook_post_published",entity_type:"social_post",entity_id:post.id});
+    published++;
+   }catch(error){await fail(error instanceof Error?error.message:"Scheduled publishing failed.");}
+  }
+  return json({ok:true,processed:(due||[]).length,published,failed});
+ }
  const bearer=req.headers.get("Authorization")||"";
- const token=bearer.replace(/^Bearer\s+/i,"");
+ const token=bearer.replace(/^Bearer\\s+/i,"");
  if(!token)return json({error:"Sign in required."},401);
  const caller=createClient(url,anon,{global:{headers:{Authorization:"Bearer "+token}},auth:{persistSession:false}});
  const {data:auth,error:authError}=await caller.auth.getUser(token);
  if(authError||!auth.user)return json({error:"Your session is invalid or expired."},401);
- let body:any;try{body=await req.json()}catch{return json({error:"Invalid request body."},400)}
  const workspaceId=String(body.workspace_id||"");
  const postId=String(body.post_id||"");
  const {data:membership}=await admin.from("social_workspace_members").select("role,active,social_workspaces(status)").eq("workspace_id",workspaceId).eq("user_id",auth.user.id).maybeSingle();
@@ -77,7 +113,7 @@ Deno.serve(async(req)=>{
  if(body.action==="publish"){
   if(!["owner","admin","publisher"].includes(membership.role))return json({error:"Your workspace role cannot publish posts."},403);
   if(!postId)return json({error:"Post ID is required."},400);
-  const {data:post,error:postError}=await admin.from("social_posts").select("*").eq("id",postId).eq("workspace_id",workspaceId).eq("status","draft").single();
+  const {data:post,error:postError}=await admin.from("social_posts").select("*").eq("id",postId).eq("workspace_id",workspaceId).in("status",["draft","failed"]).single();
   if(postError||!post)return json({error:"Draft not found or already submitted."},404);
   const {data:connection,error:connectionError}=await admin.from("social_connections").select("*").eq("id",String(body.connection_id||"")).eq("workspace_id",workspaceId).eq("provider","facebook").eq("status","connected").single();
   if(connectionError||!connection)return json({error:"Choose a connected Facebook Page."},400);

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "page_id": "workspace",
+  "title": "Workspace",
+  "tabs": [
+    "Overview",
+    "Content library",
+    "Calendar",
+    "Accounts",
+    "Team",
+    "Publishing history",
+    "Subscription"
+  ],
+  "empty_access_message": "No workspace is assigned to this account. Contact Grobaltech.",
+  "inactive_subscription_message": "Your saved content remains available, but publishing is locked until Grobaltech activates your subscription.",
+  "facebook_not_configured_message": "Facebook publishing is not configured yet. Connect functionality will become available after Meta credentials and permissions are configured."
+}

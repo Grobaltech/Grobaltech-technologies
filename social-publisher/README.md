@@ -34,20 +34,18 @@ The scaffold is being built. Before deployment, create a D1 database, bind it as
 
 ## Deployment checklist (Facebook pilot)
 
-1. In Cloudflare, create a D1 database named `grobaltech-social-publisher`.
-2. Copy its database ID into `worker/wrangler.toml`, keeping the binding name `DB`.
-3. Set `APP_BASE_URL` to the final HTTPS Worker URL and set `META_REDIRECT_URI` to:
+1. The EU D1 database `grobaltech-social-publisher` has already been created and its schema applied. Its ID is `f11dce07-3341-449e-b19d-9ca62a927702`; the `DB` binding is already configured in `worker/wrangler.toml`.
+2. After deploying the Worker, set `APP_BASE_URL` to its final HTTPS URL and set `META_REDIRECT_URI` to:
    `https://YOUR-WORKER-DOMAIN/api/auth/meta/callback`.
-4. Run the schema against the remote D1 database from `social-publisher/worker`:
-   `npx wrangler d1 execute grobaltech-social-publisher --remote --file=./schema.sql`.
-5. Add these as Worker secrets (never as GitHub files or frontend variables):
+3. The schema is already installed. Verify it after deployment if needed; do not recreate the database.
+4. Add these as Worker secrets (never as GitHub files or frontend variables):
    - `META_APP_ID`
    - `META_APP_SECRET`
    - `META_REDIRECT_URI`
    - `OPERATOR_PASSWORD` (use a long, unique password)
    - `TOKEN_ENCRYPTION_KEY` (base64-encoded 32 random bytes)
-6. Add the exact callback URL to the Meta app's Facebook Login / OAuth redirect URI allowlist.
-7. Deploy from this directory with `npx wrangler deploy`.
+5. Add the exact callback URL to the Meta app's Facebook Login / OAuth redirect URI allowlist.
+6. Deploy from this directory with `npx wrangler deploy`.
 
 Generate the encryption key locally with:
 `openssl rand -base64 32`

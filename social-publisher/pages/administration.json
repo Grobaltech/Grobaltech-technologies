@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "page_id": "administration",
+  "title": "Social Publisher administration",
+  "subtitle": "Review applications, provision customer workspaces and manage subscription access.",
+  "sections": [
+    "Applications",
+    "Subscription plans",
+    "Customer workspaces"
+  ]
+}

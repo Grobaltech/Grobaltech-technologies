@@ -1,0 +1,31 @@
+name: Social Publisher checks
+
+on:
+  push:
+    branches:
+      - social-publisher/saas-foundation
+    paths:
+      - "social-publisher/worker/**"
+      - ".github/workflows/social-publisher-checks.yml"
+  pull_request:
+    paths:
+      - "social-publisher/worker/**"
+      - ".github/workflows/social-publisher-checks.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: social-publisher/worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install worker dependencies
+        run: npm install
+      - name: Type-check Worker source
+        run: npx tsc --noEmit --target ES2022 --module ES2022 --moduleResolution bundler --lib ES2022,WebWorker --types @cloudflare/workers-types src/index.ts src/saas-api.ts src/security.ts
+      - name: Check browser JavaScript syntax
+        run: node --check public/app.js

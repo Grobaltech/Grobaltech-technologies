@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "page_id": "login",
+  "title": "Workspace sign in",
+  "description": "Use the email invitation from Grobaltech.",
+  "email_label": "Email",
+  "password_label": "Password",
+  "submit_label": "Sign in",
+  "reset_label": "Forgot password / resend setup link"
+}

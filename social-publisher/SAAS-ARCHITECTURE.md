@@ -1,7 +1,9 @@
-# Social Media Publisher — Multi-tenant SaaS foundation
+# Social Media Publisher — Multi-tenant SaaS feature
 
-## Product boundary
-The publisher is a standalone Grobaltech Technologies SaaS product. The corporate website markets it and links to the publisher; it does not host customer publishing sessions or customer data.
+## Repository and product boundary
+The Social Media Publisher remains a feature of the Grobaltech Technologies platform and stays inside the existing `Grobaltech/Grobaltech-technologies` repository under the `social-publisher/` subfolder, alongside other product features such as the school management system. Do not create a separate GitHub repository for it.
+
+The publisher has its own application routes, interface, backend modules, configuration and data model inside that feature folder. It may be independently routed or deployed as a product experience when needed, but it remains part of the Grobaltech platform codebase. The corporate website promotes the feature and links users into its application experience.
 
 ## Operating model
 1. A visitor submits a customer application. There is no public self-activation.

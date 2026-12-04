@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
     let user = existingUsers.users.find((item) => item.email?.toLowerCase() === String(application.email).toLowerCase());
     let invitationSent = false;
     if (!user) {
-      const origin = Deno.env.get("APP_ORIGIN") || "https://www.grobaltech.com";
+      const origin = Deno.env.get("APP_ORIGIN") || "https://grobaltech-technologies.grobaltechtechnologies.workers.dev";
       const { data: invite, error: inviteError } = await admin.auth.admin.inviteUserByEmail(application.email, {
         data: { full_name: application.contact_name, organisation_name: application.organisation_name, social_publisher_invite: true },
         redirectTo: `${origin}/auth/complete`,

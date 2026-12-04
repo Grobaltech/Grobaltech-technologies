@@ -27,7 +27,7 @@ Social Publisher is a feature inside the existing Grobaltech Technologies websit
 - Create and price subscription plans, set durations, activate/deactivate plans.
 - Confirm payment references, activate subscriptions, suspend subscriptions.
 - View customer workspaces and their subscription state.
-- Internal Grobaltech test tenant is provisioned on the Starter plan for 30 days.
+- Internal Grobaltech test tenant is provisioned on a private, inactive Internal Test plan for 30 days; this plan is not offered to external customers.
 
 ### Customer workspace
 - Supabase Auth sign-in and invited-account activation.

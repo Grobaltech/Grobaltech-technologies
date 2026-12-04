@@ -197,6 +197,13 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     if (!isSameOrigin(request, env)) return json({ error: "Invalid request origin" }, 403);
     const body = await request.json() as { connection_id?: string; message?: string; media_url?: string };
     if (!body.connection_id || !body.message?.trim() || body.message.length > 60000) return json({ error: "Choose a Page and enter a post message" }, 400);
+    if (body.media_url) {
+      try {
+        if (new URL(body.media_url).protocol !== "https:") return json({ error: "Image URL must use HTTPS" }, 400);
+      } catch {
+        return json({ error: "Enter a valid public image URL" }, 400);
+      }
+    }
     const connection = await env.DB.prepare("SELECT id FROM social_connections WHERE id=? AND status='connected'").bind(body.connection_id).first();
     if (!connection) return json({ error: "Facebook Page connection not found" }, 404);
     const id = crypto.randomUUID();
@@ -210,11 +217,15 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
   if (publishMatch && method === "POST") {
     if (!isSameOrigin(request, env)) return json({ error: "Invalid request origin" }, 403);
     const id = publishMatch[1];
+    const claim = await env.DB.prepare(`UPDATE social_posts
+      SET status='publishing',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      WHERE id=? AND status='draft'
+      AND connection_id IN (SELECT id FROM social_connections WHERE status='connected')`).bind(id).run();
+    if (!claim.meta?.changes) return json({ error: "Draft not found or it has already been submitted" }, 404);
     const post = await env.DB.prepare(`SELECT p.*,c.provider_account_id,c.access_token_ciphertext
       FROM social_posts p JOIN social_connections c ON c.id=p.connection_id
-      WHERE p.id=? AND p.status='draft' AND c.status='connected'`).bind(id).first<any>();
-    if (!post) return json({ error: "Draft not found or it has already been submitted" }, 404);
-    await env.DB.prepare("UPDATE social_posts SET status='publishing',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status='draft'").bind(id).run();
+      WHERE p.id=? AND p.status='publishing' AND c.status='connected'`).bind(id).first<any>();
+    if (!post) return json({ error: "Connected Facebook Page could not be loaded" }, 404);
     await audit(env, "publish_confirmed", "facebook", id);
     try {
       const pageToken = await decryptToken(post.access_token_ciphertext, env.TOKEN_ENCRYPTION_KEY);

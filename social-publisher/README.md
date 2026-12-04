@@ -15,7 +15,7 @@ The React pages import these JSON files at build time. This keeps page content a
 ## Production architecture
 
 - **Frontend:** existing React/Vite application in the repository root.
-- **Routes:** `/social-publisher`, `/social-publisher/apply`, `/social-publisher/login`, `/social-publisher/workspace`, and `/platform/social-publisher`.
+- **Routes:** `/social-publisher/`, `/social-publisher/apply/`, `/social-publisher/login/`, `/social-publisher/workspace/`, and `/social-publisher/admin/` (also supported at `/platform/social-publisher`). The main React SPA also handles these paths as a fallback, so the pages remain reachable even when Cloudflare serves the root SPA entry for a deep link.
 - **Hosting:** existing `grobaltech-technologies` Cloudflare Worker and website deployment.
 - **Database and authentication:** the existing Grobaltech-technologies Supabase project.
 - **Backend:** Supabase Edge Functions `social-publisher-admin`, `social-publisher-team`, and `social-publisher-facebook`.

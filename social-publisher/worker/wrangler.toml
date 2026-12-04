@@ -11,7 +11,7 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "grobaltech-social-publisher"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "f11dce07-3341-449e-b19d-9ca62a927702"
 
 [vars]
 META_GRAPH_VERSION = "v27.0"

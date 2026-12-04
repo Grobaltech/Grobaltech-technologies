@@ -119,9 +119,18 @@ export async function handleSaasApi(request: Request, env: SaasEnv): Promise<Res
     const userId = crypto.randomUUID();
     try {
       const passwordHash = await hashPassword(body.password);
-      await env.DB.prepare("INSERT INTO users (id,email,full_name,password_hash) VALUES (?,?,?,?)")
-        .bind(userId, email, fullName, passwordHash).run();
-      await env.DB.prepare("INSERT INTO platform_roles (user_id,role) VALUES (?,'super_admin')").bind(userId).run();
+      await env.DB.batch([
+        env.DB.prepare(`INSERT INTO users (id,email,full_name,password_hash)
+          SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM platform_roles WHERE role='super_admin')`)
+          .bind(userId, email, fullName, passwordHash),
+        env.DB.prepare(`INSERT INTO platform_roles (user_id,role)
+          SELECT id,'super_admin' FROM users
+          WHERE id=? AND NOT EXISTS (SELECT 1 FROM platform_roles WHERE role='super_admin')`)
+          .bind(userId)
+      ]);
+      const bootstrapped = await env.DB.prepare("SELECT user_id FROM platform_roles WHERE user_id=? AND role='super_admin'")
+        .bind(userId).first<{ user_id: string }>();
+      if (!bootstrapped) return json({ error: "Platform bootstrap has already been completed." }, 409);
       await writePlatformAudit(env.DB, userId, "platform_super_admin_bootstrapped", { entityType: "user", entityId: userId });
     } catch (error) {
       return json({ error: error instanceof Error ? error.message : "Could not create platform administrator." }, 400);
@@ -180,9 +189,9 @@ export async function handleSaasApi(request: Request, env: SaasEnv): Promise<Res
     if (!identity) return json({ error: "Platform permission required." }, 403);
     if (!sameOrigin(request, env)) return json({ error: "Invalid request origin." }, 403);
     const body = await bodyJson<{ status?: string; review_notes?: string }>(request);
-    const allowed = ["under_review", "more_information", "approved", "rejected"];
+    const allowed = ["under_review", "more_information", "rejected"];
     if (!body || !allowed.includes(body.status || "") || (body.review_notes || "").length > 4000) {
-      return json({ error: "Choose a valid review decision and keep notes under 4,000 characters." }, 400);
+      return json({ error: "Choose a review decision; workspace approval is handled by the provisioning workflow. Keep notes under 4,000 characters." }, 400);
     }
     const applicationId = reviewMatch[1];
     const current = await env.DB.prepare("SELECT id,status FROM customer_applications WHERE id=?")

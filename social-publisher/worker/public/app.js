@@ -1,182 +1,198 @@
 const $ = (id) => document.getElementById(id);
-const loginView = $("login-view");
-const appView = $("app-view");
+const publicView = $("public-view");
+const accountView = $("account-view");
+const adminPanel = $("admin-panel");
+const customerPanel = $("customer-panel");
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
     credentials: "same-origin",
-    headers: { "content-type": "application/json", ...(options.headers || {}) },
-    ...options
+    ...options,
+    headers: { "content-type": "application/json", ...(options.headers || {}) }
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Request failed");
+  if (!response.ok) throw new Error(data.error || "The request could not be completed.");
   return data;
 }
 
-function statusLabel(status) {
-  return status.replaceAll("_", " ");
+function showPublic(tab = "apply") {
+  publicView.hidden = false;
+  accountView.hidden = true;
+  $("apply-panel").hidden = tab !== "apply";
+  $("login-panel").hidden = tab !== "login";
+  $("tab-apply").classList.toggle("active", tab === "apply");
+  $("tab-login").classList.toggle("active", tab === "login");
+  $("tab-apply").setAttribute("aria-selected", String(tab === "apply"));
+  $("tab-login").setAttribute("aria-selected", String(tab === "login"));
 }
 
-async function loadConnections() {
-  const items = await api("/api/connections");
-  $("connections").innerHTML = "";
-  $("page").innerHTML = '<option value="">Choose a Facebook Page</option>';
+function showAccount(identity) {
+  publicView.hidden = true;
+  accountView.hidden = false;
+  const roles = identity.platform_roles || [];
+  const isPlatformAdmin = roles.includes("super_admin") || roles.includes("support_admin") || roles.includes("billing_admin");
+  $("account-heading").textContent = "Welcome, " + (identity.user?.full_name || "account holder");
+  $("account-subtitle").textContent = identity.user?.email || "";
+  adminPanel.hidden = !isPlatformAdmin;
+  customerPanel.hidden = isPlatformAdmin;
+  if (isPlatformAdmin) loadApplications().catch(showQueueError);
+}
+
+function showQueueError(error) {
+  $("application-queue").textContent = error.message;
+}
+
+async function loadApplications() {
+  const status = $("application-status").value;
+  const items = await api("/api/saas/admin/applications?status=" + encodeURIComponent(status));
+  const queue = $("application-queue");
+  queue.replaceChildren();
   if (!items.length) {
-    $("connections").innerHTML = '<p class="muted">No Facebook Pages connected yet.</p>';
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "No applications in this queue.";
+    queue.append(empty);
     return;
   }
   for (const item of items) {
-    const row = document.createElement("div");
-    row.className = "connection";
-    const title = document.createElement("strong");
-    title.textContent = item.account_name;
-    const sub = document.createElement("span");
-    sub.textContent = "Facebook Page · Connected";
-    row.append(title, sub);
-    $("connections").append(row);
-    const option = document.createElement("option");
-    option.value = item.id;
-    option.textContent = item.account_name;
-    $("page").append(option);
-  }
-}
-
-async function loadPosts() {
-  const items = await api("/api/posts");
-  $("posts").innerHTML = "";
-  if (!items.length) {
-    $("posts").innerHTML = '<p class="muted">Your drafts and published posts will appear here.</p>';
-    return;
-  }
-  for (const post of items) {
     const card = document.createElement("article");
-    card.className = "post";
+    card.className = "application-card";
     const head = document.createElement("div");
-    head.className = "post-head";
-    const page = document.createElement("strong");
-    page.textContent = post.account_name;
-    const status = document.createElement("span");
-    status.className = "status status-" + post.status;
-    status.textContent = statusLabel(post.status);
-    head.append(page, status);
-    const message = document.createElement("p");
-    message.textContent = post.message;
-    const date = document.createElement("small");
-    date.textContent = new Date(post.created_at).toLocaleString();
-    card.append(head, message, date);
-    if (post.media_url) {
-      const media = document.createElement("a");
-      media.href = post.media_url;
-      media.target = "_blank";
-      media.rel = "noopener noreferrer";
-      media.textContent = "View attached image";
-      card.append(media);
+    head.className = "application-head";
+    const title = document.createElement("div");
+    const name = document.createElement("h3");
+    name.textContent = item.business_name || item.applicant_name;
+    const applicant = document.createElement("p");
+    applicant.className = "muted compact";
+    applicant.textContent = item.applicant_name + " · " + item.email;
+    title.append(name, applicant);
+    const badge = document.createElement("span");
+    badge.className = "status";
+    badge.textContent = item.status.replaceAll("_", " ");
+    head.append(title, badge);
+    const details = document.createElement("dl");
+    details.className = "application-details";
+    for (const [label, value] of [
+      ["Phone", item.phone], ["Country", item.country], ["Website", item.website_url],
+      ["Intended use", item.intended_use], ["Submitted", new Date(item.created_at).toLocaleString()]
+    ]) {
+      if (!value) continue;
+      const term = document.createElement("dt"); term.textContent = label;
+      const desc = document.createElement("dd");
+      if (label === "Website") {
+        const link = document.createElement("a");
+        link.href = value; link.target = "_blank"; link.rel = "noopener noreferrer";
+        link.textContent = value; desc.append(link);
+      } else desc.textContent = value;
+      details.append(term, desc);
     }
-    if (post.status === "draft") {
-      const publish = document.createElement("button");
-      publish.className = "publish-button";
-      publish.textContent = "Review & publish";
-      publish.addEventListener("click", async () => {
-        const confirmed = window.confirm("Publish this post to " + post.account_name + " now? This action will make it visible to the public.");
-        if (!confirmed) return;
-        publish.disabled = true;
-        publish.textContent = "Publishing…";
+    const notesLabel = document.createElement("label");
+    notesLabel.textContent = "Internal review note";
+    const notes = document.createElement("textarea");
+    notes.rows = 2; notes.maxLength = 4000; notes.placeholder = "Optional note for the review record";
+    notes.value = item.review_notes || "";
+    const actions = document.createElement("div");
+    actions.className = "review-actions";
+    for (const [nextStatus, caption] of [
+      ["under_review", "Mark under review"],
+      ["more_information", "Request information"],
+      ["rejected", "Reject"]
+    ]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = nextStatus === "rejected" ? "quiet danger" : "secondary small";
+      button.textContent = caption;
+      button.addEventListener("click", async () => {
+        if (nextStatus === "rejected" && !window.confirm("Reject this customer application?")) return;
+        button.disabled = true;
         try {
-          await api("/api/posts/" + encodeURIComponent(post.id) + "/publish", { method: "POST", body: "{}" });
-          await refreshAll();
+          await api("/api/saas/admin/applications/" + encodeURIComponent(item.id) + "/review", {
+            method: "POST",
+            body: JSON.stringify({ status: nextStatus, review_notes: notes.value })
+          });
+          await loadApplications();
         } catch (error) {
           window.alert(error.message);
-          publish.disabled = false;
-          publish.textContent = "Review & publish";
+          button.disabled = false;
         }
       });
-      card.append(publish);
+      actions.append(button);
     }
-    if (post.error_message) {
-      const error = document.createElement("p");
-      error.className = "error";
-      error.textContent = post.error_message;
-      card.append(error);
-    }
-    $("posts").append(card);
+    card.append(head, details, notesLabel, notes, actions);
+    queue.append(card);
   }
 }
 
-async function loadAudit() {
-  const items = await api("/api/audit");
-  $("audit").innerHTML = "";
-  if (!items.length) {
-    $("audit").innerHTML = '<p class="muted">No activity recorded yet.</p>';
-    return;
-  }
-  for (const item of items.slice(0, 8)) {
-    const line = document.createElement("div");
-    line.className = "audit-line";
-    const action = document.createElement("span");
-    action.textContent = statusLabel(item.action);
-    const time = document.createElement("small");
-    time.textContent = new Date(item.created_at).toLocaleString();
-    line.append(action, time);
-    $("audit").append(line);
-  }
-}
+$("tab-apply").addEventListener("click", () => showPublic("apply"));
+$("tab-login").addEventListener("click", () => showPublic("login"));
+$("application-status").addEventListener("change", () => loadApplications().catch(showQueueError));
 
-async function refreshAll() {
-  await Promise.all([loadConnections(), loadPosts(), loadAudit()]);
-}
-
-async function showApp() {
-  loginView.hidden = true;
-  appView.hidden = false;
-  await refreshAll();
-}
+$("application-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = $("submit-application");
+  const feedback = $("application-feedback");
+  feedback.className = "feedback";
+  feedback.textContent = "";
+  button.disabled = true;
+  button.textContent = "Submitting…";
+  const value = (id) => $(id).value.trim();
+  try {
+    await api("/api/saas/applications", {
+      method: "POST",
+      body: JSON.stringify({
+        applicant_name: value("applicant-name"),
+        business_name: value("business-name"),
+        email: value("application-email"),
+        phone: value("phone"),
+        country: value("country"),
+        website_url: value("website"),
+        intended_use: value("intended-use")
+      })
+    });
+    $("application-form").reset();
+    feedback.className = "feedback success";
+    feedback.textContent = "Your application has been received. Grobaltech will review it and contact you using the email provided.";
+  } catch (error) {
+    feedback.className = "feedback error";
+    feedback.textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Submit application";
+  }
+});
 
 $("login-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  $("login-error").textContent = "";
+  const button = $("login-submit");
+  $("login-feedback").textContent = "";
+  button.disabled = true;
+  button.textContent = "Signing in…";
   try {
-    await api("/api/auth/login", { method: "POST", body: JSON.stringify({ password: $("password").value }) });
-    $("password").value = "";
-    await showApp();
-  } catch (error) { $("login-error").textContent = error.message; }
+    await api("/api/saas/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email: $("login-email").value.trim(), password: $("login-password").value })
+    });
+    $("login-password").value = "";
+    const identity = await api("/api/saas/auth/me");
+    showAccount(identity);
+  } catch (error) {
+    $("login-feedback").textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Sign in securely";
+  }
 });
 
 $("logout").addEventListener("click", async () => {
-  await api("/api/auth/logout", { method: "POST", body: "{}" });
-  appView.hidden = true;
-  loginView.hidden = false;
+  try { await api("/api/saas/auth/logout", { method: "POST", body: "{}" }); }
+  finally { showPublic("login"); }
 });
-
-$("connect-facebook").addEventListener("click", () => {
-  window.location.href = "/api/auth/meta/start";
-});
-
-$("post-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  $("compose-error").textContent = "";
-  try {
-    await api("/api/posts", {
-      method: "POST",
-      body: JSON.stringify({
-        connection_id: $("page").value,
-        message: $("message").value,
-        media_url: $("media").value
-      })
-    });
-    $("message").value = "";
-    $("media").value = "";
-    await loadPosts();
-  } catch (error) { $("compose-error").textContent = error.message; }
-});
-
-$("refresh").addEventListener("click", () => refreshAll().catch(error => window.alert(error.message)));
 
 (async () => {
   try {
-    await api("/api/connections");
-    await showApp();
+    const identity = await api("/api/saas/auth/me");
+    showAccount(identity);
   } catch {
-    loginView.hidden = false;
-    appView.hidden = true;
+    showPublic("apply");
   }
 })();

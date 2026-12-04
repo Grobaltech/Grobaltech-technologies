@@ -42,7 +42,7 @@ Deno.serve(async(req)=>{
     },{onConflict:"workspace_id,provider,provider_account_id"}).select("id").single();
     if(connectionError||!connection)continue;
     const ciphertext=await encrypt(String(page.access_token),encryptionKey);
-    await admin.schema("private").from("social_connection_secrets").upsert({connection_id:connection.id,access_token_ciphertext:ciphertext,encryption_key_version:"v1",updated_at:new Date().toISOString()},{onConflict:"connection_id"});
+    await admin.from("social_connection_secrets").upsert({connection_id:connection.id,access_token_ciphertext:ciphertext,encryption_key_version:"v1",updated_at:new Date().toISOString()},{onConflict:"connection_id"});
     connected++;
    }
    await admin.from("social_audit_logs").insert({workspace_id:oauth.workspace_id,actor_user_id:oauth.user_id,action:"facebook_connected",entity_type:"social_connection",details:{pages_connected:connected}});
@@ -81,7 +81,7 @@ Deno.serve(async(req)=>{
   if(postError||!post)return json({error:"Draft not found or already submitted."},404);
   const {data:connection,error:connectionError}=await admin.from("social_connections").select("*").eq("id",String(body.connection_id||"")).eq("workspace_id",workspaceId).eq("provider","facebook").eq("status","connected").single();
   if(connectionError||!connection)return json({error:"Choose a connected Facebook Page."},400);
-  const {data:secret,error:secretError}=await admin.schema("private").from("social_connection_secrets").select("access_token_ciphertext").eq("connection_id",connection.id).single();
+  const {data:secret,error:secretError}=await admin.from("social_connection_secrets").select("access_token_ciphertext").eq("connection_id",connection.id).single();
   if(secretError||!secret)return json({error:"The Page token is unavailable. Reconnect Facebook."},400);
   await admin.from("social_posts").update({status:"publishing",connection_id:connection.id,updated_at:new Date().toISOString()}).eq("id",post.id);
   try{

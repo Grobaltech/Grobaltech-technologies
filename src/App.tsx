@@ -5,6 +5,7 @@ import { supabase } from './lib/supabase'
 import SchoolWebsite from './pages/SchoolWebsite'
 
 const AuthLanding = lazy(() => import('./pages/AuthLanding'))
+const SocialPublisher = lazy(() => import('./pages/SocialPublisher'))
 const Products = lazy(() => import('./pages/Products'))
 const ProductDetail = lazy(() => import('./pages/ProductDetail'))
 const Contact = lazy(() => import('./pages/Contact'))
@@ -61,6 +62,7 @@ function ApplicationRoutes() {
           <Route path="products" element={<Products />} />
           <Route path="products/:slug" element={<ProductDetail />} />
           <Route path="contact" element={<Contact />} />
+          <Route path="social-publisher" element={<SocialPublisher />} />
           <Route path="schools/register" element={<SchoolRegister />} />
         </Route>
 

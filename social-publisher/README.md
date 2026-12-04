@@ -54,15 +54,11 @@ Add these as **Supabase Edge Function secrets** in the existing Grobaltech-techn
 | `META_APP_SECRET` | Meta Developer App Secret |
 | `META_REDIRECT_URI` | `https://fqrqhfyfzlemhpjzvizb.supabase.co/functions/v1/social-publisher-facebook?action=callback` |
 | `META_GRAPH_VERSION` | `v27.0` |
-| `TOKEN_ENCRYPTION_KEY` | Base64-encoded 32 random bytes |
 | `APP_ORIGIN` | `https://grobaltech-technologies.grobaltechtechnologies.workers.dev` |
 
 Supabase provides the function runtime with its project URL and service credentials. Never expose the service-role key in frontend variables.
 
-Generate the encryption key locally:
-```bash
-openssl rand -base64 32
-```
+The AES-256-GCM token-encryption key has already been generated and stored in Supabase Vault. The Edge Function retrieves it server-side; it does not need to be copied into the browser or added as a Meta secret.
 
 Add the exact redirect URI above to the Meta app's valid OAuth redirect URI list. The pilot requests these Page permissions:
 

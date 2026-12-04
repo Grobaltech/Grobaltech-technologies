@@ -1,0 +1,32 @@
+[
+  {
+    "id": "overview",
+    "title": "Overview",
+    "path": "/social-publisher/",
+    "audience": "public"
+  },
+  {
+    "id": "apply",
+    "title": "Apply",
+    "path": "/social-publisher/apply/",
+    "audience": "public"
+  },
+  {
+    "id": "login",
+    "title": "Sign in",
+    "path": "/social-publisher/login/",
+    "audience": "customer"
+  },
+  {
+    "id": "workspace",
+    "title": "Workspace",
+    "path": "/social-publisher/workspace/",
+    "audience": "customer"
+  },
+  {
+    "id": "administration",
+    "title": "Platform administration",
+    "path": "/social-publisher/admin/",
+    "audience": "platform"
+  }
+]

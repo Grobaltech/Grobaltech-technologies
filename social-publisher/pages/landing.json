@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "page_id": "landing",
+  "title": "Your social media, managed in one place.",
+  "eyebrow": "A Grobaltech Technologies feature",
+  "introduction": "Plan, prepare, review and publish content to your connected social channels through one organised workspace built for businesses and teams.",
+  "access_note": "Access is provided following application review and subscription setup.",
+  "capabilities_heading": "Everything in one publishing workspace",
+  "capabilities_intro": "A single place to organise your social media workflow, with workspace access designed around your organisation.",
+  "capabilities": [
+    {
+      "id": "planning",
+      "icon": "calendar",
+      "title": "Plan and organise content",
+      "description": "Prepare drafts and keep your publishing workflow organised in one workspace."
+    },
+    {
+      "id": "channels",
+      "icon": "facebook",
+      "title": "Connect social channels",
+      "description": "Connect the social accounts you manage, subject to each platform’s permissions and approval requirements."
+    },
+    {
+      "id": "team",
+      "icon": "users",
+      "title": "Work as a team",
+      "description": "Give team members appropriate roles for reviewing and managing content."
+    },
+    {
+      "id": "security",
+      "icon": "shield",
+      "title": "Manage access securely",
+      "description": "Keep each organisation’s workspace, connected accounts and content separate."
+    }
+  ],
+  "preview": {
+    "label": "PUBLISHING WORKSPACE",
+    "title": "Content overview",
+    "metrics": [
+      {
+        "label": "Drafts",
+        "value": "Organised"
+      },
+      {
+        "label": "Channels",
+        "value": "Connected"
+      }
+    ],
+    "steps": [
+      "Create and review content",
+      "Manage connected channels",
+      "Coordinate your team"
+    ],
+    "disclaimer": "Illustrative product preview. Publishing availability depends on connected-platform permissions and account approval."
+  },
+  "call_to_action": {
+    "title": "Interested in using Social Media Publisher?",
+    "description": "Submit an enquiry to Grobaltech Technologies. Our team will guide you through application review, workspace setup and subscription options.",
+    "button": "Apply for access",
+    "login_prompt": "Already have a workspace?"
+  }
+}

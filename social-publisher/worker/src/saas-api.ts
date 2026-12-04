@@ -280,7 +280,7 @@ export async function handleSaasApi(request: Request, env: SaasEnv): Promise<Res
     return json({ ok: true, plan_id: id }, 201);
   }
 
-  const approveMatch = path.match(/^\\/api\\/saas\\/admin\\/applications\\/([a-f0-9-]+)\\/approve$/);
+  const approveMatch = path.match(/^\/api\/saas\/admin\/applications\/([a-f0-9-]+)\/approve$/);
   if (approveMatch && method === "POST") {
     const identity = await requirePlatform(request, env, ["super_admin"]);
     if (!identity) return json({ error: "Only a platform super administrator can approve and provision customers." }, 403);
@@ -434,14 +434,14 @@ export async function handleSaasApi(request: Request, env: SaasEnv): Promise<Res
     return json(rows.results);
   }
 
-  const confirmPaymentMatch = path.match(/^\\/api\\/saas\\/admin\\/subscriptions\\/([a-f0-9-]+)\\/confirm-payment$/);
+  const confirmPaymentMatch = path.match(/^\/api\/saas\/admin\/subscriptions\/([a-f0-9-]+)\/confirm-payment$/);
   if (confirmPaymentMatch && method === "POST") {
     const identity = await requirePlatform(request, env, ["super_admin", "billing_admin"]);
     if (!identity) return json({ error: "Billing permission required." }, 403);
     if (!sameOrigin(request, env)) return json({ error: "Invalid request origin." }, 403);
     const body = await bodyJson<{ provider?: string; provider_reference?: string }>(request);
     if (!body || (body.provider !== undefined && (typeof body.provider !== "string" || body.provider.length > 40)) ||
-        (body.provider_reference !== undefined && (typeof body.provider_reference !== "string' || body.provider_reference.length > 160))) {
+        (body.provider_reference !== undefined && (typeof body.provider_reference !== "string" || body.provider_reference.length > 160))) {
       return json({ error: "Invalid payment reference." }, 400);
     }
     const subscription = await env.DB.prepare(`

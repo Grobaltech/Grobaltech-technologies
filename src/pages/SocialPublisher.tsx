@@ -1,5 +1,10 @@
 import { ArrowRight, CalendarDays, CheckCircle2, Facebook, Layers3, ShieldCheck, Users2 } from 'lucide-react'
 import landing from '../../social-publisher/pages/landing.json'
+import platform from '../../social-publisher/platform.json'
+import navigation from '../../social-publisher/navigation.json'
+
+const applyPath = navigation.find(item => item.id === 'apply')?.path || '/social-publisher/apply/'
+const loginPath = navigation.find(item => item.id === 'login')?.path || '/social-publisher/login/'
 
 const capabilityIcons = {
   calendar: CalendarDays,
@@ -18,12 +23,12 @@ export default function SocialPublisher() {
         <div className="relative mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-8 lg:py-28">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-semibold text-indigo-200">
-              <Layers3 className="h-4 w-4" /> {landing.eyebrow}
+              <Layers3 className="h-4 w-4" /> {platform.product.provider} · {landing.eyebrow}
             </span>
             <h1 className="mt-7 max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">{landing.title}</h1>
             <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-300">{landing.introduction}</p>
             <div className="mt-9 flex flex-wrap gap-4">
-              <a href="/social-publisher/apply/" className="inline-flex items-center gap-2 rounded-full bg-primary-500 px-7 py-3.5 font-semibold text-white shadow-lg shadow-primary-500/25 transition hover:bg-primary-600">Apply for access <ArrowRight className="h-4 w-4" /></a>
+              <a href={applyPath} className="inline-flex items-center gap-2 rounded-full bg-primary-500 px-7 py-3.5 font-semibold text-white shadow-lg shadow-primary-500/25 transition hover:bg-primary-600">Apply for access <ArrowRight className="h-4 w-4" /></a>
               <a href="/#services" className="inline-flex items-center rounded-full border border-white/20 px-7 py-3.5 font-semibold text-white transition hover:bg-white/10">Explore our services</a>
             </div>
             <p className="mt-5 text-sm text-slate-400">{landing.access_note}</p>
@@ -53,7 +58,7 @@ export default function SocialPublisher() {
             return <article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-50 text-primary-600"><Icon className="h-6 w-6" /></span><h3 className="mt-5 text-lg font-bold text-slate-900">{item.title}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{item.description}</p></article>
           })}
         </div>
-        <div className="mt-14 rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200 sm:p-12"><h2 className="text-2xl font-bold text-slate-900">{call_to_action.title}</h2><p className="mx-auto mt-3 max-w-2xl text-slate-600">{call_to_action.description}</p><a href="/social-publisher/apply/" className="mt-7 inline-flex items-center gap-2 rounded-full bg-primary-500 px-7 py-3 font-semibold text-white transition hover:bg-primary-600">{call_to_action.button} <ArrowRight className="h-4 w-4" /></a><p className="mt-4 text-sm text-slate-500">{call_to_action.login_prompt} <a href="/social-publisher/login/" className="font-bold text-primary-600 hover:underline">Sign in</a></p></div>
+        <div className="mt-14 rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200 sm:p-12"><h2 className="text-2xl font-bold text-slate-900">{call_to_action.title}</h2><p className="mx-auto mt-3 max-w-2xl text-slate-600">{call_to_action.description}</p><a href="/social-publisher/apply/" className="mt-7 inline-flex items-center gap-2 rounded-full bg-primary-500 px-7 py-3 font-semibold text-white transition hover:bg-primary-600">{call_to_action.button} <ArrowRight className="h-4 w-4" /></a><p className="mt-4 text-sm text-slate-500">{call_to_action.login_prompt} <a href={loginPath} className="font-bold text-primary-600 hover:underline">Sign in</a></p></div>
       </section>
     </main>
   )

@@ -112,8 +112,12 @@ export default function AuthComplete() {
     }
 
     try {
-      const destination = await resolveDashboardDestination(sessionData.session.user.id)
-      navigate(destination.path, { replace: true })
+      if (sessionData.session.user.user_metadata?.social_publisher_workspace) {
+        navigate('/social-publisher/workspace', { replace: true })
+      } else {
+        const destination = await resolveDashboardDestination(sessionData.session.user.id)
+        navigate(destination.path, { replace: true })
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Password saved, but your account profile could not be verified.')
     } finally {

@@ -59,11 +59,13 @@ Deno.serve(async(req)=>{
   if(verifyError||verified!==true)return json({error:"Scheduled publishing request was not authenticated."},401);
   const {data:due,error:claimError}=await admin.rpc("claim_social_due_posts",{p_limit:25});
   if(claimError)return json({error:"Unable to claim scheduled posts."},500);
-  let published=0,failed=0;
+  let published=0,failed=0;const failures:string[]=[];
   for(const post of due||[]){
    const fail=async(message:string)=>{
-    await admin.from("social_posts").update({status:"failed",error_message:message.slice(0,500),updated_at:new Date().toISOString()}).eq("id",post.id);
-    await admin.from("social_publish_history").insert({workspace_id:post.workspace_id,post_id:post.id,provider:"facebook",action:"scheduled_publish",status:"failed",response_summary:{error:message.slice(0,300)}});
+    const {error:updateError}=await admin.from("social_posts").update({status:"failed",error_message:message.slice(0,500),updated_at:new Date().toISOString()}).eq("id",post.id);
+    const {error:historyError}=await admin.from("social_publish_history").insert({workspace_id:post.workspace_id,post_id:post.id,provider:"facebook",action:"scheduled_publish",status:"failed",response_summary:{error:message.slice(0,300)}});
+    if(updateError)failures.push("Post "+post.id+": "+updateError.message);
+    if(historyError)failures.push("History "+post.id+": "+historyError.message);
     failed++;
    };
    try{
@@ -85,7 +87,7 @@ Deno.serve(async(req)=>{
     published++;
    }catch(error){await fail(error instanceof Error?error.message:"Scheduled publishing failed.");}
   }
-  return json({ok:true,processed:(due||[]).length,published,failed});
+  return json({ok:true,processed:(due||[]).length,published,failed,failures});
  }
  const bearer=req.headers.get("Authorization")||"";
  const token=bearer.replace(/^Bearer\\s+/i,"");

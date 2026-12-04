@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#101b2c">
+  <meta name="description" content="Apply for and manage your Grobaltech Social Publisher workspace.">
   <title>Grobaltech Social Publisher</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
@@ -11,55 +12,86 @@
   <main class="shell">
     <header class="topbar">
       <a class="brand" href="/"><span class="brand-mark">G</span><span>GROBALTECH <small>SOCIAL PUBLISHER</small></span></a>
-      <span class="network-pill"><i></i> Facebook first · Multi-network ready</span>
+      <span class="network-pill"><i></i> Multi-network publishing platform</span>
     </header>
-    <section id="login-view" class="panel login-panel">
-      <p class="eyebrow">PRIVATE PUBLISHING WORKSPACE</p>
-      <h1>Manage your social presence.</h1>
-      <p class="muted">Sign in to connect your Facebook Page, prepare posts and approve publication.</p>
-      <form id="login-form">
-        <label for="password">Workspace password</label>
-        <input id="password" type="password" autocomplete="current-password" required>
-        <button class="primary" type="submit">Sign in securely</button>
-        <p id="login-error" class="error" role="alert"></p>
-      </form>
-    </section>
-    <section id="app-view" hidden>
-      <div class="welcome">
-        <div><p class="eyebrow">PUBLISHING WORKSPACE</p><h1>Your channels, one workspace.</h1><p class="muted">Facebook publishing is being configured first. Other networks can be added as independent integrations.</p></div>
-        <button id="logout" class="quiet">Sign out</button>
+
+    <section id="public-view" class="hero-layout">
+      <div class="intro">
+        <p class="eyebrow">ONE WORKSPACE. YOUR SOCIAL CHANNELS.</p>
+        <h1>Plan, manage and publish with confidence.</h1>
+        <p class="lead">Bring your business social channels into one organised workspace. Grobaltech reviews every application before account activation.</p>
+        <div class="feature-list">
+          <div><span>01</span><p><strong>One organised workspace</strong><small>Keep your connected channels, content and team together.</small></p></div>
+          <div><span>02</span><p><strong>Your accounts stay yours</strong><small>You authorise the social accounts and Pages you want to connect.</small></p></div>
+          <div><span>03</span><p><strong>Approval-based access</strong><small>Plans and publishing access are activated by Grobaltech.</small></p></div>
+        </div>
       </div>
-      <div class="grid">
-        <section class="panel">
-          <div class="section-head"><div><p class="eyebrow">CHANNELS</p><h2>Connected accounts</h2></div><span class="fb-mark">f</span></div>
-          <div id="connections" class="connection-list"><p class="muted">Loading connections…</p></div>
-          <button id="connect-facebook" class="secondary">Connect Facebook Page</button>
-          <p class="hint">You will be redirected to Meta to grant the requested Page permissions.</p>
+      <div class="panel public-panel">
+        <div class="tabs" role="tablist" aria-label="Account options">
+          <button id="tab-apply" class="tab active" type="button" aria-selected="true">Apply for access</button>
+          <button id="tab-login" class="tab" type="button" aria-selected="false">Sign in</button>
+        </div>
+        <section id="apply-panel">
+          <p class="eyebrow">START WITH AN APPLICATION</p>
+          <h2>Request a workspace</h2>
+          <p class="muted">Tell us about your business. Our team will review your request and contact you about the next steps.</p>
+          <form id="application-form">
+            <label for="applicant-name">Your full name</label>
+            <input id="applicant-name" name="applicant_name" autocomplete="name" maxlength="120" required>
+            <label for="business-name">Business or organisation</label>
+            <input id="business-name" name="business_name" autocomplete="organization" maxlength="160">
+            <label for="application-email">Business email</label>
+            <input id="application-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+            <div class="form-row">
+              <div><label for="phone">Phone number</label><input id="phone" name="phone" type="tel" maxlength="40" autocomplete="tel"></div>
+              <div><label for="country">Country</label><input id="country" name="country" maxlength="100" autocomplete="country-name"></div>
+            </div>
+            <label for="website">Website <span class="optional">optional</span></label>
+            <input id="website" name="website_url" type="url" placeholder="https://example.com">
+            <label for="intended-use">How do you plan to use the publisher?</label>
+            <textarea id="intended-use" name="intended_use" rows="3" maxlength="2000" placeholder="Tell us which social channels you manage and what you need…"></textarea>
+            <button id="submit-application" class="primary" type="submit">Submit application</button>
+            <p id="application-feedback" class="feedback" role="status" aria-live="polite"></p>
+          </form>
         </section>
-        <section class="panel compose">
-          <p class="eyebrow">NEW PUBLICATION</p><h2>Prepare a post</h2>
-          <form id="post-form">
-            <label for="page">Facebook Page</label>
-            <select id="page" required><option value="">Connect a Page first</option></select>
-            <label for="message">Post caption</label>
-            <textarea id="message" rows="6" maxlength="60000" placeholder="Write your Facebook post…" required></textarea>
-            <label for="media">Image URL <span class="optional">optional</span></label>
-            <input id="media" type="url" placeholder="https://… (publicly accessible image)">
-            <button id="save-draft" class="primary" type="submit">Save as draft</button>
-            <p class="hint">Saving a draft does not publish it. You will review and approve publication separately.</p>
-            <p id="compose-error" class="error" role="alert"></p>
+        <section id="login-panel" hidden>
+          <p class="eyebrow">WELCOME BACK</p>
+          <h2>Sign in to your account</h2>
+          <p class="muted">Use the email address and password issued for your Grobaltech workspace.</p>
+          <form id="login-form">
+            <label for="login-email">Email address</label>
+            <input id="login-email" type="email" autocomplete="username" required>
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" autocomplete="current-password" required>
+            <button id="login-submit" class="primary" type="submit">Sign in securely</button>
+            <p id="login-feedback" class="feedback error" role="alert"></p>
           </form>
         </section>
       </div>
-      <section class="panel drafts-panel">
-        <div class="section-head"><div><p class="eyebrow">CONTENT HISTORY</p><h2>Drafts and recent posts</h2></div><button id="refresh" class="quiet">Refresh</button></div>
-        <div id="posts" class="posts-list"><p class="muted">Loading posts…</p></div>
+    </section>
+
+    <section id="account-view" hidden>
+      <div class="welcome">
+        <div><p class="eyebrow">GROBALTECH ACCOUNT</p><h1 id="account-heading">Your account</h1><p id="account-subtitle" class="muted"></p></div>
+        <button id="logout" class="quiet" type="button">Sign out</button>
+      </div>
+      <section id="admin-panel" class="panel" hidden>
+        <div class="section-head"><div><p class="eyebrow">PLATFORM OPERATIONS</p><h2>Customer applications</h2></div>
+          <select id="application-status" aria-label="Filter applications">
+            <option value="pending">Pending</option><option value="under_review">Under review</option><option value="more_information">More information</option><option value="approved">Approved</option><option value="rejected">Rejected</option>
+          </select>
+        </div>
+        <div id="application-queue" class="application-queue"><p class="muted">Loading applications…</p></div>
       </section>
-      <section class="panel audit-panel">
-        <p class="eyebrow">ACCOUNTABILITY</p><h2>Recent activity</h2><div id="audit" class="audit-list"><p class="muted">Loading activity…</p></div>
+      <section id="customer-panel" class="panel" hidden>
+        <p class="eyebrow">WORKSPACE ONBOARDING</p>
+        <h2>Your account is recognised</h2>
+        <p class="muted">Your customer workspace and publishing access will appear here once Grobaltech has completed your approval, workspace setup and subscription activation.</p>
+        <p class="notice">Social account connections and publishing are not enabled for customer accounts until workspace provisioning and tenant security checks are complete.</p>
       </section>
     </section>
-    <footer>Grobaltech Technologies <span>·</span> Secure publishing with explicit approval</footer>
+
+    <footer>Grobaltech Technologies <span>·</span> Secure, approval-based social publishing</footer>
   </main>
   <script src="/app.js" defer></script>
 </body>

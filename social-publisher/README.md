@@ -41,19 +41,26 @@ Implemented in the development branch:
 - Platform application queue and review-state endpoints.
 - Public application form and SaaS sign-in screen.
 - Initial platform application-review interface for super admins and support admins.
+- Super-admin approval provisions a workspace, pending subscription, payment record and hashed seven-day owner invitation in a D1 batch.
+- Owner invitation acceptance creates a customer account or securely joins an existing account to its workspace.
+- Invitation reissue is available while no owner has accepted.
+- Billing admins and super admins can create plans and inspect subscription/payment queues.
+- Manual payment confirmation activates the subscription and workspace for the plan duration.
+- Customer identity endpoint returns only the signed-in user's workspace memberships and subscription state.
 - Legacy single-operator API disabled by default.
 - Meta Facebook/Threads integration and App Review checklist.
 
 Not yet implemented:
-- Application approval coupled to workspace provisioning and owner invitations.
-- Subscription plans, payments, renewals and expiry enforcement in the live publishing route.
+- Automated email delivery for owner invitations.
+- Automated payment-provider integration, recurring renewals, refunds and reconciliation.
+- Plan editing/deactivation and subscription upgrades/downgrades.
 - Tenant-aware Facebook OAuth and tenant-scoped social connection/post APIs.
 - Customer workspace publishing interface.
-- Billing administration screens and email delivery/password recovery.
+- Password recovery and email verification.
 - Threads publishing adapter, scheduling and media uploads.
 - Automated tests, staging deployment, Meta App Review and live publishing verification.
 
-**This is not yet ready for paid public customers.** The current screens support application intake, sign-in and initial application review only. They do not yet provision customer workspaces or enable customer publishing. Do not apply migrations to production or advertise live publishing until the remaining controls and end-to-end tests are complete.
+**This is not yet ready for paid public customers.** The current screens support application intake, review, workspace provisioning, owner invitation acceptance, plan creation and manual payment activation. They do not yet provide customer social publishing or automated email/payment-provider processing. Do not apply migrations to production or advertise live publishing until the remaining controls and end-to-end tests are complete.
 
 ## D1 database
 

@@ -346,7 +346,7 @@ export async function handleSaasApi(request: Request, env: SaasEnv): Promise<Res
       workspaceId, entityType: "customer_application", entityId: applicationId,
       details: { subscription_id: subscriptionId, plan_id: plan.id, payment_id: paymentId }
     });
-    const inviteUrl = new URL("/invite/accept?token=" + encodeURIComponent(inviteToken), env.APP_BASE_URL).toString();
+    const inviteUrl = new URL("/?invite=" + encodeURIComponent(inviteToken), env.APP_BASE_URL).toString();
     return json({
       ok: true, workspace: { id: workspaceId, name: application.business_name || application.applicant_name, slug },
       subscription: { id: subscriptionId, status: "pending_payment" },

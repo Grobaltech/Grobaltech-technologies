@@ -1,68 +1,86 @@
 # Grobaltech Social Publisher
 
-A standalone, multi-network social publishing service. Facebook is the first provider; additional networks plug into the provider interface without changing the core publishing workflow.
+Social Publisher is a feature inside the existing Grobaltech Technologies website. It is not a separate site, Cloudflare Worker, or database.
 
-## Isolation
+## Production architecture
 
-This application lives in its own directory and has its own Cloudflare Worker configuration. It does not change the existing website build, routes, frontend, or Supabase setup. Configure Cloudflare with this directory as the Worker project root when deploying it separately.
+- **Frontend:** existing React/Vite application in the repository root.
+- **Routes:** `/social-publisher`, `/social-publisher/apply`, `/social-publisher/login`, `/social-publisher/workspace`, and `/platform/social-publisher`.
+- **Hosting:** existing `grobaltech-technologies` Cloudflare Worker and website deployment.
+- **Database and authentication:** the existing Grobaltech-technologies Supabase project.
+- **Backend:** Supabase Edge Functions `social-publisher-admin`, `social-publisher-team`, and `social-publisher-facebook`.
+- **Tenant isolation:** feature-prefixed `social_*` tables with Row Level Security. Each workspace's posts, members, connections, subscriptions and history are scoped to its workspace.
+- **Credentials:** Facebook Page access tokens are encrypted before storage. Token and OAuth-state tables are service-role-only; no Page token is returned to the browser.
 
-## Release 1: Facebook
+**Do not deploy `social-publisher/worker`.** That directory contains an earlier D1/standalone Worker prototype retained for historical reference only. It is not used by the current application. Do not create or bind a D1 database for this feature.
 
-- Meta OAuth connection for a Page the operator manages.
-- Draft, edit, preview, and explicit-confirmation publishing workflow.
-- Image attachments and text posts.
-- Publication status and audit history.
-- Tokens encrypted at rest; never exposed to the browser or committed to Git.
+## Included functionality
 
-## Extensibility
+### Public application
+- Organisation and contact application form.
+- Application status is reviewed by Grobaltech platform administrators.
+- No Facebook credentials or Page passwords are collected from customers.
 
-Provider-specific behavior belongs behind a provider adapter. The core model uses a provider key (for example `facebook`) and provider-neutral post records. Future adapters may add Instagram, LinkedIn, X, and other supported networks independently.
+### Grobaltech control centre
+- Review, approve, reject, or request more information on applications.
+- Provision a workspace and invite the customer owner.
+- Create and price subscription plans, set durations, activate/deactivate plans.
+- Confirm payment references, activate subscriptions, suspend subscriptions.
+- View customer workspaces and their subscription state.
+- Internal Grobaltech test tenant is provisioned on the Starter plan for 30 days.
 
-## Security requirements
+### Customer workspace
+- Supabase Auth sign-in and invited-account activation.
+- Overview, content library, draft creation, scheduled queue, connected accounts, team roles, publishing history and subscription details.
+- Workspace roles: owner, admin, editor, publisher and viewer.
+- Team invitations and access suspension/restoration.
+- Publishing is blocked when the subscription is inactive or expired.
 
-- Keep Meta App Secret and encryption/session secrets in Cloudflare Worker secrets.
-- Use a Cloudflare D1 binding for persistent state.
-- Use HTTPS only in production.
-- Require an authenticated operator session for all dashboard APIs.
-- Require a separate explicit publish confirmation for every post.
-- Never auto-publish drafts or silently retry an uncertain publish request.
-- Record an audit event for connect, disconnect, draft changes, publish attempts, and results.
+### Facebook pilot
+- OAuth state is one-time, hashed and expires.
+- Page access tokens are encrypted with AES-GCM and stored in a service-role-only table.
+- Page listing and text/photo URL publishing use the Meta Graph API.
+- Failed publishing attempts are logged; the UI does not silently retry uncertain requests.
+- Facebook connection and publishing remain unavailable until the Meta credentials and permissions below are configured and tested.
 
-## Setup status
+## Facebook setup for the pilot
 
-The scaffold is being built. Before deployment, create a D1 database, bind it as `DB`, configure Worker secrets and the Meta app callback URL, then run the SQL schema. See the root project README for the existing website; this service is independent.
+Add these as **Supabase Edge Function secrets** in the existing Grobaltech-technologies project. Do not add them to Vite variables, GitHub, the browser, or a separate Cloudflare Worker.
 
-## Deployment checklist (Facebook pilot)
+| Secret | Value |
+|---|---|
+| `META_APP_ID` | Meta Developer App ID |
+| `META_APP_SECRET` | Meta Developer App Secret |
+| `META_REDIRECT_URI` | `https://fqrqhfyfzlemhpjzvizb.supabase.co/functions/v1/social-publisher-facebook?action=callback` |
+| `META_GRAPH_VERSION` | `v27.0` |
+| `TOKEN_ENCRYPTION_KEY` | Base64-encoded 32 random bytes |
+| `APP_ORIGIN` | `https://grobaltech-technologies.grobaltechtechnologies.workers.dev` |
 
-1. The EU D1 database `grobaltech-social-publisher` has already been created and its schema applied. Its ID is `f11dce07-3341-449e-b19d-9ca62a927702`; the `DB` binding is already configured in `worker/wrangler.toml`.
-2. After deploying the Worker, set `APP_BASE_URL` to its final HTTPS URL and set `META_REDIRECT_URI` to:
-   `https://YOUR-WORKER-DOMAIN/api/auth/meta/callback`.
-3. The schema is already installed. Verify it after deployment if needed; do not recreate the database.
-4. Add these as Worker secrets (never as GitHub files or frontend variables):
-   - `META_APP_ID`
-   - `META_APP_SECRET`
-   - `META_REDIRECT_URI`
-   - `OPERATOR_PASSWORD` (use a long, unique password)
-   - `TOKEN_ENCRYPTION_KEY` (base64-encoded 32 random bytes)
-5. Add the exact callback URL to the Meta app's Facebook Login / OAuth redirect URI allowlist.
-6. Deploy from this directory with `npx wrangler deploy`.
+Supabase provides the function runtime with its project URL and service credentials. Never expose the service-role key in frontend variables.
 
-Generate the encryption key locally with:
-`openssl rand -base64 32`
+Generate the encryption key locally:
+```bash
+openssl rand -base64 32
+```
 
-Do not send passwords, Meta app secrets, Page tokens, or encryption keys in ChatGPT messages. Enter them directly into Cloudflare's Worker secret settings.
+Add the exact redirect URI above to the Meta app's valid OAuth redirect URI list. The pilot requests these Page permissions:
 
-The current Meta Graph API version is set to `v27.0`; review Meta's versioning documentation before a future upgrade. Required Page permissions in this pilot are `pages_show_list`, `pages_read_engagement`, and `pages_manage_posts`. Meta may require app roles during development and App Review / Advanced Access before other people can authorize the app. The Page user must have permission to create Page content.
+- `pages_show_list`
+- `pages_read_engagement`
+- `pages_manage_posts`
+
+Meta's current Graph API version is `v27.0`. The Page Feed publishing endpoint requires a Page access token and the Page's `CREATE_CONTENT` task, together with `pages_manage_posts`, `pages_read_engagement` and `pages_show_list`. Advanced Access/App Review and Business Verification are required before onboarding external customers at scale.
 
 Official references:
-- Meta Graph API: https://developers.facebook.com/docs/graph-api/
-- Meta Page Feed API: https://developers.facebook.com/docs/graph-api/reference/page/feed/
-- Meta Platform Versioning: https://developers.facebook.com/docs/graph-api/guides/versioning/
-- Cloudflare Workers: https://developers.cloudflare.com/workers/
+- [Meta Graph API](https://developers.facebook.com/docs/graph-api/)
+- [Meta Page Feed API](https://developers.facebook.com/docs/graph-api/reference/page/feed/)
+- [Meta Platform Versioning](https://developers.facebook.com/docs/graph-api/guides/versioning/)
 
-## Pilot limitations
+## Current test readiness
 
-- The first version supports text posts and one image supplied as a publicly accessible HTTPS URL.
-- Image upload from the user's device, post scheduling, editing/deleting published posts, and additional social networks are follow-on features.
-- The Worker records an uncertain publishing response as failed and tells the operator to check Facebook before retrying. This avoids silently duplicating a post when Meta may have accepted a request but the response was lost.
-- This scaffold has been committed to GitHub but has not yet been deployed or verified against a live Meta app/Page. Do not treat it as production-ready until the setup and live tests are complete.
+- Supabase schema and RLS are applied to the existing project.
+- Internal Grobaltech workspace and 30-day test subscription are provisioned.
+- Admin, team and Facebook Edge Functions are deployed.
+- Frontend type-check and Vite build have passed in GitHub Actions.
+- Facebook connection and publishing are intentionally waiting for the Meta secrets and the Meta app's permission/review status.
+- The root website still needs its next normal Cloudflare dashboard build/deployment before the new frontend routes are live on the public Worker. No new Worker or Cloudflare API token is required for this feature.

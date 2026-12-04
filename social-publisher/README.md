@@ -31,3 +31,40 @@ Provider-specific behavior belongs behind a provider adapter. The core model use
 ## Setup status
 
 The scaffold is being built. Before deployment, create a D1 database, bind it as `DB`, configure Worker secrets and the Meta app callback URL, then run the SQL schema. See the root project README for the existing website; this service is independent.
+
+## Deployment checklist (Facebook pilot)
+
+1. In Cloudflare, create a D1 database named `grobaltech-social-publisher`.
+2. Copy its database ID into `worker/wrangler.toml`, keeping the binding name `DB`.
+3. Set `APP_BASE_URL` to the final HTTPS Worker URL and set `META_REDIRECT_URI` to:
+   `https://YOUR-WORKER-DOMAIN/api/auth/meta/callback`.
+4. Run the schema against the remote D1 database from `social-publisher/worker`:
+   `npx wrangler d1 execute grobaltech-social-publisher --remote --file=./schema.sql`.
+5. Add these as Worker secrets (never as GitHub files or frontend variables):
+   - `META_APP_ID`
+   - `META_APP_SECRET`
+   - `META_REDIRECT_URI`
+   - `OPERATOR_PASSWORD` (use a long, unique password)
+   - `TOKEN_ENCRYPTION_KEY` (base64-encoded 32 random bytes)
+6. Add the exact callback URL to the Meta app's Facebook Login / OAuth redirect URI allowlist.
+7. Deploy from this directory with `npx wrangler deploy`.
+
+Generate the encryption key locally with:
+`openssl rand -base64 32`
+
+Do not send passwords, Meta app secrets, Page tokens, or encryption keys in ChatGPT messages. Enter them directly into Cloudflare's Worker secret settings.
+
+The current Meta Graph API version is set to `v27.0`; review Meta's versioning documentation before a future upgrade. Required Page permissions in this pilot are `pages_show_list`, `pages_read_engagement`, and `pages_manage_posts`. Meta may require app roles during development and App Review / Advanced Access before other people can authorize the app. The Page user must have permission to create Page content.
+
+Official references:
+- Meta Graph API: https://developers.facebook.com/docs/graph-api/
+- Meta Page Feed API: https://developers.facebook.com/docs/graph-api/reference/page/feed/
+- Meta Platform Versioning: https://developers.facebook.com/docs/graph-api/guides/versioning/
+- Cloudflare Workers: https://developers.cloudflare.com/workers/
+
+## Pilot limitations
+
+- The first version supports text posts and one image supplied as a publicly accessible HTTPS URL.
+- Image upload from the user's device, post scheduling, editing/deleting published posts, and additional social networks are follow-on features.
+- The Worker records an uncertain publishing response as failed and tells the operator to check Facebook before retrying. This avoids silently duplicating a post when Meta may have accepted a request but the response was lost.
+- This scaffold has been committed to GitHub but has not yet been deployed or verified against a live Meta app/Page. Do not treat it as production-ready until the setup and live tests are complete.

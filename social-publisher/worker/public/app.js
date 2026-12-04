@@ -163,6 +163,25 @@ async function loadApplications() {
       });
       actions.append(button);
     }
+    if ((currentIdentity?.platform_roles || []).includes("super_admin") && item.status === "approved" && item.workspace_id && !item.owner_user_id) {
+      const reissue = document.createElement("button");
+      reissue.type = "button"; reissue.className = "secondary small";
+      reissue.textContent = "Generate new owner invitation";
+      reissue.addEventListener("click", async () => {
+        reissue.disabled = true;
+        try {
+          const result = await api("/api/saas/admin/workspaces/" + encodeURIComponent(item.workspace_id) + "/owner-invitation", { method: "POST", body: "{}" });
+          const invitation = document.createElement("div"); invitation.className = "invite-result";
+          const message = document.createElement("p"); message.textContent = "New invitation for " + result.email + ". Expires " + new Date(result.expires_at).toLocaleString() + ".";
+          const link = document.createElement("input"); link.readOnly = true; link.value = result.url;
+          const copy = document.createElement("button"); copy.type = "button"; copy.className = "secondary small"; copy.textContent = "Copy invitation link";
+          copy.addEventListener("click", async () => { await navigator.clipboard.writeText(link.value); copy.textContent = "Copied"; });
+          invitation.append(message, link, copy); card.append(invitation);
+          reissue.textContent = "Invitation generated";
+        } catch (error) { window.alert(error.message); reissue.disabled = false; }
+      });
+      actions.append(reissue);
+    }
     card.append(head, details, notesLabel, notes, actions);
     if ((currentIdentity?.platform_roles || []).includes("super_admin") && ["pending","under_review","more_information"].includes(item.status)) {
       const provision = document.createElement("div");

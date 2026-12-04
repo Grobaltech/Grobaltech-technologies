@@ -174,9 +174,20 @@ export async function handleSaasApi(request: Request, env: SaasEnv): Promise<Res
   if (path === "/api/saas/auth/me" && method === "GET") {
     const identity = await getIdentity(request, env);
     if (!identity) return json({ error: "Authentication required." }, 401);
+    const memberships = await env.DB.prepare(`
+      SELECT w.id AS workspace_id,w.name AS workspace_name,w.slug,w.status AS workspace_status,
+        wm.role,s.status AS subscription_status,s.starts_at,s.ends_at,p.name AS plan_name,
+        pay.status AS payment_status
+      FROM workspace_members wm JOIN workspaces w ON w.id=wm.workspace_id
+      LEFT JOIN subscriptions s ON s.workspace_id=w.id
+      LEFT JOIN subscription_plans p ON p.id=s.plan_id
+      LEFT JOIN subscription_payments pay ON pay.subscription_id=s.id
+      WHERE wm.user_id=? ORDER BY w.created_at DESC
+    `).bind(identity.userId).all();
     return json({
       user: { id: identity.userId, email: identity.email, full_name: identity.fullName },
-      platform_roles: identity.platformRoles
+      platform_roles: identity.platformRoles,
+      workspaces: memberships.results
     });
   }
 

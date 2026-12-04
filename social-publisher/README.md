@@ -1,68 +1,84 @@
-# Grobaltech Social Publisher
+# Grobaltech Social Media Publisher
 
-A standalone, multi-network social publishing service. Facebook is the first provider; additional networks plug into the provider interface without changing the core publishing workflow.
+The Social Media Publisher is a product feature of the Grobaltech Technologies platform. Its code remains in this repository under `social-publisher/`, alongside other platform features such as the school management system. It is not a separate GitHub repository.
 
-## Isolation
+The feature has its own Worker backend and user experience within this monorepo. It may be independently routed or deployed as an application experience while remaining part of the Grobaltech platform.
 
-This application lives in its own directory and has its own Cloudflare Worker configuration. It does not change the existing website build, routes, frontend, or Supabase setup. Configure Cloudflare with this directory as the Worker project root when deploying it separately.
+## Product model
 
-## Release 1: Facebook
+This is an approval-based, paid, multi-customer SaaS:
 
-- Meta OAuth connection for a Page the operator manages.
-- Draft, edit, preview, and explicit-confirmation publishing workflow.
-- Image attachments and text posts.
-- Publication status and audit history.
-- Tokens encrypted at rest; never exposed to the browser or committed to Git.
+1. A visitor submits a customer application.
+2. Grobaltech reviews the application.
+3. On approval, Grobaltech provisions a customer workspace and owner invitation.
+4. Grobaltech assigns a subscription plan and confirms payment.
+5. The customer activates the account and connects their own social accounts.
+6. Publishing is permitted only while the workspace, subscription, plan entitlement and user permission are valid.
 
-## Extensibility
+Platform roles (`super_admin`, `support_admin`, `billing_admin`) are separate from workspace roles (`owner`, `admin`, `editor`, `publisher`, `viewer`). All customer data must be scoped by workspace membership.
 
-Provider-specific behavior belongs behind a provider adapter. The core model uses a provider key (for example `facebook`) and provider-neutral post records. Future adapters may add Instagram, LinkedIn, X, and other supported networks independently.
+## Repository layout
 
-## Security requirements
+- `worker/` — Cloudflare Worker API, D1 schema, migrations and static application assets.
+- `worker/src/security.ts` — password, session, platform-role and workspace-access primitives.
+- `worker/src/saas-api.ts` — initial customer application, bootstrap, authentication and application-review endpoints.
+- `worker/migrations/` — additive D1 migrations.
+- `SAAS-ARCHITECTURE.md` — product and tenant-isolation architecture.
+- `worker/SAAS-API.md` — implemented API endpoints, bootstrap instructions and remaining release gates.
 
-- Keep Meta App Secret and encryption/session secrets in Cloudflare Worker secrets.
-- Use a Cloudflare D1 binding for persistent state.
-- Use HTTPS only in production.
-- Require an authenticated operator session for all dashboard APIs.
-- Require a separate explicit publish confirmation for every post.
-- Never auto-publish drafts or silently retry an uncertain publish request.
-- Record an audit event for connect, disconnect, draft changes, publish attempts, and results.
+## Current implementation status
 
-## Setup status
+Implemented in the development branch:
+- Additive multi-tenant D1 schema foundation.
+- PBKDF2 password hashing and verification.
+- Hashed session tokens and secure session cookies.
+- Separate platform and workspace role definitions.
+- Workspace membership and subscription permission helpers.
+- Public customer application submission endpoint.
+- One-time first-super-admin bootstrap endpoint.
+- SaaS login, logout and current-identity endpoints.
+- Platform application queue and review-state endpoints.
+- Legacy single-operator API disabled by default.
 
-The scaffold is being built. Before deployment, create a D1 database, bind it as `DB`, configure Worker secrets and the Meta app callback URL, then run the SQL schema. See the root project README for the existing website; this service is independent.
+Not yet implemented:
+- Workspace provisioning and owner invitations after application approval.
+- Subscription plans, payments, renewals and expiry enforcement in the live publishing route.
+- Full tenant-scoped social connection and post APIs.
+- Platform-admin and customer workspace interfaces.
+- Email delivery, password recovery, scheduled publishing and media uploads.
+- Automated tests, staging deployment, Meta App Review and live publishing verification.
 
-## Deployment checklist (Facebook pilot)
+**This is not yet ready for paid public customers.** The SaaS endpoints are an initial backend foundation. Do not apply migrations to production or advertise live publishing until the remaining controls and end-to-end tests are complete.
 
-1. The EU D1 database `grobaltech-social-publisher` has already been created and its schema applied. Its ID is `f11dce07-3341-449e-b19d-9ca62a927702`; the `DB` binding is already configured in `worker/wrangler.toml`.
-2. After deploying the Worker, set `APP_BASE_URL` to its final HTTPS URL and set `META_REDIRECT_URI` to:
-   `https://YOUR-WORKER-DOMAIN/api/auth/meta/callback`.
-3. The schema is already installed. Verify it after deployment if needed; do not recreate the database.
-4. Add these as Worker secrets (never as GitHub files or frontend variables):
-   - `META_APP_ID`
-   - `META_APP_SECRET`
-   - `META_REDIRECT_URI`
-   - `OPERATOR_PASSWORD` (use a long, unique password)
-   - `TOKEN_ENCRYPTION_KEY` (base64-encoded 32 random bytes)
-5. Add the exact callback URL to the Meta app's Facebook Login / OAuth redirect URI allowlist.
-6. Deploy from this directory with `npx wrangler deploy`.
+## D1 database
 
-Generate the encryption key locally with:
-`openssl rand -base64 32`
+Continue using the existing Cloudflare D1 database:
+- Name: `grobaltech-social-publisher`
+- ID: `f11dce07-3341-449e-b19d-9ca62a927702`
 
-Do not send passwords, Meta app secrets, Page tokens, or encryption keys in ChatGPT messages. Enter them directly into Cloudflare's Worker secret settings.
+Do not create a replacement database without a deliberate migration plan. The initial SaaS migration is at `worker/migrations/0002_saas_multitenant.sql`. It has been committed to GitHub but must be validated and applied deliberately; it has not been applied to the live database.
 
-The current Meta Graph API version is set to `v27.0`; review Meta's versioning documentation before a future upgrade. Required Page permissions in this pilot are `pages_show_list`, `pages_read_engagement`, and `pages_manage_posts`. Meta may require app roles during development and App Review / Advanced Access before other people can authorize the app. The Page user must have permission to create Page content.
+## Cloudflare configuration
 
-Official references:
-- Meta Graph API: https://developers.facebook.com/docs/graph-api/
-- Meta Page Feed API: https://developers.facebook.com/docs/graph-api/reference/page/feed/
-- Meta Platform Versioning: https://developers.facebook.com/docs/graph-api/guides/versioning/
-- Cloudflare Workers: https://developers.cloudflare.com/workers/
+The Worker config is in `worker/wrangler.toml`. Keep credentials in Cloudflare Worker secrets, never in GitHub or browser assets.
 
-## Pilot limitations
+Required values include:
+- `APP_BASE_URL` — exact HTTPS origin used by the Worker.
+- `PLATFORM_BOOTSTRAP_KEY` — high-entropy one-time first-admin bootstrap secret; remove it immediately after bootstrap.
+- `META_APP_ID`, `META_APP_SECRET`, `META_REDIRECT_URI` — Meta OAuth configuration when Facebook connection flows are implemented for tenants.
+- `TOKEN_ENCRYPTION_KEY` — base64-encoded random 32-byte AES-GCM key for provider tokens.
 
-- The first version supports text posts and one image supplied as a publicly accessible HTTPS URL.
-- Image upload from the user's device, post scheduling, editing/deleting published posts, and additional social networks are follow-on features.
-- The Worker records an uncertain publishing response as failed and tells the operator to check Facebook before retrying. This avoids silently duplicating a post when Meta may have accepted a request but the response was lost.
-- This scaffold has been committed to GitHub but has not yet been deployed or verified against a live Meta app/Page. Do not treat it as production-ready until the setup and live tests are complete.
+The legacy `OPERATOR_PASSWORD` path is not part of the SaaS login. Legacy single-operator APIs are disabled unless `LEGACY_OPERATOR_MODE=enabled`; do not enable that switch in a public SaaS environment.
+
+## Deployment and verification
+
+Deploy from the Worker directory only after reviewing the migration and code. Use a staging Worker first. Verify:
+1. D1 migration succeeds on a non-production copy.
+2. First-admin bootstrap can run once only.
+3. Invalid credentials and expired sessions are rejected.
+4. Application submission and platform review permissions behave correctly.
+5. Workspace APIs cannot read another tenant's records.
+6. Publishing is blocked for unpaid, expired, suspended or unauthorized workspaces.
+7. Meta OAuth and actual Page publishing work with the intended app permissions.
+
+No live deployment or Meta publishing test is claimed by this repository documentation.

@@ -11,6 +11,7 @@ const b64=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes));
 const unb64=(value:string)=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
 async function encrypt(value:string,secret:string){const key=await crypto.subtle.importKey("raw",unb64(secret),"AES-GCM",false,["encrypt"]);const iv=crypto.getRandomValues(new Uint8Array(12));const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(value));return "v1."+b64(iv)+"."+b64(new Uint8Array(encrypted))}
 async function decrypt(value:string,secret:string){const [version,iv,data]=value.split(".");if(version!=="v1"||!iv||!data)throw new Error("Unsupported encrypted token format");const key=await crypto.subtle.importKey("raw",unb64(secret),"AES-GCM",false,["decrypt"]);const clear=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(iv)},key,unb64(data));return new TextDecoder().decode(clear)}
+async function getTokenEncryptionKey(admin:any){const configured=Deno.env.get("TOKEN_ENCRYPTION_KEY");if(configured)return configured;const {data,error}=await admin.rpc("get_social_token_encryption_key");if(error||typeof data!=="string"||!data)throw new Error("The Social Publisher token encryption key is not available in Supabase Vault.");return data}
 async function graph(path:string,params:Record<string,string>,method="GET"){const url=new URL("https://graph.facebook.com/"+GRAPH_VERSION+"/"+path.replace(/^\//,""));let options:RequestInit={method};if(method==="GET"){for(const [k,v] of Object.entries(params))url.searchParams.set(k,v)}else{options.headers={"Content-Type":"application/x-www-form-urlencoded"};options.body=new URLSearchParams(params)}const response=await fetch(url,options);const data=await response.json();if(!response.ok||data.error)throw new Error(data.error?.message||"Meta Graph API request failed");return data}
 Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers});
@@ -23,7 +24,7 @@ Deno.serve(async(req)=>{
   const fail=(reason:string)=>Response.redirect(APP_ORIGIN+"/social-publisher/workspace?facebook=error&reason="+encodeURIComponent(reason),303);
   if(!code||!state)return fail("Facebook authorization was cancelled or incomplete.");
   const appId=Deno.env.get("META_APP_ID"),appSecret=Deno.env.get("META_APP_SECRET"),redirect=Deno.env.get("META_REDIRECT_URI");
-  if(!appId||!appSecret||!redirect||!Deno.env.get("TOKEN_ENCRYPTION_KEY"))return fail("Meta integration credentials are not configured.");
+  if(!appId||!appSecret||!redirect)return fail("Meta integration credentials are not configured.");
   const stateHash=await hash(state);
   const {data:oauth,error:stateError}=await admin.from("social_oauth_states").select("*").eq("state_hash",stateHash).gt("expires_at",new Date().toISOString()).maybeSingle();
   if(stateError||!oauth)return fail("This Facebook connection request has expired. Please try again.");
@@ -32,7 +33,7 @@ Deno.serve(async(req)=>{
    const short=await graph("oauth/access_token",{client_id:appId,client_secret:appSecret,redirect_uri:redirect,code});
    const long=await graph("oauth/access_token",{grant_type:"fb_exchange_token",client_id:appId,client_secret:appSecret,fb_exchange_token:String(short.access_token)});
    const pages=await graph("me/accounts",{fields:"id,name,access_token,tasks",access_token:String(long.access_token)});
-   const encryptionKey=Deno.env.get("TOKEN_ENCRYPTION_KEY")!;
+   const encryptionKey=await getTokenEncryptionKey(admin);
    let connected=0;
    for(const page of (pages.data||[])){
     if(!page.id||!page.access_token)continue;
@@ -76,8 +77,8 @@ Deno.serve(async(req)=>{
     const {data:connection}=await admin.from("social_connections").select("id,provider,provider_account_id,status").eq("id",post.connection_id).eq("workspace_id",post.workspace_id).eq("provider","facebook").eq("status","connected").maybeSingle();
     if(!connection){await fail("The scheduled Facebook Page is disconnected. Reconnect it and retry.");continue}
     const {data:secret}=await admin.from("social_connection_secrets").select("access_token_ciphertext").eq("connection_id",connection.id).maybeSingle();
-    if(!secret||!Deno.env.get("TOKEN_ENCRYPTION_KEY")){await fail("Facebook Page token is unavailable. Reconnect Facebook.");continue}
-    const pageToken=await decrypt(secret.access_token_ciphertext,Deno.env.get("TOKEN_ENCRYPTION_KEY")!);
+    if(!secret){await fail("Facebook Page token is unavailable. Reconnect Facebook.");continue}
+    const pageToken=await decrypt(secret.access_token_ciphertext,await getTokenEncryptionKey(admin));
     const result=post.media_url
       ? await graph(connection.provider_account_id+"/photos",{url:post.media_url,caption:post.message,access_token:pageToken},"POST")
       : await graph(connection.provider_account_id+"/feed",{message:post.message,access_token:pageToken},"POST");
@@ -103,7 +104,8 @@ Deno.serve(async(req)=>{
  if(!subscription||(subscription.ends_at&&new Date(subscription.ends_at)<=new Date()))return json({error:"An active subscription is required for Facebook publishing."},402);
  if(body.action==="start"){
   const appId=Deno.env.get("META_APP_ID"),redirect=Deno.env.get("META_REDIRECT_URI");
-  if(!appId||!Deno.env.get("META_APP_SECRET")||!redirect||!Deno.env.get("TOKEN_ENCRYPTION_KEY"))return json({error:"Facebook integration is not configured yet. Grobaltech will add the Meta app credentials and encryption key."},503);
+  if(!appId||!Deno.env.get("META_APP_SECRET")||!redirect)return json({error:"Facebook integration is not configured yet. Grobaltech will add the Meta app credentials."},503);
+  try{await getTokenEncryptionKey(admin)}catch{return json({error:"The token encryption key is unavailable in Supabase Vault."},503)}
   const state=b64(crypto.getRandomValues(new Uint8Array(32))).replace(/[^a-zA-Z0-9]/g,"");
   await admin.from("social_oauth_states").delete().lt("expires_at",new Date().toISOString());
   const {error}=await admin.from("social_oauth_states").insert({state_hash:await hash(state),workspace_id:workspaceId,user_id:auth.user.id,expires_at:new Date(Date.now()+10*60*1000).toISOString()});
@@ -123,7 +125,7 @@ Deno.serve(async(req)=>{
   if(secretError||!secret)return json({error:"The Page token is unavailable. Reconnect Facebook."},400);
   await admin.from("social_posts").update({status:"publishing",connection_id:connection.id,updated_at:new Date().toISOString()}).eq("id",post.id);
   try{
-   const pageToken=await decrypt(secret.access_token_ciphertext,Deno.env.get("TOKEN_ENCRYPTION_KEY")!);
+   const pageToken=await decrypt(secret.access_token_ciphertext,await getTokenEncryptionKey(admin));
    const result=post.media_url
     ? await graph(connection.provider_account_id+"/photos",{url:post.media_url,caption:post.message,access_token:pageToken},"POST")
     : await graph(connection.provider_account_id+"/feed",{message:post.message,access_token:pageToken},"POST");

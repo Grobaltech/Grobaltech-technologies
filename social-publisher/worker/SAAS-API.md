@@ -15,7 +15,9 @@ This API is implemented inside the existing Grobaltech Technologies repository. 
 | GET | `/api/saas/admin/applications?status=pending` | List applications by status | Super admin or support admin |
 | POST | `/api/saas/admin/applications/:id/review` | Mark under review, request information, or reject | Super admin or support admin |
 
-Application submission validates and stores the applicant's details. The current review endpoint intentionally does not mark an application as approved. Approval must be coupled to workspace creation, an owner invitation, and a subscription/payment workflow; that provisioning workflow is the next implementation phase.
+The static portal now provides a public customer application form, SaaS sign-in, and an initial application queue/review screen for super admins and support admins. Billing administration and customer publishing screens are not yet available.
+
+Application submission validates and stores the applicant's details. The current review endpoint intentionally does not mark an application as approved. Approval must be coupled to workspace creation, an owner invitation, and a subscription/payment workflow; that provisioning workflow remains unimplemented.
 
 ## First platform administrator
 
@@ -30,7 +32,7 @@ Do not place the bootstrap key, passwords, Meta credentials, or token-encryption
 
 ## Legacy API protection
 
-The original single-operator endpoints are disabled by default. They return HTTP 410 unless the Worker variable `LEGACY_OPERATOR_MODE=enabled` is explicitly set. Do not enable this compatibility switch in a public SaaS environment. The old operator UI is not the SaaS customer or platform-admin UI.
+The original single-operator API routes are disabled by default. They return HTTP 410 unless the Worker variable `LEGACY_OPERATOR_MODE=enabled` is explicitly set. Do not enable this compatibility switch in a public SaaS environment. The original single-operator UI and API are not the SaaS flow.
 
 ## Security model
 
@@ -45,14 +47,13 @@ The original single-operator endpoints are disabled by default. They return HTTP
 
 ## Not implemented yet
 
-- Customer-facing application and sign-in screens.
-- Application approval and workspace provisioning.
+- Application approval coupled to workspace provisioning.
 - Owner invitations and password setup.
 - Plan administration, subscription assignment, payment confirmation and renewal.
-- Tenant-scoped social connection and post APIs.
-- Customer workspace UI and platform administration UI.
-- Email delivery, password reset and email verification.
-- Scheduling, usage limits and provider-specific Meta App Review.
-- End-to-end tests, deployment and live Meta publishing verification.
+- Tenant-aware Facebook OAuth and tenant-scoped social connection/post APIs.
+- Customer workspace publishing interface.
+- Billing administration, email delivery, password reset and email verification.
+- Threads publishing adapter, scheduling and usage limits.
+- End-to-end tests, staging deployment and live Meta publishing verification.
 
-Do not expose the service as a paid public SaaS until these gates are implemented and tested.
+Do not expose the service as a paid public SaaS until these gates are implemented and tested. See `../META-INTEGRATION.md` for the Meta setup and App Review checklist.

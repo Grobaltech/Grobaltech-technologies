@@ -1,5 +1,5 @@
 import {
-  createSession, getIdentity, hashPassword, hasPlatformRole, readCookie,
+  createSession, digest, getIdentity, hashPassword, hasPlatformRole, randomToken,
   revokeSession, sessionCookie, expiredSessionCookie, verifyPassword,
   writePlatformAudit, type SecurityEnv, type Identity
 } from "./security";

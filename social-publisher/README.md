@@ -40,6 +40,7 @@ Social Publisher is a feature inside the existing Grobaltech Technologies websit
 - OAuth state is one-time, hashed and expires.
 - Page access tokens are encrypted with AES-GCM and stored in a service-role-only table.
 - Page listing and text/photo URL publishing use the Meta Graph API.
+- Scheduled posts are processed every minute by Supabase Cron; due rows are claimed with row locking to prevent duplicate attempts.
 - Failed publishing attempts are logged; the UI does not silently retry uncertain requests.
 - Facebook connection and publishing remain unavailable until the Meta credentials and permissions below are configured and tested. The scheduled-post runner is already configured and will begin publishing due posts once the Facebook integration is connected.
 

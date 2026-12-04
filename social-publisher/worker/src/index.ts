@@ -1,3 +1,5 @@
+import { handleSaasApi } from "./saas-api";
+
 interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
@@ -8,6 +10,8 @@ interface Env {
   APP_BASE_URL: string;
   OPERATOR_PASSWORD: string;
   TOKEN_ENCRYPTION_KEY: string;
+  PLATFORM_BOOTSTRAP_KEY?: string;
+  LEGACY_OPERATOR_MODE?: string;
 }
 
 const META_SCOPES = [
@@ -263,7 +267,12 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     try {
-      if (new URL(request.url).pathname.startsWith("/api/")) return await handleApi(request, env);
+      const path = new URL(request.url).pathname;
+      if (path.startsWith("/api/saas/")) return await handleSaasApi(request, env);
+      if (path.startsWith("/api/") && path !== "/api/health" && env.LEGACY_OPERATOR_MODE !== "enabled") {
+        return json({ error: "The legacy single-operator API is disabled. Use the SaaS endpoints." }, 410);
+      }
+      if (path.startsWith("/api/")) return await handleApi(request, env);
       return env.ASSETS.fetch(request);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unexpected server error";

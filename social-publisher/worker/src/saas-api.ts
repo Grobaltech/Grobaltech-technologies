@@ -368,7 +368,7 @@ export async function handleSaasApi(request: Request, env: SaasEnv): Promise<Res
   }
 
 
-  const reissueInviteMatch = path.match(/^\\/api\\/saas\\/admin\\/workspaces\\/([a-f0-9-]+)\\/owner-invitation$/);
+  const reissueInviteMatch = path.match(/^\/api\/saas\/admin\/workspaces\/([a-f0-9-]+)\/owner-invitation$/);
   if (reissueInviteMatch && method === "POST") {
     const identity = await requirePlatform(request, env, ["super_admin"]);
     if (!identity) return json({ error: "Only a platform super administrator can issue owner invitations." }, 403);

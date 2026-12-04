@@ -14,5 +14,5 @@ database_name = "grobaltech-social-publisher"
 database_id = "REPLACE_WITH_D1_DATABASE_ID"
 
 [vars]
-META_GRAPH_VERSION = "vXX.X"
+META_GRAPH_VERSION = "v27.0"
 APP_BASE_URL = "https://REPLACE_WITH_YOUR_WORKER_DOMAIN"

@@ -3,6 +3,7 @@ const publicView = $("public-view");
 const accountView = $("account-view");
 const adminPanel = $("admin-panel");
 const customerPanel = $("customer-panel");
+const invitationToken = () => new URLSearchParams(window.location.hash.slice(1)).get("invite");
 const billingPanel = $("billing-panel");
 const plansPanel = $("plans-panel");
 let currentIdentity = null;
@@ -380,7 +381,7 @@ $("invite-form").addEventListener("submit", async (event) => {
     await api("/api/saas/invitations/accept", {
       method: "POST",
       body: JSON.stringify({
-        token: new URLSearchParams(window.location.search).get("invite"),
+        token: invitationToken(),
         full_name: $("invite-name").value.trim(),
         password: $("invite-password").value
       })
@@ -402,7 +403,7 @@ $("logout").addEventListener("click", async () => {
 (async () => {
   try {
     const identity = await api("/api/saas/auth/me");
-    if (new URLSearchParams(window.location.search).has("invite")) showPublic("invite");
+    if (!!invitationToken()) showPublic("invite");
     else showAccount(identity);
   } catch {
     showPublic(new URLSearchParams(window.location.search).has("invite") ? "invite" : "apply");

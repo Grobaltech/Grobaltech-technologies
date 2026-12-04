@@ -26,6 +26,6 @@ jobs:
       - name: Install worker dependencies
         run: npm install
       - name: Type-check Worker source
-        run: npx tsc --noEmit --target ES2022 --module ES2022 --moduleResolution bundler --lib ES2022,WebWorker --types @cloudflare/workers-types src/index.ts src/saas-api.ts src/security.ts
+        run: npx tsc --noEmit --target ES2022 --module ES2022 --moduleResolution bundler --lib ES2022 --types @cloudflare/workers-types src/index.ts src/saas-api.ts src/security.ts
       - name: Check browser JavaScript syntax
         run: node --check public/app.js

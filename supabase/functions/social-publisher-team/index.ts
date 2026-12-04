@@ -34,7 +34,7 @@ Deno.serve(async(req)=>{
   if(!["admin","editor","publisher","viewer"].includes(role))return reply({error:"Choose a valid workspace role."},400);
   if(membership.role!=="owner"&&role==="admin")return reply({error:"Only the workspace owner can appoint another administrator."},403);
   const {data:sub}=await admin.from("social_subscriptions").select("social_subscription_plans(limits)").eq("workspace_id",workspaceId).in("status",["active","trialing"]).order("ends_at",{ascending:false}).limit(1).maybeSingle();
-  if(!sub)return reply({error:"An active subscription is required to manage workspace members."},402);
+  if(!sub||(sub.ends_at&&new Date(sub.ends_at)<=new Date()))return reply({error:"An active subscription is required to manage workspace members."},402);
   const limits=(sub.social_subscription_plans as any)?.limits||{};
   const limit=Number(limits.team_members||1);
   const {count}=await admin.from("social_workspace_members").select("*",{count:"exact",head:true}).eq("workspace_id",workspaceId).eq("active",true);

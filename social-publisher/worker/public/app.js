@@ -24,10 +24,13 @@ function showPublic(tab = "apply") {
   accountView.hidden = true;
   $("apply-panel").hidden = tab !== "apply";
   $("login-panel").hidden = tab !== "login";
+  $("invite-panel").hidden = tab !== "invite";
   $("tab-apply").classList.toggle("active", tab === "apply");
   $("tab-login").classList.toggle("active", tab === "login");
   $("tab-apply").setAttribute("aria-selected", String(tab === "apply"));
   $("tab-login").setAttribute("aria-selected", String(tab === "login"));
+  $("tab-apply").hidden = tab === "invite";
+  $("tab-login").hidden = tab === "invite";
 }
 
 function showAccount(identity) {
@@ -48,7 +51,7 @@ function showAccount(identity) {
   if (canReview) loadApplications().catch(showQueueError);
   if (canBill) {
     loadSubscriptions().catch(showSubscriptionError);
-    loadPlans().catch((error) => { $("plan-list").textContent = error.message; });
+    loadPlans().then(() => { if (canReview) loadApplications().catch(showQueueError); }).catch((error) => { $("plan-list").textContent = error.message; });
   }
 }
 
@@ -320,6 +323,30 @@ $("login-form").addEventListener("submit", async (event) => {
   }
 });
 
+
+$("invite-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = $("invite-submit");
+  const feedback = $("invite-feedback");
+  button.disabled = true; feedback.textContent = "";
+  try {
+    await api("/api/saas/invitations/accept", {
+      method: "POST",
+      body: JSON.stringify({
+        token: new URLSearchParams(window.location.search).get("invite"),
+        full_name: $("invite-name").value.trim(),
+        password: $("invite-password").value
+      })
+    });
+    $("invite-password").value = "";
+    window.history.replaceState({}, "", "/");
+    const identity = await api("/api/saas/auth/me");
+    showAccount(identity);
+  } catch (error) {
+    feedback.textContent = error.message;
+  } finally { button.disabled = false; }
+});
+
 $("logout").addEventListener("click", async () => {
   try { await api("/api/saas/auth/logout", { method: "POST", body: "{}" }); }
   finally { showPublic("login"); }
@@ -328,8 +355,9 @@ $("logout").addEventListener("click", async () => {
 (async () => {
   try {
     const identity = await api("/api/saas/auth/me");
-    showAccount(identity);
+    if (new URLSearchParams(window.location.search).has("invite")) showPublic("invite");
+    else showAccount(identity);
   } catch {
-    showPublic("apply");
+    showPublic(new URLSearchParams(window.location.search).has("invite") ? "invite" : "apply");
   }
 })();

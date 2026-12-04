@@ -8,9 +8,10 @@ The publisher has its own application routes, interface, backend modules, config
 ## Operating model
 1. A visitor submits a customer application. There is no public self-activation.
 2. Grobaltech reviews the application and approves, rejects, or requests more information.
-3. Approval provisions a workspace and user invitation. Approval does not grant publishing access.
-4. Grobaltech assigns a paid plan and confirms payment.
-5. The workspace becomes publish-enabled only while both workspace and subscription are active.
+3. A super administrator approves with a selected plan; workspace, pending subscription, payment record and hashed owner invitation are provisioned together.
+4. The owner accepts the one-time invitation and activates their account. Existing users must authenticate as the invited email.
+5. Grobaltech independently verifies payment; a super administrator or billing administrator records confirmation.
+6. The workspace and subscription become active for the configured plan duration. Publishing is permitted only while both remain active.
 6. Customer users connect only their own social accounts and work inside their own workspace.
 
 ## Roles
@@ -42,5 +43,8 @@ Create Grobaltech Technologies as a workspace with account_type=grobaltech_inter
 5. Scheduling, media uploads, usage enforcement, billing automation.
 6. Meta app review and real customer OAuth/publishing validation.
 
+## Current foundation delivery
+The development branch now includes application review, plan creation, super-admin provisioning, owner invitation acceptance/reissue, subscription payment records, manual payment confirmation, and workspace/subscription status in the signed-in identity response. Invitation tokens are hashed in D1 and shown once to the super administrator for secure manual delivery.
+
 ## Not yet production-ready
-The existing scaffold uses a single operator password and single-operator tables. The migration is additive only; application code must be rewritten to use the new identity and tenant model before the service is exposed publicly. Meta app review, email delivery, payment integration, scheduling worker, and live publishing verification remain separate release gates.
+Automated email delivery, automated payment-provider integration and reconciliation, renewals, subscription changes, customer publishing UI, tenant-aware Meta OAuth and provider APIs, scheduling, and live Meta App Review remain release gates. The additive D1 migration has not been applied to production. Keep the Worker on a protected staging environment until schema, API authorization, tenant-isolation and end-to-end tests pass.

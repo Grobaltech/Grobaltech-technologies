@@ -14,10 +14,18 @@ This API is implemented inside the existing Grobaltech Technologies repository. 
 | GET | `/api/saas/auth/me` | Return current identity and platform roles | Authenticated |
 | GET | `/api/saas/admin/applications?status=pending` | List applications by status | Super admin or support admin |
 | POST | `/api/saas/admin/applications/:id/review` | Mark under review, request information, or reject | Super admin or support admin |
+| GET/POST | `/api/saas/admin/plans` | List or create subscription plans | Super admin or billing admin |
+| POST | `/api/saas/admin/applications/:id/approve` | Approve application and provision workspace, pending subscription/payment and owner invitation | Super admin only |
+| POST | `/api/saas/admin/workspaces/:id/owner-invitation` | Reissue an unaccepted owner invitation | Super admin only |
+| POST | `/api/saas/invitations/accept` | Accept owner invitation and create/join user account | Invitation token; existing accounts must authenticate |
+| GET | `/api/saas/admin/subscriptions?status=pending_payment` | List subscriptions and payment status | Super admin or billing admin |
+| POST | `/api/saas/admin/subscriptions/:id/confirm-payment` | Manually confirm payment and activate workspace subscription | Super admin or billing admin |
 
-The static portal now provides a public customer application form, SaaS sign-in, and an initial application queue/review screen for super admins and support admins. Billing administration and customer publishing screens are not yet available.
+The static portal now provides a public customer application form, SaaS sign-in, application review, plan creation, application approval/provisioning, invitation acceptance/reissue, subscription payment queue, and manual payment confirmation. Customer social publishing screens are not yet available.
 
-Application submission validates and stores the applicant's details. The current review endpoint intentionally does not mark an application as approved. Approval must be coupled to workspace creation, an owner invitation, and a subscription/payment workflow; that provisioning workflow remains unimplemented.
+Application approval is a separate super-admin action. It creates a customer workspace, a pending subscription, a pending payment record, and a seven-day owner invitation in one D1 batch. The invitation token is stored only as a hash; the plaintext invitation URL is returned once to the super-admin for secure delivery. An unaccepted invitation can be reissued from the approved application queue.
+
+Payment confirmation is currently manual: a super admin or billing admin records the payment provider/reference after independently verifying receipt. Confirmation activates the subscription and workspace for the plan's configured number of days. This is not yet a Pesapal or other payment-provider webhook integration.
 
 ## First platform administrator
 
@@ -47,11 +55,11 @@ The original single-operator API routes are disabled by default. They return HTT
 
 ## Not implemented yet
 
-- Application approval coupled to workspace provisioning.
-- Owner invitations and password setup.
-- Plan administration, subscription assignment, payment confirmation and renewal.
+- Automated email delivery for owner invitations.
+- Automated payment-provider integration, recurring renewals, refunds and payment reconciliation.
+- Subscription plan editing/deactivation and subscription upgrades/downgrades.
 - Tenant-aware Facebook OAuth and tenant-scoped social connection/post APIs.
-- Customer workspace publishing interface.
+- Customer workspace publishing interface and complete tenant-scoped provider APIs.
 - Billing administration, email delivery, password reset and email verification.
 - Threads publishing adapter, scheduling and usage limits.
 - End-to-end tests, staging deployment and live Meta publishing verification.

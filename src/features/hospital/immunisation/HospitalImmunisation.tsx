@@ -53,7 +53,7 @@ export default function HospitalImmunisation(){
  }
  const addVaccine=async(e:FormEvent)=>{
   e.preventDefault();if(!hospital||!canManage)return
-  await run(()=>supabase.from('hospital_vaccines').insert({hospital_id:hospital.id,vaccine_code:vForm.vaccine_code.trim(),name:vForm.name.trim(),manufacturer:vForm.manufacturer||null,disease_targets:vForm.disease_targets.split(',').map(x=>x.trim()).filter(Boolean),route:vForm.route,dose_volume_ml:vForm.dose_volume_ml?Number(vForm.dose_volume_ml):null,default_doses:Number(vForm.default_doses)}),'Vaccine added to catalogue.')
+  await run(async()=>{const {error}=await supabase.from('hospital_vaccines').insert({hospital_id:hospital.id,vaccine_code:vForm.vaccine_code.trim(),name:vForm.name.trim(),manufacturer:vForm.manufacturer||null,disease_targets:vForm.disease_targets.split(',').map(x=>x.trim()).filter(Boolean),route:vForm.route,dose_volume_ml:vForm.dose_volume_ml?Number(vForm.dose_volume_ml):null,default_doses:Number(vForm.default_doses)});return {error}},'Vaccine added to catalogue.')
  }
  const addLot=async(e:React.FormEvent)=>{
   e.preventDefault();if(!hospital||!canWrite)return
@@ -74,7 +74,7 @@ export default function HospitalImmunisation(){
  const reportAdverse=async(e:React.FormEvent)=>{
   e.preventDefault();if(!hospital||!canWrite)return
   const rec=records.find(r=>r.id===aForm.record_id);if(!rec){setError('Select a valid immunisation record.');return}
-  await run(()=>supabase.from('hospital_vaccine_adverse_events').insert({hospital_id:hospital.id,immunisation_record_id:rec.id,patient_id:rec.patient_id,severity:aForm.severity,symptoms:aForm.symptoms,management:aForm.management||null,outcome:aForm.outcome||null,reported_to_authority:aForm.reported_to_authority}),'Adverse event documented.')
+  await run(async()=>{const {error}=await supabase.from('hospital_vaccine_adverse_events').insert({hospital_id:hospital.id,immunisation_record_id:rec.id,patient_id:rec.patient_id,severity:aForm.severity,symptoms:aForm.symptoms,management:aForm.management||null,outcome:aForm.outcome||null,reported_to_authority:aForm.reported_to_authority});return {error}},'Adverse event documented.')
  }
  const selectedVaccine=vaccines.find(v=>v.id===adminForm.vaccine_id)
  const availableLots=lots.filter(l=>l.vaccine_id===adminForm.vaccine_id&&l.quantity_available>0&&l.expiry_date>=new Date().toISOString().slice(0,10))

@@ -1,0 +1,113 @@
+# Grobaltech Hospital EMR — Danphe feature parity register
+
+Reference: https://github.com/opensource-emr/hospital-management-emr (MIT-licensed Danphe EMR)
+
+This register tracks functional parity, not just menu labels. A module is **implemented** only when its database model, tenant-scoped policies, role permissions, user workflows, validation, audit trail, and reports/outputs are working. A menu card or placeholder does not count.
+
+## Current Grobaltech baseline (verified in source)
+
+- Hospital onboarding application and platform-admin review/approval.
+- Tenant hospital workspace and membership-based access.
+- Patient registration and patient directory.
+- Appointment scheduling, check-in, completion, and cancellation.
+- Clinical encounter records and status workflow.
+- Hospital department management.
+- Staff invitations by existing Grobaltech account email, role assignment, suspension/restoration.
+- Role-aware data loading and hospital audit triggers on patient, appointment, and encounter changes.
+
+These are the existing foundation, not full parity with Danphe.
+
+## Danphe application areas and parity status
+
+| Danphe area | Grobaltech status | Required functional scope |
+|---|---|---|
+| Patients / registration | Foundation implemented | Registration, unique MRN, demographics, contacts, guardians, identifiers, duplicate detection, patient merge, search, visit history, alerts, consent, patient portal |
+| Appointments | Foundation implemented | Provider/department calendars, slots, recurring appointments, waitlists, reminders, rescheduling, no-shows, walk-ins, queue integration |
+| Clinical | Foundation implemented | Vitals, structured notes, diagnosis coding, orders, allergies, medication reconciliation, care plans, referrals, signatures, templates |
+| Doctors | Partial foundation | Provider profiles, specialties, schedules, consultation queues, visit notes, workload, availability |
+| ADT (admission/discharge/transfer) | Not implemented | Admission, bed/ward allocation, transfers, discharge planning, discharge summary, readmission, patient census |
+| Discharge summary | Not implemented | Diagnosis/procedure summary, medication at discharge, instructions, follow-up, clinician sign-off, printable summary |
+| Billing | Not implemented | Service catalog, charge capture, invoices, deposits, discounts, refunds, settlements, insurance billing, inpatient billing, discharge billing |
+| Accounting | Not implemented | Chart of accounts, journals, vouchers, ledgers, cash/bank books, reconciliation, trial balance, income statement, balance sheet |
+| Inventory | Not implemented | Item catalogue, batches, expiry, vendors, purchase orders, goods receipt, stock ledger, transfers, adjustments, returns, stock valuation |
+| Procurement | Not implemented | Purchase requests, approvals, quotations, purchase orders, receiving, supplier invoices, procurement audit |
+| Pharmacy | Not implemented | Prescriptions, dispensing, substitutions, batch/expiry control, sales, returns, purchase, stock, supplier ledger, pharmacy reports |
+| Dispensary / sub-store | Not implemented | Requisitions, issue/receive, transfers, ward sub-stores, stock reconciliation, consumption |
+| Laboratory / LIS | Not implemented | Test catalogue, orders, specimen collection/barcodes, worklists, result entry, validation, reference ranges, critical alerts, reports |
+| Radiology / DICOM | Not implemented | Imaging orders, modality worklists, reports, image links/viewer integration, results, critical findings |
+| Nursing | Not implemented | Nursing assessment, observations, vitals charting, medication administration, care plans, handover, shift notes |
+| Emergency | Not implemented | Triage, acuity, emergency registration, resuscitation record, orders, disposition, emergency dashboard |
+| Medical records | Not implemented | Longitudinal record, document attachments, coding, release of information, retention, amendments, access history |
+| Reporting / dashboards | Basic workspace overview only | Role dashboards, operational KPIs, clinical and financial reports, filters, exports, scheduled reports |
+| User / security / RBAC | Foundation implemented | Fine-grained permissions, role templates, user lifecycle, session/device controls, access reviews, audit viewer |
+| Settings / master data | Partial foundation | Hospital profile, branches, departments, services, price lists, clinical catalogues, numbering, templates, configurable workflows |
+| Clinical notes | Partial foundation | Reusable note templates, structured sections, diagnosis/procedure catalogues, signed/locked notes, amendments |
+| Orders | Not implemented | Lab, imaging, medication, procedure and service orders with status tracking |
+| Queue management | Not implemented | Token generation, department queues, priority, waiting display, calling, service-time analytics |
+| Scheduling | Not implemented | Staff rosters, rooms, theatre and resource calendars, shift planning |
+| Maternity | Not implemented | Antenatal, labour, delivery, postnatal, newborn records and maternal outcomes |
+| Operation theatre (OT) | Not implemented | Theatre schedule, pre-op checklist, anaesthesia, procedure notes, implants, recovery, post-op |
+| CSSD | Not implemented | Sterilization cycles, instrument sets, tracking, release and traceability |
+| Vaccination | Not implemented | Vaccine catalogue, immunization schedule, dose history, lot/expiry, reminders and certificates |
+| Insurance / claims | Not implemented | Payer plans, eligibility, pre-authorisation, claim preparation, submission, adjudication, remittance and denial handling |
+| Claim management | Not implemented | Claim lifecycle, attachments, coding, review, status, resubmission and reconciliation |
+| Employee / HR | Not implemented | Staff records, contracts, credentials, departments, leave and attendance |
+| Payroll | Not implemented | Salary structures, allowances, deductions, payslips, statutory reporting and approvals |
+| Fixed assets | Not implemented | Asset register, assignment, maintenance, depreciation, disposal and asset reports |
+| Incentives | Not implemented | Provider/service incentive rules, calculations, approval and payout reports |
+| Helpdesk | Not implemented | Internal tickets, assignment, SLA, escalation and resolution history |
+| Social service unit | Not implemented | Assistance eligibility, case management, subsidies and approvals |
+| Marketing referrals | Not implemented | Referral sources, campaigns, referral tracking and conversion reports |
+| Stickers / printing | Not implemented | Patient labels, specimen labels, wristbands, receipts, prescriptions and configurable print templates |
+| Dynamic reporting | Not implemented | Report builder, saved filters, controlled exports and audit |
+| Dynamic templates | Not implemented | Configurable forms, versioning, field validation and controlled publishing |
+| Verification | Not implemented | Verification workflows for results, prescriptions, claims and critical documents |
+| Notifications | Not implemented | In-app, email and SMS notifications, preferences, delivery logs and reminders |
+| Ward supply | Not implemented | Ward requisitions, supply issues, returns, stock and asset tracking |
+| System administration | Partial foundation | Tenant configuration, feature flags, role templates, system logs, backups and support tooling |
+| Utilities / integrations | Not implemented | Interoperability APIs, import/export, payment, SMS/email, lab/radiology integrations and integration logs |
+
+## Delivery order
+
+### Phase 1 — Complete the core hospital operating system
+1. Patient registration: identifiers, duplicate checks, patient history and documents.
+2. Provider/doctor profiles, provider schedules and appointment calendars.
+3. Clinical workflow: vitals, allergies, diagnosis, orders, notes, signatures and care plans.
+4. ADT: wards, rooms, beds, admissions, transfers, discharge and discharge summaries.
+5. Nursing: observations, medication administration, care plans and shift handover.
+6. Queue management and notifications.
+
+### Phase 2 — Diagnostics and treatment
+7. Laboratory/LIS and specimen workflow.
+8. Radiology orders, reports and DICOM integration.
+9. Pharmacy, prescriptions, dispensing and stock.
+10. Inventory, procurement, dispensary and ward supply.
+11. Emergency, maternity, operation theatre and CSSD.
+12. Medical records and document management.
+
+### Phase 3 — Finance and administration
+13. Billing, deposits, settlements, refunds and insurance billing.
+14. Accounting and financial statements.
+15. Insurance and claims.
+16. Employee, payroll, incentives and fixed assets.
+17. Reporting, dashboards, helpdesk and system administration.
+
+### Phase 4 — Enterprise extensions
+18. Vaccination, social service, referral marketing, dynamic templates/reports, print systems, verification, notifications and integrations.
+
+## Mandatory acceptance rules for every module
+
+- Every record carries a hospital/tenant ID and is protected by tested Row Level Security.
+- No hospital can read or mutate another hospital's data, including through RPCs, storage, exports, or reports.
+- Role-based permissions are enforced server-side, not only by hiding buttons.
+- Create, read, update, cancel/void, and approval flows are implemented where applicable.
+- Important clinical and financial changes are audited with actor, timestamp, action, and record reference.
+- Clinical notes/results and financial transactions have appropriate locking, correction, and reversal rules.
+- Search, pagination, empty/loading/error states, validation, and accessible mobile layouts are included.
+- Reports and printable documents are generated from persisted records, not demo/static data.
+- No fake patient data or placeholder actions are presented as operational functionality.
+- Uganda-ready configuration: UGX, Africa/Kampala time, Uganda contact/address fields and locally configurable tax/insurance/payment settings.
+
+## Important architecture constraint
+
+Danphe's source is an older Angular/.NET/SQL Server application. Grobaltech must implement equivalent workflows in its existing React + Supabase + Cloudflare stack. Do not import Danphe's database, credentials, server binaries, or legacy runtime into the Grobaltech deployment. Use the upstream repository as a functional reference and preserve its MIT license/attribution when reusing any source code.

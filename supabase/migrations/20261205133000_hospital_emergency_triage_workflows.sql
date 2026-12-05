@@ -3,7 +3,7 @@ create table public.hospital_emergency_visits (
  patient_id uuid not null, emergency_number text not null,
  arrival_mode text not null default 'walk_in' check (arrival_mode in ('walk_in','ambulance','police','referral','other')),
  arrival_at timestamptz not null default now(), arrival_notes text, chief_complaint text not null, mechanism_of_injury text,
- status text not null default 'waiting' check (status in ('waiting','triaged','in_treatment','awaiting_admission','discharged','transferred','left_without_being_seen','deceased','referred')),
+ status text not null default 'waiting' check (status in ('waiting','triaged','in_treatment','awaiting_admission','admitted','discharged','transferred','left_without_being_seen','deceased','referred')),
  triage_acuity smallint check (triage_acuity between 1 and 5), triage_category text, assigned_clinician_user_id uuid,
  disposition text check (disposition in ('admitted','discharged','transferred','left_without_being_seen','deceased','referred')),
  disposition_notes text, disposition_at timestamptz, admission_id uuid, created_by uuid not null default auth.uid(),
@@ -113,7 +113,7 @@ begin
  if p_disposition='admitted' then
   if p_admission_id is null or not exists(select 1 from public.hospital_admissions where hospital_id=p_hospital_id and id=p_admission_id and patient_id=v_visit.patient_id and status in ('admitted','active')) then raise exception 'Select an active admission for this same patient before recording admitted disposition'; end if;
  elsif p_admission_id is not null then raise exception 'An admission can only be linked to an admitted disposition'; end if;
- update public.hospital_emergency_visits set status=case p_disposition when 'admitted' then 'awaiting_admission' when 'discharged' then 'discharged' when 'transferred' then 'transferred' when 'left_without_being_seen' then 'left_without_being_seen' when 'deceased' then 'deceased' else 'referred' end,
+ update public.hospital_emergency_visits set status=case p_disposition when 'admitted' then 'admitted' when 'discharged' then 'discharged' when 'transferred' then 'transferred' when 'left_without_being_seen' then 'left_without_being_seen' when 'deceased' then 'deceased' else 'referred' end,
  disposition=p_disposition,disposition_notes=nullif(trim(p_notes),''),disposition_at=now(),admission_id=p_admission_id,updated_at=now()
  where hospital_id=p_hospital_id and id=p_emergency_visit_id;
 end $$;

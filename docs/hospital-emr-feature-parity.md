@@ -34,7 +34,7 @@ These are the existing foundation, not full parity with Danphe.
 | Pharmacy | Not implemented | Prescriptions, dispensing, substitutions, batch/expiry control, sales, returns, purchase, stock, supplier ledger, pharmacy reports |
 | Dispensary / sub-store | Not implemented | Requisitions, issue/receive, transfers, ward sub-stores, stock reconciliation, consumption |
 | Laboratory / LIS | Foundation implemented | Test catalogue, orders, specimen collection/barcodes, worklists, result entry, validation, reference ranges, critical alerts, reports |
-| Radiology / DICOM | Not implemented | Imaging orders, modality worklists, reports, image links/viewer integration, results, critical findings |
+| Radiology / DICOM | Foundation implemented | Imaging requests by modality and priority, accession tracking, radiology reports, report verification and audit. DICOM/PACS viewer and modality integration remain outstanding. | Imaging orders, modality worklists, reports, image links/viewer integration, results, critical findings |
 | Nursing | Foundation implemented | Nursing assessment, observations, vitals charting, medication administration, care plans, handover, shift notes |
 | Emergency | Not implemented | Triage, acuity, emergency registration, resuscitation record, orders, disposition, emergency dashboard |
 | Medical records | Not implemented | Longitudinal record, document attachments, coding, release of information, retention, amendments, access history |
@@ -79,7 +79,7 @@ These are the existing foundation, not full parity with Danphe.
 
 ### Phase 2 — Diagnostics and treatment
 7. Laboratory/LIS foundation: tenant-scoped test catalogue, clinician orders, specimen accessioning, result entry, role-restricted verification and audit trail. Remaining: barcode printing/scanning, reference-range rule engine, critical-result escalation, instrument interfaces, amended-result workflow and printable signed reports.
-8. Radiology orders, reports and DICOM integration.
+8. Radiology foundation: imaging requests, modality worklist, report entry and verification. Remaining: DICOM/PACS image links/viewer, modality worklist integration, critical finding escalation and signed printable reports.
 9. Pharmacy, prescriptions, dispensing and stock.
 10. Inventory, procurement, dispensary and ward supply.
 11. Emergency, maternity, operation theatre and CSSD.

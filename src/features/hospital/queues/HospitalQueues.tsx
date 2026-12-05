@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'\nimport type { FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
-import { Activity, BellRing, CheckCircle2, Clock3, Monitor, Pause, Play, Plus, RefreshCw, Search, Ticket, UserRound, Volume2 } from 'lucide-react'
+import { BellRing, CheckCircle2, Clock3, Monitor, Pause, Play, Plus, RefreshCw, Search, Ticket, Volume2 } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 
 type Queue = { id: string; name: string; code: string; department_id: string | null; active: boolean }

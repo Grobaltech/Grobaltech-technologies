@@ -1,0 +1,9 @@
+create index hospital_memberships_hospital_idx on public.hospital_memberships(hospital_id);
+create index hospital_applications_reviewed_by_idx on public.hospital_applications(reviewed_by);
+create index hospital_patients_created_by_idx on public.hospital_patients(created_by);
+create index hospital_appointments_department_idx on public.hospital_appointments(hospital_id, department_id);
+create index hospital_appointments_provider_idx on public.hospital_appointments(provider_user_id);
+create index hospital_appointments_created_by_idx on public.hospital_appointments(created_by);
+create index hospital_encounters_department_idx on public.hospital_encounters(hospital_id, department_id);
+create index hospital_encounters_clinician_idx on public.hospital_encounters(clinician_user_id);
+create index hospital_audit_logs_actor_idx on public.hospital_audit_logs(actor_user_id);

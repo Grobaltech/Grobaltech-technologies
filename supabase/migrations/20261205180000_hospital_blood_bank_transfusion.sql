@@ -148,3 +148,6 @@ begin
  update public.hospital_blood_units set status='issued' where hospital_id=p_hospital_id and id=v_unit.id;
  return v_issue;
 end $$;
+
+drop policy hospital_blood_donations_update on public.hospital_blood_donations;
+create policy hospital_blood_donations_update on public.hospital_blood_donations for update to authenticated using(private.has_hospital_access(hospital_id,array['hospital_owner','hospital_admin','blood_bank_technician','lab_technician']::text[])) with check(private.has_hospital_access(hospital_id,array['hospital_owner','hospital_admin','blood_bank_technician','lab_technician']::text[]));

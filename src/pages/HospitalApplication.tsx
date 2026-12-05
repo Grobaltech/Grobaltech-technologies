@@ -1,4 +1,5 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, Hospital, LoaderCircle, ShieldCheck } from 'lucide-react'
 import FeatureBreadcrumbs from '../components/FeatureBreadcrumbs'

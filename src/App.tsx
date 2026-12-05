@@ -30,6 +30,7 @@ const FeaturesIndex = lazy(() => import('./pages/FeaturesIndex'))
 const SchoolManagementFeature = lazy(() => import('./pages/SchoolManagementFeature'))
 const HospitalManagementFeature = lazy(() => import('./pages/HospitalManagementFeature'))
 const HospitalApplication = lazy(() => import('./pages/HospitalApplication'))
+const HospitalAccess = lazy(() => import('./pages/HospitalAccess'))
 const HospitalWorkspace = lazy(() => import('./pages/HospitalWorkspace'))
 
 function HostDomainRouter() {
@@ -80,6 +81,7 @@ function ApplicationRoutes() {
         <Route path="features/school-management-system" element={<SchoolManagementFeature />} />
         <Route path="features/hospital-management-system" element={<HospitalManagementFeature />} />
         <Route path="features/hospital-management-system/apply" element={<HospitalApplication />} />
+        <Route path="hospital-access" element={<HospitalAccess />} />
         <Route path="features/school-management-system/register" element={<><FeatureBreadcrumbs /><SchoolRegister /></>} />
         <Route path="features/money-lending/*" element={<MoneyLending />} />
         <Route path="features/social-publisher/*" element={<SocialPublisherRoutes />} />

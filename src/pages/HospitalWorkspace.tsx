@@ -71,15 +71,24 @@ export default function HospitalWorkspace() {
     return patients.filter(p => [p.patient_number,p.first_name,p.middle_name,p.last_name,p.phone,p.email].some(v => String(v || '').toLowerCase().includes(term)))
   }, [patients, search])
 
-  const loadData = useCallback(async (hospitalId: string, quiet = false) => {
+  const loadData = useCallback(async (hospitalId: string, quiet = false, accessRole = role) => {
     if (quiet) setRefreshing(true); else setLoading(true)
     setError('')
+    const mayReadAppointments = ['hospital_owner','hospital_admin','doctor','nurse','receptionist','records_officer'].includes(accessRole)
+    const mayReadClinical = ['hospital_owner','hospital_admin','doctor','nurse','records_officer','auditor'].includes(accessRole)
+    const mayManageTeam = ['hospital_owner','hospital_admin'].includes(accessRole)
     const [p,d,a,e,m] = await Promise.all([
       supabase.from('hospital_patients').select('*').eq('hospital_id',hospitalId).order('created_at',{ascending:false}).limit(500),
       supabase.from('hospital_departments').select('id,name,code,active').eq('hospital_id',hospitalId).order('name'),
-      supabase.from('hospital_appointments').select('*').eq('hospital_id',hospitalId).order('scheduled_at',{ascending:true}).limit(500),
-      supabase.from('hospital_encounters').select('*').eq('hospital_id',hospitalId).order('recorded_at',{ascending:false}).limit(500),
-      supabase.from('hospital_memberships').select('id,user_id,email,role,active,created_at').eq('hospital_id',hospitalId).order('created_at'),
+      mayReadAppointments
+        ? supabase.from('hospital_appointments').select('*').eq('hospital_id',hospitalId).order('scheduled_at',{ascending:true}).limit(500)
+        : Promise.resolve({ data: [] as Appointment[], error: null }),
+      mayReadClinical
+        ? supabase.from('hospital_encounters').select('*').eq('hospital_id',hospitalId).order('recorded_at',{ascending:false}).limit(500)
+        : Promise.resolve({ data: [] as Encounter[], error: null }),
+      mayManageTeam
+        ? supabase.from('hospital_memberships').select('id,user_id,email,role,active,created_at').eq('hospital_id',hospitalId).order('created_at')
+        : Promise.resolve({ data: [] as StaffMember[], error: null }),
     ])
     const failure = p.error || d.error || a.error || e.error || m.error
     if (failure) setError(failure.message)
@@ -91,7 +100,7 @@ export default function HospitalWorkspace() {
       setStaff(m.data || [])
     }
     setLoading(false); setRefreshing(false)
-  }, [])
+  }, [role])
 
   const initialise = useCallback(async () => {
     setLoading(true); setError('')
@@ -107,7 +116,7 @@ export default function HospitalWorkspace() {
     const { data: memberData, error: memberError } = await supabase.from('hospital_memberships').select('*').eq('hospital_id',hospitalData.id).eq('user_id',current.id).eq('active',true).maybeSingle()
     if (memberError || !memberData) { setMembership(null); setError(memberError?.message || 'Your account is not an active member of this hospital. Ask the hospital administrator to grant access.'); setLoading(false); return }
     setMembership(memberData)
-    await loadData(hospitalData.id)
+    await loadData(hospitalData.id, false, memberData.role)
   }, [slug, loadData])
 
   useEffect(() => { void initialise() }, [initialise])

@@ -59,7 +59,7 @@ export default function HospitalTheatre(){
   e.preventDefault();if(!hospital||!canWrite)return
   setBusy(true);setError('');setNotice('')
   const {data:u}=await supabase.auth.getUser()
-  const actor=table==='hospital_surgical_cases'?{created_by:u.user?.id}:table==='hospital_theatres'?{}:{recorded_by:u.user?.id}\n  const {error:err}=await supabase.from(table).insert({...payload,hospital_id:hospital.id,...actor})
+  const actor=table==='hospital_surgical_cases'?{created_by:u.user?.id}:table==='hospital_theatres'?{}:table==='hospital_surgical_preop_assessments'?{assessed_by:u.user?.id}:{recorded_by:u.user?.id}\n  const {error:err}=await supabase.from(table).insert({...payload,hospital_id:hospital.id,...actor})
   setBusy(false);if(err)setError(err.message);else{setNotice(message);close();await load()}
  }
  const submitTheatre=(e:FormEvent)=>void save(e,'hospital_theatres',{...theatreForm,location:theatreForm.location||null,active:true},'Operating theatre added.',()=>setShowTheatre(false))

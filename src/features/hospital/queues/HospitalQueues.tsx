@@ -44,7 +44,7 @@ export default function HospitalQueues() {
    supabase.from('hospital_service_queues').select('id,name,code,department_id,active').eq('hospital_id',id).order('name'),
    supabase.from('hospital_patients').select('id,patient_number,first_name,middle_name,last_name,phone').eq('hospital_id',id).eq('is_active',true).order('last_name').limit(1000),
    supabase.from('hospital_departments').select('id,name').eq('hospital_id',id).eq('active',true).order('name'),
-   supabase.from('hospital_queue_tickets').select('id,queue_id,patient_id,token,priority,status,reason,issued_at,called_at,service_started_at,completed_at,sequence_number,assigned_to').eq('hospital_id',id).eq('service_date',new Date().toLocaleDateString('en-CA')).order('issued_at',{ascending:true}).limit(500)
+   supabase.from('hospital_queue_tickets').select('id,queue_id,patient_id,token,priority,status,reason,issued_at,called_at,service_started_at,completed_at,sequence_number,assigned_to').eq('hospital_id',id).eq('service_date',new Date().toISOString().slice(0,10)).order('issued_at',{ascending:true}).limit(500)
   ])
   const failure=q.error||p.error||d.error||t.error
   if(failure)setError(failure.message)
@@ -64,7 +64,7 @@ export default function HospitalQueues() {
  const transition=async(t:TicketRow,action:string)=>{setSaving(true);setError('');setMessage('');const {error:e}=await supabase.rpc('hospital_transition_queue_ticket',{p_hospital_id:hospitalId,p_ticket_id:t.id,p_action:action,p_note:null,p_assigned_to:null});setSaving(false);if(e)setError(e.message);else{setMessage(t.token+' updated: '+pretty(action));await load(hospitalId)}}
  const issue=async(e:FormEvent)=>{e.preventDefault();if(!selectedQueue){setError('Select a service queue.');return}setSaving(true);setError('');setMessage('');const {data,error:e2}=await supabase.rpc('hospital_issue_queue_ticket',{p_hospital_id:hospitalId,p_queue_id:selectedQueue,p_patient_id:patientId||null,p_appointment_id:null,p_priority:priority,p_reason:reason||null});setSaving(false);if(e2)setError(e2.message);else{setMessage('Queue ticket issued successfully.');setPatientId('');setReason('');setPriority('routine');await load(hospitalId);if(data){const {data:created}=await supabase.from('hospital_queue_tickets').select('token').eq('id',data).maybeSingle();if(created?.token)setMessage('Ticket '+created.token+' issued successfully.')}}}
  const createQueue=async(e:React.FormEvent)=>{e.preventDefault();if(!hospitalId)return;setSaving(true);setError('');const {error:e2}=await supabase.from('hospital_service_queues').insert({hospital_id:hospitalId,name:queueName.trim(),code:queueCode.trim().toUpperCase(),department_id:departmentId||null});setSaving(false);if(e2)setError(e2.message);else{setMessage('Service queue created.');setQueueName('');setQueueCode('');setDepartmentId('');setShowSetup(false);await load(hospitalId)}}
- const waitMinutes=(t:TicketRow)=>Math.max(0,Math.floor((new Date(t.called_at||t.issued_at).getTime()-new Date(t.issued_at).getTime())/60000))
+ const waitMinutes=(t:TicketRow)=>Math.max(0,Math.floor(((t.called_at?new Date(t.called_at):new Date()).getTime()-new Date(t.issued_at).getTime())/60000))
  const averageWait=activeTickets.length?Math.round(activeTickets.reduce((sum,t)=>sum+waitMinutes(t),0)/activeTickets.length):0
  const nowServing=activeTickets.filter(t=>t.status==='in_service'||t.status==='called')
  if(loading)return <main className="grid min-h-screen place-items-center bg-[#faf8f5] text-sm font-semibold text-stone-500">Loading queue workspace…</main>

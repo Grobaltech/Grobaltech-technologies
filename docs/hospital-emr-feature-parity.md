@@ -46,7 +46,7 @@ These are the existing foundation, not full parity with Danphe.
 | Queue management | Not implemented | Token generation, department queues, priority, waiting display, calling, service-time analytics |
 | Scheduling | Not implemented | Staff rosters, rooms, theatre and resource calendars, shift planning |
 | Maternity | Foundation implemented | Antenatal pregnancy booking and risk classification, ANC visits and observations, labour monitoring, delivery outcomes, newborn records and APGAR/feeding/disposition, postnatal maternal/newborn checks. Remaining: partograph charting and alert lines, ANC screening protocols and immunisation schedule, referral/transfer workflow, maternal/newborn linkage to longitudinal patient records, printable maternity notes and birth notifications, maternal mortality/perinatal audit and outcomes reports. |
-| Operation theatre (OT) | Not implemented | Theatre schedule, pre-op checklist, anaesthesia, procedure notes, implants, recovery, post-op |
+| Operation theatre (OT) | Foundation implemented | Theatre rooms and conflict-checked scheduling, surgical case register, pre-operative safety/ASA checklist, anaesthesia record, operative notes, implant/device lot and serial traceability, recovery observations and case status workflow. Remaining: surgeon/anaesthetist roster assignment, surgical time-out/signatures, WHO checklist phases, blood/product requests, theatre consumables, PACU discharge scoring, post-op orders, printable forms and theatre utilisation reports. |
 | CSSD | Not implemented | Sterilization cycles, instrument sets, tracking, release and traceability |
 | Vaccination | Not implemented | Vaccine catalogue, immunization schedule, dose history, lot/expiry, reminders and certificates |
 | Insurance / claims | Not implemented | Payer plans, eligibility, pre-authorisation, claim preparation, submission, adjudication, remittance and denial handling |
@@ -83,18 +83,18 @@ These are the existing foundation, not full parity with Danphe.
 9. Pharmacy, prescriptions, dispensing and stock.
 10. Inventory & procurement: supplier records, purchase requests/approval, purchase orders, partial GRNs, Pharmacy-linked receiving, store transfers, adjustment approval, supplier returns and physical stock count/variance posting. Complete quotations, invoicing, valuation reports and ward stock issue/consumption.
 11. Emergency foundation: registration, triage acuity and reassessment, vital-sign capture, interventions, active queue and disposition. Complete resuscitation/ALS, ED orders, observation charts, transfer coordination, ED billing, printable discharge paperwork and throughput reports.
-12. Maternity foundation: antenatal booking, risk classification, ANC observations, labour observations, delivery outcome, newborn records and postnatal checks. Complete partograph/alert chart, screening/immunisation pathways, transfer/referral, printable documents and maternal/perinatal audit; then operation theatre and CSSD.
-13. Medical records and document management.
+12. Maternity foundation: antenatal booking, risk classification, ANC observations, labour observations, delivery outcome, newborn records and postnatal checks. Complete partograph/alert chart, screening/immunisation pathways, transfer/referral, printable documents and maternal/perinatal audit; then CSSD.
+13. Operation theatre foundation: theatre rooms, collision-safe case scheduling, pre-op assessment, anaesthesia, operative notes, implant traceability and recovery observations. Complete WHO checklist/signatures, PACU discharge scoring, post-op orders and utilisation reports; then CSSD.\n14. Medical records and document management.
 
 ### Phase 3 — Finance and administration
-14. Billing foundation: service catalogue, multi-line patient invoices, payment posting, balance management, void and reversal controls. Complete deposits, cashier shifts, refunds, insurance billing, pharmacy auto-charge and inpatient/discharge billing.
-15. Accounting foundation: chart of accounts, balanced manual journals, immutable reversals, general ledger and trial balance. Complete billing/procurement auto-posting, cash/bank books, reconciliation, AP/AR, period close and financial statements.
-16. Insurance and claims.
-17. Employee, payroll, incentives and fixed assets.
-18. Reporting, dashboards, helpdesk and system administration.
+15. Billing foundation: service catalogue, multi-line patient invoices, payment posting, balance management, void and reversal controls. Complete deposits, cashier shifts, refunds, insurance billing, pharmacy auto-charge and inpatient/discharge billing.
+16. Accounting foundation: chart of accounts, balanced manual journals, immutable reversals, general ledger and trial balance. Complete billing/procurement auto-posting, cash/bank books, reconciliation, AP/AR, period close and financial statements.
+17. Insurance and claims.
+18. Employee, payroll, incentives and fixed assets.
+19. Reporting, dashboards, helpdesk and system administration.
 
 ### Phase 4 — Enterprise extensions
-19. Vaccination, social service, referral marketing, dynamic templates/reports, print systems, verification, notifications and integrations.
+20. Vaccination, social service, referral marketing, dynamic templates/reports, print systems, verification, notifications and integrations.
 
 ## Mandatory acceptance rules for every module
 

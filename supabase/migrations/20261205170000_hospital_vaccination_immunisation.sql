@@ -62,3 +62,40 @@ begin
  return v_membership_id;
 end;
 $function$;
+
+create policy hospital_vaccine_stock_lots_update on public.hospital_vaccine_stock_lots for update to authenticated using(private.has_hospital_access(hospital_id,array['hospital_owner','hospital_admin','doctor','nurse','midwife','vaccinator']::text[])) with check(private.has_hospital_access(hospital_id,array['hospital_owner','hospital_admin','doctor','nurse','midwife','vaccinator']::text[]));
+create policy hospital_immunisation_records_create on public.hospital_immunisation_records for insert to authenticated with check(private.has_hospital_access(hospital_id,array['hospital_owner','hospital_admin','doctor','nurse','midwife','vaccinator']::text[]));
+grant update on public.hospital_vaccine_stock_lots to authenticated;
+grant insert on public.hospital_immunisation_records to authenticated;
+create or replace function private.consume_vaccine_stock_for_immunisation()
+returns trigger language plpgsql security invoker set search_path='' as $$
+declare v_updated integer;
+begin
+ update public.hospital_vaccine_stock_lots set quantity_available=quantity_available-1 where hospital_id=new.hospital_id and id=new.stock_lot_id and vaccine_id=new.vaccine_id and expiry_date>=current_date and quantity_available>0;
+ get diagnostics v_updated=row_count;
+ if v_updated<>1 then raise exception 'Vaccine lot is expired, unavailable or out of stock'; end if;
+ return new;
+end $$;
+create or replace function private.log_vaccine_stock_consumption()
+returns trigger language plpgsql security invoker set search_path='' as $$
+begin
+ insert into public.hospital_vaccine_stock_movements(hospital_id,stock_lot_id,immunisation_record_id,movement,quantity,notes,performed_by) values(new.hospital_id,new.stock_lot_id,new.id,'administered',1,'Vaccine administered to patient',new.recorded_by);
+ return new;
+end $$;
+create trigger hospital_immunisation_consume_stock before insert on public.hospital_immunisation_records for each row execute function private.consume_vaccine_stock_for_immunisation();
+create trigger hospital_immunisation_log_stock after insert on public.hospital_immunisation_records for each row execute function private.log_vaccine_stock_consumption();
+create or replace function public.hospital_administer_vaccine(p_hospital_id uuid,p_patient_id uuid,p_vaccine_id uuid,p_stock_lot_id uuid,p_dose_number integer,p_route text,p_dose_volume_ml numeric,p_site text,p_provider_name text,p_temperature_c numeric,p_next_due_date date,p_notes text)
+returns uuid language plpgsql security invoker set search_path='' as $$
+declare v_uid uuid:=auth.uid(); v_role text; v_vaccine public.hospital_vaccines%rowtype; v_record uuid;
+begin
+ if v_uid is null then raise exception 'Authentication required'; end if;
+ select role into v_role from public.hospital_memberships where hospital_id=p_hospital_id and user_id=v_uid and active=true;
+ if v_role not in('hospital_owner','hospital_admin','doctor','nurse','midwife','vaccinator') then raise exception 'Vaccination permission required'; end if;
+ if p_dose_number<1 or p_dose_number>20 then raise exception 'Invalid dose number'; end if;
+ select * into v_vaccine from public.hospital_vaccines where hospital_id=p_hospital_id and id=p_vaccine_id and active=true;
+ if not found then raise exception 'Active vaccine not found'; end if;
+ if not exists(select 1 from public.hospital_vaccine_stock_lots where hospital_id=p_hospital_id and id=p_stock_lot_id and vaccine_id=p_vaccine_id) then raise exception 'Vaccine stock lot not found'; end if;
+ if p_route not in('oral','intramuscular','subcutaneous','intradermal','nasal','other') then raise exception 'Invalid administration route'; end if;
+ insert into public.hospital_immunisation_records(hospital_id,patient_id,vaccine_id,stock_lot_id,dose_number,route,dose_volume_ml,site,provider_name,temperature_c,next_due_date,notes,recorded_by) values(p_hospital_id,p_patient_id,p_vaccine_id,p_stock_lot_id,p_dose_number,p_route,p_dose_volume_ml,nullif(p_site,''),nullif(p_provider_name,''),p_temperature_c,p_next_due_date,nullif(p_notes,''),v_uid) returning id into v_record;
+ return v_record;
+end $$;

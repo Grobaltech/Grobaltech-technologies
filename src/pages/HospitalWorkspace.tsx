@@ -74,7 +74,7 @@ export default function HospitalWorkspace() {
   const loadData = useCallback(async (hospitalId: string, quiet = false) => {
     if (quiet) setRefreshing(true); else setLoading(true)
     setError('')
-    const [p,d,a,e] = await Promise.all([
+    const [p,d,a,e,m] = await Promise.all([
       supabase.from('hospital_patients').select('*').eq('hospital_id',hospitalId).order('created_at',{ascending:false}).limit(500),
       supabase.from('hospital_departments').select('id,name,code,active').eq('hospital_id',hospitalId).order('name'),
       supabase.from('hospital_appointments').select('*').eq('hospital_id',hospitalId).order('scheduled_at',{ascending:true}).limit(500),

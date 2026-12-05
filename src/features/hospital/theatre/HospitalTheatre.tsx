@@ -10,7 +10,8 @@ type Case={id:string;case_number:string;patient_id:string;theatre_id:string;proc
 type Preop={id:string;case_id:string;asa_class:string|null;fasting_status:string|null;airway_assessment:string|null;allergies_reviewed:boolean;consent_confirmed:boolean;site_marked:boolean;investigations_reviewed:boolean;blood_available:boolean;risk_assessment:string|null;clearance_status:string;notes:string|null}
 type Anaesthesia={id:string;case_id:string;technique:string;airway_device:string|null;asa_class:string|null;agents:any[];start_time:string|null;end_time:string|null;complications:string|null;anaesthesia_notes:string|null}
 type OpNote={id:string;case_id:string;incision:string|null;findings:string|null;procedure_details:string;estimated_blood_loss_ml:number|null;specimens:string[];complications:string|null;post_op_plan:string|null;start_time:string|null;end_time:string|null;signed_at:string|null}
-type Implant={id:string;case_id:string;device_name:string;manufacturer:string|null;model:string|null;lot_number:string|null;serial_number:string|null;quantity:number;expiry_date:string|null}\ntype Recovery={id:string;case_id:string;observed_at:string;pulse:number|null;systolic_bp:number|null;diastolic_bp:number|null;respiratory_rate:number|null;spo2:number|null;temperature_c:number|null;pain_score:number|null;consciousness:string|null;airway_status:string|null;disposition:string|null;notes:string|null}
+type Implant={id:string;case_id:string;device_name:string;manufacturer:string|null;model:string|null;lot_number:string|null;serial_number:string|null;quantity:number;expiry_date:string|null}
+type Recovery={id:string;case_id:string;observed_at:string;pulse:number|null;systolic_bp:number|null;diastolic_bp:number|null;respiratory_rate:number|null;spo2:number|null;temperature_c:number|null;pain_score:number|null;consciousness:string|null;airway_status:string|null;disposition:string|null;notes:string|null}
 const field='w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm'
 const label='grid gap-1 text-xs font-semibold text-stone-600'
 const button='inline-flex items-center gap-2 rounded-xl bg-[#79583e] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50'
@@ -48,7 +49,8 @@ export default function HospitalTheatre(){
    supabase.from('hospital_surgical_preop_assessments').select('*').eq('hospital_id',h.id).order('assessed_at',{ascending:false}).limit(500),
    supabase.from('hospital_anaesthesia_records').select('*').eq('hospital_id',h.id).order('created_at',{ascending:false}).limit(500),
    supabase.from('hospital_surgical_notes').select('*').eq('hospital_id',h.id).order('created_at',{ascending:false}).limit(500),
-   supabase.from('hospital_recovery_observations').select('*').eq('hospital_id',h.id).order('observed_at',{ascending:false}).limit(1000),\n   supabase.from('hospital_surgical_implants').select('*').eq('hospital_id',h.id).order('created_at',{ascending:false}).limit(500)
+   supabase.from('hospital_recovery_observations').select('*').eq('hospital_id',h.id).order('observed_at',{ascending:false}).limit(1000),
+   supabase.from('hospital_surgical_implants').select('*').eq('hospital_id',h.id).order('created_at',{ascending:false}).limit(500)
   ])
   const err=p.error||t.error||c.error||po.error||an.error||on.error||ro.error||im.error
   if(err)setError(err.message);else{setPatients(p.data||[]);setTheatres(t.data||[]);setCases(c.data||[]);setPreops(po.data||[]);setAnaesthesia(an.data||[]);setNotes(on.data||[]);setRecovery(ro.data||[]);setImplants(im.data||[]);if(c.data?.length&&!selectedId)setSelectedId(c.data[0].id)}
@@ -59,7 +61,8 @@ export default function HospitalTheatre(){
   e.preventDefault();if(!hospital||!canWrite)return
   setBusy(true);setError('');setNotice('')
   const {data:u}=await supabase.auth.getUser()
-  const actor=table==='hospital_surgical_cases'?{created_by:u.user?.id}:table==='hospital_theatres'?{}:table==='hospital_surgical_preop_assessments'?{assessed_by:u.user?.id}:{recorded_by:u.user?.id}\n  const {error:err}=await supabase.from(table).insert({...payload,hospital_id:hospital.id,...actor})
+  const actor=table==='hospital_surgical_cases'?{created_by:u.user?.id}:table==='hospital_theatres'?{}:table==='hospital_surgical_preop_assessments'?{assessed_by:u.user?.id}:{recorded_by:u.user?.id}
+  const {error:err}=await supabase.from(table).insert({...payload,hospital_id:hospital.id,...actor})
   setBusy(false);if(err)setError(err.message);else{setNotice(message);close();await load()}
  }
  const submitTheatre=(e:FormEvent)=>void save(e,'hospital_theatres',{...theatreForm,location:theatreForm.location||null,active:true},'Operating theatre added.',()=>setShowTheatre(false))

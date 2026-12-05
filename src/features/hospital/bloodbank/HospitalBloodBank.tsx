@@ -23,7 +23,7 @@ const components=['whole_blood','red_cells','platelets','fresh_frozen_plasma','c
 export default function HospitalBloodBank(){
  const {slug=''}=useParams()
  const [hospital,setHospital]=useState<Hospital|null>(null),[role,setRole]=useState('')
- const [patients,setPatients]=useState<Patient[]>([]),[donors,setDonors]=useState<Donor[]>([]),[donations,setDonations]=useState<Donation[]>([]),[units,setUnits]=useState<Unit[]>([]),[screening,setScreening]=useState<Screening[]>([]),[matches,setMatches]=useState<Match[]>([]),[issues,setIssues]=useState<Issue[]>([]),[transfusions,setTransfusions]=useState<Transfusion[]>([]),[reactions,setReactions]=useState<Reaction[]>([]),[temperatures,setTemperatures]=useState<StorageTemp[]>([]),[eligibilityHistory,setEligibilityHistory]=useState<EligibilityHistory[]>([]),[temperatures,setTemperatures]=useState<any[]>([])
+ const [patients,setPatients]=useState<Patient[]>([]),[donors,setDonors]=useState<Donor[]>([]),[donations,setDonations]=useState<Donation[]>([]),[units,setUnits]=useState<Unit[]>([]),[screening,setScreening]=useState<Screening[]>([]),[matches,setMatches]=useState<Match[]>([]),[issues,setIssues]=useState<Issue[]>([]),[transfusions,setTransfusions]=useState<Transfusion[]>([]),[reactions,setReactions]=useState<Reaction[]>([]),[temperatures,setTemperatures]=useState<StorageTemp[]>([]) ,[eligibilityHistory,setEligibilityHistory]=useState<EligibilityHistory[]>([])
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const [donorForm,setDonorForm]=useState({donor_number:'',patient_id:'',first_name:'',last_name:'',date_of_birth:'',sex:'',phone:'',address:'',blood_group:'O+',eligibility_status:'pending'})
  const [donationForm,setDonationForm]=useState({donor_id:'',donation_number:'',volume_ml:'450',collection_site:'',haemoglobin_g_dl:'',blood_pressure:'',pulse_bpm:''})
@@ -34,8 +34,6 @@ export default function HospitalBloodBank(){
  const [transForm,setTransForm]=useState({issue_id:'',volume_transfused_ml:'',notes:''})
  const [reactionForm,setReactionForm]=useState({transfusion_id:'',severity:'mild',reaction_type:'febrile',symptoms:'',management:'',outcome:''})
  const [eligibilityForm,setEligibilityForm]=useState({donor_id:'',new_status:'eligible',reason:''})
- const [temperatureForm,setTemperatureForm]=useState({equipment_code:'',storage_type:'blood_refrigerator',temperature_c:'4',acceptable_min_c:'2',acceptable_max_c:'6',corrective_action:''})
- const [temperatureForm,setTemperatureForm]=useState({equipment_code:'',storage_type:'blood_refrigerator',temperature_c:'',acceptable_min_c:'',acceptable_max_c:'',corrective_action:''})
  const canBank=['hospital_owner','hospital_admin','blood_bank_technician'].includes(role),canLab=role==='lab_technician'
  const canClinical=['hospital_owner','hospital_admin','doctor','nurse'].includes(role)
  const patientNames=useMemo(()=>new Map(patients.map(p=>[p.id,p.patient_number+' · '+p.first_name+' '+p.last_name])),[patients])
@@ -50,7 +48,7 @@ export default function HospitalBloodBank(){
   const {data:m,error:me}=await supabase.from('hospital_memberships').select('role').eq('hospital_id',h.id).eq('user_id',u.user.id).eq('active',true).maybeSingle()
   if(me||!m){setError(me?.message||'No active hospital membership.');setLoading(false);return}
   setHospital(h);setRole(m.role)
-  const [p,d,doRows,b,s,x,i,t,r,tempRows]=await Promise.all([
+  const [p,d,doRows,b,s,x,i,t,r,tempRows,eligRows]=await Promise.all([
    supabase.from('hospital_patients').select('id,patient_number,first_name,last_name,blood_group').eq('hospital_id',h.id).eq('is_active',true).order('created_at',{ascending:false}).limit(1500),
    supabase.from('hospital_blood_donors').select('*').eq('hospital_id',h.id).order('created_at',{ascending:false}).limit(1000),
    supabase.from('hospital_blood_donations').select('*').eq('hospital_id',h.id).order('donated_at',{ascending:false}).limit(1000),
@@ -62,8 +60,8 @@ export default function HospitalBloodBank(){
    supabase.from('hospital_transfusion_reactions').select('*').eq('hospital_id',h.id).order('occurred_at',{ascending:false}).limit(500),
    supabase.from('hospital_blood_storage_temperatures').select('*').eq('hospital_id',h.id).order('measured_at',{ascending:false}).limit(300)
   ])
-  const fail=p.error||d.error||doRows.error||b.error||s.error||x.error||i.error||t.error||r.error||tempRows.error||eligRows.error||tempRows.error
-  if(fail)setError(fail.message);else{setPatients(p.data||[]);setDonors(d.data||[]);setDonations(doRows.data||[]);setUnits(b.data||[]);setScreening(s.data||[]);setMatches(x.data||[]);setIssues(i.data||[]);setTransfusions(t.data||[]);setReactions(r.data||[]);setTemperatures(tempRows.data||[])}
+  const fail=p.error||d.error||doRows.error||b.error||s.error||x.error||i.error||t.error||r.error||tempRows.error||eligRows.error
+  if(fail)setError(fail.message);else{setPatients(p.data||[]);setDonors(d.data||[]);setDonations(doRows.data||[]);setUnits(b.data||[]);setScreening(s.data||[]);setMatches(x.data||[]);setIssues(i.data||[]);setTransfusions(t.data||[]);setReactions(r.data||[]);setTemperatures(tempRows.data||[]);setEligibilityHistory(eligRows.data||[])}
   setLoading(false)
  },[slug])
  useEffect(()=>{void load()},[load])
@@ -84,7 +82,6 @@ export default function HospitalBloodBank(){
  const startTransfusion=()=>{if(!hospital||!canClinical)return;void run(async()=>{const issueRow=issues.find(x=>x.id===transForm.issue_id);if(!issueRow)return{error:{message:'Select a valid issued unit.'}};const {error}=await supabase.from('hospital_transfusions').insert({hospital_id:hospital.id,issue_id:issueRow.id,patient_id:issueRow.patient_id,volume_transfused_ml:transForm.volume_transfused_ml?Number(transForm.volume_transfused_ml):null,notes:transForm.notes||null});return{error}},'Transfusion started and observations record opened.')}
  const finishTransfusion=async(t:Transfusion)=>run(async()=>{const {error}=await supabase.from('hospital_transfusions').update({outcome:'completed',completed_at:new Date().toISOString()}).eq('id',t.id).eq('hospital_id',hospital?.id);return{error}},'Transfusion marked completed.')
  const addReaction=()=>{if(!hospital||!canClinical)return;void run(async()=>{const {error}=await supabase.rpc('hospital_record_transfusion_reaction',{p_hospital_id:hospital.id,p_transfusion_id:reactionForm.transfusion_id,p_severity:reactionForm.severity,p_reaction_type:reactionForm.reaction_type,p_symptoms:reactionForm.symptoms,p_management:reactionForm.management||null,p_outcome:reactionForm.outcome||null});return{error}},'Reaction recorded; transfusion stopped and unit moved to discard review.')}
- const addTemperature=()=>{if(!hospital||!canBank)return;void run(async()=>{const {error}=await supabase.from('hospital_blood_storage_temperatures').insert({hospital_id:hospital.id,equipment_code:temperatureForm.equipment_code,storage_type:temperatureForm.storage_type,temperature_c:Number(temperatureForm.temperature_c),acceptable_min_c:temperatureForm.acceptable_min_c===''?null:Number(temperatureForm.acceptable_min_c),acceptable_max_c:temperatureForm.acceptable_max_c===''?null:Number(temperatureForm.acceptable_max_c),corrective_action:temperatureForm.corrective_action||null});return{error}},'Storage temperature logged.')}
  const available=units.filter(u=>u.status==='available'&&new Date(u.expiry_at)>new Date())
  const compatibleMatches=matches.filter(m=>m.compatibility_result==='compatible'&&!issues.some(i=>i.crossmatch_id===m.id))
  const activeIssues=issues.filter(i=>i.return_status==='issued'&&!transfusions.some(t=>t.issue_id===i.id))

@@ -1,5 +1,6 @@
 import { useCallback,useEffect,useMemo,useState } from 'react'
 import { Link,useParams } from 'react-router-dom'
+import type { FormEvent } from 'react'
 import { ArrowLeft,RefreshCw,Plus,RadioTower,ClipboardCheck } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 
@@ -41,7 +42,7 @@ export default function HospitalRadiology(){
   setLoading(false)
  },[slug])
  useEffect(()=>{void load()},[load])
- const createOrder=async(e:React.FormEvent)=>{e.preventDefault();if(!hospital||!canRequest)return;setBusy(true);setError('');setNotice('')
+ const createOrder=async(e:FormEvent)=>{e.preventDefault();if(!hospital||!canRequest)return;setBusy(true);setError('');setNotice('')
   const accession='IMG-'+new Date().toISOString().slice(0,10).replaceAll('-','')+'-'+crypto.randomUUID().slice(0,8).toUpperCase()
   const {error:e1}=await supabase.from('hospital_imaging_orders').insert({...orderForm,hospital_id:hospital.id,accession_number:accession,requested_by:(await supabase.auth.getUser()).data.user?.id})
   setBusy(false);if(e1)setError(e1.message);else{setNotice('Imaging request created.');setShowOrder(false);setOrderForm({patient_id:'',modality:'xray',body_region:'Chest',priority:'routine',clinical_indication:''});await load()}

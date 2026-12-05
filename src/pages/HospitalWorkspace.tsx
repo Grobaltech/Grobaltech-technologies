@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
 import {
-  Activity, CalendarDays, CheckCircle2, ClipboardList, FileHeart, Hospital,
-  LayoutDashboard, LogOut, Menu, Plus, RefreshCw, Search, Settings2,
+  CalendarDays, CheckCircle2, FileHeart, Hospital,
+  LayoutDashboard, LogOut, Menu, Plus, RefreshCw, Search,
   Stethoscope, Users, X
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'

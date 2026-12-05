@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, FlaskConical, Plus, RefreshCw, CheckCircle2 } from 'lucide-react'
+import { ArrowLeft, FlaskConical, Plus, RefreshCw } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 
 type Patient={id:string;patient_number:string;first_name:string;last_name:string}
-type Test={id:string;code:string;name:string;category:string;specimen_type:string;unit:string|null;reference_range:string|null;active:boolean}
+type Test={id:string;code:string;name:string;category:string;specimen_type:string;unit:string|null;reference_range:string|null;turnaround_minutes:number;active:boolean}
 type Order={id:string;patient_id:string;order_number:string;priority:string;status:string;clinical_notes:string|null;ordered_at:string}
 type Item={id:string;order_id:string;test_id:string;status:string}
 type Specimen={id:string;order_item_id:string;accession_number:string;specimen_type:string;status:string;collected_at:string}
@@ -41,7 +41,6 @@ export default function HospitalLaboratory(){
  const [resultForm,setResultForm]=useState({result_value:'',unit:'',reference_range:'',abnormal_flag:'normal',result_notes:''})
  const patientMap=useMemo(()=>new Map(patients.map(p=>[p.id,p.patient_number+' · '+p.first_name+' '+p.last_name])),[patients])
  const testMap=useMemo(()=>new Map(tests.map(t=>[t.id,t])),[tests])
- const itemMap=useMemo(()=>new Map(items.map(i=>[i.id,i])),[items])
  const load=useCallback(async(hid:string)=>{
   const [p,t,o,i,s,r]=await Promise.all([
    supabase.from('hospital_patients').select('id,patient_number,first_name,last_name').eq('hospital_id',hid).order('created_at',{ascending:false}).limit(1000),

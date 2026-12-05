@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router-dom'
 import { Phone, Menu, X, Search, ChevronDown, GraduationCap, Share2, UserRound, LogOut, LayoutDashboard, UserPlus, ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 
 const navItems = [
@@ -156,7 +157,7 @@ export default function Header() {
           </div>
         </div>
 
-                {open && (
+                {open && createPortal((
           <div className="mobile-nav-layer lg:hidden">
             <button type="button" className="mobile-nav-backdrop" aria-label="Close navigation menu" onClick={() => setOpen(false)} />
             <aside id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Main navigation" className="mobile-nav-drawer">
@@ -184,7 +185,7 @@ export default function Header() {
               <div className="mobile-nav-footer"><Link to="/contact" onClick={() => setOpen(false)} className="mobile-nav-cta">Get Started <span aria-hidden="true">→</span></Link><p>Grobaltech Technologies · Digital solutions for growth</p></div>
             </aside>
           </div>
-        )}
+        ), document.body)}
       </div>
     </header>
   )

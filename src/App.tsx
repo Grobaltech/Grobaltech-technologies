@@ -38,6 +38,7 @@ const HospitalRadiology = lazy(() => import('./features/hospital/radiology/Hospi
 const HospitalPharmacy = lazy(() => import('./features/hospital/pharmacy/HospitalPharmacy'))
 const HospitalInventory = lazy(() => import('./features/hospital/inventory/HospitalInventory'))
 const HospitalBilling = lazy(() => import('./features/hospital/billing/HospitalBilling'))
+const HospitalAccounting = lazy(() => import('./features/hospital/accounting/HospitalAccounting'))
 
 function HostDomainRouter() {
   const [schoolSlug, setSchoolSlug] = useState<string | null>(null)
@@ -108,6 +109,7 @@ function ApplicationRoutes() {
       <Route path="/hospital/:slug/pharmacy" element={<HospitalPharmacy />} />
       <Route path="/hospital/:slug/inventory" element={<HospitalInventory />} />
       <Route path="/hospital/:slug/billing" element={<HospitalBilling />} />
+      <Route path="/hospital/:slug/accounting" element={<HospitalAccounting />} />
       <Route path="/hospital/:slug/*" element={<HospitalWorkspace />} />
       <Route path="/platform" element={<PlatformDashboard />} />
       <Route path="/platform" element={<PlatformShell />}>

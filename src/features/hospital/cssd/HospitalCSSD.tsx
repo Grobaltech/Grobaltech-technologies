@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useState} from 'react'
 import {Link,useParams} from 'react-router-dom'
-import {ArrowLeft,RefreshCw,Plus,PackageCheck,ShieldCheck,Truck} from 'lucide-react'
+import {ArrowLeft,RefreshCw,Plus,ShieldCheck,Truck} from 'lucide-react'
 import {supabase} from '../../../lib/supabase'
 type Hospital={id:string;name:string}
 type SetRow={id:string;set_code:string;set_name:string;department:string|null;instrument_count:number;active:boolean}

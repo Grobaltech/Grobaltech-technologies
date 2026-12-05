@@ -33,7 +33,7 @@ These are the existing foundation, not full parity with Danphe.
 | Procurement | Not implemented | Purchase requests, approvals, quotations, purchase orders, receiving, supplier invoices, procurement audit |
 | Pharmacy | Not implemented | Prescriptions, dispensing, substitutions, batch/expiry control, sales, returns, purchase, stock, supplier ledger, pharmacy reports |
 | Dispensary / sub-store | Not implemented | Requisitions, issue/receive, transfers, ward sub-stores, stock reconciliation, consumption |
-| Laboratory / LIS | Not implemented | Test catalogue, orders, specimen collection/barcodes, worklists, result entry, validation, reference ranges, critical alerts, reports |
+| Laboratory / LIS | Foundation implemented | Test catalogue, orders, specimen collection/barcodes, worklists, result entry, validation, reference ranges, critical alerts, reports |
 | Radiology / DICOM | Not implemented | Imaging orders, modality worklists, reports, image links/viewer integration, results, critical findings |
 | Nursing | Foundation implemented | Nursing assessment, observations, vitals charting, medication administration, care plans, handover, shift notes |
 | Emergency | Not implemented | Triage, acuity, emergency registration, resuscitation record, orders, disposition, emergency dashboard |
@@ -78,7 +78,7 @@ These are the existing foundation, not full parity with Danphe.
 6. Queue management and notifications.
 
 ### Phase 2 — Diagnostics and treatment
-7. Laboratory/LIS and specimen workflow.
+7. Laboratory/LIS foundation: tenant-scoped test catalogue, clinician orders, specimen accessioning, result entry, role-restricted verification and audit trail. Remaining: barcode printing/scanning, reference-range rule engine, critical-result escalation, instrument interfaces, amended-result workflow and printable signed reports.
 8. Radiology orders, reports and DICOM integration.
 9. Pharmacy, prescriptions, dispensing and stock.
 10. Inventory, procurement, dispensary and ward supply.

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, RefreshCw, Plus, BookOpen, Scale, FileText, RotateCcw } from 'lucide-react'
+import { ArrowLeft, RefreshCw, Plus, BookOpen, RotateCcw } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 
 type Hospital = { id: string; name: string; slug: string }
@@ -136,7 +136,6 @@ export default function HospitalAccounting() {
  if (!canRead) return <main className="mx-auto max-w-xl p-8"><h1 className="text-xl font-bold">Accounting access restricted</h1><p className="mt-3 text-sm text-stone-600">This workspace is available to hospital finance staff and authorised auditors.</p><Link to={'/hospital/' + slug} className="mt-5 inline-block text-sm font-bold text-[#79583e]">Return to hospital dashboard</Link></main>
  const totalDebits = trialBalance.reduce((sum, row) => sum + Number(row.total_debits), 0)
  const totalCredits = trialBalance.reduce((sum, row) => sum + Number(row.total_credits), 0)
- const currentBalance = trialBalance.filter(row => row.account_id === ledgerAccountId)
  return <main className="min-h-screen bg-[#f8f6f2] px-4 py-6 text-stone-800 sm:px-7"><div className="mx-auto max-w-7xl">
   <Link to={'/hospital/' + slug} className="inline-flex items-center gap-2 text-xs font-bold text-[#79583e]"><ArrowLeft size={14}/> Hospital dashboard</Link>
   <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#9b7654]">{hospital.name}</p><h1 className="mt-1 text-3xl font-extrabold">Accounting & General Ledger</h1><p className="mt-1 text-xs text-stone-500">{pretty(role)} · Double-entry journals and trial balance · UGX</p></div><div className="flex flex-wrap gap-2"><button onClick={() => void load()} className="rounded-xl border border-stone-200 bg-white p-2.5"><RefreshCw size={16}/></button>{canManage && <><button onClick={() => void seedAccounts()} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold">Seed standard accounts</button><button onClick={() => setShowAccount(true)} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold">New account</button><button onClick={() => setShowJournal(true)} className={button}><Plus size={14}/> Journal entry</button></>}</div></div>

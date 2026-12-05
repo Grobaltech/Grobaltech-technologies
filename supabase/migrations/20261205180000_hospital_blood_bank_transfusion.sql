@@ -93,3 +93,18 @@ begin
  return v_membership_id;
 end;
 $function$;
+
+create policy hospital_blood_issues_update on public.hospital_blood_issues for update to authenticated using(private.has_hospital_access(hospital_id,array['hospital_owner','hospital_admin','doctor','nurse','blood_bank_technician']::text[])) with check(private.has_hospital_access(hospital_id,array['hospital_owner','hospital_admin','doctor','nurse','blood_bank_technician']::text[]));
+drop policy hospital_blood_units_update on public.hospital_blood_units;
+create policy hospital_blood_units_update on public.hospital_blood_units for update to authenticated using(private.has_hospital_access(hospital_id,array['hospital_owner','hospital_admin','doctor','nurse','blood_bank_technician']::text[])) with check(private.has_hospital_access(hospital_id,array['hospital_owner','hospital_admin','doctor','nurse','blood_bank_technician']::text[]));
+grant update on public.hospital_blood_issues to authenticated;
+create or replace function private.sync_hospital_transfusion_completion()
+returns trigger language plpgsql security invoker set search_path='' as $$
+begin
+ if new.outcome in('completed','stopped_for_reaction','abandoned') and (tg_op='INSERT' or old.outcome is distinct from new.outcome) then
+  update public.hospital_blood_issues set return_status=case when new.outcome='abandoned' then 'returned_unopened' else 'transfused' end,returned_at=coalesce(new.completed_at,now()),return_reason=case when new.outcome='stopped_for_reaction' then 'Stopped due to transfusion reaction' when new.outcome='abandoned' then 'Transfusion abandoned' else null end where hospital_id=new.hospital_id and id=new.issue_id;
+  update public.hospital_blood_units set status=case when new.outcome='abandoned' then 'available' else 'transfused' end where hospital_id=new.hospital_id and id=(select unit_id from public.hospital_blood_issues where hospital_id=new.hospital_id and id=new.issue_id);
+ end if;
+ return new;
+end $$;
+create trigger hospital_transfusion_completion_sync after insert or update of outcome on public.hospital_transfusions for each row execute function private.sync_hospital_transfusion_completion();

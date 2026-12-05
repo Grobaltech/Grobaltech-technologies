@@ -1,0 +1,54 @@
+import { Link } from 'react-router-dom'
+import { Activity, ArrowRight, BedDouble, ClipboardList, FlaskConical, HeartPulse, ShieldCheck, Stethoscope } from 'lucide-react'
+import FeatureBreadcrumbs from '../components/FeatureBreadcrumbs'
+
+const modules = [
+  { icon: ClipboardList, title: 'Patient registration', detail: 'Create and maintain patient profiles, identifiers and contact details.' },
+  { icon: Stethoscope, title: 'Clinical consultations', detail: 'Record encounters, clinical notes, diagnoses and care plans.' },
+  { icon: BedDouble, title: 'Admissions & wards', detail: 'Manage admissions, ward allocation, beds and discharge workflows.' },
+  { icon: FlaskConical, title: 'Laboratory', detail: 'Organise lab requests, specimen tracking and verified results.' },
+  { icon: Activity, title: 'Pharmacy & inventory', detail: 'Track prescriptions, dispensing, stock and medicine movements.' },
+  { icon: HeartPulse, title: 'Billing & reporting', detail: 'Connect services, invoices, payments and operational reports.' },
+]
+
+export default function HospitalManagementFeature() {
+  return (
+    <>
+      <FeatureBreadcrumbs />
+      <main className="bg-[#fbf8f3] text-[#392c23]">
+        <section className="relative overflow-hidden border-b border-[#eadfce]">
+          <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[#eadfce]/60 blur-3xl" />
+          <div className="relative mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.1fr_.9fr] lg:items-center lg:px-8 lg:py-24">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#9b7654]">Grobaltech healthcare</p>
+              <h1 className="mt-4 max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl">One connected workspace for modern hospitals.</h1>
+              <p className="mt-6 max-w-2xl text-base leading-8 text-[#766453]">A hospital management platform for patient administration, clinical workflows, diagnostics, pharmacy and finance — designed for secure, independent hospital workspaces.</p>
+              <div className="mt-9 flex flex-wrap gap-3">
+                <a href="mailto:info@grobaltech.com?subject=Hospital%20Management%20System" className="inline-flex items-center gap-2 rounded-full bg-[#8a6547] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#704e34]">Request hospital onboarding <ArrowRight className="h-4 w-4" /></a>
+                <a href="#modules" className="rounded-full border border-[#d9c7b3] px-6 py-3 text-sm font-bold text-[#76583e] transition hover:bg-white">Explore modules</a>
+              </div>
+              <div className="mt-8 flex items-center gap-3 text-sm text-[#766453]"><ShieldCheck className="h-5 w-5 text-[#8a6547]" /> Hospital-level access controls are a core design requirement.</div>
+            </div>
+            <div className="rounded-[2rem] border border-[#eadfce] bg-white p-6 shadow-xl shadow-[#392c23]/5 sm:p-8">
+              <div className="flex items-center justify-between border-b border-[#eee5da] pb-5">
+                <div><p className="text-sm font-bold">Hospital workspace</p><p className="mt-1 text-xs text-[#988574]">Platform overview</p></div>
+                <span className="rounded-full bg-[#f7f1e8] px-3 py-1 text-xs font-bold text-[#8a6547]">Foundation phase</span>
+              </div>
+              <div className="mt-6 grid grid-cols-2 gap-3">
+                {modules.slice(0,4).map(({icon: Icon,title}) => <div key={title} className="rounded-2xl bg-[#fbf8f3] p-4"><Icon className="h-5 w-5 text-[#8a6547]" /><p className="mt-3 text-sm font-bold">{title}</p><p className="mt-1 text-xs text-[#988574]">Planned module</p></div>)}
+              </div>
+              <p className="mt-5 text-xs leading-6 text-[#988574]">No patient records or sample clinical data are displayed in this preview.</p>
+            </div>
+          </div>
+        </section>
+        <section id="modules" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+          <div className="max-w-2xl"><p className="text-xs font-bold uppercase tracking-[0.22em] text-[#9b7654]">Platform modules</p><h2 className="mt-3 text-3xl font-bold">Start with the essentials. Expand as your hospital grows.</h2><p className="mt-4 leading-7 text-[#766453]">The first implementation phase establishes hospital tenancy, staff access and patient registration before clinical workflows are enabled.</p></div>
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {modules.map(({icon: Icon,title,detail}) => <article key={title} className="rounded-3xl border border-[#eadfce] bg-white p-6"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f7f1e8] text-[#8a6547]"><Icon className="h-5 w-5" /></span><h3 className="mt-5 font-bold">{title}</h3><p className="mt-2 text-sm leading-7 text-[#766453]">{detail}</p></article>)}
+          </div>
+          <div className="mt-12 rounded-3xl bg-[#392c23] p-7 text-white sm:flex sm:items-center sm:justify-between sm:p-9"><div><h2 className="text-2xl font-bold">Bring your hospital onto the platform</h2><p className="mt-2 text-sm leading-6 text-white/70">Onboarding will begin with institution verification and administrator setup.</p></div><Link to="/contact" className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-[#392c23] sm:mt-0">Contact Grobaltech <ArrowRight className="h-4 w-4" /></Link></div>
+        </section>
+      </main>
+    </>
+  )
+}

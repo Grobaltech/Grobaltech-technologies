@@ -1,3 +1,4 @@
+import type {FormEvent} from 'react'
 import {useCallback,useEffect,useMemo,useState} from 'react'
 import {Link,useParams} from 'react-router-dom'
 import {ArrowLeft,RefreshCw,Plus,Syringe,AlertTriangle,Package} from 'lucide-react'
@@ -50,7 +51,7 @@ export default function HospitalImmunisation(){
   setBusy(false)
   if(result.error)setError(result.error.message);else{setNotice(message);await load()}
  }
- const addVaccine=async(e:React.FormEvent)=>{
+ const addVaccine=async(e:FormEvent)=>{
   e.preventDefault();if(!hospital||!canManage)return
   await run(()=>supabase.from('hospital_vaccines').insert({hospital_id:hospital.id,vaccine_code:vForm.vaccine_code.trim(),name:vForm.name.trim(),manufacturer:vForm.manufacturer||null,disease_targets:vForm.disease_targets.split(',').map(x=>x.trim()).filter(Boolean),route:vForm.route,dose_volume_ml:vForm.dose_volume_ml?Number(vForm.dose_volume_ml):null,default_doses:Number(vForm.default_doses)}),'Vaccine added to catalogue.')
  }

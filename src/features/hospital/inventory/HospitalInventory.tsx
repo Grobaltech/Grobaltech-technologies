@@ -87,7 +87,7 @@ export default function HospitalInventory() {
   setLoading(false)
  },[slug])
  useEffect(()=>{void load()},[load])
- const run = async(action:()=>Promise<{error:{message:string}|null}>,success:string)=>{
+ const run = async(action:()=>PromiseLike<{error:{message:string}|null}>,success:string)=>{
   setBusy(true);setError('');setNotice('')
   const result=await action()
   setBusy(false)

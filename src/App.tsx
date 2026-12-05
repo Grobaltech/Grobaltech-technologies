@@ -60,7 +60,7 @@ function HostDomainRouter() {
 }
 
 function SocialPublisherRoutes() {
-  const path = window.location.pathname.replace(/\\/+$/, '') || '/'
+  const path = window.location.pathname.replace(/\/+$/, '') || '/'
   const isLanding = path === '/features/social-publisher' || path === '/social-publisher'
   return <><FeatureBreadcrumbs />{isLanding ? <SocialPublisherLanding /> : <SocialPublisherConsole />}</>
 }

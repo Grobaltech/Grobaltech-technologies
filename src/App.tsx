@@ -32,6 +32,7 @@ const HospitalManagementFeature = lazy(() => import('./pages/HospitalManagementF
 const HospitalApplication = lazy(() => import('./pages/HospitalApplication'))
 const HospitalAccess = lazy(() => import('./pages/HospitalAccess'))
 const HospitalWorkspace = lazy(() => import('./pages/HospitalWorkspace'))
+const HospitalOperations = lazy(() => import('./features/hospital/operations/HospitalOperations'))
 
 function HostDomainRouter() {
   const [schoolSlug, setSchoolSlug] = useState<string | null>(null)
@@ -96,6 +97,7 @@ function ApplicationRoutes() {
 
       {/* Authenticated platform administration and school-specific portals remain focused workspaces. */}
       <Route path="/reports/verify/:token" element={<SchoolReportVerification />} />
+      <Route path="/hospital/:slug/operations" element={<HospitalOperations />} />
       <Route path="/hospital/:slug/*" element={<HospitalWorkspace />} />
       <Route path="/platform" element={<PlatformDashboard />} />
       <Route path="/platform" element={<PlatformShell />}>

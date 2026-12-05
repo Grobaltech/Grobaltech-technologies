@@ -43,7 +43,7 @@ grant select,insert,update,delete on public.hospital_vaccines to authenticated;
 grant select,insert on public.hospital_vaccine_stock_lots,public.hospital_vaccine_adverse_events,public.hospital_vaccine_stock_movements to authenticated;
 grant select on public.hospital_immunisation_records to authenticated;
 grant execute on function public.hospital_administer_vaccine(uuid,uuid,uuid,uuid,integer,text,numeric,text,text,numeric,date,text) to authenticated;
-revoke all on function public.hospital_administer_vaccine(uuid,uuid,uuid,uuid,integer,text,numeric,text,text,numeric,date,text) from anon;
+revoke all on function public.hospital_administer_vaccine(uuid,uuid,uuid,uuid,integer,text,numeric,text,text,numeric,date,text) from public,anon;
 create or replace function public.add_hospital_member_by_email(p_hospital_id uuid,p_email text,p_role text)
 returns uuid language plpgsql security definer set search_path to 'pg_catalog','public','auth','pg_temp'
 as $function$

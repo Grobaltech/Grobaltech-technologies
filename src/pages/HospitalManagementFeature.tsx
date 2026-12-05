@@ -7,7 +7,8 @@ const modules = [
   { icon: CalendarDays, title: 'Appointment scheduling', detail: 'Schedule visits, assign departments, check patients in and complete appointments.', available: true },
   { icon: Stethoscope, title: 'Clinical consultations', detail: 'Record outpatient, inpatient, emergency and telehealth encounters, notes, diagnoses and care plans.', available: true },
   { icon: Building2, title: 'Departments & staff', detail: 'Configure departments and grant role-based access to hospital staff accounts.', available: true },
-  { icon: BedDouble, title: 'Admissions & wards', detail: 'Manage admissions, ward allocation, beds and discharge workflows.', available: false },
+  { icon: BedDouble, title: 'Admissions & wards', detail: 'Manage wards, beds, inpatient admissions, transfers and discharge summaries in the hospital operations workspace.', available: true },
+  { icon: Activity, title: 'Nursing station', detail: 'Record nursing observations, maintain care plans and document shift handovers.', available: true },
   { icon: FlaskConical, title: 'Laboratory', detail: 'Organise lab requests, specimen tracking and verified results.', available: false },
   { icon: Activity, title: 'Pharmacy & inventory', detail: 'Track prescriptions, dispensing, stock and medicine movements.', available: false },
   { icon: HeartPulse, title: 'Billing & reporting', detail: 'Connect services, invoices, payments and operational reports.', available: false },
@@ -45,7 +46,7 @@ export default function HospitalManagementFeature() {
           </div>
         </section>
         <section id="modules" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-          <div className="max-w-2xl"><p className="text-xs font-bold uppercase tracking-[0.22em] text-[#9b7654]">Platform modules</p><h2 className="mt-3 text-3xl font-bold">Start with the essentials. Expand as your hospital grows.</h2><p className="mt-4 leading-7 text-[#766453]">The core workspace now supports patient registration, appointments, clinical encounters, departments and staff access. Admissions, laboratory, pharmacy and billing are the next modules in the build-out.</p></div>
+          <div className="max-w-2xl"><p className="text-xs font-bold uppercase tracking-[0.22em] text-[#9b7654]">Platform modules</p><h2 className="mt-3 text-3xl font-bold">Start with the essentials. Expand as your hospital grows.</h2><p className="mt-4 leading-7 text-[#766453]">The core workspace now supports patient registration, appointments, clinical encounters, departments, staff access, ward and bed management, inpatient admissions, patient transfers, discharge workflows and nursing observations, care plans and shift handovers. Laboratory, radiology, pharmacy, inventory and billing are next in the build-out.</p></div>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {modules.map(({icon: Icon,title,detail,available}) => <article key={title} className="rounded-3xl border border-[#eadfce] bg-white p-6"><div className="flex items-center justify-between"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f7f1e8] text-[#8a6547]"><Icon className="h-5 w-5" /></span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${available?'bg-emerald-50 text-emerald-700':'bg-stone-100 text-stone-500'}`}>{available?'Available':'Planned'}</span></div><h3 className="mt-5 font-bold">{title}</h3><p className="mt-2 text-sm leading-7 text-[#766453]">{detail}</p></article>)}
           </div>

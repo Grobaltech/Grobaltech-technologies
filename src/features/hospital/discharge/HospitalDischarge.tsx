@@ -67,7 +67,8 @@ export default function HospitalDischarge(){
  const canComplete=['hospital_owner','hospital_admin','doctor','nurse'].includes(role)
  const patientMap=useMemo(()=>new Map(patients.map(p=>[p.id,p])),[patients])
  const filteredAdmissions=useMemo(()=>admissions.filter(a=>{const p=patientMap.get(a.patient_id);return (a.admission_number+' '+patientName(p)+' '+(p?.patient_number||'')).toLowerCase().includes(search.toLowerCase())}),[admissions,patientMap,search])
- const pendingCount=checklist.filter(x=>x.required&&x.status==='pending').length\n const preApprovalPendingCount=checklist.filter(x=>x.required&&x.status==='pending'&&x.task_key!=='records_filed').length
+ const pendingCount=checklist.filter(x=>x.required&&x.status==='pending').length
+ const preApprovalPendingCount=checklist.filter(x=>x.required&&x.status==='pending'&&x.task_key!=='records_filed').length
  const totalBalance=invoices.reduce((s,x)=>s+Number(x.balance_due||0),0)
  const load=useCallback(async(hospitalId:string)=>{
   setLoading(true);setError('')

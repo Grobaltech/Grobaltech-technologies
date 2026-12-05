@@ -12,7 +12,7 @@ type Request = { id: string; request_number: string; status: string; justificati
 type RequestItem = { id: string; request_id: string; item_id: string; quantity: number; estimated_unit_cost: number }
 type Order = { id: string; order_number: string; status: string; supplier_id: string; created_at: string }
 type OrderItem = { id: string; purchase_order_id: string; item_id: string; quantity_ordered: number; quantity_received: number; unit_cost: number }
-type Movement = { id: string; item_id: string; store_id: string; quantity_delta: number; movement_type: string; created_at: string }
+type Movement = { id: string; item_id: string; store_id: string; quantity_delta: number; unit_cost: number; movement_type: string; created_at: string }
 type Medication = { id: string; name: string; strength: string | null }
 type Adjustment = { id: string; adjustment_number: string; reason: string; status: string; requested_by: string; created_at: string }
 type AdjustmentItem = { id: string; adjustment_id: string; item_id: string; store_id: string; quantity_delta: number; unit_cost: number; notes: string | null }
@@ -23,7 +23,7 @@ type PharmacyBatch = { id: string; medication_id: string; batch_number: string; 
 const field = 'w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#a17b5a]'
 const btn = 'inline-flex items-center gap-2 rounded-xl bg-[#79583e] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50'
 const label = 'grid gap-1 text-xs font-semibold text-stone-600'
-const pretty = (v: string) => v.replaceAll('_', ' ').replace(/\\b\\w/g, c => c.toUpperCase())
+const pretty = (v: string) => v.replaceAll('_', ' ').replace(/\b\w/g, c => c.toUpperCase())
 const code = (prefix: string) => prefix + '-' + new Date().toISOString().slice(0,10).replaceAll('-','') + '-' + Math.random().toString(36).slice(2,7).toUpperCase()
 
 export default function HospitalInventory() {
@@ -164,7 +164,7 @@ export default function HospitalInventory() {
   const qty=stores.reduce((sum,store)=>sum+(balances.get(item.id+'|'+store.id)||0),0)
   const receipts=movements.filter(m=>m.item_id===item.id&&Number(m.quantity_delta)>0)
   const receivedQty=receipts.reduce((sum,m)=>sum+Number(m.quantity_delta),0)
-  const cost=receivedQty?receipts.reduce((sum,m)=>sum+Number(m.quantity_delta)*Number((m as Movement & {unit_cost?:number}).unit_cost||0),0)/receivedQty:0
+  const cost=receivedQty?receipts.reduce((sum,m)=>sum+Number(m.quantity_delta)*Number(m.unit_cost||0),0)/receivedQty:0
   return total+qty*cost
  },0)
  const pendingAdjustments=adjustments.filter(a=>a.status==='pending').length

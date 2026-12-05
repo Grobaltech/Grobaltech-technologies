@@ -31,7 +31,7 @@ These are the existing foundation, not full parity with Danphe.
 | Accounting | Not implemented | Chart of accounts, journals, vouchers, ledgers, cash/bank books, reconciliation, trial balance, income statement, balance sheet |
 | Inventory | Not implemented | Item catalogue, batches, expiry, vendors, purchase orders, goods receipt, stock ledger, transfers, adjustments, returns, stock valuation |
 | Procurement | Not implemented | Purchase requests, approvals, quotations, purchase orders, receiving, supplier invoices, procurement audit |
-| Pharmacy | Not implemented | Prescriptions, dispensing, substitutions, batch/expiry control, sales, returns, purchase, stock, supplier ledger, pharmacy reports |
+| Pharmacy | Foundation implemented | Medication catalogue, patient prescriptions, batch/expiry stock receipt, pharmacist dispensing with locked stock decrement, dispense ledger and reorder warnings. Remaining: multi-item prescription composer, substitutions, returns, supplier ledger, billing integration and pharmacy reports |
 | Dispensary / sub-store | Not implemented | Requisitions, issue/receive, transfers, ward sub-stores, stock reconciliation, consumption |
 | Laboratory / LIS | Foundation implemented | Test catalogue, orders, specimen collection/barcodes, worklists, result entry, validation, reference ranges, critical alerts, reports |
 | Radiology / DICOM | Foundation implemented | Imaging requests by modality and priority, accession tracking, radiology reports, report verification and audit. DICOM/PACS viewer and modality integration remain outstanding. | Imaging orders, modality worklists, reports, image links/viewer integration, results, critical findings |

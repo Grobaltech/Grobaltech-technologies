@@ -46,7 +46,7 @@ const HospitalCSSD = lazy(() => import('./features/hospital/cssd/HospitalCSSD'))
 const HospitalImmunisation = lazy(() => import('./features/hospital/immunisation/HospitalImmunisation'))
 const HospitalBloodBank = lazy(() => import('./features/hospital/bloodbank/HospitalBloodBank'))
 const HospitalMedicalRecords = lazy(() => import('./features/hospital/records/HospitalMedicalRecords'))
-const HospitalQueues = lazy(() => import('./features/hospital/queues/HospitalQueues'))
+const HospitalQueues = lazy(() => import('./features/hospital/queues/HospitalQueues'))\nconst HospitalDischarge = lazy(() => import('./features/hospital/discharge/HospitalDischarge'))
 
 function HostDomainRouter() {
   const [schoolSlug, setSchoolSlug] = useState<string | null>(null)
@@ -125,7 +125,7 @@ function ApplicationRoutes() {
       <Route path="/hospital/:slug/immunisation" element={<HospitalImmunisation />} />
       <Route path="/hospital/:slug/blood-bank" element={<HospitalBloodBank />} />
       <Route path="/hospital/:slug/records" element={<HospitalMedicalRecords />} />
-      <Route path="/hospital/:slug/queues" element={<HospitalQueues />} />
+      <Route path="/hospital/:slug/queues" element={<HospitalQueues />} />\n      <Route path="/hospital/:slug/discharges" element={<HospitalDischarge />} />
       <Route path="/hospital/:slug/*" element={<HospitalWorkspace />} />
       <Route path="/platform" element={<PlatformDashboard />} />
       <Route path="/platform" element={<PlatformShell />}>

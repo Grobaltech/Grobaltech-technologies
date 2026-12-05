@@ -108,3 +108,25 @@ begin
  return new;
 end $$;
 create trigger hospital_transfusion_completion_sync after insert or update of outcome on public.hospital_transfusions for each row execute function private.sync_hospital_transfusion_completion();
+
+drop policy hospital_blood_units_create on public.hospital_blood_units;
+create policy hospital_blood_units_create on public.hospital_blood_units for insert to authenticated with check(status='quarantined' and private.has_hospital_access(hospital_id,array['hospital_owner','hospital_admin','blood_bank_technician']::text[]));
+drop policy hospital_blood_units_update on public.hospital_blood_units;
+create policy hospital_blood_units_update on public.hospital_blood_units for update to authenticated using(private.has_hospital_access(hospital_id,array['hospital_owner','hospital_admin','blood_bank_technician','lab_technician']::text[])) with check(private.has_hospital_access(hospital_id,array['hospital_owner','hospital_admin','blood_bank_technician','lab_technician']::text[]));
+drop policy hospital_blood_issues_update on public.hospital_blood_issues;
+revoke update on public.hospital_blood_issues from authenticated;
+revoke all on function private.sync_hospital_transfusion_completion() from public,anon,authenticated;
+create or replace function private.sync_hospital_transfusion_completion()
+returns trigger language plpgsql security definer set search_path='' as $$
+declare v_role text;v_unit uuid;v_expiry timestamptz;
+begin
+ select role into v_role from public.hospital_memberships where hospital_id=new.hospital_id and user_id=auth.uid() and active=true;
+ if v_role not in('hospital_owner','hospital_admin','doctor','nurse') then raise exception 'Clinical transfusion permission required';end if;
+ if new.outcome in('completed','stopped_for_reaction','abandoned') and (tg_op='INSERT' or old.outcome is distinct from new.outcome) then
+  select unit_id into v_unit from public.hospital_blood_issues where hospital_id=new.hospital_id and id=new.issue_id;
+  select expiry_at into v_expiry from public.hospital_blood_units where hospital_id=new.hospital_id and id=v_unit;
+  update public.hospital_blood_issues set return_status=case when new.outcome='abandoned' then 'returned_unopened' else 'transfused' end,returned_at=coalesce(new.completed_at,now()),return_reason=case when new.outcome='stopped_for_reaction' then 'Stopped due to transfusion reaction' when new.outcome='abandoned' then 'Transfusion abandoned' else null end where hospital_id=new.hospital_id and id=new.issue_id;
+  update public.hospital_blood_units set status=case when new.outcome='abandoned' and v_expiry>now() then 'available' when new.outcome='abandoned' then 'expired' else 'transfused' end where hospital_id=new.hospital_id and id=v_unit;
+ end if;
+ return new;
+end $$;

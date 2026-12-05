@@ -119,7 +119,6 @@ function ApplicationRoutes() {
       {/* Short tenant URLs: /school-slug and /school-slug/page-slug */}
       <Route path="/:slug/:pageSlug" element={<SchoolWebsite />} />
       <Route path="/:slug" element={<SchoolWebsite />} />
-      <Route path="/platform" element={<PlatformDashboard />} />
       <Route path="/schools/users" element={<PlatformUsers />} />
     </Routes>
   )

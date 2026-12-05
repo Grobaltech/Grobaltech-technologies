@@ -80,7 +80,7 @@ export default function HospitalOperations() {
     setHospital(h);setRole(m.role);await load(h.id)
   })()},[slug,load])
 
-  const run = async (action:()=>Promise<{error:any}>,success:string) => {
+  const run = async (action:()=>PromiseLike<{error:any}>,success:string) => {
     setBusy(true);setError('');setMessage('')
     const result=await action()
     setBusy(false)

@@ -33,7 +33,6 @@ export default function HospitalBloodBank(){
  const [issueForm,setIssueForm]=useState({crossmatch_id:'',issued_to:'',ward:''})
  const [transForm,setTransForm]=useState({issue_id:'',volume_transfused_ml:'',notes:''})
  const [reactionForm,setReactionForm]=useState({transfusion_id:'',severity:'mild',reaction_type:'febrile',symptoms:'',management:'',outcome:''})
-  const [eligibilityForm,setEligibilityForm]=useState({donor_id:'',new_status:'eligible',reason:''})
  const [temperatureForm,setTemperatureForm]=useState({equipment_code:'',storage_type:'blood_refrigerator',temperature_c:'',acceptable_min_c:'',acceptable_max_c:'',corrective_action:''})
 
  const canBank=['hospital_owner','hospital_admin','blood_bank_technician'].includes(role),canLab=role==='lab_technician'

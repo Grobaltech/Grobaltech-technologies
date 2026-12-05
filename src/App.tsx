@@ -15,6 +15,8 @@ const SchoolPortal = lazy(() => import('./pages/SchoolPortal'))
 const SchoolStatus = lazy(() => import('./pages/SchoolStatus'))
 const SchoolAdmin = lazy(() => import('./pages/SchoolAdmin'))
 const PlatformDashboard = lazy(() => import('./pages/PlatformDashboard'))
+const PlatformShell = lazy(() => import('./components/PlatformShell'))
+const PlatformApprovals = lazy(() => import('./pages/PlatformApprovals'))
 const PlatformUsers = lazy(() => import('./pages/PlatformUsers'))
 const PlatformWorkspace = lazy(() => import('./pages/PlatformWorkspace'))
 const AuthComplete = lazy(() => import('./pages/AuthComplete'))
@@ -91,8 +93,16 @@ function ApplicationRoutes() {
 
       {/* Authenticated platform administration and school-specific portals remain focused workspaces. */}
       <Route path="/reports/verify/:token" element={<SchoolReportVerification />} />
-      <Route path="/platform/money-lending" element={<MoneyLending />} />
-      <Route path="/platform/social-publisher" element={<SocialPublisherConsole />} />
+      <Route path="/platform" element={<PlatformDashboard />} />
+      <Route path="/platform" element={<PlatformShell />}>
+        <Route path="approvals" element={<PlatformApprovals />} />
+        <Route path="money-lending" element={<MoneyLending />} />
+        <Route path="social-publisher" element={<SocialPublisherConsole />} />
+        <Route path="users" element={<PlatformUsers />} />
+        <Route path="schools" element={<SchoolAdmin />} />
+        <Route path="applications" element={<SchoolAdmin />} />
+        <Route path=":section" element={<PlatformWorkspace />} />
+      </Route>
       <Route path="/schools/login" element={<SchoolLogin />} />
       <Route path="/schools/portal" element={<SchoolPortal />} />
       <Route path="/school/:slug/login" element={<SchoolLogin />} />
@@ -110,11 +120,7 @@ function ApplicationRoutes() {
       <Route path="/:slug/:pageSlug" element={<SchoolWebsite />} />
       <Route path="/:slug" element={<SchoolWebsite />} />
       <Route path="/platform" element={<PlatformDashboard />} />
-      <Route path="/platform/users" element={<PlatformUsers />} />
       <Route path="/schools/users" element={<PlatformUsers />} />
-      <Route path="/platform/schools" element={<SchoolAdmin />} />
-      <Route path="/platform/applications" element={<SchoolAdmin />} />
-      <Route path="/platform/:section" element={<PlatformWorkspace />} />
     </Routes>
   )
 }

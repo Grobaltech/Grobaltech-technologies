@@ -12,7 +12,9 @@ type Screening={donation_id:string;hiv:string;hepatitis_b:string;hepatitis_c:str
 type Match={id:string;patient_id:string;unit_id:string;compatibility_result:string;component_type:string;performed_at:string}
 type Issue={id:string;patient_id:string;unit_id:string;crossmatch_id:string;issued_to:string;ward:string|null;issued_at:string;return_status:string}
 type Transfusion={id:string;issue_id:string;patient_id:string;started_at:string;completed_at:string|null;outcome:string;volume_transfused_ml:number|null}
-type Reaction={id:string;transfusion_id:string;severity:string;reaction_type:string;symptoms:string;occurred_at:string}\ntype StorageTemp={id:string;equipment_code:string;storage_type:string;measured_at:string;temperature_c:number;acceptable_min_c:number|null;acceptable_max_c:number|null;within_range:boolean;corrective_action:string|null}\ntype EligibilityHistory={id:string;donor_id:string;previous_status:string;new_status:string;reason:string|null;changed_at:string}
+type Reaction={id:string;transfusion_id:string;severity:string;reaction_type:string;symptoms:string;occurred_at:string}
+type StorageTemp={id:string;equipment_code:string;storage_type:string;measured_at:string;temperature_c:number;acceptable_min_c:number|null;acceptable_max_c:number|null;within_range:boolean;corrective_action:string|null}
+type EligibilityHistory={id:string;donor_id:string;previous_status:string;new_status:string;reason:string|null;changed_at:string}
 const field='w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm'
 const btn='inline-flex items-center gap-2 rounded-xl bg-[#79583e] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50'
 const pretty=(s:string)=>s.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase())
@@ -30,7 +32,9 @@ export default function HospitalBloodBank(){
  const [matchForm,setMatchForm]=useState({patient_id:'',unit_id:'',patient_blood_group:'',compatibility_result:'pending',method:'',expires_at:'',notes:''})
  const [issueForm,setIssueForm]=useState({crossmatch_id:'',issued_to:'',ward:''})
  const [transForm,setTransForm]=useState({issue_id:'',volume_transfused_ml:'',notes:''})
- const [reactionForm,setReactionForm]=useState({transfusion_id:'',severity:'mild',reaction_type:'febrile',symptoms:'',management:'',outcome:''})\n const [eligibilityForm,setEligibilityForm]=useState({donor_id:'',new_status:'eligible',reason:''})\n const [temperatureForm,setTemperatureForm]=useState({equipment_code:'',storage_type:'blood_refrigerator',temperature_c:'4',acceptable_min_c:'2',acceptable_max_c:'6',corrective_action:''})
+ const [reactionForm,setReactionForm]=useState({transfusion_id:'',severity:'mild',reaction_type:'febrile',symptoms:'',management:'',outcome:''})
+ const [eligibilityForm,setEligibilityForm]=useState({donor_id:'',new_status:'eligible',reason:''})
+ const [temperatureForm,setTemperatureForm]=useState({equipment_code:'',storage_type:'blood_refrigerator',temperature_c:'4',acceptable_min_c:'2',acceptable_max_c:'6',corrective_action:''})
  const [temperatureForm,setTemperatureForm]=useState({equipment_code:'',storage_type:'blood_refrigerator',temperature_c:'',acceptable_min_c:'',acceptable_max_c:'',corrective_action:''})
  const canBank=['hospital_owner','hospital_admin','blood_bank_technician'].includes(role),canLab=role==='lab_technician'
  const canClinical=['hospital_owner','hospital_admin','doctor','nurse'].includes(role)

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, RefreshCw, Plus, ReceiptText, Wallet, BadgeCheck, XCircle } from 'lucide-react'
+import { ArrowLeft, RefreshCw, Plus, ReceiptText, Wallet, X } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 
 type Hospital = { id: string; name: string; slug: string }
@@ -18,7 +18,6 @@ const button='inline-flex items-center gap-2 rounded-xl bg-[#79583e] px-4 py-2.5
 const label='grid gap-1 text-xs font-semibold text-stone-600'
 const money=(v:number)=>'UGX '+Number(v||0).toLocaleString('en-UG',{minimumFractionDigits:0,maximumFractionDigits:2})
 const pretty=(v:string)=>v.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase())
-const makeCode=(prefix:string)=>prefix+'-'+new Date().toISOString().slice(0,10).replaceAll('-','')+'-'+Math.random().toString(36).slice(2,7).toUpperCase()
 
 export default function HospitalBilling(){
  const {slug=''}=useParams()
@@ -49,7 +48,6 @@ export default function HospitalBilling(){
  const canManageServices=['hospital_owner','hospital_admin','accountant'].includes(role)
  const canReverse=['hospital_owner','hospital_admin','accountant'].includes(role)
  const patientMap=useMemo(()=>new Map(patients.map(p=>[p.id,p.patient_number+' · '+[p.first_name,p.middle_name,p.last_name].filter(Boolean).join(' ')])),[patients])
- const serviceMap=useMemo(()=>new Map(services.map(s=>[s.id,s.name])),[services])
  const departmentMap=useMemo(()=>new Map(departments.map(d=>[d.id,d.name])),[departments])
  const load=useCallback(async()=>{
   setLoading(true);setError('')

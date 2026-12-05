@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Activity, AlertTriangle, Ambulance, ArrowLeft, CheckCircle2, Clock3, HeartPulse, Plus, RefreshCw, Stethoscope, UserRound, X } from 'lucide-react'
+import { Activity, AlertTriangle, Ambulance, ArrowLeft, CheckCircle2, Clock3, HeartPulse, Plus, RefreshCw, Stethoscope, X } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 
 type Hospital = { id: string; name: string; slug: string }

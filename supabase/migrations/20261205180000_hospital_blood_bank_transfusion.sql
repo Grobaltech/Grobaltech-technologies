@@ -1,7 +1,7 @@
 alter table public.hospital_memberships drop constraint if exists hospital_memberships_role_check;
 alter table public.hospital_memberships add constraint hospital_memberships_role_check check(role=any(array['hospital_owner','hospital_admin','doctor','nurse','midwife','surgeon','anaesthetist','theatre_nurse','cssd_technician','vaccinator','blood_bank_technician','receptionist','lab_technician','radiologist','pharmacist','accountant','records_officer','auditor']::text[]));
 create table public.hospital_blood_donors(
- id uuid primary key default gen_random_uuid(),hospital_id uuid not null references public.hospitals(id) on delete restrict,donor_number text not null,patient_id uuid,first_name text not null,last_name text not null,date_of_birth date,sex text check(sex is null or sex in('female','male','other','undisclosed')),phone text,email text,address text,blood_group text not null check(blood_group in('A+','A-','B+','B-','AB+','AB-','O+','O-','unknown')),eligibility_status text not null default 'pending' check(eligibility_status in('pending','eligible','deferred','permanently_deferred')),deferral_reason text,last_donation_date date,created_by uuid default auth.uid(),created_at timestamptz not null default now(),unique(hospital_id,id),unique(hospital_id,donor_number),foreign key(hospital_id,patient_id) references public.hospital_patients(hospital_id,id) on delete set null);
+ id uuid primary key default gen_random_uuid(),hospital_id uuid not null references public.hospitals(id) on delete restrict,donor_number text not null,patient_id uuid,first_name text not null,last_name text not null,date_of_birth date,sex text check(sex is null or sex in('female','male','other','undisclosed')),phone text,email text,address text,blood_group text not null check(blood_group in('A+','A-','B+','B-','AB+','AB-','O+','O-','unknown')),eligibility_status text not null default 'pending' check(eligibility_status in('pending','eligible','deferred','permanently_deferred')),deferral_reason text,last_donation_date date,created_by uuid default auth.uid(),created_at timestamptz not null default now(),unique(hospital_id,id),unique(hospital_id,donor_number),foreign key(hospital_id,patient_id) references public.hospital_patients(hospital_id,id) on delete restrict);
 create table public.hospital_blood_donations(
  id uuid primary key default gen_random_uuid(),hospital_id uuid not null,donor_id uuid not null,donation_number text not null,donated_at timestamptz not null default now(),volume_ml integer not null check(volume_ml between 100 and 1000),collection_site text,collection_status text not null default 'collected' check(collection_status in('collected','screening','released','discarded')),haemoglobin_g_dl numeric(4,1),blood_pressure text,pulse_bpm integer,notes text,recorded_by uuid not null default auth.uid(),created_at timestamptz not null default now(),unique(hospital_id,id),unique(hospital_id,donation_number),foreign key(hospital_id,donor_id) references public.hospital_blood_donors(hospital_id,id) on delete restrict);
 create table public.hospital_blood_screening(
@@ -52,3 +52,44 @@ create policy hospital_transfusion_reactions_create on public.hospital_transfusi
 grant select,insert,update on public.hospital_blood_donors,public.hospital_blood_donations,public.hospital_blood_screening,public.hospital_blood_units,public.hospital_blood_crossmatches,public.hospital_blood_issues,public.hospital_transfusions,public.hospital_transfusion_reactions to authenticated;
 revoke all on function public.hospital_issue_blood_unit(uuid,uuid,text,text) from public,anon;
 grant execute on function public.hospital_issue_blood_unit(uuid,uuid,text,text) to authenticated;
+
+create policy hospital_blood_donations_update on public.hospital_blood_donations for update to authenticated using(private.has_hospital_access(hospital_id,array['hospital_owner','hospital_admin','blood_bank_technician']::text[])) with check(private.has_hospital_access(hospital_id,array['hospital_owner','hospital_admin','blood_bank_technician']::text[]));
+create policy hospital_blood_units_update on public.hospital_blood_units for update to authenticated using(private.has_hospital_access(hospital_id,array['hospital_owner','hospital_admin','blood_bank_technician']::text[])) with check(private.has_hospital_access(hospital_id,array['hospital_owner','hospital_admin','blood_bank_technician']::text[]));
+grant update on public.hospital_blood_donations,public.hospital_blood_units to authenticated;
+create or replace function public.hospital_release_blood_donation(p_hospital_id uuid,p_donation_id uuid)
+returns integer language plpgsql security invoker set search_path='' as $$
+declare v_uid uuid:=auth.uid();v_role text;v_tests public.hospital_blood_screening%rowtype;v_count integer;
+begin
+ if v_uid is null then raise exception 'Authentication required';end if;
+ select role into v_role from public.hospital_memberships where hospital_id=p_hospital_id and user_id=v_uid and active=true;
+ if v_role not in('hospital_owner','hospital_admin','blood_bank_technician','lab_technician') then raise exception 'Blood screening release permission required';end if;
+ select * into v_tests from public.hospital_blood_screening where hospital_id=p_hospital_id and donation_id=p_donation_id for update;
+ if not found then raise exception 'Complete screening panel is required';end if;
+ if v_tests.hiv<>'negative' or v_tests.hepatitis_b<>'negative' or v_tests.hepatitis_c<>'negative' or v_tests.syphilis<>'negative' or v_tests.malaria<>'negative' then raise exception 'Donation cannot be released until every screening result is negative';end if;
+ update public.hospital_blood_donations set collection_status='released' where hospital_id=p_hospital_id and id=p_donation_id and collection_status in('collected','screening');
+ if not found then raise exception 'Donation is not in a releasable state';end if;
+ update public.hospital_blood_units set status='available' where hospital_id=p_hospital_id and donation_id=p_donation_id and status='quarantined';
+ get diagnostics v_count=row_count;
+ if v_count=0 then raise exception 'No quarantined component units exist for this donation';end if;
+ return v_count;
+end $$;
+revoke all on function public.hospital_release_blood_donation(uuid,uuid) from public,anon;
+grant execute on function public.hospital_release_blood_donation(uuid,uuid) to authenticated;
+create or replace function public.add_hospital_member_by_email(p_hospital_id uuid,p_email text,p_role text)
+returns uuid language plpgsql security definer set search_path to 'pg_catalog','public','auth','pg_temp'
+as $function$
+declare v_actor uuid:=auth.uid(); v_actor_role text; v_target uuid; v_membership_id uuid;
+begin
+ if v_actor is null then raise exception 'Authentication required'; end if;
+ select hm.role into v_actor_role from public.hospital_memberships hm where hm.hospital_id=p_hospital_id and hm.user_id=v_actor and hm.active=true and hm.role in('hospital_owner','hospital_admin') limit 1;
+ if v_actor_role is null then raise exception 'Hospital owner or administrator access required'; end if;
+ if p_role not in('hospital_admin','doctor','nurse','midwife','surgeon','anaesthetist','theatre_nurse','cssd_technician','vaccinator','blood_bank_technician','receptionist','lab_technician','radiologist','pharmacist','accountant','records_officer','auditor') then raise exception 'Unsupported staff role'; end if;
+ if v_actor_role<>'hospital_owner' and p_role='hospital_admin' then raise exception 'Only the hospital owner can appoint another hospital administrator'; end if;
+ if not exists(select 1 from public.hospitals h where h.id=p_hospital_id and h.status='active') then raise exception 'Active hospital workspace not found'; end if;
+ select u.id into v_target from auth.users u where lower(u.email)=lower(trim(p_email)) limit 1;
+ if v_target is null then raise exception 'No Grobaltech account found for this email. Ask the staff member to sign in to Grobaltech first, then retry.'; end if;
+ insert into public.hospital_memberships(hospital_id,user_id,role,active) values(p_hospital_id,v_target,p_role,true)
+ on conflict(hospital_id,user_id,role) do update set active=true returning id into v_membership_id;
+ return v_membership_id;
+end;
+$function$;

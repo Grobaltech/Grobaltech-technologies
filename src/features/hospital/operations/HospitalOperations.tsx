@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Activity, ArrowLeft, BedDouble, ClipboardList, Plus, RefreshCw, Users, X } from 'lucide-react'
-import { supabase } from '../../lib/supabase'
+import { Activity, ArrowLeft, BedDouble, Plus, RefreshCw, Users, X } from 'lucide-react'
+import { supabase } from '../../../lib/supabase'
 
 type Patient = { id:string; patient_number:string; first_name:string; last_name:string }
 type Ward = { id:string; name:string; ward_type:string; floor_label:string|null; active:boolean }

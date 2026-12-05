@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router-dom'
-import { Phone, Menu, Search, ChevronDown, GraduationCap, Share2, UserRound, LogOut, LayoutDashboard, UserPlus, ExternalLink } from 'lucide-react'
+import { Phone, Menu, X, Search, ChevronDown, GraduationCap, Share2, UserRound, LogOut, LayoutDashboard, UserPlus, ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
@@ -24,6 +24,15 @@ export default function Header() {
   const [accountOpen, setAccountOpen] = useState(false)
   const [user, setUser] = useState<{ email?: string } | null>(null)
   const [signingOut, setSigningOut] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const handleKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', handleKeyDown) }
+  }, [open])
 
   useEffect(() => {
     let active = true
@@ -147,49 +156,33 @@ export default function Header() {
           </div>
         </div>
 
-        {open && (
-          <div className="lg:hidden pb-4 border-t border-slate-100">
-            <nav className="flex flex-col gap-1 pt-3">
-              {navItems.map((item) => (
-                <Link key={item.to} to={item.to} className="px-3 py-2 rounded-lg text-slate-700 hover:bg-primary-50 hover:text-primary-600" onClick={() => setOpen(false)}>
-                  {item.label}
-                </Link>
-              ))}
-              <div className="mt-2 border-t border-slate-100 pt-2">
-                <p className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-400">Account</p>
-                {user ? (
-                  <>
-                    <p className="truncate px-3 py-1 text-xs text-slate-500">{user.email}</p>
-                    <Link to="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-primary-50"><LayoutDashboard className="h-4 w-4"/> My workspace</Link>
-                    <button type="button" disabled={signingOut} onClick={() => void handleSignOut()} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-red-600 hover:bg-red-50"><LogOut className="h-4 w-4"/>{signingOut ? 'Signing out…' : 'Sign out'}</button>
-                  </>
-                ) : (
-                  <>
-                    <Link to="/schools/login" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-primary-50"><UserRound className="h-4 w-4"/> Sign in</Link>
-                    <Link to="/schools/register" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-primary-50"><UserPlus className="h-4 w-4"/> Create an account / Register school</Link>
-                  </>
-                )}
+                {open && (
+          <div className="mobile-nav-layer lg:hidden">
+            <button type="button" className="mobile-nav-backdrop" aria-label="Close navigation menu" onClick={() => setOpen(false)} />
+            <aside id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Main navigation" className="mobile-nav-drawer">
+              <div className="mobile-nav-header">
+                <Link to="/" onClick={() => setOpen(false)} className="flex min-w-0 items-center gap-3"><img src="/assets/grobaltech-logo.svg" alt="" className="h-10 w-10 shrink-0 object-contain" /><span className="truncate text-base font-extrabold tracking-wide text-dark-900">GROBALTECH</span></Link>
+                <button type="button" onClick={() => setOpen(false)} aria-label="Close navigation menu" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-primary-50 hover:text-primary-700"><X className="h-5 w-5" /></button>
               </div>
-              <button type="button" onClick={() => setFeaturesOpen(!featuresOpen)} aria-expanded={featuresOpen} className="flex w-full items-center justify-between px-3 py-2 rounded-lg text-left font-medium text-slate-700 hover:bg-primary-50 hover:text-primary-600">
-                <span>Features</span>
-                <ChevronDown className={`w-4 h-4 transition-transform ${featuresOpen ? 'rotate-180' : ''}`} />
-              </button>
-              {featuresOpen && (
-                <div className="ml-3 border-l-2 border-primary-100 pl-3">
-                  <button type="button" onClick={() => setSchoolProjectsOpen(value => !value)} aria-expanded={schoolProjectsOpen} className="flex w-full items-center justify-between rounded-lg px-3 py-3 text-left text-sm font-semibold text-slate-800 hover:bg-primary-50">
-                    <span className="flex items-center gap-3"><GraduationCap className="h-5 w-5 text-primary-600" />School Management System</span><ChevronDown className={`h-4 w-4 transition-transform ${schoolProjectsOpen ? 'rotate-180' : ''}`} />
-                  </button>
-                  <Link to="/schools/register" onClick={() => { setOpen(false); setFeaturesOpen(false) }} className="ml-9 block rounded-lg px-3 py-2 text-xs font-semibold text-primary-700 hover:bg-primary-50">Register a school →</Link>
-                  <a href="/social-publisher/" onClick={() => { setOpen(false); setFeaturesOpen(false) }} className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><Share2 className="h-5 w-5 text-primary-600" /> Social Media Publisher</a>
-                  {schoolProjectsOpen && <div className="ml-4 mt-1 space-y-1 border-l border-slate-200 pl-2"><p className="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">School projects</p>
-                    {schoolProjects.map(project => <a key={project.slug} href={`/school/${project.slug}`} target="_blank" rel="noopener noreferrer" onClick={() => { setOpen(false); setFeaturesOpen(false) }} className="flex items-start justify-between gap-2 rounded-lg px-3 py-3 text-sm text-slate-700 hover:bg-primary-50 hover:text-primary-700">
-                      <span><span className="block font-semibold">{project.label}</span><span className="mt-1 block text-xs text-slate-500">{project.description}</span></span><ExternalLink className="mt-0.5 h-4 w-4 shrink-0" />
-                    </a>)}
+              <nav className="mobile-nav-content" aria-label="Mobile navigation links">
+                <p className="mobile-nav-label">Explore</p>
+                {navItems.map((item) => <Link key={item.to} to={item.to} className="mobile-nav-link" onClick={() => setOpen(false)}><span>{item.label}</span><span aria-hidden="true" className="text-slate-300">→</span></Link>)}
+                <div className="mobile-nav-section">
+                  <button type="button" onClick={() => setFeaturesOpen(value => !value)} aria-expanded={featuresOpen} className="mobile-nav-feature"><span className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-100 text-primary-700"><GraduationCap className="h-5 w-5" /></span><span className="text-left"><span className="block text-sm font-bold">Features</span><span className="mt-0.5 block text-xs font-normal text-slate-500">Explore Grobaltech platforms</span></span></span><ChevronDown className={`h-5 w-5 text-slate-400 transition-transform duration-300 ${featuresOpen ? "rotate-180" : ""}`} /></button>
+                  {featuresOpen && <div className="mobile-nav-submenu">
+                    <button type="button" onClick={() => setSchoolProjectsOpen(value => !value)} aria-expanded={schoolProjectsOpen} className="mobile-nav-sub-link"><span className="flex items-center gap-2"><GraduationCap className="h-4 w-4 text-primary-600" />School Management System</span><ChevronDown className={`h-4 w-4 transition-transform duration-300 ${schoolProjectsOpen ? "rotate-180" : ""}`} /></button>
+                    <Link to="/schools/register" onClick={() => setOpen(false)} className="mobile-nav-sub-link text-primary-700">Register a school <span>→</span></Link>
+                    {schoolProjectsOpen && <div className="mobile-nav-projects">{schoolProjects.map(project => <a key={project.slug} href={"/school/" + project.slug} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} className="mobile-nav-project"><span className="block text-sm font-semibold text-slate-800">{project.label}</span><span className="mt-1 block text-xs text-slate-500">{project.description}</span></a>)}</div>}
+                    <a href="/social-publisher/" onClick={() => setOpen(false)} className="mobile-nav-sub-link"><span className="flex items-center gap-2"><Share2 className="h-4 w-4 text-primary-600" />Social Media Publisher</span><ExternalLink className="h-4 w-4 text-slate-400" /></a>
                   </div>}
                 </div>
-              )}
-              <a href="/social-publisher/" onClick={() => { setOpen(false); setFeaturesOpen(false) }} className="mx-3 mt-1 flex items-center gap-3 rounded-lg bg-primary-50 px-3 py-3 text-sm font-bold text-primary-700"><Share2 className="h-5 w-5"/> Social Media Publisher <span className="ml-auto text-xs">Open →</span></a>
-            </nav>
+                <a href="/social-publisher/" onClick={() => setOpen(false)} className="mobile-nav-highlight"><Share2 className="h-5 w-5" /><span>Social Publisher</span><span className="ml-auto text-xs font-semibold">Explore →</span></a>
+                <div className="mobile-nav-account"><p className="mobile-nav-label">Your account</p>
+                  {user ? <><p className="truncate px-1 pb-2 text-xs text-slate-500">{user.email}</p><Link to="/dashboard" onClick={() => setOpen(false)} className="mobile-nav-link"><span className="flex items-center gap-3"><LayoutDashboard className="h-4 w-4 text-primary-600" />My workspace</span><span>→</span></Link><button type="button" disabled={signingOut} onClick={() => void handleSignOut()} className="mobile-nav-link w-full text-left text-red-600"><span className="flex items-center gap-3"><LogOut className="h-4 w-4" />{signingOut ? "Signing out…" : "Sign out"}</span></button></> : <><Link to="/schools/login" onClick={() => setOpen(false)} className="mobile-nav-link"><span className="flex items-center gap-3"><UserRound className="h-4 w-4 text-primary-600" />Sign in</span><span>→</span></Link><Link to="/schools/register" onClick={() => setOpen(false)} className="mobile-nav-link"><span className="flex items-center gap-3"><UserPlus className="h-4 w-4 text-primary-600" />Create an account / Register school</span><span>→</span></Link></>}
+                </div>
+              </nav>
+              <div className="mobile-nav-footer"><Link to="/contact" onClick={() => setOpen(false)} className="mobile-nav-cta">Get Started <span aria-hidden="true">→</span></Link><p>Grobaltech Technologies · Digital solutions for growth</p></div>
+            </aside>
           </div>
         )}
       </div>

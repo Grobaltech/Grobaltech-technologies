@@ -15,7 +15,7 @@ type FormState = { discharge_type:string; principal_diagnosis:string; secondary_
 const field='w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#9b7654] disabled:bg-stone-100'
 const button='inline-flex items-center justify-center gap-2 rounded-xl bg-[#79583e] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50'
 const emptyForm:FormState={discharge_type:'routine',principal_diagnosis:'',secondary_diagnoses:'',procedures:'',hospital_course:'',condition_at_discharge:'',discharge_destination:'Home',medications_at_discharge:'',diet_activity:'',warning_signs:'',followup_instructions:'',followup_at:'',followup_department_id:''}
-const localDateTime=(value:string|null)=>value?new Date(value).toISOString().slice(0,16):''
+const localDateTime=(value:string|null)=>{if(!value)return '';const d=new Date(value);const pad=(n:number)=>String(n).padStart(2,'0');return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
 const patientName=(p:Patient|undefined)=>p?[p.first_name,p.middle_name,p.last_name].filter(Boolean).join(' '):'Patient record'
 const categoryRole:Record<string,string[]>={clinical:['hospital_owner','hospital_admin','doctor','midwife'],nursing:['hospital_owner','hospital_admin','doctor','nurse'],pharmacy:['hospital_owner','hospital_admin','pharmacist'],billing:['hospital_owner','hospital_admin','accountant'],records:['hospital_owner','hospital_admin','records_officer'],follow_up:['hospital_owner','hospital_admin','doctor','nurse','midwife','receptionist'],transport:['hospital_owner','hospital_admin','nurse','receptionist']}
 const money=(v:number,currency='UGX')=>new Intl.NumberFormat('en-UG',{style:'currency',currency,maximumFractionDigits:0}).format(Number(v||0))
@@ -84,7 +84,7 @@ export default function HospitalDischarge(){
   if(fail){setError(fail.message);setLoading(false);return}
   setAdmissions(a.data||[]);setPatients(p.data||[]);setWards(w.data||[]);setBeds(b.data||[]);setDepartments(d.data||[]);setPlans(pl.data||[])
   const preferred=searchParams.get('admission')
-  setSelectedAdmissionId(current=>current||((preferred&&(a.data||[]).some(x=>x.id===preferred))?preferred:(a.data||[]).find(x=>x.status==='admitted')?.id||(a.data||[])[0]?.id||''))
+  setSelectedAdmissionId(current=>current&&(a.data||[]).some(x=>x.id===current)?current:(preferred&&(a.data||[]).some(x=>x.id===preferred))?preferred:(a.data||[]).find(x=>x.status==='admitted')?.id||(a.data||[])[0]?.id||'')
   setLoading(false)
  },[searchParams])
  useEffect(()=>{void(async()=>{

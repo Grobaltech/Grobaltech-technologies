@@ -36,7 +36,7 @@ These are the existing foundation, not full parity with Danphe.
 | Laboratory / LIS | Foundation implemented | Test catalogue, orders, specimen collection/barcodes, worklists, result entry, validation, reference ranges, critical alerts, reports |
 | Radiology / DICOM | Foundation implemented | Imaging requests by modality and priority, accession tracking, radiology reports, report verification and audit. DICOM/PACS viewer and modality integration remain outstanding. | Imaging orders, modality worklists, reports, image links/viewer integration, results, critical findings |
 | Nursing | Foundation implemented | Nursing assessment, observations, vitals charting, medication administration, care plans, handover, shift notes |
-| Emergency | Not implemented | Triage, acuity, emergency registration, resuscitation record, orders, disposition, emergency dashboard |
+| Emergency | Foundation implemented | Emergency visit registration for existing/new patients, arrival mode and mechanism, acuity 1–5 triage with reassessment history, vital-sign capture, pain score/red flags, treatment/intervention log, admission-linked or other disposition, active emergency queue and KPI cards. Remaining: resuscitation/ALS chart, emergency order sets, structured medication administration, observation charts, ambulance/transfer coordination, ED billing, discharge paperwork, triage timers/escalation and throughput reports |
 | Medical records | Not implemented | Longitudinal record, document attachments, coding, release of information, retention, amendments, access history |
 | Reporting / dashboards | Basic workspace overview only | Role dashboards, operational KPIs, clinical and financial reports, filters, exports, scheduled reports |
 | User / security / RBAC | Foundation implemented | Fine-grained permissions, role templates, user lifecycle, session/device controls, access reviews, audit viewer |
@@ -82,7 +82,7 @@ These are the existing foundation, not full parity with Danphe.
 8. Radiology foundation: imaging requests, modality worklist, report entry and verification. Remaining: DICOM/PACS image links/viewer, modality worklist integration, critical finding escalation and signed printable reports.
 9. Pharmacy, prescriptions, dispensing and stock.
 10. Inventory & procurement: supplier records, purchase requests/approval, purchase orders, partial GRNs, Pharmacy-linked receiving, store transfers, adjustment approval, supplier returns and physical stock count/variance posting. Complete quotations, invoicing, valuation reports and ward stock issue/consumption.
-11. Emergency, maternity, operation theatre and CSSD.
+11. Emergency foundation: registration, triage acuity and reassessment, vital-sign capture, interventions, active queue and disposition. Complete resuscitation/ALS, ED orders, observation charts, transfer coordination, ED billing, printable discharge paperwork and throughput reports; then maternity, operation theatre and CSSD.
 12. Medical records and document management.
 
 ### Phase 3 — Finance and administration

@@ -1,5 +1,5 @@
 import { useCallback,useEffect,useMemo,useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { Link,useParams } from 'react-router-dom'
 import { ArrowLeft,RefreshCw,Plus,HeartPulse,Baby,ClipboardList,Activity } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
@@ -61,6 +61,8 @@ export default function HospitalMaternity(){
   setBusy(true);setError('');setNotice('')
   const {data:u}=await supabase.auth.getUser()
   const {error:err}=await supabase.from(table).insert({...payload,hospital_id:hospital.id,...(table==='hospital_maternity_episodes'?{created_by:u.user?.id}:{recorded_by:u.user?.id})})
+  if(!err&&table==='hospital_deliveries'&&selected) await supabase.from('hospital_maternity_episodes').update({status:'delivered',updated_at:new Date().toISOString()}).eq('hospital_id',hospital.id).eq('id',selected.id)
+  if(!err&&table==='hospital_postnatal_checks'&&selected) await supabase.from('hospital_maternity_episodes').update({status:'postnatal',updated_at:new Date().toISOString()}).eq('hospital_id',hospital.id).eq('id',selected.id)
   setBusy(false)
   if(err)setError(err.message);else{setNotice(message);close();await load()}
  }
@@ -75,7 +77,7 @@ export default function HospitalMaternity(){
  if(!hospital)return <main className="mx-auto max-w-xl p-8"><h1 className="text-xl font-bold">Maternity unavailable</h1><p className="mt-3 text-sm text-rose-700">{error}</p><Link to="/hospital-access" className="mt-5 inline-block text-sm font-bold">Hospital access</Link></main>
  const patientOptions=patients.filter(p=>p.sex==='female')
  const selectedAnc=anc.filter(x=>x.episode_id===selected?.id),selectedLabour=labour.filter(x=>x.episode_id===selected?.id),selectedDelivery=deliveries.find(x=>x.episode_id===selected?.id),selectedNewborns=newborns.filter(x=>x.episode_id===selected?.id),selectedPost=postnatal.filter(x=>x.episode_id===selected?.id)
- const modal=(show:boolean,close:()=>void,title:string,submit:(e:FormEvent)=>void,children:React.ReactNode)=>(show?<div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/40 p-4"><form onSubmit={submit} className="my-6 grid w-full max-w-2xl gap-3 rounded-2xl bg-white p-5 shadow-xl"><div className="flex justify-between"><h2 className="font-extrabold">{title}</h2><button type="button" onClick={close}>×</button></div>{children}<div className="flex justify-end"><button disabled={busy} className={btn}>Save record</button></div></form></div>:null)
+ const modal=(show:boolean,close:()=>void,title:string,submit:(e:FormEvent)=>void,children:ReactNode)=>(show?<div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/40 p-4"><form onSubmit={submit} className="my-6 grid w-full max-w-2xl gap-3 rounded-2xl bg-white p-5 shadow-xl"><div className="flex justify-between"><h2 className="font-extrabold">{title}</h2><button type="button" onClick={close}>×</button></div>{children}<div className="flex justify-end"><button disabled={busy} className={btn}>Save record</button></div></form></div>:null)
  return <main className="min-h-screen bg-[#f8f6f2] px-4 py-6 text-stone-800 sm:px-7"><div className="mx-auto max-w-7xl">
   <Link to={'/hospital/'+slug} className="inline-flex items-center gap-2 text-xs font-bold text-[#79583e]"><ArrowLeft size={14}/> Hospital dashboard</Link>
   <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#9b7654]">{hospital.name}</p><h1 className="mt-1 text-3xl font-extrabold">Maternity & Newborn Care</h1><p className="mt-1 text-xs text-stone-500">{pretty(role)} · Antenatal, labour, delivery and postnatal records</p></div><div className="flex gap-2"><button onClick={()=>void load()} className="rounded-xl border border-stone-200 bg-white p-2.5"><RefreshCw size={16}/></button>{canWrite&&<button onClick={()=>setShowEpisode(true)} className={btn}><Plus size={14}/> New antenatal booking</button>}</div></div>

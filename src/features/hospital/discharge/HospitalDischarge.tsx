@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, BedDouble, CheckCircle2, ClipboardCheck, FileText, Printer, RefreshCw, ShieldCheck, Stethoscope, WalletCards } from 'lucide-react'
+import { ArrowLeft, BedDouble, CheckCircle2, ClipboardCheck, Printer, RefreshCw, ShieldCheck, WalletCards } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 
 type Admission = { id:string; hospital_id:string; patient_id:string; ward_id:string; bed_id:string; admission_number:string; admission_type:string; reason:string; diagnosis:string|null; status:string; admitted_at:string; discharged_at:string|null }
@@ -62,7 +62,6 @@ export default function HospitalDischarge(){
  const [search,setSearch]=useState('')
  const selectedAdmission=admissions.find(a=>a.id===selectedAdmissionId)
  const selectedPlan=plans.find(p=>p.admission_id===selectedAdmissionId)
- const selectedPatient=patients.find(p=>p.id===selectedAdmission?.patient_id)
  const canPrepare=['hospital_owner','hospital_admin','doctor','nurse','midwife'].includes(role)
  const canApprove=['hospital_owner','hospital_admin','doctor','midwife'].includes(role)
  const canComplete=['hospital_owner','hospital_admin','doctor','nurse'].includes(role)
@@ -112,7 +111,7 @@ export default function HospitalDischarge(){
   if(!hospital||!selectedAdmission||!canPrepare)return
   setSaving(true);setError('');setNotice('')
   const details={...form,followup_at:form.followup_at?new Date(form.followup_at).toISOString():null,followup_department_id:form.followup_department_id||null}
-  const {data,error:e1}=await supabase.rpc('hospital_create_discharge_plan',{p_hospital_id:hospital.id,p_admission_id:selectedAdmission.id,p_details:details})
+  const {error:e1}=await supabase.rpc('hospital_create_discharge_plan',{p_hospital_id:hospital.id,p_admission_id:selectedAdmission.id,p_details:details})
   setSaving(false)
   if(e1){setError(e1.message);return}
   setNotice('Discharge plan created. Complete the departmental checklist before clinical sign-off.')

@@ -1,0 +1,2 @@
+create index hospital_newborn_records_patient_idx on public.hospital_newborn_records(hospital_id,newborn_patient_id) where newborn_patient_id is not null;
+create index hospital_postnatal_checks_newborn_idx on public.hospital_postnatal_checks(hospital_id,newborn_id) where newborn_id is not null;

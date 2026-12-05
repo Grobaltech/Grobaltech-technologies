@@ -3,6 +3,7 @@ import { Routes, Route } from 'react-router-dom'
 import Layout from './components/Layout'
 import { supabase } from './lib/supabase'
 import SchoolWebsite from './pages/SchoolWebsite'
+import FeatureBreadcrumbs from './components/FeatureBreadcrumbs'
 
 const AuthLanding = lazy(() => import('./pages/AuthLanding'))
 const Products = lazy(() => import('./pages/Products'))
@@ -23,6 +24,8 @@ const SchoolReportVerification = lazy(() => import('./pages/SchoolReportVerifica
 const SocialPublisherLanding = lazy(() => import('./pages/SocialPublisher'))
 const SocialPublisherConsole = lazy(() => import('./pages/SocialPublisherConsole'))
 const MoneyLending = lazy(() => import('./features/money-lending/MoneyLending'))
+const FeaturesIndex = lazy(() => import('./pages/FeaturesIndex'))
+const SchoolManagementFeature = lazy(() => import('./pages/SchoolManagementFeature'))
 
 function HostDomainRouter() {
   const [schoolSlug, setSchoolSlug] = useState<string | null>(null)
@@ -58,8 +61,8 @@ function HostDomainRouter() {
 
 function SocialPublisherRoutes() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
-  if (path === '/social-publisher') return <SocialPublisherLanding />
-  return <SocialPublisherConsole />
+  const isLanding = path === '/features/social-publisher' || path === '/social-publisher'
+  return <><FeatureBreadcrumbs />{isLanding ? <SocialPublisherLanding /> : <SocialPublisherConsole />}</>
 }
 
 function ApplicationRoutes() {
@@ -67,6 +70,7 @@ function ApplicationRoutes() {
     <Routes>
         <Route path="/" element={<Layout />}>
           <Route index element={<AuthLanding />} />
+          <Route path="features" element={<FeaturesIndex />} />
           <Route path="products" element={<Products />} />
           <Route path="products/:slug" element={<ProductDetail />} />
           <Route path="contact" element={<Contact />} />
@@ -75,9 +79,14 @@ function ApplicationRoutes() {
 
         {/* Application workspaces and school websites are split into route-level bundles. */}
         <Route path="/reports/verify/:token" element={<SchoolReportVerification />} />
+        <Route path="/features/school-management-system" element={<SchoolManagementFeature />} />
+        <Route path="/features/school-management-system/register" element={<><FeatureBreadcrumbs /><SchoolRegister /></>} />
         {/* Keep Social Publisher available through the main SPA fallback as well as its dedicated Vite HTML entries. */}
+        <Route path="/features/money-lending/*" element={<MoneyLending />} />
+        {/* Keep existing links working while canonical feature URLs use /features/. */}
         <Route path="/money-lending/*" element={<MoneyLending />} />
         <Route path="/platform/money-lending" element={<MoneyLending />} />
+        <Route path="/features/social-publisher/*" element={<SocialPublisherRoutes />} />
         <Route path="/social-publisher/*" element={<SocialPublisherRoutes />} />
         <Route path="/platform/social-publisher" element={<SocialPublisherRoutes />} />
         <Route path="/schools/login" element={<SchoolLogin />} />

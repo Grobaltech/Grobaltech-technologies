@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /features/money-lending/login/
+Disallow: /features/money-lending/workspace/
+Disallow: /features/social-publisher/login/
+Disallow: /features/social-publisher/workspace/
+Disallow: /features/social-publisher/admin/
+Sitemap: https://grobaltech-technologies.grobaltechtechnologies.workers.dev/sitemap.xml

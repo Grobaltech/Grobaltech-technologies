@@ -81,7 +81,7 @@ export default function HospitalMedicalRecords(){
  const createAmendment=async(e:FormEvent)=>{
   e.preventDefault();if(!hospital||!selectedRecord)return
   setBusy(true);setError('');setNotice('')
-  const {data,error:e1}=await supabase.rpc('hospital_create_medical_record_amendment',{p_hospital_id:hospital.id,p_record_id:selectedRecord.id,p_reason:amendForm.reason,p_body:amendForm.body})
+  const {error:e1}=await supabase.rpc('hospital_create_medical_record_amendment',{p_hospital_id:hospital.id,p_record_id:selectedRecord.id,p_reason:amendForm.reason,p_body:amendForm.body})
   setBusy(false)
   if(e1)setError(e1.message);else{setNotice('Amendment draft created and linked to the original signed record.');setShowAmend(false);setAmendForm({reason:'',body:''});await load()}
  }

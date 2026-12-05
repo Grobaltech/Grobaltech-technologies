@@ -77,3 +77,15 @@ drop trigger if exists hospital_transfusion_completion_sync on public.hospital_t
 create trigger hospital_transfusion_completion_sync
  after insert or update of outcome on public.hospital_transfusions
  for each row execute function private.sync_hospital_transfusion_completion();
+
+create or replace function private.guard_hospital_blood_storage_temperature()
+returns trigger language plpgsql security invoker set search_path='' as $$
+begin
+ if new.acceptable_min_c>new.acceptable_max_c then raise exception 'Acceptable minimum temperature cannot exceed maximum';end if;
+ new.within_range:=new.temperature_c between new.acceptable_min_c and new.acceptable_max_c;
+ if not new.within_range and nullif(trim(new.corrective_action),'') is null then raise exception 'Corrective action is required for an out-of-range temperature';end if;
+ return new;
+end $$;
+revoke all on function private.guard_hospital_blood_storage_temperature() from public,anon,authenticated;
+drop trigger if exists hospital_blood_storage_temperature_guard on public.hospital_blood_storage_temperatures;
+create trigger hospital_blood_storage_temperature_guard before insert or update on public.hospital_blood_storage_temperatures for each row execute function private.guard_hospital_blood_storage_temperature();

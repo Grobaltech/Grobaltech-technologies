@@ -27,7 +27,7 @@ These are the existing foundation, not full parity with Danphe.
 | Doctors | Partial foundation | Provider profiles, specialties, schedules, consultation queues, visit notes, workload, availability |
 | ADT (admission/discharge/transfer) | Foundation implemented | Admission, bed/ward allocation, transfers, discharge planning, discharge summary, readmission, patient census |
 | Discharge summary | Not implemented | Diagnosis/procedure summary, medication at discharge, instructions, follow-up, clinician sign-off, printable summary |
-| Billing | Not implemented | Service catalog, charge capture, invoices, deposits, discounts, refunds, settlements, insurance billing, inpatient billing, discharge billing |
+| Billing | Foundation implemented | UGX service catalogue with department/category/tax configuration; multi-line patient invoices linked to existing patients, encounters and admissions; server-calculated line totals/discounts/tax; payment posting, balance controls, void-before-payment and audited payment reversals. Remaining: deposits/advance wallets, cashier shifts, refunds to original tenders, insurance billing/claims, pharmacy auto-charge capture, inpatient bed-day billing and discharge settlement |
 | Accounting | Not implemented | Chart of accounts, journals, vouchers, ledgers, cash/bank books, reconciliation, trial balance, income statement, balance sheet |
 | Inventory | Foundation implemented | Tenant-scoped item catalogue, stores/sub-stores, supplier directory, stock ledger, stock transfers with atomic source-balance checks, pharmacy-linked receipts and movement history. Remaining: adjustment and supplier-return audit exports, expiry alert scheduling, weighted-average valuation reports, purchase invoicing and ward issue/consumption workflows |
 | Procurement | Foundation implemented | Purchase requests with owner/admin approval, supplier records, purchase orders from approved requests, partial goods receipts (GRN), receipt audit and pharmacy batch integration. Remaining: multi-quotation comparison, supplier invoices/credit notes, payment matching, PO amendment/cancellation controls and procurement analytics |
@@ -86,7 +86,7 @@ These are the existing foundation, not full parity with Danphe.
 12. Medical records and document management.
 
 ### Phase 3 — Finance and administration
-13. Billing, deposits, settlements, refunds and insurance billing.
+13. Billing foundation: service catalogue, multi-line patient invoices, payment posting, balance management, void and reversal controls. Complete deposits, cashier shifts, refunds, insurance billing, pharmacy auto-charge and inpatient/discharge billing.
 14. Accounting and financial statements.
 15. Insurance and claims.
 16. Employee, payroll, incentives and fixed assets.

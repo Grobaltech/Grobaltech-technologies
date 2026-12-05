@@ -27,11 +27,13 @@ const emptyMetrics: Metrics = {
 const navigation = [
   { heading: 'Workspace', items: [
     { label: 'Dashboard', to: '/platform', icon: LayoutDashboard },
-    { label: 'Feature approvals', to: '/platform/approvals', icon: ClipboardCheck },
     { label: 'Social Publisher', to: '/platform/social-publisher', icon: Activity },
     { label: 'Money Lending', to: '/platform/money-lending', icon: Wallet },
     { label: 'Schools directory', to: '/platform/schools', icon: GraduationCap },
     { label: 'School applications', to: '/platform/applications', icon: ClipboardList },
+  ]},
+  { heading: 'Approvals', items: [
+    { label: 'Feature approvals', to: '/platform/approvals', icon: ClipboardCheck },
   ]},
   { heading: 'People & operations', items: [
     { label: 'User & role management', to: '/platform/users', icon: Users },

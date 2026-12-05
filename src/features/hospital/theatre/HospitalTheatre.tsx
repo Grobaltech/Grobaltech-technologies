@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useMemo,useState} from 'react'
 import type {FormEvent,ReactNode} from 'react'
 import {Link,useParams} from 'react-router-dom'
-import {ArrowLeft,RefreshCw,Plus,CalendarClock,ClipboardCheck,Activity,Scissors,ShieldCheck,Package,HeartPulse} from 'lucide-react'
+import {ArrowLeft,RefreshCw,Plus,ClipboardCheck,Scissors,Package,HeartPulse} from 'lucide-react'
 import {supabase} from '../../../lib/supabase'
 type Hospital={id:string;name:string;slug:string}
 type Patient={id:string;patient_number:string;first_name:string;middle_name:string|null;last_name:string}

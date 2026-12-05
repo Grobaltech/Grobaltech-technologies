@@ -27,6 +27,7 @@ const MoneyLending = lazy(() => import('./features/money-lending/MoneyLending'))
 const FeaturesIndex = lazy(() => import('./pages/FeaturesIndex'))
 const SchoolManagementFeature = lazy(() => import('./pages/SchoolManagementFeature'))
 const HospitalManagementFeature = lazy(() => import('./pages/HospitalManagementFeature'))
+const HospitalApplication = lazy(() => import('./pages/HospitalApplication'))
 
 function HostDomainRouter() {
   const [schoolSlug, setSchoolSlug] = useState<string | null>(null)
@@ -75,6 +76,7 @@ function ApplicationRoutes() {
         <Route path="features" element={<FeaturesIndex />} />
         <Route path="features/school-management-system" element={<SchoolManagementFeature />} />
         <Route path="features/hospital-management-system" element={<HospitalManagementFeature />} />
+        <Route path="features/hospital-management-system/apply" element={<HospitalApplication />} />
         <Route path="features/school-management-system/register" element={<><FeatureBreadcrumbs /><SchoolRegister /></>} />
         <Route path="features/money-lending/*" element={<MoneyLending />} />
         <Route path="features/social-publisher/*" element={<SocialPublisherRoutes />} />

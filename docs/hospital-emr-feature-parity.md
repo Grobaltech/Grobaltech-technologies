@@ -25,7 +25,7 @@ These are the existing foundation, not full parity with Danphe.
 | Appointments | Foundation implemented | Provider/department calendars, slots, recurring appointments, waitlists, reminders, rescheduling, no-shows, walk-ins, queue integration |
 | Clinical | Foundation implemented | Vitals, structured notes, diagnosis coding, orders, allergies, medication reconciliation, care plans, referrals, signatures, templates |
 | Doctors | Partial foundation | Provider profiles, specialties, schedules, consultation queues, visit notes, workload, availability |
-| ADT (admission/discharge/transfer) | Not implemented | Admission, bed/ward allocation, transfers, discharge planning, discharge summary, readmission, patient census |
+| ADT (admission/discharge/transfer) | Foundation implemented | Admission, bed/ward allocation, transfers, discharge planning, discharge summary, readmission, patient census |
 | Discharge summary | Not implemented | Diagnosis/procedure summary, medication at discharge, instructions, follow-up, clinician sign-off, printable summary |
 | Billing | Not implemented | Service catalog, charge capture, invoices, deposits, discounts, refunds, settlements, insurance billing, inpatient billing, discharge billing |
 | Accounting | Not implemented | Chart of accounts, journals, vouchers, ledgers, cash/bank books, reconciliation, trial balance, income statement, balance sheet |
@@ -35,7 +35,7 @@ These are the existing foundation, not full parity with Danphe.
 | Dispensary / sub-store | Not implemented | Requisitions, issue/receive, transfers, ward sub-stores, stock reconciliation, consumption |
 | Laboratory / LIS | Not implemented | Test catalogue, orders, specimen collection/barcodes, worklists, result entry, validation, reference ranges, critical alerts, reports |
 | Radiology / DICOM | Not implemented | Imaging orders, modality worklists, reports, image links/viewer integration, results, critical findings |
-| Nursing | Not implemented | Nursing assessment, observations, vitals charting, medication administration, care plans, handover, shift notes |
+| Nursing | Foundation implemented | Nursing assessment, observations, vitals charting, medication administration, care plans, handover, shift notes |
 | Emergency | Not implemented | Triage, acuity, emergency registration, resuscitation record, orders, disposition, emergency dashboard |
 | Medical records | Not implemented | Longitudinal record, document attachments, coding, release of information, retention, amendments, access history |
 | Reporting / dashboards | Basic workspace overview only | Role dashboards, operational KPIs, clinical and financial reports, filters, exports, scheduled reports |

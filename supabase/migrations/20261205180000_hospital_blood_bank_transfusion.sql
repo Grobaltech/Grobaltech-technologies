@@ -130,3 +130,21 @@ begin
  end if;
  return new;
 end $$;
+
+create or replace function public.hospital_issue_blood_unit(p_hospital_id uuid,p_crossmatch_id uuid,p_issued_to text,p_ward text)
+returns uuid language plpgsql security invoker set search_path='' as $$
+declare v_uid uuid:=auth.uid();v_role text;v_match public.hospital_blood_crossmatches%rowtype;v_unit public.hospital_blood_units%rowtype;v_issue uuid;
+begin
+ if v_uid is null then raise exception 'Authentication required';end if;
+ select role into v_role from public.hospital_memberships where hospital_id=p_hospital_id and user_id=v_uid and active=true;
+ if v_role not in('hospital_owner','hospital_admin','blood_bank_technician') then raise exception 'Blood bank technician or hospital administrator access required';end if;
+ select * into v_match from public.hospital_blood_crossmatches where hospital_id=p_hospital_id and id=p_crossmatch_id for update;
+ if not found or v_match.compatibility_result<>'compatible' then raise exception 'A compatible crossmatch is required before issue';end if;
+ if v_match.expires_at is not null and v_match.expires_at<now() then raise exception 'Crossmatch has expired';end if;
+ select * into v_unit from public.hospital_blood_units where hospital_id=p_hospital_id and id=v_match.unit_id for update;
+ if not found or v_unit.status<>'available' or v_unit.expiry_at<=now() then raise exception 'Blood unit is unavailable, expired or already allocated';end if;
+ if v_unit.component_type<>v_match.component_type then raise exception 'Crossmatch component does not match the selected unit';end if;
+ insert into public.hospital_blood_issues(hospital_id,crossmatch_id,patient_id,unit_id,issued_to,ward,issued_by) values(p_hospital_id,p_crossmatch_id,v_match.patient_id,v_match.unit_id,nullif(trim(p_issued_to),''),nullif(trim(p_ward),''),v_uid) returning id into v_issue;
+ update public.hospital_blood_units set status='issued' where hospital_id=p_hospital_id and id=v_unit.id;
+ return v_issue;
+end $$;

@@ -60,8 +60,7 @@ function HostDomainRouter() {
 }
 
 function SocialPublisherRoutes() {
-  const path = window.location.pathname.replace(/\/+$/, '') || '/'
-  if (path === '/platform/social-publisher') return <SocialPublisherConsole />
+  const path = window.location.pathname.replace(/\\/+$/, '') || '/'
   const isLanding = path === '/features/social-publisher' || path === '/social-publisher'
   return <><FeatureBreadcrumbs />{isLanding ? <SocialPublisherLanding /> : <SocialPublisherConsole />}</>
 }
@@ -69,50 +68,50 @@ function SocialPublisherRoutes() {
 function ApplicationRoutes() {
   return (
     <Routes>
-        <Route path="/" element={<Layout />}>
-          <Route index element={<AuthLanding />} />
-          <Route path="features" element={<FeaturesIndex />} />
-          <Route path="products" element={<Products />} />
-          <Route path="products/:slug" element={<ProductDetail />} />
-          <Route path="contact" element={<Contact />} />
-          <Route path="schools/register" element={<SchoolRegister />} />
-        </Route>
+      {/* Grobaltech's public website shell owns every public feature route. */}
+      <Route path="/" element={<Layout />}>
+        <Route index element={<AuthLanding />} />
+        <Route path="features" element={<FeaturesIndex />} />
+        <Route path="features/school-management-system" element={<SchoolManagementFeature />} />
+        <Route path="features/school-management-system/register" element={<><FeatureBreadcrumbs /><SchoolRegister /></>} />
+        <Route path="features/money-lending/*" element={<MoneyLending />} />
+        <Route path="features/social-publisher/*" element={<SocialPublisherRoutes />} />
+        {/* Legacy links remain inside the same Grobaltech website shell. */}
+        <Route path="money-lending/*" element={<MoneyLending />} />
+        <Route path="social-publisher/*" element={<SocialPublisherRoutes />} />
+        <Route path="products" element={<Products />} />
+        <Route path="products/:slug" element={<ProductDetail />} />
+        <Route path="contact" element={<Contact />} />
+        <Route path="schools/register" element={<SchoolRegister />} />
+      </Route>
 
-        {/* Application workspaces and school websites are split into route-level bundles. */}
-        <Route path="/reports/verify/:token" element={<SchoolReportVerification />} />
-        <Route path="/features/school-management-system" element={<SchoolManagementFeature />} />
-        <Route path="/features/school-management-system/register" element={<><FeatureBreadcrumbs /><SchoolRegister /></>} />
-        {/* Keep Social Publisher available through the main SPA fallback as well as its dedicated Vite HTML entries. */}
-        <Route path="/features/money-lending/*" element={<MoneyLending />} />
-        {/* Keep existing links working while canonical feature URLs use /features/. */}
-        <Route path="/money-lending/*" element={<MoneyLending />} />
-        <Route path="/platform/money-lending" element={<MoneyLending />} />
-        <Route path="/features/social-publisher/*" element={<SocialPublisherRoutes />} />
-        <Route path="/social-publisher/*" element={<SocialPublisherRoutes />} />
-        <Route path="/platform/social-publisher" element={<SocialPublisherRoutes />} />
-        <Route path="/schools/login" element={<SchoolLogin />} />
-        <Route path="/schools/portal" element={<SchoolPortal />} />
-        <Route path="/school/:slug/login" element={<SchoolLogin />} />
-        <Route path="/schools/:slug/login" element={<SchoolLogin />} />
-        <Route path="/:slug/login" element={<SchoolLogin />} />
-        <Route path="/schools/status" element={<SchoolStatus />} />
-        <Route path="/auth/complete" element={<AuthComplete />} />
-        <Route path="/dashboard" element={<DashboardRouter />} />
-        <Route path="/schools/dashboard" element={<SchoolDashboard />} />
-        <Route path="/school/:slug" element={<SchoolWebsite />} />
-        <Route path="/school/:slug/:pageSlug" element={<SchoolWebsite />} />
-        <Route path="/schools/:slug" element={<SchoolWebsite />} />
-        <Route path="/schools/:slug/:pageSlug" element={<SchoolWebsite />} />
-        {/* Short tenant URLs: /school-slug and /school-slug/page-slug */}
-        <Route path="/:slug/:pageSlug" element={<SchoolWebsite />} />
-        <Route path="/:slug" element={<SchoolWebsite />} />
-        <Route path="/platform" element={<PlatformDashboard />} />
-        <Route path="/platform/users" element={<PlatformUsers />} />
-        <Route path="/schools/users" element={<PlatformUsers />} />
-        <Route path="/platform/schools" element={<SchoolAdmin />} />
-        <Route path="/platform/applications" element={<SchoolAdmin />} />
-        <Route path="/platform/:section" element={<PlatformWorkspace />} />
-      </Routes>
+      {/* Authenticated platform administration and school-specific portals remain focused workspaces. */}
+      <Route path="/reports/verify/:token" element={<SchoolReportVerification />} />
+      <Route path="/platform/money-lending" element={<MoneyLending />} />
+      <Route path="/platform/social-publisher" element={<SocialPublisherConsole />} />
+      <Route path="/schools/login" element={<SchoolLogin />} />
+      <Route path="/schools/portal" element={<SchoolPortal />} />
+      <Route path="/school/:slug/login" element={<SchoolLogin />} />
+      <Route path="/schools/:slug/login" element={<SchoolLogin />} />
+      <Route path="/:slug/login" element={<SchoolLogin />} />
+      <Route path="/schools/status" element={<SchoolStatus />} />
+      <Route path="/auth/complete" element={<AuthComplete />} />
+      <Route path="/dashboard" element={<DashboardRouter />} />
+      <Route path="/schools/dashboard" element={<SchoolDashboard />} />
+      <Route path="/school/:slug" element={<SchoolWebsite />} />
+      <Route path="/school/:slug/:pageSlug" element={<SchoolWebsite />} />
+      <Route path="/schools/:slug" element={<SchoolWebsite />} />
+      <Route path="/schools/:slug/:pageSlug" element={<SchoolWebsite />} />
+      {/* Short tenant URLs: /school-slug and /school-slug/page-slug */}
+      <Route path="/:slug/:pageSlug" element={<SchoolWebsite />} />
+      <Route path="/:slug" element={<SchoolWebsite />} />
+      <Route path="/platform" element={<PlatformDashboard />} />
+      <Route path="/platform/users" element={<PlatformUsers />} />
+      <Route path="/schools/users" element={<PlatformUsers />} />
+      <Route path="/platform/schools" element={<SchoolAdmin />} />
+      <Route path="/platform/applications" element={<SchoolAdmin />} />
+      <Route path="/platform/:section" element={<PlatformWorkspace />} />
+    </Routes>
   )
 }
 

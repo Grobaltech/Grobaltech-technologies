@@ -11,11 +11,13 @@ import { supabase } from '../lib/supabase'
 const groups = [
   { title: 'Workspace', items: [
     { label: 'Dashboard', to: '/platform', icon: LayoutDashboard },
-    { label: 'Feature approvals', to: '/platform/approvals', icon: ClipboardCheck },
     { label: 'Social Publisher', to: '/platform/social-publisher', icon: Activity },
     { label: 'Money Lending', to: '/platform/money-lending', icon: Wallet },
     { label: 'Schools directory', to: '/platform/schools', icon: GraduationCap },
     { label: 'School applications', to: '/platform/applications', icon: BookOpen },
+  ]},
+  { title: 'Approvals', items: [
+    { label: 'Feature approvals', to: '/platform/approvals', icon: ClipboardCheck },
   ]},
   { title: 'People & operations', items: [
     { label: 'User & role management', to: '/platform/users', icon: Users },

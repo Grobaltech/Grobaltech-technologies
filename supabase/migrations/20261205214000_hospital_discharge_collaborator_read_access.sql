@@ -1,0 +1,2 @@
+create policy "hospital discharge collaborators view admissions" on public.hospital_admissions for select to authenticated using(private.has_hospital_access(hospital_id,array['midwife','pharmacist','accountant']));
+create policy "hospital midwives view patients" on public.hospital_patients for select to authenticated using(private.has_hospital_access(hospital_id,array['midwife']));

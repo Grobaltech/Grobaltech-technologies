@@ -61,6 +61,7 @@ function HostDomainRouter() {
 
 function SocialPublisherRoutes() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
+  if (path === '/platform/social-publisher') return <SocialPublisherConsole />
   const isLanding = path === '/features/social-publisher' || path === '/social-publisher'
   return <><FeatureBreadcrumbs />{isLanding ? <SocialPublisherLanding /> : <SocialPublisherConsole />}</>
 }

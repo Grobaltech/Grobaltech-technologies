@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Activity, ArrowUpRight, Bell, BookOpen, Building2, ChevronDown, ChevronLeft,
   ChevronRight, CircleHelp, CreditCard, FileText, FolderKanban, GraduationCap,
-  Headset, LayoutDashboard, LogOut, Menu, Search, Settings, ShieldCheck,
+  Headset, LayoutDashboard, LogOut, Menu, Search, Settings, ShieldCheck, ClipboardCheck,
   Users, Wallet, X, BriefcaseBusiness, ClipboardList, Globe2, Plus
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -27,7 +27,9 @@ const emptyMetrics: Metrics = {
 const navigation = [
   { heading: 'Workspace', items: [
     { label: 'Dashboard', to: '/platform', icon: LayoutDashboard },
+    { label: 'Feature approvals', to: '/platform/approvals', icon: ClipboardCheck },
     { label: 'Social Publisher', to: '/platform/social-publisher', icon: Activity },
+    { label: 'Money Lending', to: '/platform/money-lending', icon: Wallet },
     { label: 'Schools directory', to: '/platform/schools', icon: GraduationCap },
     { label: 'School applications', to: '/platform/applications', icon: ClipboardList },
   ]},

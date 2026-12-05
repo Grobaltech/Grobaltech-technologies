@@ -5,6 +5,8 @@ import { ArrowLeft, CheckCircle2, Hospital, LoaderCircle, ShieldCheck } from 'lu
 import FeatureBreadcrumbs from '../components/FeatureBreadcrumbs'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 
+type ExistingApplication = { id:string; institution_name:string; requested_slug:string; status:string; review_notes:string | null; created_at:string }
+
 type ApplicationForm = {
   institution_name: string
   requested_slug: string
@@ -26,6 +28,7 @@ export default function HospitalApplication() {
   const [userId, setUserId] = useState<string | null>(null)
   const [email, setEmail] = useState('')
   const [form, setForm] = useState(initialForm)
+  const [applications, setApplications] = useState<ExistingApplication[]>([])
   const [loading, setLoading] = useState(true)
   const [sendingLink, setSendingLink] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -83,16 +86,17 @@ export default function HospitalApplication() {
       return
     }
     setSubmitting(true)
-    const { error: insertError } = await supabase.from('hospital_applications').insert({
+    const { data: submitted, error: insertError } = await supabase.from('hospital_applications').insert({
       ...form,
       submitted_by: userId,
       contact_email: form.contact_email.trim().toLowerCase(),
-    })
+    }).select('id,institution_name,requested_slug,status,review_notes,created_at').single()
     setSubmitting(false)
     if (insertError) {
       setError(insertError.code === '23505' ? 'That requested hospital web address is already reserved. Change the hospital name or contact support.' : insertError.message)
       return
     }
+    if (submitted) setApplications(current => [submitted as ExistingApplication, ...current])
     setMessage('Your hospital application has been received. Grobaltech will review it before creating the hospital workspace.')
     setForm(initialForm)
   }
@@ -137,6 +141,7 @@ export default function HospitalApplication() {
                 <button type="submit" disabled={submitting || !isSupabaseConfigured} className="inline-flex items-center gap-2 rounded-full bg-[#8a6547] px-7 py-3 text-sm font-bold text-white disabled:opacity-50">{submitting && <LoaderCircle className="h-4 w-4 animate-spin" />} Submit hospital application</button>
               </form>
             )}
+            {applications.length > 0 && <section className="mt-8 border-t border-[#eee5da] pt-6"><h2 className="font-bold text-[#392c23]">Your hospital applications</h2><div className="mt-3 space-y-3">{applications.map(application => <article key={application.id} className="rounded-2xl border border-[#eadfce] bg-[#fffdfa] p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-bold text-[#392c23]">{application.institution_name}</p><p className="mt-1 text-xs text-[#988574]">Requested address: /hospital/{application.requested_slug}</p></div><span className={`rounded-full px-3 py-1.5 text-[10px] font-bold uppercase ${application.status==='approved'?'bg-emerald-50 text-emerald-700':application.status==='rejected'?'bg-rose-50 text-rose-700':'bg-amber-50 text-amber-700'}`}>{application.status.replaceAll('_',' ')}</span></div>{application.review_notes&&<p className="mt-2 text-xs leading-5 text-[#766453]">Review note: {application.review_notes}</p>}{application.status==='approved'&&<Link to={`/hospital/${application.requested_slug}`} className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#8a6547] px-4 py-2 text-xs font-bold text-white">Open hospital workspace <ArrowLeft className="h-3.5 w-3.5 rotate-180"/></Link>}</article>)}</div></section>}
             {message && <p role="status" className="mt-6 flex items-start gap-2 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800"><CheckCircle2 className="h-5 w-5 shrink-0" />{message}</p>}
             {error && <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
           </div>

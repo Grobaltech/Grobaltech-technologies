@@ -54,12 +54,19 @@ export default function PlatformApprovals() {
 
   async function markReviewing(row: ApplicationRow) {
     setBusy(row.id); setError(''); setNotice('')
-    const { data: auth } = await supabase.auth.getUser()
-    const patch = active==='hospital'
-      ? { status:'under_review', reviewed_by:auth.user?.id, reviewed_at:new Date().toISOString(), review_notes:notes[row.id] || null }
-      : { status:'reviewing', reviewed_by:auth.user?.id, reviewed_at:new Date().toISOString(), review_notes:notes[row.id] || null }
-    const { error } = await supabase.from(tabs.find(tab=>tab.key===active)!.table).update(patch).eq('id',row.id)
-    if(error) setError(error.message)
+    let failure: string | null = null
+    if (active === 'hospital') {
+      const { error } = await supabase.rpc('review_hospital_application', {
+        p_application_id: row.id, p_decision: 'under_review', p_review_notes: notes[row.id] || null,
+      })
+      failure = error?.message || null
+    } else {
+      const { data: auth } = await supabase.auth.getUser()
+      const patch = { status:'reviewing', reviewed_by:auth.user?.id, reviewed_at:new Date().toISOString(), review_notes:notes[row.id] || null }
+      const { error } = await supabase.from(tabs.find(tab=>tab.key===active)!.table).update(patch).eq('id',row.id)
+      failure = error?.message || null
+    }
+    if(failure) setError(failure)
     else { setNotice('Application moved to review.'); await load() }
     setBusy('')
   }

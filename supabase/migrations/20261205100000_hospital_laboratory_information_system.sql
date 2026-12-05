@@ -67,7 +67,7 @@ create or replace function public.hospital_verify_lab_result(p_hospital_id uuid,
 language plpgsql security invoker set search_path=public,private as $$
 declare v_result public.hospital_lab_results%rowtype;
 begin
- if not private.has_hospital_access(p_hospital_id,array['hospital_owner','hospital_admin','lab_technician','doctor']) then raise exception 'You are not authorised to verify laboratory results' using errcode='42501'; end if;
+ if not private.has_hospital_access(p_hospital_id,array['hospital_owner','hospital_admin','lab_technician']) then raise exception 'You are not authorised to verify laboratory results' using errcode='42501'; end if;
  select * into v_result from public.hospital_lab_results where id=p_result_id and hospital_id=p_hospital_id for update;
  if not found then raise exception 'Laboratory result not found'; end if;
  if v_result.status <> 'draft' then raise exception 'Only draft results can be verified'; end if;

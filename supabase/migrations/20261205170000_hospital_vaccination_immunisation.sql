@@ -99,3 +99,6 @@ begin
  insert into public.hospital_immunisation_records(hospital_id,patient_id,vaccine_id,stock_lot_id,dose_number,route,dose_volume_ml,site,provider_name,temperature_c,next_due_date,notes,recorded_by) values(p_hospital_id,p_patient_id,p_vaccine_id,p_stock_lot_id,p_dose_number,p_route,p_dose_volume_ml,nullif(p_site,''),nullif(p_provider_name,''),p_temperature_c,p_next_due_date,nullif(p_notes,''),v_uid) returning id into v_record;
  return v_record;
 end $$;
+
+alter table public.hospital_immunisation_records add constraint hospital_immunisation_record_patient_identity_key unique(hospital_id,id,patient_id);
+alter table public.hospital_vaccine_adverse_events add constraint hospital_vaccine_adverse_record_patient_fk foreign key(hospital_id,immunisation_record_id,patient_id) references public.hospital_immunisation_records(hospital_id,id,patient_id) on delete restrict;

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { ArrowRight, BadgeCheck, Building2, CircleDollarSign, ClipboardList, CreditCard, FileText, Loader2, LogIn, ShieldCheck, Users } from 'lucide-react'
+import { ArrowRight, BadgeCheck, Building2, CircleDollarSign, ClipboardList, CreditCard, FileText, Loader2, ShieldCheck, Users } from 'lucide-react'
 
 const field='mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100'
 const panel='rounded-2xl border border-slate-200 bg-white p-5 shadow-sm'

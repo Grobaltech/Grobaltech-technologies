@@ -22,7 +22,7 @@ const SchoolDashboard = lazy(() => import('./pages/SchoolDashboard'))
 const SchoolReportVerification = lazy(() => import('./pages/SchoolReportVerification'))
 const SocialPublisherLanding = lazy(() => import('./pages/SocialPublisher'))
 const SocialPublisherConsole = lazy(() => import('./pages/SocialPublisherConsole'))
-const MoneyLending = lazy(() => import('./money-lending/MoneyLending'))
+const MoneyLending = lazy(() => import('./features/money-lending/MoneyLending'))
 
 function HostDomainRouter() {
   const [schoolSlug, setSchoolSlug] = useState<string | null>(null)

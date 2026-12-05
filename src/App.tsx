@@ -22,6 +22,7 @@ const SchoolDashboard = lazy(() => import('./pages/SchoolDashboard'))
 const SchoolReportVerification = lazy(() => import('./pages/SchoolReportVerification'))
 const SocialPublisherLanding = lazy(() => import('./pages/SocialPublisher'))
 const SocialPublisherConsole = lazy(() => import('./pages/SocialPublisherConsole'))
+const MoneyLending = lazy(() => import('./money-lending/MoneyLending'))
 
 function HostDomainRouter() {
   const [schoolSlug, setSchoolSlug] = useState<string | null>(null)
@@ -75,6 +76,8 @@ function ApplicationRoutes() {
         {/* Application workspaces and school websites are split into route-level bundles. */}
         <Route path="/reports/verify/:token" element={<SchoolReportVerification />} />
         {/* Keep Social Publisher available through the main SPA fallback as well as its dedicated Vite HTML entries. */}
+        <Route path="/money-lending/*" element={<MoneyLending />} />
+        <Route path="/platform/money-lending" element={<MoneyLending />} />
         <Route path="/social-publisher/*" element={<SocialPublisherRoutes />} />
         <Route path="/platform/social-publisher" element={<SocialPublisherRoutes />} />
         <Route path="/schools/login" element={<SchoolLogin />} />

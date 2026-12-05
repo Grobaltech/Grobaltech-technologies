@@ -43,7 +43,7 @@ These are the existing foundation, not full parity with Danphe.
 | Settings / master data | Partial foundation | Hospital profile, branches, departments, services, price lists, clinical catalogues, numbering, templates, configurable workflows |
 | Clinical notes | Partial foundation | Reusable note templates, structured sections, diagnosis/procedure catalogues, signed/locked notes, amendments |
 | Orders | Not implemented | Lab, imaging, medication, procedure and service orders with status tracking |
-| Queue management | Not implemented | Token generation, department queues, priority, waiting display, calling, service-time analytics |
+| Queue management | Foundation implemented | Tenant-scoped service queues, daily token counters, walk-in and patient-linked tickets, routine/urgent/emergency priority, live status transitions, call/recall, service start/pause/resume/completion, no-show/cancellation, event history and privacy-friendly waiting-room display. Remaining: appointment auto-check-in integration, audible display announcement, transfer between queues, configurable operating hours, average wait/service-time reporting and SMS/email notifications |
 | Scheduling | Not implemented | Staff rosters, rooms, theatre and resource calendars, shift planning |
 | Maternity | Foundation implemented | Antenatal pregnancy booking and risk classification, ANC visits and observations, labour monitoring, delivery outcomes, newborn records and APGAR/feeding/disposition, postnatal maternal/newborn checks. Remaining: partograph charting and alert lines, ANC screening protocols and immunisation schedule, referral/transfer workflow, maternal/newborn linkage to longitudinal patient records, printable maternity notes and birth notifications, maternal mortality/perinatal audit and outcomes reports. |
 | Operation theatre (OT) | Foundation implemented | Theatre rooms and conflict-checked scheduling, surgical case register, pre-operative safety/ASA checklist, anaesthesia record, operative notes, implant/device lot and serial traceability, recovery observations and case status workflow. Remaining: surgeon/anaesthetist roster assignment, surgical time-out/signatures, WHO checklist phases, blood/product requests, theatre consumables, PACU discharge scoring, post-op orders, printable forms and theatre utilisation reports. |
@@ -75,7 +75,7 @@ These are the existing foundation, not full parity with Danphe.
 3. Clinical workflow: vitals, allergies, diagnosis, orders, notes, signatures and care plans.
 4. ADT: wards, rooms, beds, admissions, transfers, discharge and discharge summaries.
 5. Nursing: observations, medication administration, care plans and shift handover.
-6. Queue management and notifications.
+6. Queue management foundation: department/service tokens, live waiting board, priority-aware calling, service lifecycle and event history. Remaining: appointment integration, cross-queue transfer, audible display, operational analytics and delivery-provider notifications.
 
 ### Phase 2 — Diagnostics and treatment
 7. Laboratory/LIS foundation: tenant-scoped test catalogue, clinician orders, specimen accessioning, result entry, role-restricted verification and audit trail. Remaining: barcode printing/scanning, reference-range rule engine, critical-result escalation, instrument interfaces, amended-result workflow and printable signed reports.

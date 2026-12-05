@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Activity, AlertTriangle, Ambulance, ArrowLeft, CheckCircle2, Clock3, HeartPulse, Plus, RefreshCw, Stethoscope, UserRound, X } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
@@ -70,13 +71,14 @@ export default function HospitalEmergency() {
   const {data:m,error:mError}=await supabase.from('hospital_memberships').select('role').eq('hospital_id',h.id).eq('user_id',auth.user.id).eq('active',true).maybeSingle()
   if(mError||!m){setError(mError?.message||'No active hospital membership.');setLoading(false);return}
   setHospital(h);setRole(m.role)
+  const hasClinicalAccess=['hospital_owner','hospital_admin','doctor','nurse','records_officer','auditor'].includes(m.role)
   const [p,v]=await Promise.all([
    supabase.from('hospital_patients').select('id,patient_number,first_name,middle_name,last_name,date_of_birth,sex,phone,blood_group,allergies,medical_alerts').eq('hospital_id',h.id).eq('is_active',true).order('created_at',{ascending:false}).limit(1000),
    supabase.from('hospital_emergency_visits').select('*').eq('hospital_id',h.id).order('arrival_at',{ascending:false}).limit(500)
   ])
   if(p.error||v.error){setError(p.error?.message||v.error?.message||'Could not load emergency records.');setLoading(false);return}
   setPatients(p.data||[]);setVisits(v.data||[])
-  if(canReadClinical){
+  if(hasClinicalAccess){
    const [t,i]=await Promise.all([
     supabase.from('hospital_emergency_triage').select('*').eq('hospital_id',h.id).order('assessed_at',{ascending:false}).limit(1500),
     supabase.from('hospital_emergency_interventions').select('*').eq('hospital_id',h.id).order('performed_at',{ascending:false}).limit(1500)
@@ -93,7 +95,7 @@ export default function HospitalEmergency() {
  },[slug,canReadClinical])
  useEffect(()=>{void load()},[load])
 
- const registerVisit=async(e:React.FormEvent)=>{
+ const registerVisit=async(e:FormEvent)=>{
   e.preventDefault();if(!hospital||!canRegister)return
   setBusy(true);setError('');setNotice('')
   let chosen=patientId
@@ -111,7 +113,7 @@ export default function HospitalEmergency() {
   setShowRegister(false);setVisitForm({chief_complaint:'',arrival_mode:'walk_in',arrival_notes:'',mechanism_of_injury:''});setPatientForm(emptyPatient);setPatientId('')
   await load();if(id)setSelectedId(id)
  }
- const saveTriage=async(e:React.FormEvent)=>{
+ const saveTriage=async(e:FormEvent)=>{
   e.preventDefault();if(!hospital||!selected)return
   const vitals:Record<string,number>={}
   for(const key of ['bp_systolic','bp_diastolic','pulse','respiratory_rate','temperature_c','spo2','weight_kg','glucose_mmol','gcs'] as const){const val=triageForm[key];if(val.trim()!=='')vitals[key]=Number(val)}
@@ -120,14 +122,14 @@ export default function HospitalEmergency() {
   setBusy(false);if(e1){setError(e1.message);return}
   setNotice('Triage assessment recorded.');setShowTriage(false);setTriageForm(emptyTriage);await load()
  }
- const saveIntervention=async(e:React.FormEvent)=>{
+ const saveIntervention=async(e:FormEvent)=>{
   e.preventDefault();if(!hospital||!selected)return
   setBusy(true);setError('');setNotice('')
   const {error:e1}=await supabase.rpc('hospital_record_emergency_intervention',{p_hospital_id:hospital.id,p_emergency_visit_id:selected.id,p_intervention_type:interventionForm.intervention_type,p_intervention:interventionForm.intervention,p_details:interventionForm.details||null,p_outcome:interventionForm.outcome||null})
   setBusy(false);if(e1){setError(e1.message);return}
   setNotice('Emergency intervention recorded.');setShowIntervention(false);setInterventionForm({intervention_type:'assessment',intervention:'',details:'',outcome:''});await load()
  }
- const saveDisposition=async(e:React.FormEvent)=>{
+ const saveDisposition=async(e:FormEvent)=>{
   e.preventDefault();if(!hospital||!selected)return
   setBusy(true);setError('');setNotice('')
   const {error:e1}=await supabase.rpc('hospital_set_emergency_disposition',{p_hospital_id:hospital.id,p_emergency_visit_id:selected.id,p_disposition:dispositionForm.disposition,p_notes:dispositionForm.notes||null,p_admission_id:dispositionForm.disposition==='admitted'?dispositionForm.admission_id:null})

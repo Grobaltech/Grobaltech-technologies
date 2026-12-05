@@ -29,10 +29,10 @@ These are the existing foundation, not full parity with Danphe.
 | Discharge summary | Not implemented | Diagnosis/procedure summary, medication at discharge, instructions, follow-up, clinician sign-off, printable summary |
 | Billing | Not implemented | Service catalog, charge capture, invoices, deposits, discounts, refunds, settlements, insurance billing, inpatient billing, discharge billing |
 | Accounting | Not implemented | Chart of accounts, journals, vouchers, ledgers, cash/bank books, reconciliation, trial balance, income statement, balance sheet |
-| Inventory | Not implemented | Item catalogue, batches, expiry, vendors, purchase orders, goods receipt, stock ledger, transfers, adjustments, returns, stock valuation |
-| Procurement | Not implemented | Purchase requests, approvals, quotations, purchase orders, receiving, supplier invoices, procurement audit |
+| Inventory | Foundation implemented | Tenant-scoped item catalogue, stores/sub-stores, supplier directory, stock ledger, stock transfers with atomic source-balance checks, pharmacy-linked receipts and movement history. Remaining: adjustment/return approvals, stock counts, expiry alerts across all stock, valuation reports and issue/consumption workflows |
+| Procurement | Foundation implemented | Purchase requests with owner/admin approval, supplier records, purchase orders from approved requests, partial goods receipts (GRN), receipt audit and pharmacy batch integration. Remaining: multi-quotation comparison, supplier invoices/credit notes, payment matching, PO amendment/cancellation controls and procurement analytics |
 | Pharmacy | Foundation implemented | Medication catalogue, patient prescriptions, batch/expiry stock receipt, pharmacist dispensing with locked stock decrement, dispense ledger and reorder warnings. Remaining: multi-item prescription composer, substitutions, returns, supplier ledger, billing integration and pharmacy reports |
-| Dispensary / sub-store | Not implemented | Requisitions, issue/receive, transfers, ward sub-stores, stock reconciliation, consumption |
+| Dispensary / sub-store | Partial foundation | Store/sub-store master data and inter-store transfers for general inventory. Remaining: ward requisitions, controlled issue/receive, medication store-level batches, stock reconciliation and consumption |
 | Laboratory / LIS | Foundation implemented | Test catalogue, orders, specimen collection/barcodes, worklists, result entry, validation, reference ranges, critical alerts, reports |
 | Radiology / DICOM | Foundation implemented | Imaging requests by modality and priority, accession tracking, radiology reports, report verification and audit. DICOM/PACS viewer and modality integration remain outstanding. | Imaging orders, modality worklists, reports, image links/viewer integration, results, critical findings |
 | Nursing | Foundation implemented | Nursing assessment, observations, vitals charting, medication administration, care plans, handover, shift notes |
@@ -81,7 +81,7 @@ These are the existing foundation, not full parity with Danphe.
 7. Laboratory/LIS foundation: tenant-scoped test catalogue, clinician orders, specimen accessioning, result entry, role-restricted verification and audit trail. Remaining: barcode printing/scanning, reference-range rule engine, critical-result escalation, instrument interfaces, amended-result workflow and printable signed reports.
 8. Radiology foundation: imaging requests, modality worklist, report entry and verification. Remaining: DICOM/PACS image links/viewer, modality worklist integration, critical finding escalation and signed printable reports.
 9. Pharmacy, prescriptions, dispensing and stock.
-10. Inventory, procurement, dispensary and ward supply.
+10. Inventory & procurement foundation: suppliers, purchase requests/approval, purchase orders, GRN, stock transfers and Pharmacy-linked receiving. Complete adjustments, returns, supplier invoices, valuation and ward supply.
 11. Emergency, maternity, operation theatre and CSSD.
 12. Medical records and document management.
 

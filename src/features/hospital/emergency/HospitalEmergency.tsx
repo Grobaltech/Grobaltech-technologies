@@ -88,7 +88,7 @@ export default function HospitalEmergency() {
   } else {setTriage([]);setInterventions([])}
   if(['hospital_owner','hospital_admin','doctor'].includes(m.role)){
    const {data:a,error:aError}=await supabase.from('hospital_admissions').select('id,patient_id,admission_number,status').eq('hospital_id',h.id).in('status',['admitted','active']).order('admitted_at',{ascending:false})
-   if(aError)setError(aError.message);else setAdmissions(a.data||[])
+   if(aError)setError(aError.message);else setAdmissions(a||[])
   } else setAdmissions([])
   setSelectedId(current=>current&&v.data?.some(x=>x.id===current)?current:(v.data?.find(x=>['waiting','triaged','in_treatment','awaiting_admission'].includes(x.status))?.id||''))
   setLoading(false)

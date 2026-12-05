@@ -52,10 +52,10 @@ begin
   where hospital_id=new.hospital_id and id=v_unit;
 
   update public.hospital_blood_issues
-  set return_status=case when new.outcome='abandoned' then 'returned_unopened' else 'transfused' end,
+  set return_status=case when new.outcome='abandoned' and v_expiry>now() then 'returned_unopened' when new.outcome in('abandoned','stopped_for_reaction') then 'discarded' else 'transfused' end,
       returned_at=coalesce(new.completed_at,now()),
       return_reason=case
-        when new.outcome='stopped_for_reaction' then 'Stopped due to transfusion reaction'
+        when new.outcome='stopped_for_reaction' then 'Stopped due to transfusion reaction; unit quarantined for investigation'
         when new.outcome='abandoned' then 'Transfusion abandoned'
         else null
       end

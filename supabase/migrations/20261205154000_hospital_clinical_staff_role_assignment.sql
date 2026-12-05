@@ -6,7 +6,7 @@ begin
  if v_actor is null then raise exception 'Authentication required'; end if;
  select hm.role into v_actor_role from public.hospital_memberships hm where hm.hospital_id=p_hospital_id and hm.user_id=v_actor and hm.active=true and hm.role in('hospital_owner','hospital_admin') limit 1;
  if v_actor_role is null then raise exception 'Hospital owner or administrator access required'; end if;
- if p_role not in('hospital_admin','doctor','nurse','midwife','surgeon','anaesthetist','theatre_nurse','receptionist','lab_technician','radiologist','pharmacist','accountant','records_officer','auditor') then raise exception 'Unsupported staff role'; end if;
+ if p_role not in('hospital_admin','doctor','nurse','midwife','surgeon','anaesthetist','theatre_nurse','cssd_technician','receptionist','lab_technician','radiologist','pharmacist','accountant','records_officer','auditor') then raise exception 'Unsupported staff role'; end if;
  if v_actor_role<>'hospital_owner' and p_role='hospital_admin' then raise exception 'Only the hospital owner can appoint another hospital administrator'; end if;
  if not exists(select 1 from public.hospitals h where h.id=p_hospital_id and h.status='active') then raise exception 'Active hospital workspace not found'; end if;
  select u.id into v_target from auth.users u where lower(u.email)=lower(trim(p_email)) limit 1;

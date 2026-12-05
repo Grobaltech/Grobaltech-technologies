@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Activity, ArrowLeft, Bell, BookOpen, BriefcaseBusiness, Building2, CheckCircle2,
+  Activity, Bell, BookOpen, BriefcaseBusiness, Building2,
   ChevronDown, ClipboardCheck, ClipboardList, CreditCard, FileText, FolderKanban,
   Globe2, GraduationCap, Headset, LayoutDashboard, LogOut, Menu, Search, Settings,
   ShieldCheck, Users, Wallet, X
@@ -14,7 +14,6 @@ const groups = [
     { label: 'Feature approvals', to: '/platform/approvals', icon: ClipboardCheck },
     { label: 'Social Publisher', to: '/platform/social-publisher', icon: Activity },
     { label: 'Money Lending', to: '/platform/money-lending', icon: Wallet },
-    { label: 'Hospital Management', to: '/platform/hospitals', icon: Building2 },
     { label: 'Schools directory', to: '/platform/schools', icon: GraduationCap },
     { label: 'School applications', to: '/platform/applications', icon: BookOpen },
   ]},

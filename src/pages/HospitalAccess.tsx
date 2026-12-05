@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, Hospital, ShieldCheck } from 'lucide-react'
 import FeatureBreadcrumbs from '../components/FeatureBreadcrumbs'
@@ -8,7 +9,7 @@ export default function HospitalAccess() {
   const [error, setError] = useState('')
   const navigate = useNavigate()
 
-  const openWorkspace = (event: React.FormEvent<HTMLFormElement>) => {
+  const openWorkspace = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const normalized = slug.trim().toLowerCase().replace(/^\/hospital\//, '').replace(/^\/+|\/+$/g, '')
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalized)) {

@@ -133,7 +133,7 @@ create policy hospital_helpdesk_comment_create on public.hospital_helpdesk_comme
 drop policy if exists hospital_helpdesk_event_read on public.hospital_helpdesk_events;
 create policy hospital_helpdesk_event_read on public.hospital_helpdesk_events for select to authenticated using(private.has_hospital_access(hospital_id) and exists(select 1 from public.hospital_helpdesk_tickets t where t.id=ticket_id and t.hospital_id=hospital_id and (t.requester_user_id=(select auth.uid()) or t.assigned_to_user_id=(select auth.uid()) or private.has_hospital_access(hospital_id,array['hospital_owner','hospital_admin']))));
 
-revoke all on public.hospital_helpdesk_tickets,public.hospital_helpdesk_comments,public.hospital_helpdesk_events from anon;
+revoke all on public.hospital_helpdesk_tickets,public.hospital_helpdesk_comments,public.hospital_helpdesk_events from anon,authenticated;
 grant select,insert,update on public.hospital_helpdesk_tickets to authenticated;
 grant select,insert on public.hospital_helpdesk_comments to authenticated;
 grant select on public.hospital_helpdesk_events to authenticated;

@@ -2,7 +2,7 @@ import { money } from '../shared/utils/format'
 
 /** printing domain actions extracted from the lending workspace. */
 export function useLendingPrintActions(context: any) {
- const { institution, repayments, p, setError, b } = context
+ const { institution, repayments, setError } = context
  
  function escapePrint(value:any){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]||ch))}
 

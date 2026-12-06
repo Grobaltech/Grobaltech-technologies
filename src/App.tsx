@@ -36,6 +36,8 @@ const HospitalManagementFeature = lazy(() => import('./pages/HospitalManagementF
 const HospitalApplication = lazy(() => import('./pages/HospitalApplication'))
 const HospitalAccess = lazy(() => import('./pages/HospitalAccess'))
 const HospitalWorkspace = lazy(() => import('./pages/HospitalWorkspace'))
+const HospitalPlatform = lazy(() => import('./features/hospital/HospitalPlatform'))
+const HospitalLegacyRedirect = lazy(() => import('./features/hospital/HospitalPlatform').then(module => ({ default: module.HospitalLegacyRedirect })))
 const HospitalOperations = lazy(() => import('./features/hospital/operations/HospitalOperations'))
 const HospitalLaboratory = lazy(() => import('./features/hospital/laboratory/HospitalLaboratory'))
 const HospitalRadiology = lazy(() => import('./features/hospital/radiology/HospitalRadiology'))
@@ -135,30 +137,10 @@ function ApplicationRoutes() {
       {/* Authenticated platform administration and school-specific portals remain focused workspaces. */}
       <Route path="/reports/verify/:token" element={<SchoolReportVerification />} />
       <Route path="/tenant/:slug" element={<TenantEntry />} />
-      <Route path="/hospital/:slug/operations" element={<HospitalOperations />} />
-      <Route path="/hospital/:slug/laboratory" element={<HospitalLaboratory />} />
-      <Route path="/hospital/:slug/radiology" element={<HospitalRadiology />} />
-      <Route path="/hospital/:slug/pharmacy" element={<HospitalPharmacy />} />
-      <Route path="/hospital/:slug/inventory" element={<HospitalInventory />} />
-      <Route path="/hospital/:slug/billing" element={<HospitalBilling />} />
-      <Route path="/hospital/:slug/accounting" element={<HospitalAccounting />} />
-      <Route path="/hospital/:slug/emergency" element={<HospitalEmergency />} />
-      <Route path="/hospital/:slug/maternity" element={<HospitalMaternity />} />
-      <Route path="/hospital/:slug/theatre" element={<HospitalTheatre />} />
-      <Route path="/hospital/:slug/cssd" element={<HospitalCSSD />} />
-      <Route path="/hospital/:slug/immunisation" element={<HospitalImmunisation />} />
-      <Route path="/hospital/:slug/blood-bank" element={<HospitalBloodBank />} />
-      <Route path="/hospital/:slug/records" element={<HospitalMedicalRecords />} />
-      <Route path="/hospital/:slug/queues" element={<HospitalQueues />} />
-      <Route path="/hospital/:slug/discharges" element={<HospitalDischarge />} />
-      <Route path="/hospital/:slug/insurance" element={<HospitalInsurance />} />
-      <Route path="/hospital/:slug/hr" element={<HospitalHR />} />
-      <Route path="/hospital/:slug/payroll" element={<HospitalPayroll />} />
-      <Route path="/hospital/:slug/assets" element={<HospitalAssets />} />
-      <Route path="/hospital/:slug/incentives" element={<HospitalIncentives />} />
-      <Route path="/hospital/:slug/procurement" element={<HospitalProcurement />} />
-      <Route path="/hospital/:slug/helpdesk" element={<HospitalHelpdesk />} />
-      <Route path="/hospital/:slug/*" element={<HospitalWorkspace />} />
+      {/* Canonical hospital feature URLs live under the Grobaltech platform namespace. */}
+      <Route path="/dev/platform/features/hospital-management-system/:slug/*" element={<HospitalPlatform />} />
+      {/* Keep old links working, but immediately move them to the canonical URL. */}
+      <Route path="/hospital/:slug/*" element={<HospitalLegacyRedirect />} />
       <Route path="/platform" element={<PlatformDashboard />} />
       <Route path="/platform" element={<PlatformShell />}>
         <Route path="approvals" element={<PlatformApprovals />} />

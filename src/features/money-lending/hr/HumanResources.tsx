@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import RecruitmentManagement from './recruitment/RecruitmentManagement'
 import EmployeeRegister from './employees/EmployeeRegister'
 import DepartmentManagement from './departments/DepartmentManagement'
@@ -26,11 +26,22 @@ type Props = {
 }
 
 export default function HumanResources(props: Props) {
+  const [section,setSection] = useState<'recruitment'|'employees'|'departments'|'attendance'|'payroll'>('recruitment')
+  const tabs = [
+    ['recruitment','Recruitment'],
+    ['employees','Employees'],
+    ['departments','Departments'],
+    ['attendance','Attendance'],
+    ['payroll','Payroll'],
+  ] as const
   return <>
-    <RecruitmentManagement {...props} />
-    <EmployeeRegister card={props.card} input={props.input} staff={props.staff} branches={props.branches} departments={props.departments} onUpdateStaffStatus={props.onUpdateStaffStatus} onAssignDepartment={props.onAssignDepartment} onSaveEmployee={props.onSaveEmployee} />
-    <DepartmentManagement card={props.card} input={props.input} departments={props.departments} staff={props.staff} busy={props.busy} onSave={props.onSaveDepartment} onToggle={props.onToggleDepartment} />
-    <StaffAttendance card={props.card} input={props.input} staff={props.staff} branches={props.branches} attendance={props.attendance} date={props.attendanceDate} busy={props.busy} onDateChange={props.onAttendanceDateChange} onMark={props.onMarkAttendance} onCheckOut={props.onCheckOut} />
-    <PayrollManagement card={props.card} input={props.input} staff={props.staff} runs={props.payrollRuns} busy={props.busy} onCreate={props.onCreatePayroll} onApprove={props.onApprovePayroll} onPay={props.onPayPayroll} />
+    <nav aria-label="Human resources modules" className="mt-5 flex gap-2 overflow-x-auto border-b">
+      {tabs.map(([key,label])=><button key={key} type="button" onClick={()=>setSection(key)} className={'whitespace-nowrap px-4 py-3 text-sm font-bold '+(section===key?'border-b-2 border-primary-600 text-primary-700':'text-slate-500')}>{label}{key==='employees'?' ('+props.staff.length+')':''}</button>)}
+    </nav>
+    {section==='recruitment'&&<RecruitmentManagement {...props} />}
+    {section==='employees'&&<EmployeeRegister card={props.card} input={props.input} staff={props.staff} branches={props.branches} departments={props.departments} onUpdateStaffStatus={props.onUpdateStaffStatus} onAssignDepartment={props.onAssignDepartment} onSaveEmployee={props.onSaveEmployee} />}
+    {section==='departments'&&<DepartmentManagement card={props.card} input={props.input} departments={props.departments} staff={props.staff} busy={props.busy} onSave={props.onSaveDepartment} onToggle={props.onToggleDepartment} />}
+    {section==='attendance'&&<StaffAttendance card={props.card} input={props.input} staff={props.staff} branches={props.branches} attendance={props.attendance} date={props.attendanceDate} busy={props.busy} onDateChange={props.onAttendanceDateChange} onMark={props.onMarkAttendance} onCheckOut={props.onCheckOut} />}
+    {section==='payroll'&&<PayrollManagement card={props.card} input={props.input} staff={props.staff} runs={props.payrollRuns} busy={props.busy} onCreate={props.onCreatePayroll} onApprove={props.onApprovePayroll} onPay={props.onPayPayroll} />}
   </>
 }

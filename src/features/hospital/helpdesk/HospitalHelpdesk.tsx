@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import type { FormEvent } from 'react'
 import { supabase } from '../../../lib/supabase'
-import { LifeBuoy, Plus, RefreshCw, Search, Send, Clock3, AlertTriangle, CheckCircle2, MessageSquare, UserRound, Ticket } from 'lucide-react'
+import { LifeBuoy, Plus, RefreshCw, Search, Send, Clock3, AlertTriangle, CheckCircle2, MessageSquare, Ticket } from 'lucide-react'
 
 type TicketRow = { id:string; ticket_number:number; requester_user_id:string; assigned_to_user_id:string|null; department_id:string|null; subject:string; description:string; category:string; priority:string; status:string; sla_due_at:string; created_at:string; updated_at:string }
 type CommentRow = { id:string; author_user_id:string; body:string; is_internal:boolean; created_at:string }
@@ -26,7 +26,6 @@ export default function HospitalHelpdesk(){
  const admin=['hospital_owner','hospital_admin'].includes(role)
  const current=useMemo(()=>tickets.find(t=>t.id===selected)||null,[tickets,selected])
  const deptName=(id:string|null)=>departments.find(d=>d.id===id)?.name||'General'
- const memberName=(id:string|null)=>members.find(m=>m.user_id===id)?.email|| (id===user?'You':id?'Hospital staff':'Unassigned')
  const load=useCallback(async(id:string)=>{
   setLoading(true);setError('')
   const [t,d,m]=await Promise.all([

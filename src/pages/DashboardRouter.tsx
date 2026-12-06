@@ -12,7 +12,7 @@ export default function DashboardRouter() {
     async function routeUser() {
       const { data, error: authError } = await supabase.auth.getUser()
       if (authError || !data.user) {
-        if (active) setDestination('/schools/login')
+        if (active) setDestination('/login')
         return
       }
       try {

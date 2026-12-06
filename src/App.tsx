@@ -11,6 +11,7 @@ const ProductDetail = lazy(() => import('./pages/ProductDetail'))
 const Contact = lazy(() => import('./pages/Contact'))
 const SchoolRegister = lazy(() => import('./pages/SchoolRegister'))
 const SchoolLogin = lazy(() => import('./pages/SchoolLogin'))
+const CorporateLogin = lazy(() => import('./pages/CorporateLogin'))
 const SchoolPortal = lazy(() => import('./pages/SchoolPortal'))
 const SchoolStatus = lazy(() => import('./pages/SchoolStatus'))
 const SchoolAdmin = lazy(() => import('./pages/SchoolAdmin'))
@@ -153,6 +154,7 @@ function ApplicationRoutes() {
         <Route path="applications" element={<SchoolAdmin />} />
         <Route path=":section" element={<PlatformWorkspace />} />
       </Route>
+      <Route path="/login" element={<CorporateLogin />} />
       <Route path="/schools/login" element={<SchoolLogin />} />
       <Route path="/schools/portal" element={<SchoolPortal />} />
       <Route path="/school/:slug/login" element={<SchoolLogin />} />

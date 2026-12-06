@@ -59,7 +59,15 @@ function PlatformAdmin(){
   async function provision(row:any){
     setBusy(row.id);setError('');setNotice('');
     const {data,error}=await supabase.functions.invoke('provision-company-github',{body:{application_id:row.id}});
-    if(error||data?.error)setError('Application is approved, but company provisioning failed: '+(data?.error||error?.message||'Unknown error'));
+    let failure=data?.error||'';
+    if(error){
+      failure=error.message||'Request failed';
+      const context=(error as any).context;
+      if(context&&typeof context.json==='function'){
+        try{const payload=await context.json();failure=[payload.error,payload.diagnostic,payload.project_host&&('Function project: '+payload.project_host)].filter(Boolean).join(' · ')||failure}catch{}
+      }
+    }
+    if(error||data?.error)setError('Application is approved, but company provisioning failed: '+(failure||'Unknown error'));
     else setNotice('Company workspace provisioned successfully: '+(data?.path||row.github_folder_path||'GitHub folder')+' · '+(data?.access_url||row.access_url||''));
     await load();setBusy('');
   }

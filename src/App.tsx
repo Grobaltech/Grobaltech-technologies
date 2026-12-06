@@ -15,6 +15,7 @@ const SchoolPortal = lazy(() => import('./pages/SchoolPortal'))
 const SchoolStatus = lazy(() => import('./pages/SchoolStatus'))
 const SchoolAdmin = lazy(() => import('./pages/SchoolAdmin'))
 const PlatformDashboard = lazy(() => import('./pages/PlatformDashboard'))
+const PlatformLogin = lazy(() => import('./pages/PlatformLogin'))
 const PlatformShell = lazy(() => import('./components/PlatformShell'))
 const PlatformApprovals = lazy(() => import('./pages/PlatformApprovals'))
 const PlatformUsers = lazy(() => import('./pages/PlatformUsers'))
@@ -101,6 +102,7 @@ function ApplicationRoutes() {
       <Route path="/" element={<Layout />}>
         <Route index element={<AuthLanding />} />
         <Route path="features" element={<FeaturesIndex />} />
+        <Route path="platform/login" element={<PlatformLogin />} />
         <Route path="features/school-management-system" element={<SchoolManagementFeature />} />
         <Route path="features/hospital-management-system" element={<HospitalManagementFeature />} />
         <Route path="features/hospital-management-system/apply" element={<HospitalApplication />} />

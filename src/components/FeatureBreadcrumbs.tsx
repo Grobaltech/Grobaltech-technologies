@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 
 const featureLabels: Record<string, string> = {
   'money-lending': 'Money Lending',
+  'hospital-management-system': 'Hospital Management System',
   'school-management-system': 'School Management System',
   'social-publisher': 'Social Publisher',
 }
@@ -16,6 +17,7 @@ const pageLabels: Record<string, string> = {
 }
 const descriptions: Record<string, string> = {
   'money-lending': 'Manage lending institutions, borrower records, loan applications, approvals, disbursements and repayments with Grobaltech.',
+  'hospital-management-system': 'A connected hospital management platform for patient administration, clinical workflows, diagnostics and hospital operations.',
   'school-management-system': 'A connected school management platform for school registration, administration and school websites.',
   'social-publisher': 'Plan and manage social media publishing for your organisation with Grobaltech Social Publisher.',
 }
@@ -75,7 +77,7 @@ export default function FeatureBreadcrumbs() {
     })
     return () => { document.getElementById('feature-breadcrumb-schema')?.remove() }
   }, [title, description, path, featureSlug, featureName, pageName, parts.join('/')])
-  const items = [{ label: 'Home', to: '/' }]
+  const items = [{ label: 'GROBALTECH Home', to: '/' }]
   if (parts[0] === 'features') {
     items.push({ label: 'Features', to: '/features/' })
     if (featureName && featureSlug) items.push({ label: featureName, to: '/features/' + featureSlug + '/' })

@@ -17,6 +17,7 @@ export default function AccountRegister() {
     if(!isSupabaseConfigured){setError('The Grobaltech account service is not configured. Please contact support.');setBusy(false);return}
     const {data,error}=await supabase.auth.signUp({email:email.trim().toLowerCase(),password,options:{data:{full_name:fullName.trim(),phone:phone.trim(),account_type:'grobaltech_customer'},emailRedirectTo:window.location.origin+'/auth/complete?next=/my-account'}})
     if(error){setError(error.message);setBusy(false);return}
+    if(data.user && !data.user.identities?.length){setError('An account already exists with this email. Please sign in instead.');setBusy(false);return}
     if(data.session){navigate('/my-account',{replace:true});return}
     setMessage('Your account has been created. Check your email to confirm your address, then sign in to manage your applications.')
     setBusy(false)

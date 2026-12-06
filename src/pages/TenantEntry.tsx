@@ -7,7 +7,7 @@ const destinations: Record<string,string> = { school_management:'/schools/dashbo
 export default function TenantEntry({slugOverride}:{slugOverride?:string}={}) {
  const params=useParams(); const slug=slugOverride||params.slug||''
  const [tenant,setTenant]=useState<Tenant|null>(null); const [loading,setLoading]=useState(true); const [error,setError]=useState('')
- useEffect(()=>{let live=true; void (async()=>{const {data,error}=await supabase.from('grobaltech_tenants').select('id,company_name,slug,feature_key,status').eq('slug',slug).maybeSingle();if(!live)return;if(error)setError(error.message);if(data)setTenant(data as Tenant);setLoading(false)})();return()=>{live=false}},[slug])
+ useEffect(()=>{let live=true; void (async()=>{const {data,error}=await supabase.from('grobaltech_public_tenants').select('id,company_name,slug,feature_key,status').eq('slug',slug).maybeSingle();if(!live)return;if(error)setError(error.message);if(data)setTenant(data as Tenant);setLoading(false)})();return()=>{live=false}},[slug])
  if(loading)return <main className="grid min-h-screen place-items-center">Loading company workspace…</main>
  if(error||!tenant)return <main className="grid min-h-screen place-items-center p-6"><section className="rounded-2xl bg-white p-8"><h1 className="text-xl font-bold">Company workspace not found</h1><p className="mt-2 text-sm">{error||'This company link is unavailable.'}</p><Link to="/">Return to Grobaltech</Link></section></main>
  if(tenant.status!=='active')return <main className="grid min-h-screen place-items-center">This workspace is temporarily unavailable.</main>

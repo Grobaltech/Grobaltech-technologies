@@ -22,7 +22,17 @@ import LendingAccounting from '../accounting/LendingAccounting'
 import LendingReports from '../reports/LendingReports'
 import LendingSettings from '../settings/LendingSettings'
 import LoanApplicationRegister from '../loan-applications/LoanApplicationRegister'
-import { useLendingWorkspaceActions } from './useLendingWorkspaceActions'
+import { useExpenseActions } from '../expenses/useExpenseActions'
+import { useBranchActions } from '../branches/useBranchActions'
+import { useHumanResourceActions } from '../hr/useHumanResourceActions'
+import { useBorrowerActions } from '../borrowers/useBorrowerActions'
+import { useLoanProductActions } from '../loan-products/useLoanProductActions'
+import { useLoanApplicationActions } from '../loan-applications/useLoanApplicationActions'
+import { useDisbursementActions } from '../disbursements/useDisbursementActions'
+import { useRepaymentActions } from '../repayments/useRepaymentActions'
+import { useCollectionActions } from '../collections/useCollectionActions'
+import { useInspectionActions } from '../inspections/useInspectionActions'
+import { useLendingPrintActions } from './useLendingPrintActions'
 
 export default function LendingOperations(){
  const navigate=useNavigate()
@@ -96,49 +106,19 @@ export default function LendingOperations(){
   if(!workspaceData.payrollRuns.error)setPayrollRuns((workspaceData.payrollRuns.data||[]) as any[])
  }
  useEffect(()=>{void load()},[])
- const {
- saveExpense,
- reviewExpense,
- markExpensePaid,
- saveBranch,
- toggleBranch,
- saveJobApplication,
- updateJobStatus,
- hireApplicant,
- updateStaffStatus,
- saveDepartment,
- toggleDepartment,
- assignDepartment,
- saveEmployeeProfile,
- markAttendance,
- checkOutAttendance,
- createPayroll,
- updatePayrollItem,
- approvePayroll,
- payPayroll,
- saveBorrower,
- saveProduct,
- toggleProduct,
- decideLoan,
- disburseLoan,
- recordRepayment,
- createFollowup,
- completeFollowup,
- assessLateFee,
- escapePrint,
- printDocument,
- printReceiptRecord,
- printLoanStatement,
- reminderText,
- sendReminder,
- saveInspection,
- saveLoan
- } = useLendingWorkspaceActions({
+ const actionContext={
  institution,userId,userRole,borrowers,products,loans,repayments,monthlyCollected,installments,followups,expenses,branches,staff,jobApplications,departments,attendance,payrollRuns,attendanceDate,
  branchForm,setBranchForm,jobForm,setJobForm,expenseForm,setExpenseForm,showExpense,setShowExpense,expenseStatus,setExpenseStatus,expenseCategory,setExpenseCategory,
  tab,setTab,search,setSearch,showBorrower,setShowBorrower,showLoan,setShowLoan,showProduct,setShowProduct,reviewLoan,setReviewLoan,inspection,setInspection,
  p,setP,busy,setBusy,error,setError,message,setMessage,b,setB,l,setL,setLoans,setBorrowers,load,
- })
+ }
+ const actions={
+ ...useExpenseActions(actionContext),...useBranchActions(actionContext),...useHumanResourceActions(actionContext),
+ ...useBorrowerActions(actionContext),...useLoanProductActions(actionContext),...useLoanApplicationActions(actionContext),
+ ...useDisbursementActions(actionContext),...useRepaymentActions(actionContext),...useCollectionActions(actionContext),
+ ...useInspectionActions(actionContext),...useLendingPrintActions(actionContext),
+ }
+ const {saveExpense,reviewExpense,markExpensePaid,saveBranch,toggleBranch,saveJobApplication,updateJobStatus,hireApplicant,updateStaffStatus,saveDepartment,toggleDepartment,assignDepartment,saveEmployeeProfile,markAttendance,checkOutAttendance,createPayroll,updatePayrollItem,approvePayroll,payPayroll,saveBorrower,saveProduct,toggleProduct,decideLoan,disburseLoan,recordRepayment,createFollowup,completeFollowup,assessLateFee,escapePrint,printDocument,printReceiptRecord,printLoanStatement,reminderText,sendReminder,saveInspection,saveLoan}=actions
  if(!institution&&!error)return <main className="min-h-screen grid place-items-center text-slate-500"><Loader2 className="animate-spin mr-2"/>Loading lending operations…</main>
  return <main className="min-h-screen bg-slate-50"><header className="border-b bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-5"><div><Link to="/features/money-lending/workspace" className="text-xs font-bold text-primary-600">MONEY LENDING</Link><h1 className="mt-1 text-xl font-extrabold">{institution?.name||'Lending workspace'}</h1></div><button onClick={()=>void supabase.auth.signOut().then(()=>navigate('/features/money-lending'))} className="text-sm font-semibold">Sign out</button></div></header>
  <div className="mx-auto max-w-7xl px-4 py-7"><Link to="/features/money-lending/workspace" className="inline-flex items-center gap-2 text-sm text-primary-700"><ArrowLeft size={16}/> Overview</Link>

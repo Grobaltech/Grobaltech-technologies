@@ -82,7 +82,7 @@ export default function PlatformWorkspace() {
     if (!config) return
     setLoading(true); setError('')
     const { data: auth } = await supabase.auth.getUser()
-    if (!auth.user) { navigate('/schools/login?next=/platform/' + section, { replace: true }); return }
+    if (!auth.user) { navigate('/login?next=/platform/' + section, { replace: true }); return }
     const { data: admin, error: adminError } = await supabase.from('platform_admins').select('role,active').eq('user_id', auth.user.id).maybeSingle()
     if (adminError || !admin?.active || admin.role !== 'super_admin') {
       setAuthorized(false); setLoading(false); return

@@ -29,10 +29,12 @@ export default function Header() {
   useEffect(() => {
     if (!open) return
     const previousOverflow = document.body.style.overflow
+    const previousRootOverflow = document.documentElement.style.overflow
     document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
     const handleKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
     window.addEventListener('keydown', handleKeyDown)
-    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', handleKeyDown) }
+    return () => { document.body.style.overflow = previousOverflow; document.documentElement.style.overflow = previousRootOverflow; window.removeEventListener('keydown', handleKeyDown) }
   }, [open])
 
   useEffect(() => {

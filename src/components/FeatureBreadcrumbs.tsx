@@ -87,7 +87,7 @@ export default function FeatureBreadcrumbs() {
     <nav aria-label="Breadcrumb" className="border-b border-slate-200 bg-slate-50">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-3 text-xs sm:px-6 lg:px-8">
         {items.map((item, index) => (
-          <span key={item.to + item.label} className="inline-flex items-center gap-2">
+          <span key={item.to + item.label} className="inline-flex min-w-0 max-w-full items-center gap-2">
             {index > 0 && <span aria-hidden="true" className="text-primary-300">/</span>}
             {index === items.length - 1
               ? <span aria-current="page" className="font-semibold text-slate-700">{item.label}</span>

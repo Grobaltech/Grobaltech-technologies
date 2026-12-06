@@ -14,6 +14,7 @@ export type Borrower = {
 export type Product = {
   id: string
   name: string
+  description?: string | null
   min_amount: number
   max_amount: number
   currency_code: string

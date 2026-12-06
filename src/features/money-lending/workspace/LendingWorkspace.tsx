@@ -12,7 +12,6 @@ import CollectionsManagement from '../collections/CollectionsManagement'
 import RepaymentRegister from '../repayments/RepaymentRegister'
 import ExpenseManagement from '../expenses/ExpenseManagement'
 import HumanResources from '../hr/HumanResources'
-import EmployeeRegister from '../hr/employees/EmployeeRegister'
 import InspectionManagement from '../inspections/InspectionManagement'
 import ApprovalQueue from '../approvals/ApprovalQueue'
 import DisbursementManagement from '../disbursements/DisbursementManagement'
@@ -91,7 +90,7 @@ export default function LendingOperations(){
   const [expenseResult,branchResult,staffResult,jobResult]=await Promise.all([
    supabase.from('lending_expenses').select('id,expense_date,branch_id,category,description,payee,amount,currency_code,payment_method,payment_reference,receipt_url,status,notes,created_by,approved_by,approved_at,paid_by,paid_at,created_at').eq('institution_id',inst.id).order('expense_date',{ascending:false}).limit(1000),
    supabase.from('lending_branches').select('id,name,branch_code,district,address,phone,email,active,opened_on,manager_staff_id').eq('institution_id',inst.id).order('name'),
-   supabase.from('lending_staff_profiles').select('id,user_id,branch_id,full_name,phone,email,role,employment_status,employment_type,start_date,salary_amount,salary_currency,active').eq('institution_id',inst.id).order('full_name'),
+   supabase.from('lending_staff_profiles').select('id,user_id,branch_id,department_id,employee_number,job_title,full_name,phone,email,role,employment_status,employment_type,start_date,contract_start_date,contract_end_date,salary_amount,salary_currency,salary_frequency,active').eq('institution_id',inst.id).order('full_name'),
    supabase.from('lending_job_applications').select('id,branch_id,full_name,email,phone,position_applied,experience_years,education_level,district,address,resume_url,application_date,interview_date,status,interview_notes,reviewer_notes,hired_staff_id').eq('institution_id',inst.id).order('application_date',{ascending:false})
   ])
   if(expenseResult.error)setError(expenseResult.error.message);else setExpenses((expenseResult.data||[]) as any[])

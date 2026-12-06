@@ -1,7 +1,8 @@
-# Academic subject policy services
+# Academic services
 
-The O-Level subject-selection persistence and retrieval logic lives in `services/subject-policy.service.ts`.
+- `subject-policy.service.ts` loads and saves the school's O-Level subject-selection policy.
+- `academic-workflow.service.ts` loads the data required by class enrolment, teacher allocation, timetabling, assessments, marks and report-card screens.
 
-The screen retains the 8-compulsory plus learner-selected elective policy, validation, user feedback, and the `canManage` presentation/interaction gate. The service preserves the existing Supabase tables, query filters, conflict target and payload fields. No schema changes are included.
+The React screens retain presentation, local state, academic calculations, validation and user feedback. The service functions preserve the existing Supabase tables, RPC, selected columns, storage bucket, school filters and existing non-fatal staff-directory behavior. No schema changes are included.
 
-All school-specific reads and writes retain the `school_id` scope and continue to rely on Supabase Row Level Security for authorization.
+Write operations will continue moving into this folder as the academic workflow is refactored. Supabase Row Level Security remains the authoritative tenant and permission boundary.

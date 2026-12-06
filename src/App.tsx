@@ -59,9 +59,11 @@ const HospitalAssets = lazy(() => import('./features/hospital/assets/HospitalAss
 const HospitalIncentives = lazy(() => import('./features/hospital/incentives/HospitalIncentives'))
 const HospitalProcurement = lazy(() => import('./features/hospital/inventory/HospitalProcurement'))
 const HospitalHelpdesk = lazy(() => import('./features/hospital/helpdesk/HospitalHelpdesk'))
+const TenantEntry = lazy(() => import('./pages/TenantEntry'))
 
 function HostDomainRouter() {
   const [schoolSlug, setSchoolSlug] = useState<string | null>(null)
+  const [tenantSlug, setTenantSlug] = useState<string | null>(null)
   const [checked, setChecked] = useState(false)
 
   useEffect(() => {
@@ -74,6 +76,10 @@ function HostDomainRouter() {
     let active = true
     void (async () => {
       try {
+        const { data: tenantDomain } = await supabase.from('grobaltech_tenant_domains').select('tenant_id,grobaltech_tenants!inner(slug,status)').eq('hostname', hostname).eq('status', 'active').maybeSingle()
+        if (!active) return
+        const tenant = (tenantDomain as any)?.grobaltech_tenants
+        if (tenant?.status === 'active' && tenant?.slug) { setTenantSlug(tenant.slug); setChecked(true); return }
         const { data, error } = await supabase.rpc('resolve_school_website', { p_hostname: hostname })
         if (!active) return
         if (!error && typeof data === 'string' && data) setSchoolSlug(data)
@@ -88,6 +94,7 @@ function HostDomainRouter() {
 
   if (!checked) return <main className="grid min-h-screen place-items-center bg-slate-50 text-sm font-semibold text-slate-500">Loading your website…</main>
   if (window.location.pathname.startsWith('/reports/verify/')) return <ApplicationRoutes />
+  if (tenantSlug) return <TenantEntry slugOverride={tenantSlug} />
   if (schoolSlug) return (window.location.pathname === '/login' || window.location.pathname === '/login/') ? <SchoolLogin schoolSlug={schoolSlug} /> : <SchoolWebsite slugOverride={schoolSlug} />
   return <ApplicationRoutes />
 }
@@ -127,6 +134,7 @@ function ApplicationRoutes() {
 
       {/* Authenticated platform administration and school-specific portals remain focused workspaces. */}
       <Route path="/reports/verify/:token" element={<SchoolReportVerification />} />
+      <Route path="/tenant/:slug" element={<TenantEntry />} />
       <Route path="/hospital/:slug/operations" element={<HospitalOperations />} />
       <Route path="/hospital/:slug/laboratory" element={<HospitalLaboratory />} />
       <Route path="/hospital/:slug/radiology" element={<HospitalRadiology />} />

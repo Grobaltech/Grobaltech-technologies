@@ -1,5 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { loadLendingWorkspaceIdentity } from '../features/money-lending/shared/services/institutionService'
 
 const featureLabels: Record<string, string> = {
   'money-lending': 'Money Lending',
@@ -31,11 +32,20 @@ function labelFor(segment: string) {
 }
 export default function FeatureBreadcrumbs() {
   const location = useLocation()
+  const [companyName, setCompanyName] = useState('')
   const path = canonicalPath(location.pathname).replace(/\/+$/, '') || '/'
   const parts = path.split('/').filter(Boolean)
   const featureSlug = parts[0] === 'features' ? parts[1] : undefined
   const featureName = featureSlug ? featureLabels[featureSlug] : undefined
   const pageName = featureName && parts.length > 2 ? labelFor(parts[2]) : undefined
+  useEffect(() => {
+    if (featureSlug !== 'money-lending' || parts[2] !== 'workspace') { setCompanyName(''); return }
+    let active = true
+    void loadLendingWorkspaceIdentity().then(identity => {
+      if (active) setCompanyName(identity.institution?.name || '')
+    }).catch(() => { if (active) setCompanyName('') })
+    return () => { active = false }
+  }, [featureSlug, path])
   const title = featureName
     ? (pageName ? pageName + ' | ' + featureName : featureName) + ' | Grobaltech Technologies'
     : 'Features | Grobaltech Technologies'
@@ -61,6 +71,7 @@ export default function FeatureBreadcrumbs() {
     if (parts[0] === 'features') {
       crumbs.push({ name: 'Features', item: window.location.origin + '/features/' })
       if (featureName && featureSlug) crumbs.push({ name: featureName, item: window.location.origin + '/features/' + featureSlug + '/' })
+      if (companyName && pageName === 'Workspace') crumbs.push({ name: companyName, item: canonicalUrl })
       if (pageName) crumbs.push({ name: pageName, item: canonicalUrl })
     }
     let schema = document.getElementById('feature-breadcrumb-schema')
@@ -76,11 +87,12 @@ export default function FeatureBreadcrumbs() {
       itemListElement: crumbs.map((crumb, index) => ({ '@type': 'ListItem', position: index + 1, name: crumb.name, item: crumb.item })),
     })
     return () => { document.getElementById('feature-breadcrumb-schema')?.remove() }
-  }, [title, description, path, featureSlug, featureName, pageName, parts.join('/')])
+  }, [title, description, path, featureSlug, featureName, pageName, companyName, parts.join('/')])
   const items = [{ label: 'Home', to: '/' }]
   if (parts[0] === 'features') {
     items.push({ label: 'Features', to: '/features/' })
     if (featureName && featureSlug) items.push({ label: featureName, to: '/features/' + featureSlug + '/' })
+    if (companyName && pageName === 'Workspace') items.push({ label: companyName, to: path })
     if (pageName) items.push({ label: pageName, to: path })
   }
   return (

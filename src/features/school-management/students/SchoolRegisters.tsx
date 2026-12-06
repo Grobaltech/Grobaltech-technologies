@@ -2,13 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ClipboardList, Printer, Plus, RefreshCw } from 'lucide-react'
 import { loadSchoolRegisterData, loadAttendanceRange, saveClassAttendance, createPrefectAppointment, endPrefectAppointment } from './services/registers.service'
+import type { RegisterClass as ClassRow, RegisterStudent as Student, RegisterEnrolment as Enrolment, RegisterTerm as Term, PrefectAppointment as Prefect } from './services/registers.service'
 
 type Props={section:'registers'|'prefects';schoolId:string;primaryColor:string}
-type Student={id:string;person_id:string;admission_no:string|null;name:string}
-type ClassRow={id:string;name:string;level_code:string}
-type Enrolment={student_id:string;class_id:string;academic_year_id:string;status:string;roll_number:string|null}
-type Prefect={id:string;student_id:string;class_id:string;academic_year_id:string;title:string;appointment_type:string;appointed_on:string;ends_on:string|null;active:boolean;notes:string|null}
-type Term={id:string;academic_year_id:string;number:number;starts_on:string;ends_on:string;status:'open'|'closed'}
+
 const field='w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-400'
 const button='inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50'
 const prefectTypes=[['head_prefect','Head Prefect'],['deputy_head_prefect','Deputy Head Prefect'],['school_prefect','School Prefect'],['class_prefect','Class Prefect'],['games_prefect','Games Prefect'],['dining_prefect','Dining Prefect'],['library_prefect','Library Prefect'],['health_prefect','Health Prefect'],['other','Other']]

@@ -74,11 +74,7 @@ export default function HospitalApplication() {
       setError(insertError.code === '23505' ? 'That requested hospital web address is already reserved. Change the hospital name or contact support.' : insertError.message)
       return
     }
-    if (submitted) {
-      setApplications(current => [submitted as ExistingApplication, ...current])
-      const { error: centralError } = await supabase.from('grobaltech_applications').insert({ user_id: userId, feature_key: 'hospital_management', application_name: submitted.institution_name, status: submitted.status || 'pending', source_record_id: submitted.id, source_table: 'hospital_applications', details: form })
-      if (centralError && centralError.code !== '23505') console.error('Central application index sync failed:', centralError.message)
-    }
+    if (submitted) setApplications(current => [submitted as ExistingApplication, ...current])
     setMessage('Your hospital application has been received. Grobaltech will review it before creating the hospital workspace.')
     setForm(initialForm)
   }

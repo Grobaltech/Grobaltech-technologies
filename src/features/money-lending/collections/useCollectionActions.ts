@@ -3,7 +3,7 @@ import { money } from '../shared/utils/format'
 
 /** collections domain actions extracted from the lending workspace. */
 export function useCollectionActions(context: any) {
- const { institution, userId, setBusy, error, setError, message, setMessage, load } = context
+ const { institution, userId, setBusy, setError, setMessage, load } = context
  
  async function createFollowup(loan:any){
   if(!institution)return

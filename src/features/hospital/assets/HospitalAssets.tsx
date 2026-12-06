@@ -40,7 +40,7 @@ export default function HospitalAssets(){
   const isAdmin=m.some(x=>['hospital_owner','hospital_admin'].includes(x.role));setHospital(h.id);setAdmin(isAdmin);await load(h.id)
  })()},[slug,load])
  const refresh=()=>hospital&&void load(hospital)
- const act=async(fn:()=>any,msg:string)=>{setSaving(true);setError('');setNotice('');const r=await fn();setSaving(false);if(r.error)setError(r.error.message);else{setNotice(msg);await load(hospital,admin)}}
+ const act=async(fn:()=>any,msg:string)=>{setSaving(true);setError('');setNotice('');const r=await fn();setSaving(false);if(r.error)setError(r.error.message);else{setNotice(msg);await load(hospital)}}
  const addCategory=(e:FormEvent)=>{e.preventDefault();return act(()=>supabase.from('hospital_asset_categories').insert({hospital_id:hospital,...category,default_useful_life_months:Number(category.default_useful_life_months),created_by:user}),'Asset category created.')}
  const addAsset=(e:FormEvent)=>{e.preventDefault();return act(()=>supabase.from('hospital_fixed_assets').insert({hospital_id:hospital,...asset,department_id:asset.department_id||null,assigned_employee_id:asset.assigned_employee_id||null,acquisition_cost:Number(asset.acquisition_cost),residual_value:Number(asset.residual_value),useful_life_months:Number(asset.useful_life_months),created_by:user}),'Asset registered.')}
  const addMaintenance=(e:FormEvent)=>{e.preventDefault();return act(()=>supabase.from('hospital_asset_maintenance').insert({hospital_id:hospital,...maint,scheduled_for:maint.scheduled_for||null,cost:Number(maint.cost),reported_by:user}),'Maintenance request recorded.')}

@@ -3,7 +3,7 @@ import { money } from '../shared/utils/format'
 
 /** repayments domain actions extracted from the lending workspace. */
 export function useRepaymentActions(context: any) {
- const { institution, setBusy, error, setError, message, setMessage, load } = context
+ const { institution, setBusy, setError, setMessage, load } = context
  
  async function recordRepayment(loan:any){
   if(!institution)return
@@ -27,5 +27,5 @@ export function useRepaymentActions(context: any) {
   setBusy(false)
  }
 
- return { recordRepayment, printReceiptRecord, printLoanStatement }
+ return { recordRepayment }
 }

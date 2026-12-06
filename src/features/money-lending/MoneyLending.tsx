@@ -67,9 +67,10 @@ function PlatformAdmin(){
         try{const payload=await context.json();failure=[payload.error,payload.diagnostic,payload.project_host&&('Function project: '+payload.project_host)].filter(Boolean).join(' · ')||failure}catch{}
       }
     }
+    await load();
     if(error||data?.error)setError('Application is approved, but company provisioning failed: '+(failure||'Unknown error'));
     else setNotice('Company workspace provisioned successfully: '+(data?.path||row.github_folder_path||'GitHub folder')+' · '+(data?.access_url||row.access_url||''));
-    await load();setBusy('');
+    setBusy('');
   }
   async function approve(row:any){
     if(row.source_table!=='lending_applications'||!row.source_record_id){setError('This application is missing its linked lending record. Please contact platform support.');return}
@@ -77,14 +78,17 @@ function PlatformAdmin(){
     const {error}=await supabase.rpc('approve_lending_application',{p_application_id:row.source_record_id});
     if(error){setError(error.message);setBusy('');return}
     const {data:central,error:lookupError}=await supabase.from('grobaltech_applications').select('id,status').eq('id',row.id).maybeSingle();
+    let approvalError='';
     if(lookupError||central?.status!=='approved'){
-      setNotice('Lender approved. Grobaltech status is still synchronising; refresh and use the provisioning retry action shortly.');
+      approvalError='Lender approved. Grobaltech status is still synchronising; refresh and use the provisioning retry action shortly.';
     }else{
       const {data,error:provisionError}=await supabase.functions.invoke('provision-company-github',{body:{application_id:row.id}});
-      if(provisionError||data?.error)setError('Lender approved, but company provisioning failed: '+(data?.error||provisionError?.message||'Unknown error'));
+      if(provisionError||data?.error)approvalError='Lender approved, but company provisioning failed: '+(data?.error||provisionError?.message||'Unknown error');
       else setNotice('Lender approved and company workspace provisioned: '+(data?.path||'GitHub folder')+' · '+(data?.access_url||''));
     }
-    await load();setBusy('');
+    await load();
+    if(approvalError)setError(approvalError);
+    setBusy('');
   }
   return <main className="min-h-screen bg-slate-50 p-4 sm:p-8"><div className="mx-auto max-w-6xl"><Link to="/platform" className="text-sm font-bold text-primary-600">← Platform dashboard</Link><div className="mt-4 flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-extrabold">Money Lending institution applications</h1><p className="mt-2 text-sm text-slate-500">Central Grobaltech application queue · {rows.length} request(s)</p></div><button onClick={()=>void load()} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700">Refresh applications</button></div>
   <Notice error={error} success={notice}/>

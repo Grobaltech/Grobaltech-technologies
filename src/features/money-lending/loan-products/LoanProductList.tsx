@@ -6,9 +6,10 @@ type Props = {
   busy: string | boolean
   cardClass: string
   onToggle: (product: Product) => void
+  onEdit: (product: Product) => void
 }
 
-export default function LoanProductList({ products, busy, cardClass, onToggle }: Props) {
+export default function LoanProductList({ products, busy, cardClass, onToggle, onEdit }: Props) {
   return (
     <section className={cardClass + ' mt-5'}>
       <div className="flex items-center justify-between">
@@ -21,7 +22,7 @@ export default function LoanProductList({ products, busy, cardClass, onToggle }:
             <thead className="text-xs text-slate-500">
               <tr>
                 <th className="p-3">Product</th><th className="p-3">Amount range</th><th className="p-3">Term</th>
-                <th className="p-3">Interest</th><th className="p-3">Repayment</th><th className="p-3">Status</th><th className="p-3">Action</th>
+                <th className="p-3">Interest</th><th className="p-3">Repayment</th><th className="p-3">Status</th><th className="p-3">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -34,9 +35,9 @@ export default function LoanProductList({ products, busy, cardClass, onToggle }:
                   <td className="p-3 capitalize">{product.repayment_frequency === 'bullet' ? 'At end of term' : product.repayment_frequency === 'biweekly' ? 'Fortnightly' : product.repayment_frequency}</td>
                   <td className="p-3 capitalize">{product.active ? 'Active' : 'Inactive'}</td>
                   <td className="p-3">
-                    <button disabled={busy === product.id} onClick={() => onToggle(product)} className="rounded-lg border px-3 py-1.5 text-xs font-semibold">
+                    <div className="flex flex-wrap gap-2"><button type="button" onClick={() => onEdit(product)} className="rounded-lg border border-primary-200 px-3 py-1.5 text-xs font-semibold text-primary-700 hover:bg-primary-50">Edit</button><button type="button" disabled={busy === product.id} onClick={() => onToggle(product)} className="rounded-lg border px-3 py-1.5 text-xs font-semibold">
                       {busy === product.id ? 'Saving…' : product.active ? 'Deactivate' : 'Activate'}
-                    </button>
+                    </button></div>
                   </td>
                 </tr>
               ))}

@@ -21,7 +21,7 @@ export default function LoanProductList({ products, busy, cardClass, onToggle }:
             <thead className="text-xs text-slate-500">
               <tr>
                 <th className="p-3">Product</th><th className="p-3">Amount range</th><th className="p-3">Term</th>
-                <th className="p-3">Interest</th><th className="p-3">Status</th><th className="p-3">Action</th>
+                <th className="p-3">Interest</th><th className="p-3">Repayment</th><th className="p-3">Status</th><th className="p-3">Action</th>
               </tr>
             </thead>
             <tbody>
@@ -31,6 +31,7 @@ export default function LoanProductList({ products, busy, cardClass, onToggle }:
                   <td className="p-3">{money(product.min_amount, product.currency_code)} – {money(product.max_amount, product.currency_code)}</td>
                   <td className="p-3">{product.term_days} days</td>
                   <td className="p-3">{product.interest_rate}% · {product.interest_method.replaceAll('_', ' ')}</td>
+                  <td className="p-3 capitalize">{product.repayment_frequency === 'bullet' ? 'At end of term' : product.repayment_frequency === 'biweekly' ? 'Fortnightly' : product.repayment_frequency}</td>
                   <td className="p-3 capitalize">{product.active ? 'Active' : 'Inactive'}</td>
                   <td className="p-3">
                     <button disabled={busy === product.id} onClick={() => onToggle(product)} className="rounded-lg border px-3 py-1.5 text-xs font-semibold">

@@ -34,7 +34,26 @@ create policy "Platform admins can view all Grobaltech applications"
     select 1 from public.platform_admins pa
     where pa.user_id = auth.uid() and pa.active = true
   ));
-grant select, insert on public.grobaltech_applications to authenticated;
+drop policy if exists "Platform admins can update Grobaltech applications" on public.grobaltech_applications;
+create policy "Platform admins can update Grobaltech applications"
+  on public.grobaltech_applications for update to authenticated
+  using (exists (select 1 from public.platform_admins pa where pa.user_id = auth.uid() and pa.active = true))
+  with check (exists (select 1 from public.platform_admins pa where pa.user_id = auth.uid() and pa.active = true));
+grant select, insert, update on public.grobaltech_applications to authenticated;
+
+-- Social Publisher applications now belong to a signed-in Grobaltech customer.
+alter table public.social_applications
+  add column if not exists applicant_user_id uuid references auth.users(id) on delete cascade;
+drop policy if exists "social public application intake" on public.social_applications;
+drop policy if exists "social applicants can submit their applications" on public.social_applications;
+create policy "social applicants can submit their applications"
+  on public.social_applications for insert to authenticated
+  with check (applicant_user_id = auth.uid() and status = 'pending' and reviewed_by is null and reviewed_at is null);
+drop policy if exists "social applicants can view their applications" on public.social_applications;
+create policy "social applicants can view their applications"
+  on public.social_applications for select to authenticated
+  using (applicant_user_id = auth.uid());
+grant select, insert on public.social_applications to authenticated;
 
 -- Keep the cross-feature account dashboard synchronized with existing
 -- application tables without replacing their feature-specific workflows.

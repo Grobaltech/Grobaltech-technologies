@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import PasswordInput from '../components/PasswordInput'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Building2, LogIn, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -42,7 +43,7 @@ export default function PlatformLogin() {
       {error && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <div className="mt-6 space-y-4">
         <label className="block text-sm font-bold text-slate-700">Work email<input className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-primary-500 focus:ring-4 focus:ring-primary-100" type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="username"/></label>
-        <label className="block text-sm font-bold text-slate-700">Password<input className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-primary-500 focus:ring-4 focus:ring-primary-100" type="password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="current-password"/></label>
+        <label className="block text-sm font-bold text-slate-700">Password<PasswordInput className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-primary-500 focus:ring-4 focus:ring-primary-100" value={password} onChange={setPassword} required autoComplete="current-password" /></label>
         <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-full bg-primary-600 px-5 py-3.5 font-extrabold text-white transition hover:bg-primary-700 disabled:opacity-60">{busy?'Signing in…':'Sign in to Grobaltech'} <LogIn size={17}/></button>
       </div>
       <div className="mt-6 flex items-center justify-between gap-3 text-xs font-bold text-slate-500"><Link to="/" className="inline-flex items-center gap-1 hover:text-primary-700"><ArrowLeft size={14}/> Corporate home</Link><span className="inline-flex items-center gap-1 text-slate-400"><ShieldCheck size={14}/> Restricted access</span></div>

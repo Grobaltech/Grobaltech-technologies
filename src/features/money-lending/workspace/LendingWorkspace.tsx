@@ -233,12 +233,28 @@ export default function LendingOperations(){
   if(!['director','accountant'].includes(userRole)){setError('Only the institution director or accountant can prepare payroll.');return}
   const eligible=staff.filter(person=>person.active&&Number(person.salary_amount)>0&&String(person.salary_currency||'UGX').toUpperCase()===form.currency_code)
   if(!eligible.length){setError('No active employees have a salary recorded in '+form.currency_code+'.');return}
-  const gross=eligible.reduce((sum,person)=>sum+Number(person.salary_amount||0),0)
+  const periodStart=new Date(form.period_start+'T00:00:00Z')
+  const periodEnd=new Date(form.period_end+'T00:00:00Z')
+  const periodDays=Math.floor((periodEnd.getTime()-periodStart.getTime())/86400000)+1
+  if(!Number.isFinite(periodDays)||periodDays<1){setError('Payroll period dates are invalid.');return}
+  const salaryForPeriod=(person:any)=>{
+   const amount=Number(person.salary_amount||0);const frequency=person.salary_frequency||'monthly'
+   if(frequency==='daily')return Math.round(amount*periodDays*100)/100
+   if(frequency==='weekly')return Math.round(amount*periodDays/7*100)/100
+   let total=0
+   for(let day=new Date(periodStart);day<=periodEnd;day.setUTCDate(day.getUTCDate()+1)){
+    const daysInMonth=new Date(Date.UTC(day.getUTCFullYear(),day.getUTCMonth()+1,0)).getUTCDate()
+    total+=amount/daysInMonth
+   }
+   return Math.round(total*100)/100
+  }
+  const salaries=eligible.map(person=>({person,base_salary:salaryForPeriod(person)}))
+  const gross=salaries.reduce((sum,row)=>sum+row.base_salary,0)
   if(!window.confirm('Create a draft payroll for '+eligible.length+' employees totalling '+money(gross,form.currency_code)+'?'))return
   setBusy(true);setError('');setMessage('')
   const {data:run,error:runError}=await supabase.from('lending_payroll_runs').insert({institution_id:institution.id,period_start:form.period_start,period_end:form.period_end,pay_date:form.pay_date,currency_code:form.currency_code,status:'draft',gross_total:gross,deductions_total:0,net_total:gross,prepared_by:userId}).select('id').single()
   if(runError){setError(runError.message);setBusy(false);return}
-  const items=eligible.map(person=>({institution_id:institution.id,payroll_run_id:run.id,staff_id:person.id,employee_name:person.full_name,employee_number:person.employee_number||null,role_title:person.job_title||person.role||null,base_salary:Number(person.salary_amount),allowances:0,deductions:0,net_pay:Number(person.salary_amount)}))
+  const items=salaries.map(({person,base_salary})=>({institution_id:institution.id,payroll_run_id:run.id,staff_id:person.id,employee_name:person.full_name,employee_number:person.employee_number||null,role_title:person.job_title||person.role||null,base_salary,allowances:0,deductions:0,net_pay:base_salary}))
   const {error:itemError}=await supabase.from('lending_payroll_items').insert(items)
   if(itemError){await supabase.from('lending_payroll_runs').delete().eq('id',run.id).eq('institution_id',institution.id);setError(itemError.message)}
   else{setMessage('Draft payroll created. Review the employee amounts before approval.');await load()}

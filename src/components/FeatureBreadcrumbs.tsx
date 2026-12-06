@@ -82,14 +82,14 @@ export default function FeatureBreadcrumbs() {
     if (pageName) items.push({ label: pageName, to: path })
   }
   return (
-    <nav aria-label="Breadcrumb" className="border-b border-[#eadfce] bg-[#f7f1e8]">
+    <nav aria-label="Breadcrumb" className="border-b border-slate-200 bg-slate-50">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-3 text-xs sm:px-6 lg:px-8">
         {items.map((item, index) => (
           <span key={item.to + item.label} className="inline-flex items-center gap-2">
-            {index > 0 && <span aria-hidden="true" className="text-[#b59a7e]">/</span>}
+            {index > 0 && <span aria-hidden="true" className="text-primary-300">/</span>}
             {index === items.length - 1
-              ? <span aria-current="page" className="font-semibold text-[#5b4636]">{item.label}</span>
-              : <Link to={item.to} className="font-medium text-[#8a6d52] transition hover:text-[#3f3025]">{item.label}</Link>}
+              ? <span aria-current="page" className="font-semibold text-slate-700">{item.label}</span>
+              : <Link to={item.to} className="font-medium text-primary-600 transition hover:text-primary-800">{item.label}</Link>}
           </span>
         ))}
       </div>

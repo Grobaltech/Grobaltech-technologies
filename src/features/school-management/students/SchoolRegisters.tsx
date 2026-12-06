@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ClipboardList, Printer, Plus, RefreshCw } from 'lucide-react'
-import { supabase } from '../../../lib/supabase'
+import { loadSchoolRegisterData, loadAttendanceRange, saveClassAttendance, createPrefectAppointment, endPrefectAppointment } from './services/registers.service'
 
 type Props={section:'registers'|'prefects';schoolId:string;primaryColor:string}
 type Student={id:string;person_id:string;admission_no:string|null;name:string}
@@ -21,30 +21,11 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
  async function load(){
   setLoading(true);setError('')
   try{
-   const [c,y,s,e,t]=await Promise.all([
-    supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('level_code'),
-    supabase.from('academic_years').select('id,name').eq('school_id',schoolId).order('starts_on',{ascending:false}),
-    supabase.from('students').select('id,person_id,admission_no').eq('school_id',schoolId).eq('status','enrolled'),
-    supabase.from('school_student_enrolments').select('student_id,class_id,academic_year_id,status,roll_number').eq('school_id',schoolId).eq('status','active'),
-    supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on,status').eq('school_id',schoolId).order('number')
-   ])
-   for(const r of [c,y,s,e,t])if(r.error)throw r.error
-   const peopleIds=(s.data||[]).map(x=>x.person_id)
-   const p=peopleIds.length?await supabase.from('persons').select('id,first_name,last_name,other_names').eq('school_id',schoolId).in('id',peopleIds):{data:[],error:null}
-   if(p.error)throw p.error
-   const names=new Map((p.data||[]).map(x=>[x.id,[x.first_name,x.other_names,x.last_name].filter(Boolean).join(' ')]))
-   setClasses((c.data||[]) as ClassRow[]);setYears((y.data||[]) as {id:string;name:string}[])
-   setStudents((s.data||[]).map(x=>({...x,name:names.get(x.person_id)||'Learner'})))
-   setEnrolments((e.data||[]) as Enrolment[]);setTerms((t.data||[]) as Term[])
-   if(!classId&&c.data?.length)setClassId(c.data[0].id)
-   if(!yearId&&y.data?.length)setYearId(y.data[0].id)
-   if(section==='registers'){
-    // Date-range attendance is loaded by the range effect below.
-   }else{
-    const q=await supabase.from('school_prefect_appointments').select('id,student_id,class_id,academic_year_id,title,appointment_type,appointed_on,ends_on,active,notes').eq('school_id',schoolId).order('active',{ascending:false}).order('appointed_on',{ascending:false})
-    if(q.error)throw q.error
-    setPrefects((q.data||[]) as Prefect[])
-   }
+   const data=await loadSchoolRegisterData(schoolId,section!=='registers')
+   setClasses(data.classes);setYears(data.years);setStudents(data.students)
+   setEnrolments(data.enrolments);setTerms(data.terms);setPrefects(data.prefects)
+   if(!classId&&data.classes.length)setClassId(data.classes[0].id)
+   if(!yearId&&data.years.length)setYearId(data.years[0].id)
   }catch(e){setError(e instanceof Error?e.message:'Unable to load class records.')}
   finally{setLoading(false)}
  }
@@ -57,7 +38,7 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
   const d=new Date(date+'T00:00:00');const day=(d.getDay()+6)%7;const monday=new Date(d);monday.setDate(d.getDate()-day);const sunday=new Date(monday);sunday.setDate(monday.getDate()+6);return {from:monday.toISOString().slice(0,10),to:sunday.toISOString().slice(0,10)}
  },[period,date,selectedTerm?.id,selectedTerm?.starts_on,selectedTerm?.ends_on])
  const dates=useMemo(()=>{const out:string[]=[];const d=new Date(range.from+'T00:00:00');const last=new Date(range.to+'T00:00:00');while(d<=last&&out.length<40){out.push(d.toISOString().slice(0,10));d.setDate(d.getDate()+1)}return out},[range.from,range.to])
- useEffect(()=>{if(section!=='registers'||!schoolId||!range.from||!range.to)return;let live=true;void supabase.from('student_attendance_records').select('student_id,attendance_date,status').eq('school_id',schoolId).gte('attendance_date',range.from).lte('attendance_date',range.to).eq('session_type',session).then(({data,error})=>{if(!live)return;if(error)setError(error.message);else setAttendance(Object.fromEntries((data||[]).map(x=>[x.student_id+':'+x.attendance_date,x.status==='present'||x.status==='late']))) });return()=>{live=false}},[schoolId,section,range.from,range.to,session])
+ useEffect(()=>{if(section!=='registers'||!schoolId||!range.from||!range.to)return;let live=true;void loadAttendanceRange(schoolId,range.from,range.to,session).then(setAttendance).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load attendance.')});return()=>{live=false}},[schoolId,section,range.from,range.to,session])
 
  const isAttendanceDateLocked=(day:string)=>terms.some(term=>term.status==='closed'&&day>=term.starts_on&&day<=term.ends_on)
  const classStudents=useMemo(()=>enrolments.filter(x=>x.class_id===classId&&x.academic_year_id===yearId).map(e=>({...students.find(s=>s.id===e.student_id)!,roll_number:e.roll_number})).filter(x=>x.id).sort((a,b)=>(a.roll_number||'').localeCompare(b.roll_number||'')||a.name.localeCompare(b.name)),[enrolments,students,classId,yearId])
@@ -70,8 +51,7 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
    const editableDates=dates.filter(day=>!isAttendanceDateLocked(day))
    const rows=classStudents.flatMap(s=>editableDates.map(day=>({school_id:schoolId,student_id:s.id,attendance_date:day,session_type:session,status:attendance[s.id+':'+day]?'present':'absent'})))
    if(!rows.length)throw new Error('All dates in this register belong to closed terms. Attendance history is locked.')
-   const r=await supabase.from('student_attendance_records').upsert(rows,{onConflict:'school_id,student_id,attendance_date,session_type'})
-   if(r.error)throw r.error
+   await saveClassAttendance(rows)
    setNotice('Class attendance saved for '+editableDates.length+' open days.'+(editableDates.length<dates.length?' Closed-term dates were skipped.':''))
   }catch(e){setError(e instanceof Error?e.message:'Unable to save attendance.')}
   finally{setSaving(false)}
@@ -79,8 +59,7 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
  async function appointPrefect(e:FormEvent){
   e.preventDefault();setSaving(true);setError('');setNotice('')
   try{
-   const r=await supabase.from('school_prefect_appointments').insert({school_id:schoolId,...prefectForm,class_id:classId,academic_year_id:yearId,ends_on:prefectForm.ends_on||null,notes:prefectForm.notes||null})
-   if(r.error)throw r.error
+   await createPrefectAppointment({school_id:schoolId,...prefectForm,class_id:classId,academic_year_id:yearId,ends_on:prefectForm.ends_on||null,notes:prefectForm.notes||null})
    setNotice('Prefect appointment saved.')
    setPrefectForm(x=>({...x,student_id:'',notes:''}))
    await load()
@@ -88,8 +67,7 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
   finally{setSaving(false)}
  }
  async function endAppointment(id:string){
-  setSaving(true);const r=await supabase.from('school_prefect_appointments').update({active:false}).eq('id',id).eq('school_id',schoolId)
-  if(r.error)setError(r.error.message);else{setNotice('Prefect appointment ended.');await load()}setSaving(false)
+  setSaving(true);try{await endPrefectAppointment(id,schoolId);setNotice('Prefect appointment ended.');await load()}catch(e){setError(e instanceof Error?e.message:'Unable to end prefect appointment.')}finally{setSaving(false)}
  }
  if(loading)return <div className="grid min-h-56 place-items-center text-sm text-slate-500"><RefreshCw className="animate-spin" size={22}/>Loading school records…</div>
  return <div className="space-y-5">

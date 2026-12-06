@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import {
   CalendarDays, CheckCircle2, FileHeart, Hospital, Package, ReceiptText, Droplet, BookOpen, HeartPulse, Baby, Scissors, ListOrdered, ClipboardCheck,
   LayoutDashboard, LogOut, Menu, Plus, RefreshCw, Search,
@@ -37,11 +37,15 @@ const pretty = (value: string) => value.replaceAll('_', ' ').replace(/\b\w/g, c 
 
 export default function HospitalWorkspace() {
   const { slug = '' } = useParams()
+  const location = useLocation()
   const [user, setUser] = useState<{ id: string; email: string } | null>(null)
   const [email, setEmail] = useState('')
   const [hospital, setHospital] = useState<HospitalRow | null>(null)
   const [membership, setMembership] = useState<Membership | null>(null)
-  const [tab, setTab] = useState<Tab>('overview')
+  const [tab, setTab] = useState<Tab>(() => {
+    const page = location.pathname.split('/').filter(Boolean).at(-1)
+    return (['patients', 'appointments', 'clinical', 'departments', 'team'].includes(page || '') ? page : 'overview') as Tab
+  })
   const [patients, setPatients] = useState<Patient[]>([])
   const [departments, setDepartments] = useState<Department[]>([])
   const [appointments, setAppointments] = useState<Appointment[]>([])

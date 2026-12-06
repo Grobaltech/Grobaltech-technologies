@@ -3,7 +3,7 @@ import { supabase } from '../../../lib/supabase'
 
 /** branches domain actions extracted from the lending workspace. */
 export function useBranchActions(context: any) {
- const { institution, branchForm, setBranchForm, setBusy, error, setError, message, setMessage, load } = context
+ const { institution, branchForm, setBranchForm, setBusy, setError, setMessage, load } = context
  
  async function saveBranch(e:FormEvent){
   e.preventDefault();if(!institution)return

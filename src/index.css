@@ -318,3 +318,10 @@ input, select, textarea, button { max-width: 100%; }
 .hospital-platform-content [class~="text-[#988574]"],
 .hospital-platform-content [class~="text-[#594536]"] { color: #64748b !important; }
 .hospital-platform-content [class~="bg-[#fffdfa]"] { background-color: white !important; }
+
+.hospital-platform-content > main { min-height: unset !important; }
+.hospital-platform-content header { position: static !important; top: auto !important; }
+.hospital-platform-content footer { display: none !important; }
+.hospital-platform-content [class~="bg-[#f8f6f2]"],
+.hospital-platform-content [class~="bg-[#faf8f5]"],
+.hospital-platform-content [class~="bg-[#f9f7f4]"] { background-color: color-mix(in srgb, var(--brand-primary) 5%, white) !important; }

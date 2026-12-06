@@ -36,12 +36,30 @@ export default function HospitalApplication() {
 
   useEffect(() => {
     let active = true
-    void supabase.auth.getUser().then(({ data }) => {
-      if (!active) return
-      setUserId(data.user?.id ?? null)
-      setEmail(data.user?.email ?? '')
-      setLoading(false)
-    })
+    void (async () => {
+      try {
+        const { data, error: authError } = await supabase.auth.getUser()
+        if (!active) return
+        if (authError) throw authError
+        const user = data.user
+        setUserId(user?.id ?? null)
+        setEmail(user?.email ?? '')
+        if (user) {
+          const { data: existing, error: applicationsError } = await supabase
+            .from('hospital_applications')
+            .select('id,institution_name,requested_slug,status,review_notes,created_at')
+            .eq('submitted_by', user.id)
+            .order('created_at', { ascending: false })
+          if (applicationsError) throw applicationsError
+          if (!active) return
+          setApplications((existing || []) as ExistingApplication[])
+        }
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : 'Your hospital application status could not be loaded.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    })()
     return () => { active = false }
   }, [])
 
@@ -64,19 +82,24 @@ export default function HospitalApplication() {
       return
     }
     setSubmitting(true)
-    const { data: submitted, error: insertError } = await supabase.from('hospital_applications').insert({
-      ...form,
-      submitted_by: userId,
-      contact_email: form.contact_email.trim().toLowerCase(),
-    }).select('id,institution_name,requested_slug,status,review_notes,created_at').single()
-    setSubmitting(false)
-    if (insertError) {
-      setError(insertError.code === '23505' ? 'That requested hospital web address is already reserved. Change the hospital name or contact support.' : insertError.message)
-      return
+    try {
+      const { data: submitted, error: insertError } = await supabase.from('hospital_applications').insert({
+        ...form,
+        submitted_by: userId,
+        contact_email: form.contact_email.trim().toLowerCase(),
+      }).select('id,institution_name,requested_slug,status,review_notes,created_at').single()
+      if (insertError) {
+        setError(insertError.code === '23505' ? 'That requested hospital web address is already reserved. Change the hospital name or contact support.' : insertError.message)
+        return
+      }
+      if (submitted) setApplications(current => [submitted as ExistingApplication, ...current])
+      setMessage('Your hospital application has been received and saved. Grobaltech will review it before creating the hospital workspace.')
+      setForm(initialForm)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The hospital application could not be submitted. Please try again.')
+    } finally {
+      setSubmitting(false)
     }
-    if (submitted) setApplications(current => [submitted as ExistingApplication, ...current])
-    setMessage('Your hospital application has been received. Grobaltech will review it before creating the hospital workspace.')
-    setForm(initialForm)
   }
 
   const field = 'mt-2 w-full rounded-xl border border-[#e4d7c8] bg-white px-4 py-3 text-sm text-[#392c23] outline-none transition placeholder:text-[#b2a292] focus:border-[#9b7654] focus:ring-2 focus:ring-[#9b7654]/15'

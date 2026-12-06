@@ -1,6 +1,6 @@
 import { useCallback,useEffect,useMemo,useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Banknote,CalendarDays,CheckCircle2,Clock3,Plus,RefreshCw,ShieldCheck,Wallet } from 'lucide-react'
+import { Banknote,CalendarDays,CheckCircle2,Plus,RefreshCw,ShieldCheck,Wallet } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 
 type Row={id:string;[key:string]:any}
@@ -21,7 +21,7 @@ export default function HospitalPayroll(){
  const [salaryForm,setSalaryForm]=useState({employee_id:'',base_salary:'',currency:'UGX',effective_from:dateNow(),effective_to:'',notes:''})
  const [runForm,setRunForm]=useState({period_start:initialMonth(),period_end:monthEnd(initialMonth()),pay_date:dateNow(),currency:'UGX'})
  const [edits,setEdits]=useState<Record<string,Record<string,string>>>({});const [paymentRef,setPaymentRef]=useState('')
- const load=useCallback(async(id:string,admin:boolean,currentUser:string)=>{
+ const load=useCallback(async(id:string,admin:boolean)=>{
   setLoading(true);setError('')
   const [p,s,r,i]=await Promise.all([
    admin?supabase.from('hospital_employee_profiles').select('id,employee_number,job_title,employment_status').eq('hospital_id',id).in('employment_status',['active','probation']).order('employee_number'):Promise.resolve({data:[],error:null} as any),
@@ -38,9 +38,9 @@ export default function HospitalPayroll(){
   if(he||!h||h.status!=='active'){setError(he?.message||'Active hospital not found.');setLoading(false);return}
   const {data:m,error:me}=await supabase.from('hospital_memberships').select('role').eq('hospital_id',h.id).eq('user_id',u.id).eq('active',true)
   if(me||!m?.length){setError(me?.message||'Active hospital membership required.');setLoading(false);return}
-  const admin=m.some(x=>['hospital_owner','hospital_admin'].includes(x.role));setHospital(h.id);setManager(admin);await load(h.id,admin,u.id)
+  const admin=m.some(x=>['hospital_owner','hospital_admin'].includes(x.role));setHospital(h.id);setManager(admin);await load(h.id,admin)
  })()},[slug,load])
- const refresh=()=>hospital&&void load(hospital,manager,user)
+ const refresh=()=>hospital&&void load(hospital,manager)
  const runItems=useMemo(()=>items.filter(x=>x.payroll_run_id===selectedRun),[items,selectedRun])
  const selected=useMemo(()=>runs.find(x=>x.id===selectedRun),[runs,selectedRun])
  const totals=useMemo(()=>runItems.reduce((a,x)=>({gross:a.gross+Number(x.gross_pay),deductions:a.deductions+Number(x.total_deductions),net:a.net+Number(x.net_pay)}),{gross:0,deductions:0,net:0}),[runItems])

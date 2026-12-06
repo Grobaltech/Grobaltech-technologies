@@ -21,6 +21,8 @@ import LendingAccounting from '../accounting/LendingAccounting'
 import LendingReports from '../reports/LendingReports'
 import LendingSettings from '../settings/LendingSettings'
 import LoanApplicationRegister from '../loan-applications/LoanApplicationRegister'
+import { listBorrowers, createBorrower } from '../borrowers/services/borrowerService'
+import { listLoanApplications, createLoanApplication, decideLoanApplication } from '../loan-applications/services/loanApplicationService'
 
 export default function LendingOperations(){
  const navigate=useNavigate()
@@ -70,14 +72,14 @@ export default function LendingOperations(){
   setUserRole(identity.role)
   const inst=identity.institution
   setInstitution(inst)
-  const [br,pr]=await Promise.all([
-   supabase.from('lending_borrowers').select('id,borrower_number,full_name,phone,email,district,branch_id,kyc_status').eq('institution_id',inst.id).order('created_at',{ascending:false}),
+  const [borrowerResult,productResult]=await Promise.all([
+   listBorrowers(inst.id),
    supabase.from('lending_loan_products').select('id,name,min_amount,max_amount,currency_code,term_days,interest_method,interest_rate,repayment_frequency,grace_period_days,late_fee_type,late_fee_value,active').eq('institution_id',inst.id).order('name')
   ])
-  if(br.error)setError(br.error.message);else setBorrowers((br.data||[]) as Borrower[])
-  if(pr.error)setError(pr.error.message);else setProducts((pr.data||[]) as Product[])
-  const {data:loanRows,error:loanError}=await supabase.from('lending_loans').select('id,branch_id,application_number,borrower_id,product_id,principal,currency_code,interest_amount,total_due,amount_paid,outstanding_balance,applied_on,due_date,status,purpose,decision_note,disbursed_at,disbursement_method,disbursement_reference,created_at,borrower:lending_borrowers(full_name,phone,borrower_number),product:lending_loan_products(name)').eq('institution_id',inst.id).order('created_at',{ascending:false})
-  if(loanError)setError(loanError.message);else setLoans((loanRows||[]) as any[])
+  if(borrowerResult.error)setError(borrowerResult.error.message);else setBorrowers(borrowerResult.data)
+  if(productResult.error)setError(productResult.error.message);else setProducts((productResult.data||[]) as Product[])
+  const loanResult=await listLoanApplications(inst.id)
+  if(loanResult.error)setError(loanResult.error.message);else setLoans(loanResult.data as any[])
   const {data:repaymentRows,error:repaymentError}=await supabase.from('lending_repayments').select('id,loan_id,amount,method,provider,provider_reference,receipt_number,paid_at,note,loan:lending_loans(application_number,currency_code,borrower:lending_borrowers(full_name,phone,borrower_number))').eq('institution_id',inst.id).order('paid_at',{ascending:false}).limit(1000)
   if(repaymentError)setError(repaymentError.message);else setRepayments((repaymentRows||[]) as any[])
   const now=new Date();const monthStart=new Date(now.getFullYear(),now.getMonth(),1).toISOString();const nextMonth=new Date(now.getFullYear(),now.getMonth()+1,1).toISOString()
@@ -297,7 +299,7 @@ export default function LendingOperations(){
  async function saveBorrower(e:FormEvent){
   e.preventDefault();if(!institution)return
   setBusy(true);setError('');setMessage('')
-  const {error}=await supabase.from('lending_borrowers').insert({institution_id:institution.id,branch_id:b.branch_id||null,full_name:b.full_name.trim(),phone:b.phone.trim(),email:b.email.trim()||null,national_id:b.national_id.trim()||null,date_of_birth:b.date_of_birth||null,sex:b.sex||null,occupation:b.occupation.trim()||null,employer:b.employer.trim()||null,monthly_income:b.monthly_income?Number(b.monthly_income):null,district:b.district.trim()||null,address:b.address.trim()||null,next_of_kin:b.next_name?{name:b.next_name,phone:b.next_phone,relationship:b.next_relation}: {},kyc_status:'pending',created_by:userId})
+  const {error}=await createBorrower({institutionId:institution.id,userId,branchId:b.branch_id,fullName:b.full_name,phone:b.phone,email:b.email,nationalId:b.national_id,dateOfBirth:b.date_of_birth,sex:b.sex,occupation:b.occupation,employer:b.employer,monthlyIncome:b.monthly_income,district:b.district,address:b.address,nextOfKinName:b.next_name,nextOfKinPhone:b.next_phone,nextOfKinRelation:b.next_relation})
   if(error)setError(error.message);else{setMessage('Borrower registered successfully.');setShowBorrower(false);setB({branch_id:'',full_name:'',phone:'',email:'',national_id:'',date_of_birth:'',sex:'',occupation:'',employer:'',monthly_income:'',district:'',address:'',next_name:'',next_phone:'',next_relation:''});await load()}
   setBusy(false)
  }
@@ -321,7 +323,7 @@ export default function LendingOperations(){
   const note=window.prompt(decision==='approved'?'Approval note (optional):':'Reason for rejection:')
   if(decision==='rejected'&&!note?.trim()){setError('A rejection reason is required.');return}
   setBusy(loan.id);setError('');setMessage('')
-  const {error}=await supabase.from('lending_loans').update({status:decision,decision_note:note?.trim()||null,approved_by:decision==='approved'?userId:null,approved_at:decision==='approved'?new Date().toISOString():null}).eq('id',loan.id).eq('institution_id',institution.id).in('status',['pending','inspected'])
+  const {error}=await decideLoanApplication(institution.id,userId,loan.id,decision,note?.trim()||null)
   if(error)setError(error.message);else{setMessage(decision==='approved'?'Loan application approved.':'Loan application rejected.');await load()}
   setBusy(false)
  }
@@ -433,7 +435,7 @@ export default function LendingOperations(){
   const total=amount+interest
   const due=new Date(l.applied_on+'T12:00:00');due.setDate(due.getDate()+p.term_days)
   setBusy(true);setError('');setMessage('')
-  const {error}=await supabase.from('lending_loans').insert({institution_id:institution.id,branch_id:l.branch_id||null,borrower_id:l.borrower_id,product_id:p.id,principal:amount,currency_code:p.currency_code,interest_amount:interest,fees_amount:0,total_due:total,amount_paid:0,outstanding_balance:total,applied_on:l.applied_on,due_date:due.toISOString().slice(0,10),status:'pending',channel:'manual',purpose:l.purpose.trim()||null,application_data:{submitted_from:'institution_workspace'},created_by:userId})
+  const {error}=await createLoanApplication({institutionId:institution.id,userId,branchId:l.branch_id,borrowerId:l.borrower_id,productId:p.id,principal:amount,currencyCode:p.currency_code,interestAmount:interest,totalDue:total,appliedOn:l.applied_on,dueDate:due.toISOString().slice(0,10),purpose:l.purpose})
   if(error)setError(error.message);else{setMessage('Loan application recorded and queued for review.');setShowLoan(false);setTab('applications');await load()}
   setBusy(false)
  }

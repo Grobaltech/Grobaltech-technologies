@@ -51,7 +51,7 @@ const labels: Record<string, string> = {
   queues: 'Queues', discharges: 'Discharges', insurance: 'Insurance', hr: 'Human Resources',
   payroll: 'Payroll', assets: 'Assets', incentives: 'Incentives', procurement: 'Procurement', helpdesk: 'Helpdesk',
 }
-export const HOSPITAL_FEATURE_BASE = '/platform/hospital-management-system'
+export const HOSPITAL_FEATURE_BASE = '/features/hospital-management-system'
 
 export function HospitalPlatformShell({ children }: { children: ReactNode }) {
   const { slug = '' } = useParams()
@@ -82,6 +82,11 @@ export function HospitalPlatformShell({ children }: { children: ReactNode }) {
             ? <span aria-current="page" className="font-semibold text-slate-700">{item.label}</span>
             : <Link to={item.to} className="font-medium text-primary-600 transition hover:text-primary-800">{item.label}</Link>}
         </span>)}
+      </div>
+    </nav>
+    <nav aria-label="Hospital services" className="hospital-service-nav sticky top-20 z-40 border-b border-slate-200 bg-white shadow-sm">
+      <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-3 py-2 sm:px-6 lg:px-8">
+        {Object.entries(labels).map(([key, label]) => <Link key={key} to={HOSPITAL_FEATURE_BASE + '/' + slug + '/' + key} aria-current={page === key ? 'page' : undefined} className={`hospital-service-link shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition ${page === key ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-primary-50 hover:text-primary-700'}`}>{label}</Link>)}
       </div>
     </nav>
     <main className="hospital-platform-content min-w-0 flex-1">{children}</main>

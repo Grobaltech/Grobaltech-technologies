@@ -286,3 +286,16 @@ html[data-pattern="grid"] body { background-image:linear-gradient(#94a3b818 1px,
 @keyframes mobile-nav-reveal { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
 @media (prefers-reduced-motion:reduce) { .mobile-nav-backdrop,.mobile-nav-drawer,.mobile-nav-submenu,.mobile-nav-projects { animation:none!important; } }
 @media (max-width:360px) { .mobile-nav-header { padding-inline:14px; } .mobile-nav-content { padding-inline:14px; } .mobile-nav-footer { padding-inline:14px; } }
+
+
+/* Cross-device layout safeguards: keep flex/grid content from colliding or forcing page overflow. */
+*, *::before, *::after { box-sizing: border-box; }
+img, video, canvas, svg { max-width: 100%; }
+.flex > *, .grid > * { min-width: 0; }
+main, section, article, form { min-width: 0; }
+h1, h2, h3, h4, p, label, td, th { overflow-wrap: break-word; }
+input, select, textarea, button { max-width: 100%; }
+@media (max-width: 640px) {
+  .overflow-x-auto { overscroll-behavior-inline: contain; }
+  table { display: block; max-width: 100%; overflow-x: auto; }
+}

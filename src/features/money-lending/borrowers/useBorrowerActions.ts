@@ -2,6 +2,7 @@ import type { FormEvent } from 'react'
 import { supabase } from '../../../lib/supabase'
 import { money } from '../shared/utils/format'
 import { staffRoles } from '../shared/config'
+import { createBorrower } from './services/borrowerService'
 
 /** borrowers domain actions extracted from the lending workspace. */
 export function useBorrowerActions(context: any) {

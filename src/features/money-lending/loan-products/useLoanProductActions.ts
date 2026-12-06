@@ -4,7 +4,7 @@ import type { Product } from '../shared/types'
 
 /** loan-products domain actions extracted from the lending workspace. */
 export function useLoanProductActions(context: any) {
- const { institution, setShowProduct, p, setP, setBusy, error, setError, message, setMessage, load } = context
+ const { institution, setShowProduct, p, setP, setBusy, setError, setMessage, load } = context
  
  async function saveProduct(e:FormEvent){
   e.preventDefault();if(!institution)return

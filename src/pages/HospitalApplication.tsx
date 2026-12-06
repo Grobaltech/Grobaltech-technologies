@@ -56,33 +56,12 @@ export default function HospitalApplication() {
     })
   }
 
-  const sendSignInLink = async () => {
-    setError('')
-    setMessage('')
-    if (!isSupabaseConfigured) {
-      setError('The Grobaltech account service is not configured yet. Please contact Grobaltech support.')
-      return
-    }
-    if (!email.trim()) {
-      setError('Enter your email address first.')
-      return
-    }
-    setSendingLink(true)
-    const { error: authError } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: { emailRedirectTo: window.location.origin + '/features/hospital-management-system/apply' },
-    })
-    setSendingLink(false)
-    if (authError) setError(authError.message)
-    else setMessage('A secure sign-in link has been sent. Open it, then return to this application page.')
-  }
-
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError('')
     setMessage('')
     if (!userId) {
-      setError('Sign in with your email before submitting an application.')
+      window.location.assign('/account/login?next=/features/hospital-management-system/apply')
       return
     }
     setSubmitting(true)
@@ -96,7 +75,11 @@ export default function HospitalApplication() {
       setError(insertError.code === '23505' ? 'That requested hospital web address is already reserved. Change the hospital name or contact support.' : insertError.message)
       return
     }
-    if (submitted) setApplications(current => [submitted as ExistingApplication, ...current])
+    if (submitted) {
+      setApplications(current => [submitted as ExistingApplication, ...current])
+      const { error: centralError } = await supabase.from('grobaltech_applications').insert({ user_id: userId, feature_key: 'hospital_management', application_name: submitted.institution_name, status: submitted.status || 'pending', source_record_id: submitted.id, source_table: 'hospital_applications', details: form })
+      if (centralError && centralError.code !== '23505') console.error('Central application index sync failed:', centralError.message)
+    }
     setMessage('Your hospital application has been received. Grobaltech will review it before creating the hospital workspace.')
     setForm(initialForm)
   }
@@ -119,10 +102,9 @@ export default function HospitalApplication() {
             {!isSupabaseConfigured && <p className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-700">Grobaltech account service is not configured. Please contact support.</p>}
             {loading ? <div className="mt-8 flex items-center gap-2 text-sm text-[#766453]"><LoaderCircle className="h-4 w-4 animate-spin" /> Checking your account…</div> : !userId ? (
               <div className="mt-8">
-                <h2 className="font-bold text-[#392c23]">Sign in to continue</h2>
-                <p className="mt-2 text-sm leading-6 text-[#766453]">We use your Grobaltech account to associate the application with its authorised contact person.</p>
-                <label className={label}>Email address<input className={field} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@hospital.org" required /></label>
-                <button type="button" onClick={sendSignInLink} disabled={sendingLink || !isSupabaseConfigured} className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#8a6547] px-6 py-3 text-sm font-bold text-white disabled:opacity-50">{sendingLink && <LoaderCircle className="h-4 w-4 animate-spin" />} Send secure sign-in link</button>
+                <h2 className="font-bold text-[#392c23]">Your Grobaltech account is required</h2>
+                <p className="mt-2 text-sm leading-6 text-[#766453]">Create a Grobaltech account or sign in to submit and track this hospital application.</p>
+                <div className="mt-4 flex flex-wrap gap-3"><Link to="/account/login?next=/features/hospital-management-system/apply" className="rounded-full bg-primary-600 px-6 py-3 text-sm font-bold text-white">Sign in</Link><Link to="/account/register" className="rounded-full border border-primary-200 px-6 py-3 text-sm font-bold text-primary-700">Create account</Link></div>
               </div>
             ) : (
               <form onSubmit={submit} className="mt-8 space-y-5">

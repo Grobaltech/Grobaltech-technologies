@@ -45,7 +45,7 @@ create unique index if not exists grobaltech_applications_source_unique
 create or replace function public.sync_grobaltech_feature_application()
 returns trigger
 language plpgsql
-security definer
+security invoker
 set search_path = public
 as $$
 declare
@@ -115,3 +115,6 @@ begin
     end if;
   end loop;
 end $$;
+
+revoke all on function public.sync_grobaltech_feature_application() from public;
+grant execute on function public.sync_grobaltech_feature_application() to authenticated;

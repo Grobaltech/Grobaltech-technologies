@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "tenant_id": "6dee0c8b-8ee1-4f20-acdb-385876d26ae8",
+  "application_id": "003ddbc3-cb49-4067-85dd-0e045fb177b0",
+  "owner_user_id": "28ea0d7e-e64c-43b0-b114-96c3d2b1c0b8",
+  "feature_key": "money_lending",
+  "company_name": "Dotcom group of companies",
+  "slug": "dotcom-group-of-companies-003ddbc",
+  "access_url": "https://grobaltech-technologies.grobaltechtechnologies.workers.dev/tenant/dotcom-group-of-companies-003ddbc",
+  "source_table": "lending_applications",
+  "source_record_id": "fa3d2623-7edd-4adc-af33-705027f6122c",
+  "created_at": "2026-12-06T11:03:48.103Z",
+  "domain_strategy": "A future verified public domain maps to this same tenant ID. No data migration or application rebuild is required."
+}

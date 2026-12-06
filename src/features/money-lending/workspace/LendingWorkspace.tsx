@@ -37,6 +37,10 @@ export default function LendingOperations(){
  const [branches,setBranches]=useState<any[]>([])
  const [staff,setStaff]=useState<any[]>([])
  const [jobApplications,setJobApplications]=useState<any[]>([])
+ const [departments,setDepartments]=useState<any[]>([])
+ const [attendance,setAttendance]=useState<any[]>([])
+ const [payrollRuns,setPayrollRuns]=useState<any[]>([])
+ const [attendanceDate,setAttendanceDate]=useState(new Date().toISOString().slice(0,10))
  const [branchForm,setBranchForm]=useState({name:'',branch_code:'',district:'',address:'',phone:'',email:'',opened_on:'',manager_staff_id:''})
  const [jobForm,setJobForm]=useState({full_name:'',email:'',phone:'',position_applied:'loans_officer',branch_id:'',experience_years:'',education_level:'',district:'',address:'',resume_url:''})
  const [showExpense,setShowExpense]=useState(false)
@@ -87,16 +91,23 @@ export default function LendingOperations(){
   ])
   if(scheduleResult.error)setError(scheduleResult.error.message);else setInstallments((scheduleResult.data||[]) as any[])
   if(followupResult.error)setError(followupResult.error.message);else setFollowups((followupResult.data||[]) as any[])
-  const [expenseResult,branchResult,staffResult,jobResult]=await Promise.all([
+  const attendanceFrom=new Date();attendanceFrom.setDate(attendanceFrom.getDate()-90)
+  const [expenseResult,branchResult,staffResult,jobResult,departmentResult,attendanceResult,payrollResult]=await Promise.all([
    supabase.from('lending_expenses').select('id,expense_date,branch_id,category,description,payee,amount,currency_code,payment_method,payment_reference,receipt_url,status,notes,created_by,approved_by,approved_at,paid_by,paid_at,created_at').eq('institution_id',inst.id).order('expense_date',{ascending:false}).limit(1000),
    supabase.from('lending_branches').select('id,name,branch_code,district,address,phone,email,active,opened_on,manager_staff_id').eq('institution_id',inst.id).order('name'),
    supabase.from('lending_staff_profiles').select('id,user_id,branch_id,department_id,employee_number,job_title,full_name,phone,email,role,employment_status,employment_type,start_date,contract_start_date,contract_end_date,salary_amount,salary_currency,salary_frequency,active').eq('institution_id',inst.id).order('full_name'),
-   supabase.from('lending_job_applications').select('id,branch_id,full_name,email,phone,position_applied,experience_years,education_level,district,address,resume_url,application_date,interview_date,status,interview_notes,reviewer_notes,hired_staff_id').eq('institution_id',inst.id).order('application_date',{ascending:false})
+   supabase.from('lending_job_applications').select('id,branch_id,full_name,email,phone,position_applied,experience_years,education_level,district,address,resume_url,application_date,interview_date,status,interview_notes,reviewer_notes,hired_staff_id').eq('institution_id',inst.id).order('application_date',{ascending:false}),
+   supabase.from('lending_departments').select('id,name,code,description,manager_staff_id,active').eq('institution_id',inst.id).order('name'),
+   supabase.from('lending_staff_attendance').select('id,staff_id,attendance_date,status,check_in_at,check_out_at,notes').eq('institution_id',inst.id).gte('attendance_date',attendanceFrom.toISOString().slice(0,10)).order('attendance_date',{ascending:false}),
+   supabase.from('lending_payroll_runs').select('id,period_start,period_end,pay_date,currency_code,status,gross_total,deductions_total,net_total,notes,paid_at,created_at,items:lending_payroll_items(id,employee_name,employee_number,role_title,base_salary,allowances,deductions,net_pay,payment_reference,payment_method,paid_at)').eq('institution_id',inst.id).order('created_at',{ascending:false}).limit(24)
   ])
   if(expenseResult.error)setError(expenseResult.error.message);else setExpenses((expenseResult.data||[]) as any[])
   if(branchResult.error)setError(branchResult.error.message);else setBranches(branchResult.data||[])
   if(staffResult.error)setError(staffResult.error.message);else setStaff(staffResult.data||[])
   if(jobResult.error)setError(jobResult.error.message);else setJobApplications(jobResult.data||[])
+  if(departmentResult.error)setError(departmentResult.error.message);else setDepartments(departmentResult.data||[])
+  if(attendanceResult.error)setError(attendanceResult.error.message);else setAttendance(attendanceResult.data||[])
+  if(payrollResult.error)setError(payrollResult.error.message);else setPayrollRuns((payrollResult.data||[]) as any[])
  }
  useEffect(()=>{void load()},[])
  async function saveExpense(e:FormEvent){
@@ -178,6 +189,78 @@ export default function LendingOperations(){
   if(error)setError(error.message);else{setMessage('Employee status updated.');await load()}
   setBusy(false)
  }
+
+ async function saveDepartment(form:any){
+  if(!institution||!form.name?.trim())return
+  setBusy(true);setError('');setMessage('')
+  const {error}=await supabase.from('lending_departments').insert({institution_id:institution.id,name:form.name.trim(),code:form.code.trim()||null,description:form.description.trim()||null,manager_staff_id:form.manager_staff_id||null,created_by:userId})
+  if(error)setError(error.message);else{setMessage('Department created.');await load()}
+  setBusy(false)
+ }
+ async function toggleDepartment(department:any){
+  if(!institution)return
+  setBusy(department.id);setError('');setMessage('')
+  const {error}=await supabase.from('lending_departments').update({active:!department.active,updated_at:new Date().toISOString()}).eq('id',department.id).eq('institution_id',institution.id)
+  if(error)setError(error.message);else{setMessage(department.active?'Department deactivated.':'Department activated.');await load()}
+  setBusy(false)
+ }
+ async function assignDepartment(person:any,departmentId:string){
+  if(!institution)return
+  setBusy(person.id);setError('');setMessage('')
+  const {error}=await supabase.from('lending_staff_profiles').update({department_id:departmentId||null}).eq('id',person.id).eq('institution_id',institution.id)
+  if(error)setError(error.message);else{setMessage('Employee department updated.');await load()}
+  setBusy(false)
+ }
+ async function markAttendance(person:any,status:string){
+  if(!institution)return
+  const existing=attendance.find(row=>row.staff_id===person.id&&row.attendance_date===attendanceDate)
+  const now=new Date().toISOString()
+  setBusy(person.id);setError('');setMessage('')
+  const payload={institution_id:institution.id,staff_id:person.id,attendance_date:attendanceDate,status,recorded_by:userId,updated_at:now,...(existing?{check_in_at:existing.check_in_at,check_out_at:existing.check_out_at}:{check_in_at:['present','late','half_day'].includes(status)?now:null})}
+  const {error}=await supabase.from('lending_staff_attendance').upsert(payload,{onConflict:'institution_id,staff_id,attendance_date'})
+  if(error)setError(error.message);else{setMessage('Attendance updated for '+person.full_name+'.');await load()}
+  setBusy(false)
+ }
+ async function checkOutAttendance(record:any){
+  if(!institution||record.check_out_at)return
+  setBusy(record.id);setError('');setMessage('')
+  const {error}=await supabase.from('lending_staff_attendance').update({check_out_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',record.id).eq('institution_id',institution.id)
+  if(error)setError(error.message);else{setMessage('Employee check-out recorded.');await load()}
+  setBusy(false)
+ }
+ async function createPayroll(form:any){
+  if(!institution)return
+  if(!['director','accountant'].includes(userRole)){setError('Only the institution director or accountant can prepare payroll.');return}
+  const eligible=staff.filter(person=>person.active&&Number(person.salary_amount)>0&&String(person.salary_currency||'UGX').toUpperCase()===form.currency_code)
+  if(!eligible.length){setError('No active employees have a salary recorded in '+form.currency_code+'.');return}
+  const gross=eligible.reduce((sum,person)=>sum+Number(person.salary_amount||0),0)
+  if(!window.confirm('Create a draft payroll for '+eligible.length+' employees totalling '+money(gross,form.currency_code)+'?'))return
+  setBusy(true);setError('');setMessage('')
+  const {data:run,error:runError}=await supabase.from('lending_payroll_runs').insert({institution_id:institution.id,period_start:form.period_start,period_end:form.period_end,pay_date:form.pay_date,currency_code:form.currency_code,status:'draft',gross_total:gross,deductions_total:0,net_total:gross,prepared_by:userId}).select('id').single()
+  if(runError){setError(runError.message);setBusy(false);return}
+  const items=eligible.map(person=>({institution_id:institution.id,payroll_run_id:run.id,staff_id:person.id,employee_name:person.full_name,employee_number:person.employee_number||null,role_title:person.job_title||person.role||null,base_salary:Number(person.salary_amount),allowances:0,deductions:0,net_pay:Number(person.salary_amount)}))
+  const {error:itemError}=await supabase.from('lending_payroll_items').insert(items)
+  if(itemError){await supabase.from('lending_payroll_runs').delete().eq('id',run.id).eq('institution_id',institution.id);setError(itemError.message)}
+  else{setMessage('Draft payroll created. Review the employee amounts before approval.');await load()}
+  setBusy(false)
+ }
+ async function approvePayroll(run:any){
+  if(!institution||!['director','accountant'].includes(userRole))return
+  if(!window.confirm('Approve payroll for '+run.period_start+' to '+run.period_end+' totalling '+money(Number(run.net_total),run.currency_code)+'?'))return
+  setBusy(run.id);setError('');setMessage('')
+  const {error}=await supabase.from('lending_payroll_runs').update({status:'approved',approved_by:userId,approved_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',run.id).eq('institution_id',institution.id).eq('status','draft')
+  if(error)setError(error.message);else{setMessage('Payroll approved.');await load()}
+  setBusy(false)
+ }
+ async function payPayroll(run:any,method:string,reference:string){
+  if(!institution||!['director','accountant'].includes(userRole))return
+  if(!window.confirm('Confirm that payroll of '+money(Number(run.net_total),run.currency_code)+' has been paid?'))return
+  setBusy(run.id);setError('');setMessage('')
+  const {error}=await supabase.rpc('lending_mark_payroll_paid',{p_payroll_run_id:run.id,p_payment_method:method,p_payment_reference:reference.trim()||null})
+  if(error)setError(error.message);else{setMessage('Payroll payment recorded.');await load()}
+  setBusy(false)
+ }
+
  async function saveBorrower(e:FormEvent){
   e.preventDefault();if(!institution)return
   setBusy(true);setError('');setMessage('')
@@ -335,6 +418,6 @@ export default function LendingOperations(){
 {tab==='accounting'&&<LendingAccounting repayments={repayments} expenses={expenses} cardClass={card} />}{tab==='reports'&&<LendingReports loans={loans} installments={installments} cardClass={card} />}
  {tab==='settings'&&<LendingSettings institution={institution} userRole={userRole} cardClass={card} />}
  {tab==='branches'&&<BranchManagement branches={branches} staff={staff} branchForm={branchForm} busy={busy} inputClass={input} cardClass={card} onFormChange={setBranchForm} onSubmit={saveBranch} onToggle={(branch) => void toggleBranch(branch)} />}
- {tab==='hr'&&<><HumanResources card={card} input={input} staffRoles={staffRoles} jobForm={jobForm} jobApplications={jobApplications} staff={staff} branches={branches} busy={busy} onJobFormChange={setJobForm} onSaveJobApplication={saveJobApplication} onUpdateJobStatus={(app, status) => void updateJobStatus(app, status)} onHireApplicant={(app) => void hireApplicant(app)} onUpdateStaffStatus={(person, status) => void updateStaffStatus(person, status)} /><EmployeeRegister card={card} staff={staff} branches={branches} onUpdateStaffStatus={(person, status) => void updateStaffStatus(person, status)} /></>}
+ {tab==='hr'&&<HumanResources card={card} input={input} staffRoles={staffRoles} jobForm={jobForm} jobApplications={jobApplications} staff={staff} branches={branches} busy={busy} departments={departments} attendance={attendance} attendanceDate={attendanceDate} payrollRuns={payrollRuns} onJobFormChange={setJobForm} onSaveJobApplication={saveJobApplication} onUpdateJobStatus={(app, status) => void updateJobStatus(app, status)} onHireApplicant={(app) => void hireApplicant(app)} onUpdateStaffStatus={(person, status) => void updateStaffStatus(person, status)} onAssignDepartment={(person, departmentId) => void assignDepartment(person, departmentId)} onSaveDepartment={(form) => void saveDepartment(form)} onToggleDepartment={(department) => void toggleDepartment(department)} onAttendanceDateChange={setAttendanceDate} onMarkAttendance={(person, status) => void markAttendance(person, status)} onCheckOut={(record) => void checkOutAttendance(record)} onCreatePayroll={(form) => void createPayroll(form)} onApprovePayroll={(run) => void approvePayroll(run)} onPayPayroll={(run, method, reference) => void payPayroll(run, method, reference)} />
  </div></main>
 }

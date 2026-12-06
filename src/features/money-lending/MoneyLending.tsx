@@ -31,12 +31,6 @@ function Register(){
       physical_address:v.physical_address.trim()||null,desired_subdomain:slug||null,status:'pending'
     }).select('id').single();
     if(insertError){setError(insertError.message);setBusy(false);return}
-    const {error:centralError}=await supabase.from('grobaltech_applications').insert({
-      user_id:signedInUser.id,feature_key:'money_lending',application_name:v.institution_name.trim(),
-      status:'pending',source_record_id:created.id,source_table:'lending_applications',
-      details:{institution_name:v.institution_name.trim(),contact_name:v.contact_name.trim(),phone:v.phone.trim(),country:v.country,district:v.district,physical_address:v.physical_address}
-    });
-    if(centralError&&centralError.code!=='23505')console.error('Central application index sync failed:',centralError.message);
     setSuccess('Your institution application has been submitted. Grobaltech will review it before workspace access is activated.');
     setBusy(false);
   }

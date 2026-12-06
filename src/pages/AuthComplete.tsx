@@ -7,6 +7,7 @@ import { resolveDashboardDestination } from '../lib/dashboard-routing'
 export default function AuthComplete() {
   const navigate = useNavigate()
   const [ready, setReady] = useState(false)
+  const [returnTo, setReturnTo] = useState<string | null>(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -24,6 +25,8 @@ export default function AuthComplete() {
     const completeAuthLink = async () => {
       const url = new URL(window.location.href)
       const params = url.searchParams
+      const requestedNext = params.get('next')
+      if (requestedNext === '/my-account') setReturnTo('/my-account')
       const hash = new URLSearchParams(url.hash.replace(/^#/, ''))
       const authError = params.get('error_description') || params.get('error') ||
         hash.get('error_description') || hash.get('error')
@@ -112,7 +115,9 @@ export default function AuthComplete() {
     }
 
     try {
-      if (sessionData.session.user.user_metadata?.social_publisher_workspace) {
+      if (returnTo === '/my-account') {
+        navigate('/my-account', { replace: true })
+      } else if (sessionData.session.user.user_metadata?.social_publisher_workspace) {
         navigate('/social-publisher/workspace', { replace: true })
       } else {
         const destination = await resolveDashboardDestination(sessionData.session.user.id)

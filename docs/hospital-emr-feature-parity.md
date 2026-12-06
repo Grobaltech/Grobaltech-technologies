@@ -90,7 +90,7 @@ These are the existing foundation, not full parity with Danphe.
 15. Billing foundation: service catalogue, multi-line patient invoices, payment posting, balance management, void and reversal controls. Complete deposits, cashier shifts, refunds, insurance billing, pharmacy auto-charge and inpatient/discharge billing.
 16. Accounting foundation: chart of accounts, balanced manual journals, immutable reversals, general ledger and trial balance. Complete billing/procurement auto-posting, cash/bank books, reconciliation, AP/AR, period close and financial statements.
 17. Insurance and claims.
-18. Employee, payroll, incentives and fixed assets.
+18. Employee and HR management; payroll; staff incentive plans, award calculations, approvals and payouts; fixed asset register, maintenance, depreciation and disposal.
 19. Reporting, dashboards, helpdesk and system administration.
 
 ### Phase 4 — Enterprise extensions

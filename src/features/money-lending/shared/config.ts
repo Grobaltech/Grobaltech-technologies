@@ -14,4 +14,4 @@ export const expenseCategories = [
   ['bank_charges', 'Bank charges'], ['licenses', 'Licences & permits'],
   ['security', 'Security'], ['maintenance', 'Repairs & maintenance'],
   ['loan_operations', 'Loan operations'], ['other', 'Other'],
-]
+] as [string, string][]

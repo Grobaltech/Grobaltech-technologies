@@ -169,6 +169,62 @@ create policy lending_payroll_items_manage on public.lending_payroll_items
   using (private.lending_is_member(institution_id, array['director','accountant']::text[]))
   with check (private.lending_is_member(institution_id, array['director','accountant']::text[]));
 
+
+create or replace function public.lending_mark_payroll_paid(
+  p_payroll_run_id uuid,
+  p_payment_method text,
+  p_payment_reference text default null
+) returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $
+declare
+  v_institution_id uuid;
+begin
+  if p_payment_method not in ('cash','bank','mobile_money','other') then
+    raise exception 'Unsupported payroll payment method';
+  end if;
+
+  select institution_id into v_institution_id
+  from public.lending_payroll_runs
+  where id = p_payroll_run_id and status = 'approved'
+  for update;
+
+  if v_institution_id is null then
+    raise exception 'Approved payroll run not found';
+  end if;
+
+  if not private.lending_is_member(v_institution_id, array['director','accountant']::text[]) then
+    raise exception 'Only the director or accountant can record payroll payment' using errcode = '42501';
+  end if;
+
+  update public.lending_payroll_items
+  set payment_method = p_payment_method,
+      payment_reference = nullif(trim(p_payment_reference), ''),
+      paid_at = now(),
+      updated_at = now()
+  where institution_id = v_institution_id
+    and payroll_run_id = p_payroll_run_id;
+
+  update public.lending_payroll_runs
+  set status = 'paid',
+      paid_by = (select auth.uid()),
+      paid_at = now(),
+      updated_at = now()
+  where institution_id = v_institution_id
+    and id = p_payroll_run_id
+    and status = 'approved';
+
+  if not found then
+    raise exception 'Payroll status changed before payment could be recorded';
+  end if;
+end;
+$;
+
+revoke all on function public.lending_mark_payroll_paid(uuid,text,text) from public, anon;
+grant execute on function public.lending_mark_payroll_paid(uuid,text,text) to authenticated;
+
 grant select, insert, update, delete on public.lending_departments,
   public.lending_staff_attendance, public.lending_payroll_runs,
   public.lending_payroll_items to authenticated;

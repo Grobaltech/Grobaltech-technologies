@@ -325,3 +325,16 @@ input, select, textarea, button { max-width: 100%; }
 .hospital-platform-content [class~="bg-[#f8f6f2]"],
 .hospital-platform-content [class~="bg-[#faf8f5]"],
 .hospital-platform-content [class~="bg-[#f9f7f4]"] { background-color: color-mix(in srgb, var(--brand-primary) 5%, white) !important; }
+
+
+/* Hospital services remain available while moving between every hospital module. */
+.hospital-service-nav { top: 5rem; }
+.hospital-service-nav > div { scrollbar-width: thin; scrollbar-color: var(--brand-primary) #f1f5f9; overscroll-behavior-x: contain; }
+.hospital-service-link { white-space: nowrap; }
+
+/* Keep the mobile navigation drawer independently scrollable without scrolling the page behind it. */
+.mobile-nav-layer { position: fixed; inset: 0; z-index: 1000; overflow: hidden; touch-action: none; }
+.mobile-nav-backdrop { touch-action: none; }
+.mobile-nav-drawer { position: fixed; top: 0; right: 0; bottom: 0; height: 100vh; height: 100dvh; max-height: 100dvh; overscroll-behavior: contain; touch-action: pan-y; }
+.mobile-nav-content { flex: 1 1 0%; min-height: 0; height: 0; overflow-y: scroll; overscroll-behavior-y: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+@media (max-width: 1023px) { .hospital-service-nav { top: 5rem; } }

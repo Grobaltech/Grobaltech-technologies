@@ -26,6 +26,6 @@ export function useLoanProductActions(context: any) {
   if(error)setError(error.message);else{setMessage(product.active?'Loan product deactivated.':'Loan product activated.');await load()}
   setBusy('')
  }
- function editProduct(product:Product){setEditingProduct(product);setP({name:product.name,description:product.description||'',min_amount:String(product.min_amount),max_amount:String(product.max_amount),currency_code:product.currency_code,term_days:String(product.term_days),interest_method:product.interest_method,interest_rate:String(product.interest_rate),repayment_frequency:product.repayment_frequency,grace_period_days:String(product.grace_period_days??0),late_fee_type:product.late_fee_type,late_fee_value:String(product.late_fee_value??0)});setShowProduct(true);setError('');setMessage('')}
+ function editProduct(product:Product){const productDescription=(product as Product & {description?:string|null}).description??'';setEditingProduct(product);setP({name:product.name,description:productDescription,min_amount:String(product.min_amount),max_amount:String(product.max_amount),currency_code:product.currency_code,term_days:String(product.term_days),interest_method:product.interest_method,interest_rate:String(product.interest_rate),repayment_frequency:product.repayment_frequency,grace_period_days:String(product.grace_period_days??0),late_fee_type:product.late_fee_type,late_fee_value:String(product.late_fee_value??0)});setShowProduct(true);setError('');setMessage('')}
  return { saveProduct, toggleProduct, editProduct }
 }

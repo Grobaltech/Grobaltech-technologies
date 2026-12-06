@@ -18,8 +18,10 @@ Deno.serve(async(req:Request)=>{
  if(admin?.active!==true||admin.role!=="super_admin")return reply({error:"Only a Grobaltech Super Admin can provision company folders."},403);
  const body=await req.json().catch(()=>({})),appId=String(body.application_id||"");
  if(!appId)return reply({error:"application_id is required."},400);
- const {data:app,error:appError}=await db.from("grobaltech_applications").select("id,user_id,feature_key,application_name,status,details,source_table,source_record_id").eq("id",appId).maybeSingle();
- if(appError||!app)return reply({error:appError?.message||"Application not found."},404);
+ const projectHost=new URL(url).hostname;
+ const {data:app,error:appError}=await db.from("grobaltech_applications").select("*").eq("id",appId).maybeSingle();
+ if(appError)return reply({error:"Could not read the central application record.",diagnostic:appError.message,project_host:projectHost,application_id:appId},500);
+ if(!app)return reply({error:"Application was not found in the Supabase project used by this function.",project_host:projectHost,application_id:appId},404);
  if(app.status!=="approved")return reply({error:"Approve the application before provisioning its tenant."},409);
  const details=(app.details||{}) as Record<string,unknown>,company=String(app.application_name||details.institution_name||details.school_name||"Grobaltech customer");
  const suffix=app.id.replace(/-/g,"").slice(0,7),slug=body.tenant_slug?slugify(String(body.tenant_slug)):`${slugify(company)}-${suffix}`;
@@ -29,9 +31,8 @@ Deno.serve(async(req:Request)=>{
  try{
   const {data:tenant,error:tenantError}=await db.from("grobaltech_tenants").upsert({application_id:app.id,owner_user_id:app.user_id,feature_key:app.feature_key,company_name:company,slug,status:"active",updated_at:new Date().toISOString()},{onConflict:"application_id"}).select("id,slug").single();
   if(tenantError||!tenant)throw new Error(tenantError?.message||"Tenant record could not be created.");
-  const platformPath=`grobaltech-technologies.grobaltechtechnologies.workers.dev/tenant/${tenant.slug}`;
-  const {error:domainError}=await db.from("grobaltech_tenant_domains").upsert({tenant_id:tenant.id,hostname:platformPath,domain_type:"platform_path",status:"active",verified_at:new Date().toISOString(),is_primary:true},{onConflict:"hostname"});
-  if(domainError)throw new Error(domainError.message);
+  // Platform tenants are resolved by URL path (/tenant/:slug); do not store paths in hostname.
+  // Custom hostnames are added separately after domain ownership verification.
   if(!github)throw new Error("GitHub provisioning is not configured. Add GITHUB_TOKEN to Supabase Edge Function secrets.");
   const metadata={schema_version:1,tenant_id:tenant.id,application_id:app.id,owner_user_id:app.user_id,feature_key:app.feature_key,company_name:company,slug:tenant.slug,access_url:accessUrl,source_table:app.source_table,source_record_id:app.source_record_id,created_at:new Date().toISOString(),domain_strategy:"A future verified public domain maps to this same tenant ID. No data migration or application rebuild is required."};
   const files=[

@@ -76,9 +76,9 @@ function HostDomainRouter() {
     let active = true
     void (async () => {
       try {
-        const { data: tenantDomain } = await supabase.from('grobaltech_tenant_domains').select('tenant_id,grobaltech_tenants!inner(slug,status)').eq('hostname', hostname).eq('status', 'active').maybeSingle()
+        const { data: tenantDomain } = await supabase.from('grobaltech_public_tenant_routes').select('slug,status').eq('hostname', hostname).maybeSingle()
         if (!active) return
-        const tenant = (tenantDomain as any)?.grobaltech_tenants
+        const tenant = tenantDomain
         if (tenant?.status === 'active' && tenant?.slug) { setTenantSlug(tenant.slug); setChecked(true); return }
         const { data, error } = await supabase.rpc('resolve_school_website', { p_hostname: hostname })
         if (!active) return

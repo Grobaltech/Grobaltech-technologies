@@ -24,7 +24,7 @@ function Register(){
     const {data:existing,error:lookupError}=await supabase.from('lending_applications').select('id,status').eq('applicant_user_id',signedInUser.id).eq('institution_name',v.institution_name.trim()).maybeSingle();
     if(lookupError){setError(lookupError.message);setBusy(false);return}
     if(existing){setSuccess('Your institution application is already on record. Current status: '+existing.status.replaceAll('_',' ')+'.');setBusy(false);return}
-    const {data:created,error:insertError}=await supabase.from('lending_applications').insert({
+    const {error:insertError}=await supabase.from('lending_applications').insert({
       applicant_user_id:signedInUser.id,institution_name:v.institution_name.trim(),institution_type:'money_lender',
       contact_name:v.contact_name.trim(),email:(signedInUser.email||v.email).trim().toLowerCase(),
       phone:v.phone.trim(),country:v.country.trim()||'Uganda',district:v.district.trim()||null,

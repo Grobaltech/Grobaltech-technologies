@@ -5,6 +5,7 @@ import type { Institution, Borrower, Product } from '../shared/types'
 import { input, card, staffRoles, expenseCategories } from '../shared/config'
 import { money } from '../shared/utils/format'
 import { loadLendingWorkspaceIdentity } from '../shared/services/institutionService'
+import { loadLendingWorkspaceData } from './services/lendingWorkspaceDataService'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import BorrowerList from '../borrowers/BorrowerList'
 import LoanProductList from '../loan-products/LoanProductList'
@@ -72,42 +73,28 @@ export default function LendingOperations(){
   setUserRole(identity.role)
   const inst=identity.institution
   setInstitution(inst)
-  const [borrowerResult,productResult]=await Promise.all([
-   listBorrowers(inst.id),
-   supabase.from('lending_loan_products').select('id,name,min_amount,max_amount,currency_code,term_days,interest_method,interest_rate,repayment_frequency,grace_period_days,late_fee_type,late_fee_value,active').eq('institution_id',inst.id).order('name')
-  ])
-  if(borrowerResult.error)setError(borrowerResult.error.message);else setBorrowers(borrowerResult.data)
-  if(productResult.error)setError(productResult.error.message);else setProducts((productResult.data||[]) as Product[])
-  const loanResult=await listLoanApplications(inst.id)
-  if(loanResult.error)setError(loanResult.error.message);else setLoans(loanResult.data as any[])
-  const {data:repaymentRows,error:repaymentError}=await supabase.from('lending_repayments').select('id,loan_id,amount,method,provider,provider_reference,receipt_number,paid_at,note,loan:lending_loans(application_number,currency_code,borrower:lending_borrowers(full_name,phone,borrower_number))').eq('institution_id',inst.id).order('paid_at',{ascending:false}).limit(1000)
-  if(repaymentError)setError(repaymentError.message);else setRepayments((repaymentRows||[]) as any[])
-  const now=new Date();const monthStart=new Date(now.getFullYear(),now.getMonth(),1).toISOString();const nextMonth=new Date(now.getFullYear(),now.getMonth()+1,1).toISOString()
-  const {data:monthRows,error:monthError}=await supabase.from('lending_repayments').select('amount,loan:lending_loans(currency_code)').eq('institution_id',inst.id).gte('paid_at',monthStart).lt('paid_at',nextMonth)
-  if(monthError)setError(monthError.message);else setMonthlyCollected((monthRows||[]) as any[])
-  const [scheduleResult,followupResult]=await Promise.all([
-   supabase.from('lending_loan_installments').select('id,loan_id,installment_no,due_date,principal_due,interest_due,penalty_amount,amount_paid,status,loan:lending_loans(application_number,currency_code,borrower:lending_borrowers(full_name,phone))').eq('institution_id',inst.id).order('due_date'),
-   supabase.from('lending_collection_followups').select('id,loan_id,installment_id,assigned_to,followup_date,channel,outcome,notes,status,created_at,loan:lending_loans(application_number,borrower:lending_borrowers(full_name,phone))').eq('institution_id',inst.id).order('followup_date',{ascending:true}).limit(150)
-  ])
-  if(scheduleResult.error)setError(scheduleResult.error.message);else setInstallments((scheduleResult.data||[]) as any[])
-  if(followupResult.error)setError(followupResult.error.message);else setFollowups((followupResult.data||[]) as any[])
-  const attendanceFrom=new Date();attendanceFrom.setDate(attendanceFrom.getDate()-90)
-  const [expenseResult,branchResult,staffResult,jobResult,departmentResult,attendanceResult,payrollResult]=await Promise.all([
-   supabase.from('lending_expenses').select('id,expense_date,branch_id,category,description,payee,amount,currency_code,payment_method,payment_reference,receipt_url,status,notes,created_by,approved_by,approved_at,paid_by,paid_at,created_at').eq('institution_id',inst.id).order('expense_date',{ascending:false}).limit(1000),
-   supabase.from('lending_branches').select('id,name,branch_code,district,address,phone,email,active,opened_on,manager_staff_id').eq('institution_id',inst.id).order('name'),
-   supabase.from('lending_staff_profiles').select('id,user_id,branch_id,department_id,employee_number,job_title,full_name,phone,email,role,employment_status,employment_type,start_date,contract_start_date,contract_end_date,salary_amount,salary_currency,salary_frequency,active').eq('institution_id',inst.id).order('full_name'),
-   supabase.from('lending_job_applications').select('id,branch_id,full_name,email,phone,position_applied,experience_years,education_level,district,address,resume_url,application_date,interview_date,status,interview_notes,reviewer_notes,hired_staff_id').eq('institution_id',inst.id).order('application_date',{ascending:false}),
-   supabase.from('lending_departments').select('id,name,code,description,manager_staff_id,active').eq('institution_id',inst.id).order('name'),
-   supabase.from('lending_staff_attendance').select('id,staff_id,attendance_date,status,check_in_at,check_out_at,notes').eq('institution_id',inst.id).gte('attendance_date',attendanceFrom.toISOString().slice(0,10)).order('attendance_date',{ascending:false}),
-   supabase.from('lending_payroll_runs').select('id,period_start,period_end,pay_date,currency_code,status,gross_total,deductions_total,net_total,payment_method,payment_reference,notes,paid_at,created_at,items:lending_payroll_items(id,employee_name,employee_number,role_title,base_salary,allowances,deductions,net_pay,payment_reference,payment_method,paid_at)').eq('institution_id',inst.id).order('created_at',{ascending:false}).limit(24)
-  ])
-  if(expenseResult.error)setError(expenseResult.error.message);else setExpenses((expenseResult.data||[]) as any[])
-  if(branchResult.error)setError(branchResult.error.message);else setBranches(branchResult.data||[])
-  if(staffResult.error)setError(staffResult.error.message);else setStaff(staffResult.data||[])
-  if(jobResult.error)setError(jobResult.error.message);else setJobApplications(jobResult.data||[])
-  if(departmentResult.error)setError(departmentResult.error.message);else setDepartments(departmentResult.data||[])
-  if(attendanceResult.error)setError(attendanceResult.error.message);else setAttendance(attendanceResult.data||[])
-  if(payrollResult.error)setError(payrollResult.error.message);else setPayrollRuns((payrollResult.data||[]) as any[])
+  const workspaceData=await loadLendingWorkspaceData(inst.id)
+  const results=[
+   workspaceData.borrowers,workspaceData.products,workspaceData.loans,workspaceData.repayments,
+   workspaceData.monthlyCollected,workspaceData.installments,workspaceData.followups,
+   workspaceData.expenses,workspaceData.branches,workspaceData.staff,workspaceData.jobApplications,
+   workspaceData.departments,workspaceData.attendance,workspaceData.payrollRuns,
+  ]
+  for(const result of results){if(result.error){setError(result.error.message);break}}
+  if(!workspaceData.borrowers.error)setBorrowers(workspaceData.borrowers.data)
+  if(!workspaceData.products.error)setProducts((workspaceData.products.data||[]) as Product[])
+  if(!workspaceData.loans.error)setLoans((workspaceData.loans.data||[]) as any[])
+  if(!workspaceData.repayments.error)setRepayments((workspaceData.repayments.data||[]) as any[])
+  if(!workspaceData.monthlyCollected.error)setMonthlyCollected((workspaceData.monthlyCollected.data||[]) as any[])
+  if(!workspaceData.installments.error)setInstallments((workspaceData.installments.data||[]) as any[])
+  if(!workspaceData.followups.error)setFollowups((workspaceData.followups.data||[]) as any[])
+  if(!workspaceData.expenses.error)setExpenses((workspaceData.expenses.data||[]) as any[])
+  if(!workspaceData.branches.error)setBranches(workspaceData.branches.data||[])
+  if(!workspaceData.staff.error)setStaff(workspaceData.staff.data||[])
+  if(!workspaceData.jobApplications.error)setJobApplications(workspaceData.jobApplications.data||[])
+  if(!workspaceData.departments.error)setDepartments(workspaceData.departments.data||[])
+  if(!workspaceData.attendance.error)setAttendance(workspaceData.attendance.data||[])
+  if(!workspaceData.payrollRuns.error)setPayrollRuns((workspaceData.payrollRuns.data||[]) as any[])
  }
  useEffect(()=>{void load()},[])
  async function saveExpense(e:FormEvent){

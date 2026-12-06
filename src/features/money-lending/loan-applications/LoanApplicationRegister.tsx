@@ -3,7 +3,6 @@ import { money } from '../shared/utils/format'
 type Props = {
   loans: any[]
   busy: any
-  userRole: string
   cardClass: string
   onInspect: (loan: any) => void
   onRecordRepayment: (loan: any) => void

@@ -1,0 +1,11 @@
+type Props = { card: string; staff: any[]; branches: any[]; onUpdateStaffStatus: (person: any, status: string) => void }
+
+export default function EmployeeRegister({ card, staff, branches, onUpdateStaffStatus }: Props) {
+  return (
+    <section className={card + ' mt-5'}>
+      <div className="flex items-center justify-between"><h3 className="font-bold">Employee register</h3><span className="text-xs text-slate-500">{staff.filter(x => x.active).length} active profiles</span></div>
+      {staff.length ? <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-xs text-slate-500"><tr><th className="p-3">Employee</th><th className="p-3">Role</th><th className="p-3">Branch</th><th className="p-3">Employment</th><th className="p-3">System access</th><th className="p-3">Action</th></tr></thead><tbody>{staff.map(person => <tr key={person.id} className="border-t"><td className="p-3 font-semibold">{person.full_name}<div className="text-xs text-slate-500">{person.phone || 'No phone'} · {person.email || 'No email'}</div></td><td className="p-3 capitalize">{String(person.role || 'staff').replaceAll('_', ' ')}</td><td className="p-3">{branches.find(x => x.id === person.branch_id)?.name || 'Head office'}</td><td className="p-3 capitalize">{String(person.employment_status || 'active').replaceAll('_', ' ')}</td><td className="p-3">{person.user_id ? 'Account linked' : 'Not linked'}</td><td className="p-3">{person.employment_status !== 'terminated' && <select aria-label={'Employment status for ' + person.full_name} className="rounded-lg border p-1.5 text-xs" value={person.employment_status || 'active'} onChange={e => onUpdateStaffStatus(person, e.target.value)}><option value="active">Active</option><option value="probation">Probation</option><option value="on_leave">On leave</option><option value="suspended">Suspended</option><option value="terminated">Terminated</option></select>}</td></tr>)}</tbody></table></div> : <p className="py-8 text-center text-sm text-slate-500">Hired employees will appear here.</p>}
+      <p className="mt-3 text-xs text-slate-500">Employee records are separate from login accounts. A hired employee must be linked to an existing authenticated user and assigned a lending role before accessing the system.</p>
+    </section>
+  )
+}

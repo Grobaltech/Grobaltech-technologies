@@ -15,7 +15,7 @@ create table if not exists public.lending_departments (
   unique (institution_id, id),
   unique (institution_id, name),
   foreign key (institution_id, manager_staff_id)
-    references public.lending_staff_profiles(institution_id, id) on delete set null
+    references public.lending_staff_profiles(institution_id, id) on delete set null (manager_staff_id)
 );
 
 create unique index if not exists lending_departments_code_unique
@@ -23,6 +23,7 @@ create unique index if not exists lending_departments_code_unique
   where code is not null and length(trim(code)) > 0;
 
 alter table public.lending_staff_profiles
+  add constraint lending_staff_institution_id_unique unique (institution_id, id),
   add column if not exists department_id uuid,
   add column if not exists employee_number text,
   add column if not exists job_title text,
@@ -45,7 +46,7 @@ alter table public.lending_staff_profiles
 alter table public.lending_staff_profiles
   add constraint lending_staff_department_tenant_fk
   foreign key (institution_id, department_id)
-  references public.lending_departments(institution_id, id) on delete set null;
+  references public.lending_departments(institution_id, id) on delete set null (department_id);
 
 create table if not exists public.lending_staff_attendance (
   id uuid primary key default gen_random_uuid(),

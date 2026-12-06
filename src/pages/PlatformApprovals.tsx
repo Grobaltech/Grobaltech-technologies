@@ -30,6 +30,23 @@ export default function PlatformApprovals() {
 
   useEffect(()=>{ void load() },[load])
 
+  async function provisionCompany(row: ApplicationRow) {
+    const sourceTable = tabs.find(tab => tab.key === active)!.table
+    const { data: application, error: lookupError } = await supabase.from('grobaltech_applications')
+      .select('id,status').eq('source_table', sourceTable).eq('source_record_id', String(row.id)).maybeSingle()
+    if (lookupError || !application) {
+      setNotice('Application decision was saved, but its central Grobaltech record was not found. Refresh the desk and retry provisioning.')
+      return
+    }
+    if (application.status !== 'approved') {
+      setNotice('Application decision was saved. The central application status is still synchronising; refresh and retry tenant provisioning shortly.')
+      return
+    }
+    const { data, error } = await supabase.functions.invoke('provision-company-github', { body: { application_id: application.id } })
+    if (error || data?.error) setNotice('Application approved. Tenant folder provisioning needs attention: ' + (data?.error || error?.message || 'Unknown error'))
+    else setNotice('Application approved and company tenant provisioned: ' + data.path + ' · ' + data.access_url)
+  }
+
   async function decide(row: ApplicationRow, decision: 'approved'|'rejected') {
     setBusy(row.id); setError(''); setNotice('')
     let failure: string | null = null
@@ -48,7 +65,7 @@ export default function PlatformApprovals() {
       failure = error?.message || null
     }
     if (failure) setError(failure)
-    else { setNotice(`${decision==='approved'?'Approved':'Rejected'}: ${row.institution_name || row.organisation_name || 'application'}`); await load() }
+    else { setNotice(`${decision==='approved'?'Approved':'Rejected'}: ${row.institution_name || row.organisation_name || 'application'}`); if (decision === 'approved') await provisionCompany(row); await load() }
     setBusy('')
   }
 
@@ -84,7 +101,7 @@ export default function PlatformApprovals() {
         {active==='hospital'&&<div className="mt-3 text-xs text-slate-500">Requested workspace: {row.requested_slug} · Submitted: {row.created_at?new Date(row.created_at).toLocaleString():'—'} · {row.notes||'No additional notes'}</div>}
         {row.review_notes&&<p className="mt-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-500">Review note: {row.review_notes}</p>}
         {!closed&&<><label className="mt-4 block text-xs font-semibold text-slate-600">Internal review note<textarea value={notes[row.id]||''} onChange={e=>setNotes(current=>({...current,[row.id]:e.target.value}))} rows={2} className="mt-1.5 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-primary-400" placeholder="Optional note for this applicant"/></label><div className="mt-4 flex flex-wrap justify-end gap-2"><button disabled={busy===row.id} onClick={()=>void markReviewing(row)} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50">Mark reviewing</button><button disabled={busy===row.id} onClick={()=>void decide(row,'rejected')} className="inline-flex items-center gap-2 rounded-xl border border-rose-200 px-4 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"><X size={14}/> Reject</button><button disabled={busy===row.id} onClick={()=>void decide(row,'approved')} className="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700 disabled:opacity-50"><Check size={14}/>{busy===row.id?'Processing…':'Approve & activate'}</button></div></>}
-      </article>})}</div>}
+      {status==='approved'&&<button disabled={busy===row.id} onClick={()=>void provisionCompany(row)} className="mt-4 rounded-full border border-primary-200 px-4 py-2 text-xs font-bold text-primary-700 disabled:opacity-50">Create / retry company GitHub folder</button>}</article>})}</div>}
     </div>
   </div>
 }

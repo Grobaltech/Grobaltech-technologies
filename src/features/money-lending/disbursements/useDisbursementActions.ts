@@ -3,7 +3,7 @@ import { money } from '../shared/utils/format'
 
 /** disbursements domain actions extracted from the lending workspace. */
 export function useDisbursementActions(context: any) {
- const { institution, setBusy, error, setError, message, setMessage, load } = context
+ const { institution, setBusy, setError, setMessage, load } = context
  
  async function disburseLoan(loan:any){
   if(!institution)return

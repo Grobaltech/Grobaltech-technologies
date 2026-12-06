@@ -3,7 +3,7 @@ import { createBorrower } from './services/borrowerService'
 
 /** borrowers domain actions extracted from the lending workspace. */
 export function useBorrowerActions(context: any) {
- const { institution, userId, setShowBorrower, setBusy, error, setError, message, setMessage, b, setB, load } = context
+ const { institution, userId, setShowBorrower, setBusy, setError, setMessage, b, setB, load } = context
  
  async function saveBorrower(e:FormEvent){
   e.preventDefault();if(!institution)return

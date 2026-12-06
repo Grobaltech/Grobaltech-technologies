@@ -51,7 +51,7 @@ const labels: Record<string, string> = {
   queues: 'Queues', discharges: 'Discharges', insurance: 'Insurance', hr: 'Human Resources',
   payroll: 'Payroll', assets: 'Assets', incentives: 'Incentives', procurement: 'Procurement', helpdesk: 'Helpdesk',
 }
-export const HOSPITAL_FEATURE_BASE = '/dev/platform/features/hospital-management-system'
+export const HOSPITAL_FEATURE_BASE = '/dev/platform/hospital-management-system'
 
 export function HospitalPlatformShell({ children }: { children: ReactNode }) {
   const { slug = '' } = useParams()

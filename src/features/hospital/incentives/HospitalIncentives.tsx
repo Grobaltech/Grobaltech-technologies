@@ -10,17 +10,16 @@ const money=(v:number,c='UGX')=>new Intl.NumberFormat('en-UG',{style:'currency',
 const date=()=>new Date().toISOString().slice(0,10)
 export default function HospitalIncentives(){
  const {slug=''}=useParams();const [hospital,setHospital]=useState('');const [user,setUser]=useState('');const [manager,setManager]=useState(false);const [canReview,setCanReview]=useState(false)
- const [plans,setPlans]=useState<Row[]>([]);const [employees,setEmployees]=useState<Row[]>([]);const [awards,setAwards]=useState<Row[]>([]);const [payroll,setPayroll]=useState<Row[]>([])
+ const [plans,setPlans]=useState<Row[]>([]);const [employees,setEmployees]=useState<Row[]>([]);const [awards,setAwards]=useState<Row[]>([])
  const [tab,setTab]=useState('awards');const [loading,setLoading]=useState(true);const [saving,setSaving]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('')
  const [plan,setPlan]=useState({name:'',code:'',calculation_method:'fixed_per_unit',rate:'',currency:'UGX',minimum_units:'0',target_units:'0',description:''})
  const [award,setAward]=useState({plan_id:'',employee_id:'',period_start:date().slice(0,8)+'01',period_end:date(),units:'1',eligible_revenue:'0',notes:''})
  const [payment,setPayment]=useState({payroll_item_id:'',reference:''})
- const load=useCallback(async(id:string)=>{setLoading(true);setError('');const [p,e,a,r]=await Promise.all([
+ const load=useCallback(async(id:string)=>{setLoading(true);setError('');const [p,e,a]=await Promise.all([
   supabase.from('hospital_incentive_plans').select('*').eq('hospital_id',id).order('name'),
   supabase.from('hospital_employee_profiles').select('id,employee_number,job_title,department_id,membership_id').eq('hospital_id',id).in('employment_status',['active','probation']).order('employee_number'),
-  supabase.from('hospital_incentive_awards').select('*').eq('hospital_id',id).order('created_at',{ascending:false}).limit(500),
-  supabase.from('hospital_payroll_runs').select('id,period_start,period_end,currency,status').eq('hospital_id',id).in('status',['draft','submitted','approved']).order('period_start',{ascending:false})
- ]);const err=p.error||e.error||a.error||r.error;if(err)setError(err.message);else{setPlans(p.data||[]);setEmployees(e.data||[]);setAwards(a.data||[]);setPayroll(r.data||[])}setLoading(false)},[])
+  supabase.from('hospital_incentive_awards').select('*').eq('hospital_id',id).order('created_at',{ascending:false}).limit(500)
+ ]);const err=p.error||e.error||a.error;if(err)setError(err.message);else{setPlans(p.data||[]);setEmployees(e.data||[]);setAwards(a.data||[])}setLoading(false)},[])
  useEffect(()=>{void(async()=>{const {data:{user:u}}=await supabase.auth.getUser();if(!u){setError('Sign in to access incentives.');setLoading(false);return}setUser(u.id);const {data:h,error:he}=await supabase.from('hospitals').select('id,status').eq('slug',slug).maybeSingle();if(he||!h||h.status!=='active'){setError(he?.message||'Active hospital not found.');setLoading(false);return}const {data:m,error:me}=await supabase.from('hospital_memberships').select('role').eq('hospital_id',h.id).eq('user_id',u.id).eq('active',true);if(me||!m?.length){setError(me?.message||'Hospital membership required.');setLoading(false);return}setHospital(h.id);setManager(m.some(x=>['hospital_owner','hospital_admin','accountant'].includes(x.role)));setCanReview(m.some(x=>['hospital_owner','hospital_admin'].includes(x.role)));await load(h.id)})()},[slug,load])
  const refresh=()=>hospital&&void load(hospital)
  const act=async(fn:()=>any,msg:string)=>{setSaving(true);setError('');setNotice('');const r=await fn();setSaving(false);if(r.error)setError(r.error.message);else{setNotice(msg);await load(hospital)}}

@@ -75,3 +75,8 @@ export async function saveAcademicTermReport(payload:Record<string,any>){
  if(result.error)throw result.error
  return result.data
 }
+
+export async function publishSchoolAssessment(schoolId:string,assessmentId:string){
+ const {error}=await supabase.from('school_assessments').update({status:'published'}).eq('id',assessmentId).eq('school_id',schoolId)
+ if(error)throw error
+}

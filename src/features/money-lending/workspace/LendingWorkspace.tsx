@@ -211,6 +211,16 @@ export default function LendingOperations(){
   if(error)setError(error.message);else{setMessage('Employee department updated.');await load()}
   setBusy(false)
  }
+ async function saveEmployeeProfile(person:any,form:any){
+  if(!institution)return
+  const salary=Number(form.salary_amount)
+  if(!Number.isFinite(salary)||salary<0){setError('Enter a valid non-negative salary amount.');return}
+  if(form.contract_start_date&&form.contract_end_date&&form.contract_end_date<form.contract_start_date){setError('Contract end date cannot be before its start date.');return}
+  setBusy(person.id);setError('');setMessage('')
+  const {error}=await supabase.from('lending_staff_profiles').update({employee_number:form.employee_number.trim()||null,job_title:form.job_title.trim()||null,salary_amount:salary,salary_currency:form.salary_currency,salary_frequency:form.salary_frequency,employment_type:form.employment_type,start_date:form.start_date||null,contract_start_date:form.contract_start_date||null,contract_end_date:form.contract_end_date||null}).eq('id',person.id).eq('institution_id',institution.id)
+  if(error)setError(error.message);else{setMessage('Employee employment and salary details saved.');await load()}
+  setBusy(false)
+ }
  async function markAttendance(person:any,status:string){
   if(!institution)return
   const existing=attendance.find(row=>row.staff_id===person.id&&row.attendance_date===attendanceDate)
@@ -434,6 +444,6 @@ export default function LendingOperations(){
 {tab==='accounting'&&<LendingAccounting repayments={repayments} expenses={expenses} cardClass={card} />}{tab==='reports'&&<LendingReports loans={loans} installments={installments} cardClass={card} />}
  {tab==='settings'&&<LendingSettings institution={institution} userRole={userRole} cardClass={card} />}
  {tab==='branches'&&<BranchManagement branches={branches} staff={staff} branchForm={branchForm} busy={busy} inputClass={input} cardClass={card} onFormChange={setBranchForm} onSubmit={saveBranch} onToggle={(branch) => void toggleBranch(branch)} />}
- {tab==='hr'&&<HumanResources card={card} input={input} staffRoles={staffRoles} jobForm={jobForm} jobApplications={jobApplications} staff={staff} branches={branches} busy={busy} departments={departments} attendance={attendance} attendanceDate={attendanceDate} payrollRuns={payrollRuns} onJobFormChange={setJobForm} onSaveJobApplication={saveJobApplication} onUpdateJobStatus={(app, status) => void updateJobStatus(app, status)} onHireApplicant={(app) => void hireApplicant(app)} onUpdateStaffStatus={(person, status) => void updateStaffStatus(person, status)} onAssignDepartment={(person, departmentId) => void assignDepartment(person, departmentId)} onSaveDepartment={(form) => void saveDepartment(form)} onToggleDepartment={(department) => void toggleDepartment(department)} onAttendanceDateChange={setAttendanceDate} onMarkAttendance={(person, status) => void markAttendance(person, status)} onCheckOut={(record) => void checkOutAttendance(record)} onCreatePayroll={(form) => void createPayroll(form)} onApprovePayroll={(run) => void approvePayroll(run)} onPayPayroll={(run, method, reference) => void payPayroll(run, method, reference)} />
+ {tab==='hr'&&<HumanResources card={card} input={input} staffRoles={staffRoles} jobForm={jobForm} jobApplications={jobApplications} staff={staff} branches={branches} busy={busy} departments={departments} attendance={attendance} attendanceDate={attendanceDate} payrollRuns={payrollRuns} onJobFormChange={setJobForm} onSaveJobApplication={saveJobApplication} onUpdateJobStatus={(app, status) => void updateJobStatus(app, status)} onHireApplicant={(app) => void hireApplicant(app)} onUpdateStaffStatus={(person, status) => void updateStaffStatus(person, status)} onAssignDepartment={(person, departmentId) => void assignDepartment(person, departmentId)} onSaveEmployee={(person, form) => void saveEmployeeProfile(person, form)} onSaveDepartment={(form) => void saveDepartment(form)} onToggleDepartment={(department) => void toggleDepartment(department)} onAttendanceDateChange={setAttendanceDate} onMarkAttendance={(person, status) => void markAttendance(person, status)} onCheckOut={(record) => void checkOutAttendance(record)} onCreatePayroll={(form) => void createPayroll(form)} onApprovePayroll={(run) => void approvePayroll(run)} onPayPayroll={(run, method, reference) => void payPayroll(run, method, reference)} />
  </div></main>
 }

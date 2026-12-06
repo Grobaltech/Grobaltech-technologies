@@ -19,6 +19,12 @@ export type CreateBorrowerInput = {
   nextOfKinName: string
   nextOfKinPhone: string
   nextOfKinRelation: string
+  guarantorName: string
+  guarantorPhone: string
+  guarantorNationalId: string
+  guarantorRelationship: string
+  guarantorAddress: string
+  guarantorOccupation: string
 }
 
 /** Reads only borrower records belonging to the active institution. */
@@ -51,6 +57,14 @@ export async function createBorrower(input: CreateBorrowerInput) {
       name: input.nextOfKinName,
       phone: input.nextOfKinPhone,
       relationship: input.nextOfKinRelation,
+    } : {},
+    guarantor_details: input.guarantorName.trim() ? {
+      full_name: input.guarantorName.trim(),
+      phone: input.guarantorPhone.trim() || null,
+      national_id: input.guarantorNationalId.trim() || null,
+      relationship: input.guarantorRelationship.trim() || null,
+      address: input.guarantorAddress.trim() || null,
+      occupation: input.guarantorOccupation.trim() || null,
     } : {},
     kyc_status: 'pending',
     created_by: input.userId,

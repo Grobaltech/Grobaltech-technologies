@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { BadgeCheck, Building2, FileCheck2, Plus, RefreshCw, ShieldCheck, WalletCards } from 'lucide-react'
+import { Building2, FileCheck2, Plus, RefreshCw, ShieldCheck, WalletCards } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 
 type Row={id:string;[key:string]:any}
@@ -46,7 +46,7 @@ export default function HospitalInsurance(){
  const coverageForPatient=useMemo(()=>coverages.filter(c=>c.patient_id===invoices.find(i=>i.id===claimForm.invoice_id)?.patient_id&&c.status==='active'),[coverages,invoices,claimForm.invoice_id])
  const selected=claims.find(c=>c.id===selectedClaim)
  const refresh=()=>hospital&&void load(hospital)
- const run=async(fn:()=>Promise<{error:any;data?:any}>,success:string)=>{setSaving(true);setError('');setNotice('');const r=await fn();setSaving(false);if(r.error)setError(r.error.message);else{setNotice(success);if(hospital)await load(hospital)}}
+ const run=async(fn:()=>any,success:string)=>{setSaving(true);setError('');setNotice('');const r=await fn();setSaving(false);if(r.error)setError(r.error.message);else{setNotice(success);if(hospital)await load(hospital)}}
  const createPayer=(e:React.FormEvent)=>{e.preventDefault();if(!hospital)return;return run(()=>supabase.from('hospital_insurance_payers').insert({...payerForm,hospital_id:hospital}).select().single(),'Payer created.')}
  const createPlan=(e:React.FormEvent)=>{e.preventDefault();if(!hospital)return;return run(()=>supabase.from('hospital_insurance_plans').insert({...planForm,hospital_id:hospital,default_copay_percent:Number(planForm.default_copay_percent)}).select().single(),'Insurance plan created.')}
  const createCoverage=(e:React.FormEvent)=>{e.preventDefault();if(!hospital)return;return run(()=>supabase.from('hospital_patient_coverages').insert({...coverageForm,hospital_id:hospital,valid_to:coverageForm.valid_to||null}).select().single(),'Patient coverage recorded. It remains pending until verified by finance/admin.')}

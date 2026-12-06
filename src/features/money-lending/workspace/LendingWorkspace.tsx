@@ -226,7 +226,7 @@ export default function LendingOperations(){
   const existing=attendance.find(row=>row.staff_id===person.id&&row.attendance_date===attendanceDate)
   const now=new Date().toISOString()
   setBusy(person.id);setError('');setMessage('')
-  const payload={institution_id:institution.id,staff_id:person.id,attendance_date:attendanceDate,status,recorded_by:userId,updated_at:now,...(existing?{check_in_at:existing.check_in_at,check_out_at:existing.check_out_at}:{check_in_at:['present','late','half_day'].includes(status)?now:null})}
+  const payload={institution_id:institution.id,staff_id:person.id,attendance_date:attendanceDate,status,recorded_by:userId,updated_at:now,...(existing?{check_in_at:existing.check_in_at,check_out_at:existing.check_out_at}:{check_in_at:['present','late','half_day'].includes(status)?now:null,check_out_at:null})}
   const {error}=await supabase.from('lending_staff_attendance').upsert(payload,{onConflict:'institution_id,staff_id,attendance_date'})
   if(error)setError(error.message);else{setMessage('Attendance updated for '+person.full_name+'.');await load()}
   setBusy(false)

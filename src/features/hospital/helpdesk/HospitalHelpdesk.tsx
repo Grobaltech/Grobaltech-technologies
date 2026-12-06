@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import type { FormEvent } from 'react'
 import { supabase } from '../../../lib/supabase'
 import { LifeBuoy, Plus, RefreshCw, Search, Send, Clock3, AlertTriangle, CheckCircle2, MessageSquare, UserRound, Ticket } from 'lucide-react'
 
@@ -56,7 +57,7 @@ export default function HospitalHelpdesk(){
   if(c.error||e.error)setError(c.error?.message||e.error?.message||'Unable to load ticket history.')
   else{setComments(c.data||[]);setEvents(e.data||[])}
  }
- const createTicket=async(ev:React.FormEvent)=>{
+ const createTicket=async(ev:FormEvent)=>{
   ev.preventDefault();if(!hospital||!user)return
   setSaving(true);setError('');setNotice('')
   const {data,error:e}=await supabase.from('hospital_helpdesk_tickets').insert({hospital_id:hospital,requester_user_id:user,subject:form.subject.trim(),description:form.description.trim(),category:form.category,priority:form.priority,department_id:form.department_id||null}).select('*').single()

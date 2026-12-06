@@ -270,6 +270,15 @@ export default function LendingOperations(){
   else{setMessage('Draft payroll created. Review the employee amounts before approval.');await load()}
   setBusy(false)
  }
+ async function updatePayrollItem(item:any,allowances:number,deductions:number){
+  if(!institution||!['director','accountant'].includes(userRole))return
+  if(!Number.isFinite(allowances)||!Number.isFinite(deductions)||allowances<0||deductions<0){setError('Enter valid non-negative allowances and deductions.');return}
+  if(Number(item.base_salary)+allowances-deductions<0){setError('Deductions cannot exceed gross pay.');return}
+  setBusy(item.id);setError('');setMessage('')
+  const {error}=await supabase.rpc('lending_update_payroll_item',{p_payroll_item_id:item.id,p_allowances:allowances,p_deductions:deductions})
+  if(error)setError(error.message);else{setMessage('Payroll item adjusted and run totals recalculated.');await load()}
+  setBusy(false)
+ }
  async function approvePayroll(run:any){
   if(!institution||!['director','accountant'].includes(userRole))return
   if(!window.confirm('Approve payroll for '+run.period_start+' to '+run.period_end+' totalling '+money(Number(run.net_total),run.currency_code)+'?'))return
@@ -444,6 +453,6 @@ export default function LendingOperations(){
 {tab==='accounting'&&<LendingAccounting repayments={repayments} expenses={expenses} cardClass={card} />}{tab==='reports'&&<LendingReports loans={loans} installments={installments} cardClass={card} />}
  {tab==='settings'&&<LendingSettings institution={institution} userRole={userRole} cardClass={card} />}
  {tab==='branches'&&<BranchManagement branches={branches} staff={staff} branchForm={branchForm} busy={busy} inputClass={input} cardClass={card} onFormChange={setBranchForm} onSubmit={saveBranch} onToggle={(branch) => void toggleBranch(branch)} />}
- {tab==='hr'&&<HumanResources card={card} input={input} staffRoles={staffRoles} jobForm={jobForm} jobApplications={jobApplications} staff={staff} branches={branches} busy={busy} departments={departments} attendance={attendance} attendanceDate={attendanceDate} payrollRuns={payrollRuns} onJobFormChange={setJobForm} onSaveJobApplication={saveJobApplication} onUpdateJobStatus={(app, status) => void updateJobStatus(app, status)} onHireApplicant={(app) => void hireApplicant(app)} onUpdateStaffStatus={(person, status) => void updateStaffStatus(person, status)} onAssignDepartment={(person, departmentId) => void assignDepartment(person, departmentId)} onSaveEmployee={(person, form) => void saveEmployeeProfile(person, form)} onSaveDepartment={(form) => void saveDepartment(form)} onToggleDepartment={(department) => void toggleDepartment(department)} onAttendanceDateChange={setAttendanceDate} onMarkAttendance={(person, status) => void markAttendance(person, status)} onCheckOut={(record) => void checkOutAttendance(record)} onCreatePayroll={(form) => void createPayroll(form)} onApprovePayroll={(run) => void approvePayroll(run)} onPayPayroll={(run, method, reference) => void payPayroll(run, method, reference)} />}
+ {tab==='hr'&&<HumanResources card={card} input={input} staffRoles={staffRoles} jobForm={jobForm} jobApplications={jobApplications} staff={staff} branches={branches} busy={busy} departments={departments} attendance={attendance} attendanceDate={attendanceDate} payrollRuns={payrollRuns} onJobFormChange={setJobForm} onSaveJobApplication={saveJobApplication} onUpdateJobStatus={(app, status) => void updateJobStatus(app, status)} onHireApplicant={(app) => void hireApplicant(app)} onUpdateStaffStatus={(person, status) => void updateStaffStatus(person, status)} onAssignDepartment={(person, departmentId) => void assignDepartment(person, departmentId)} onSaveEmployee={(person, form) => void saveEmployeeProfile(person, form)} onSaveDepartment={(form) => void saveDepartment(form)} onToggleDepartment={(department) => void toggleDepartment(department)} onAttendanceDateChange={setAttendanceDate} onMarkAttendance={(person, status) => void markAttendance(person, status)} onCheckOut={(record) => void checkOutAttendance(record)} onCreatePayroll={(form) => void createPayroll(form)} onApprovePayroll={(run) => void approvePayroll(run)} onUpdatePayrollItem={(item, allowances, deductions) => void updatePayrollItem(item, allowances, deductions)} onPayPayroll={(run, method, reference) => void payPayroll(run, method, reference)} />}
  </div></main>
 }

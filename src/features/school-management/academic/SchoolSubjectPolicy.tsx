@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { RefreshCw, Save, ShieldCheck, SlidersHorizontal } from 'lucide-react'
 import { loadSchoolSubjectPolicy, saveSchoolSubjectPolicy } from './services/subject-policy.service'
-import type { Framework, Subject, SubjectStatus as Status, SubjectPolicySettings as Settings } from './services/subject-policy.service'
+import type { Framework, Subject, SubjectPolicySettings as Settings } from './services/subject-policy.service'
 
 type Props = { schoolId: string; primaryColor: string; canManage: boolean }
-const levels = ['S1','S2','S3','S4']
 const input = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-400'
 const label = 'mb-1.5 block text-xs font-bold text-slate-500'
 

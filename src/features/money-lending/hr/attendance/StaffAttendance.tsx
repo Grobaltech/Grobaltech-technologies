@@ -1,5 +1,5 @@
 type Attendance = { id: string; staff_id: string; attendance_date: string; status: string; check_in_at?: string | null; check_out_at?: string | null; notes?: string | null }
-type Staff = { id: string; full_name: string; role?: string; branch_id?: string | null; active?: boolean }
+type Staff = { id: string; full_name: string; role?: string; branch_id?: string | null; active?: boolean; employment_status?: string }
 type Props = {
   card: string; input: string; staff: Staff[]; branches: any[]; attendance: Attendance[]; date: string
   busy: string | boolean; onDateChange: (date: string) => void
@@ -9,7 +9,7 @@ const statuses = ['present','late','absent','half_day','leave','off_day']
 const time = (value?: string | null) => value ? new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'
 
 export default function StaffAttendance({ card, input, staff, branches, attendance, date, busy, onDateChange, onMark, onCheckOut }: Props) {
-  const activeStaff = staff.filter(person => person.active !== false && !['terminated','suspended'].includes(person.role || ''))
+  const activeStaff = staff.filter(person => person.active !== false && !['terminated','suspended'].includes(person.employment_status || ''))
   const marked = activeStaff.filter(person => attendance.some(row => row.staff_id === person.id && row.attendance_date === date)).length
   return <section className={card + ' mt-5'}>
     <div className="flex flex-wrap items-end justify-between gap-3">

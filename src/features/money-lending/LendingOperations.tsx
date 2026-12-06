@@ -78,7 +78,7 @@ export default function LendingOperations(){
   const note=window.prompt(decision==='approved'?'Approval note (optional):':'Reason for rejection:')
   if(decision==='rejected'&&!note?.trim()){setError('A rejection reason is required.');return}
   setBusy(loan.id);setError('');setMessage('')
-  const {error}=await supabase.from('lending_loans').update({status:decision,decision_note:note?.trim()||null,approved_by:decision==='approved'?userId:null,approved_at:decision==='approved'?new Date().toISOString():null}).eq('id',loan.id).eq('institution_id',institution.id).eq('status','pending')
+  const {error}=await supabase.from('lending_loans').update({status:decision,decision_note:note?.trim()||null,approved_by:decision==='approved'?userId:null,approved_at:decision==='approved'?new Date().toISOString():null}).eq('id',loan.id).eq('institution_id',institution.id).in('status',['pending','inspected'])
   if(error)setError(error.message);else{setMessage(decision==='approved'?'Loan application approved.':'Loan application rejected.');await load()}
   setBusy(false)
  }

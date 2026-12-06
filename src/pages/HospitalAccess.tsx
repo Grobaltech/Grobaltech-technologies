@@ -53,7 +53,7 @@ export default function HospitalAccess() {
 
   const openWorkspace = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const normalized = slug.trim().toLowerCase().replace(/^https?:\\/\\/[^/]+\\//, '').replace(/^\\/hospital\\//, '').replace(/^\\/+|\\/+$/g, '')
+    const normalized = slug.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^[^/]+\//, '').replace(/^hospital\//, '').replace(/^\/+|\/+$/g, '')
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalized)) {
       setError('Enter the hospital workspace address provided by Grobaltech.')
       return

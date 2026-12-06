@@ -14,7 +14,7 @@ export default function SchoolRegister() {
   const [contactName, setContactName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
-  const [password, setPassword] = useState('')
+  const [userId, setUserId] = useState<string | null>(null)
   const [country, setCountry] = useState('Uganda')
   const [district, setDistrict] = useState('')
   const [address, setAddress] = useState('')
@@ -22,6 +22,8 @@ export default function SchoolRegister() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+
+  useEffect(() => { void supabase.auth.getUser().then(({data}) => { setUserId(data.user?.id ?? null); if(data.user?.email) setEmail(data.user.email) }) }, [])
 
   function updateSchoolName(value: string) {
     setSchoolName(value)
@@ -33,6 +35,8 @@ export default function SchoolRegister() {
     event.preventDefault()
     setError('')
     setMessage('')
+
+    if (!userId) { navigate('/account/login?next=/features/school-management-system/register', { replace: true }); return }
 
     const cleanSlug = slugifySchoolName(slug)
     const draft: SchoolApplicationDraft = {
@@ -60,34 +64,14 @@ export default function SchoolRegister() {
     }
 
     setBusy(true)
-    const { data: signUp, error: signUpError } = await supabase.auth.signUp({
-      email: draft.contact_email,
-      password,
-      options: {
-        data: { full_name: draft.contact_name, school_application: draft },
-        emailRedirectTo: `${window.location.origin}/schools/login`,
-      },
-    })
-
-    if (signUpError) {
-      setError(signUpError.message)
+    const result = await submitSchoolApplication(userId, draft)
+    if (result.error) {
+      setError(result.error.message)
       setBusy(false)
       return
     }
-
-    if (signUp.user && signUp.session) {
-      const result = await submitSchoolApplication(signUp.user.id, draft)
-      if (result.error) {
-        setError(result.error.message)
-        setBusy(false)
-        return
-      }
-      navigate('/schools/status')
-      return
-    }
-
-    setMessage('Your account has been created. Check your email to confirm your address, then sign in. Your school application details are saved with your account and will be submitted after confirmation.')
-    setBusy(false)
+    navigate('/schools/status')
+    return
   }
 
   return (
@@ -103,11 +87,11 @@ export default function SchoolRegister() {
             <div className="flex gap-3"><CheckCircle2 className="mt-1 shrink-0 text-primary-600" /><p className="text-sm text-slate-600">Your school remains Pending until the Director and school application are formally approved.</p></div>
             <div className="flex gap-3"><ArrowRight className="mt-1 shrink-0 text-primary-600" /><p className="text-sm text-slate-600">Every school receives a working website on the Grobaltech development platform. Dedicated school subdomains and custom domains can be connected when the permanent Grobaltech domain is configured.</p></div>
           </div>
-          <p className="mt-8 text-sm text-slate-500">Already registered? <Link className="font-semibold text-primary-600 hover:underline" to="/schools/login">Sign in</Link></p>
+          <p className="mt-8 text-sm text-slate-500">Already have a Grobaltech account? <Link className="font-semibold text-primary-600 hover:underline" to="/account/login?next=/features/school-management-system/register">Sign in</Link></p>
         </section>
 
         <form onSubmit={submit} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/5 sm:p-8">
-          <div className="mb-7"><h2 className="text-2xl font-bold text-dark-900">School registration</h2><p className="mt-1 text-sm text-slate-500">Register the proposed School Director and submit the school for approval.</p></div>
+          <div className="mb-7"><h2 className="text-2xl font-bold text-dark-900">School registration</h2><p className="mt-1 text-sm text-slate-500">Use your Grobaltech account to submit the proposed School Director and school for approval.</p></div>
           {error && <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
           {message && <div role="status" className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{message}<p className="mt-3"><Link to="/schools/login" className="font-bold underline">Continue to sign in</Link></p></div>}
           <fieldset disabled={busy || Boolean(message)} className="space-y-6">
@@ -117,7 +101,7 @@ export default function SchoolRegister() {
                 <label className="text-sm font-medium text-slate-700">Full name<input className={inputClass + ' mt-1.5'} value={contactName} onChange={e => setContactName(e.target.value)} required autoComplete="name" /></label>
                 <label className="text-sm font-medium text-slate-700">Email address<input className={inputClass + ' mt-1.5'} type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" /></label>
                 <label className="text-sm font-medium text-slate-700">Phone number<input className={inputClass + ' mt-1.5'} value={phone} onChange={e => setPhone(e.target.value)} required autoComplete="tel" /></label>
-                <label className="text-sm font-medium text-slate-700">Account password<input className={inputClass + ' mt-1.5'} type="password" minLength={8} value={password} onChange={e => setPassword(e.target.value)} required autoComplete="new-password" /></label>
+                
               </div>
             </div>
             <div>

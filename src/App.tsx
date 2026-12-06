@@ -113,9 +113,10 @@ function ApplicationRoutes() {
       {/* Authenticated platform administration and school-specific portals remain focused workspaces. */}
       <Route path="/reports/verify/:token" element={<SchoolReportVerification />} />
       <Route path="/tenant/:slug" element={<TenantEntry />} />
-      {/* Canonical hospital feature URLs live under the Grobaltech platform namespace. */}
-      <Route path="/dev/platform/hospital-management-system/:slug/*" element={<HospitalPlatform />} />
-      {/* Keep old links working, but immediately move them to the canonical URL. */}
+      {/* Canonical hospital workspaces use the platform namespace without an extra dev segment. */}
+      <Route path="/platform/hospital-management-system/:slug/*" element={<HospitalPlatform />} />
+      {/* Redirect earlier hospital URLs to the canonical workspace URL. */}
+      <Route path="/dev/platform/hospital-management-system/:slug/*" element={<HospitalLegacyRedirect />} />
       <Route path="/hospital/:slug/*" element={<HospitalLegacyRedirect />} />
       <Route path="/platform" element={<PlatformDashboard />} />
       <Route path="/platform" element={<PlatformShell />}>

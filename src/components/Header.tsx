@@ -131,14 +131,15 @@ export default function Header() {
                         <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Signed in</p>
                         <p className="mt-1 truncate text-sm font-semibold text-slate-800">{user.email || 'Your account'}</p>
                       </div>
-                      <Link to="/dashboard" onClick={() => setAccountOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-700 hover:bg-primary-50 hover:text-primary-700"><LayoutDashboard className="h-4 w-4"/> My workspace</Link>
+                      <Link to="/dashboard" onClick={() => setAccountOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-700 hover:bg-primary-50 hover:text-primary-700"><LayoutDashboard className="h-4 w-4"/> My Grobaltech account</Link>
                       <button type="button" disabled={signingOut} onClick={() => void handleSignOut()} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-60"><LogOut className="h-4 w-4"/>{signingOut ? 'Signing out…' : 'Sign out'}</button>
                     </>
                   ) : (
                     <>
                       <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Your account</p>
-                      <Link to="/platform/login" onClick={() => setAccountOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><UserRound className="h-4 w-4"/> Grobaltech staff sign in</Link>
-                      <Link to="/contact" onClick={() => setAccountOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><UserPlus className="h-4 w-4"/> Request platform access</Link>
+                      <Link to="/account/login" onClick={() => setAccountOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><UserRound className="h-4 w-4"/> Sign in</Link>
+                      <Link to="/account/register" onClick={() => setAccountOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700"><UserPlus className="h-4 w-4"/> Create Grobaltech account</Link>
+                      <Link to="/platform/login" onClick={() => setAccountOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-xs font-medium text-slate-500 hover:bg-slate-50">Staff & administrator login</Link>
                     </>
                   )}
                 </div>

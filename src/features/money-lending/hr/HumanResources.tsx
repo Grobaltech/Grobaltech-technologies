@@ -22,6 +22,7 @@ type Props = {
   onCheckOut: (record: any) => void
   onCreatePayroll: (form: any) => void
   onApprovePayroll: (run: any) => void
+  onUpdatePayrollItem: (item: any, allowances: number, deductions: number) => void
   onPayPayroll: (run: any, method: string, reference: string) => void
 }
 
@@ -42,6 +43,6 @@ export default function HumanResources(props: Props) {
     {section==='employees'&&<EmployeeRegister card={props.card} input={props.input} staff={props.staff} branches={props.branches} departments={props.departments} onUpdateStaffStatus={props.onUpdateStaffStatus} onAssignDepartment={props.onAssignDepartment} onSaveEmployee={props.onSaveEmployee} />}
     {section==='departments'&&<DepartmentManagement card={props.card} input={props.input} departments={props.departments} staff={props.staff} busy={props.busy} onSave={props.onSaveDepartment} onToggle={props.onToggleDepartment} />}
     {section==='attendance'&&<StaffAttendance card={props.card} input={props.input} staff={props.staff} branches={props.branches} attendance={props.attendance} date={props.attendanceDate} busy={props.busy} onDateChange={props.onAttendanceDateChange} onMark={props.onMarkAttendance} onCheckOut={props.onCheckOut} />}
-    {section==='payroll'&&<PayrollManagement card={props.card} input={props.input} staff={props.staff} runs={props.payrollRuns} busy={props.busy} onCreate={props.onCreatePayroll} onApprove={props.onApprovePayroll} onPay={props.onPayPayroll} />}
+    {section==='payroll'&&<PayrollManagement card={props.card} input={props.input} staff={props.staff} runs={props.payrollRuns} busy={props.busy} onCreate={props.onCreatePayroll} onApprove={props.onApprovePayroll} onUpdateItem={props.onUpdatePayrollItem} onPay={props.onPayPayroll} />}
   </>
 }

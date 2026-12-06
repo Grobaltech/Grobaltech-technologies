@@ -1,14 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { CheckCircle2, Plus, Wallet, RefreshCw } from 'lucide-react'
-import { supabase } from '../../../lib/supabase'
+import { addSalaryAddon, createPayrollRun, createStaffAppointment, endStaffAppointment, loadStaffCompensation, recordStaffPayrollPayment, setSalaryAddonActive } from './services/compensation.service'
+import type { Addon, Appointment, PayrollItem, PayrollPayment, PayrollRun } from './services/compensation.service'
 
 type StaffMember = { user_id:string; email:string; full_name:string; role:string; active:boolean }
-type Addon = { id:string; appointment_id:string; name:string; amount:number; frequency:'daily'|'weekly'|'monthly'|'per_appearance'; currency_code:string; starts_on:string; ends_on:string|null; active:boolean }
-type Appointment = { id:string; staff_user_id:string; job_title:string; employment_type:string; start_date:string; end_date:string|null; base_salary:number; currency_code:string; base_frequency:string; status:string; addons:Addon[] }
-type PayrollRun = { id:string; period_start:string; period_end:string; status:string; created_at:string }
-type PayrollItem = { id:string; payroll_run_id:string; appointment_id:string; staff_user_id:string; currency_code:string; base_amount:number; addon_breakdown:any[]; gross_due:number }
-type PayrollPayment = { id:string; payroll_item_id:string; amount:number; paid_on:string; payment_method:string; reference:string|null }
 type Props = { schoolId:string; primaryColor:string; staff:StaffMember[]; mode:'appointments'|'payroll'; onChange?:()=>Promise<void>|void }
 const frequencies = [{value:'daily',label:'Daily'},{value:'weekly',label:'Weekly'},{value:'monthly',label:'Monthly'},{value:'per_appearance',label:'Per appearance'}]
 const methods = [{value:'cash',label:'Cash'},{value:'mobile_money',label:'Mobile money'},{value:'bank',label:'Bank transfer'},{value:'cheque',label:'Cheque'},{value:'card',label:'Card'},{value:'other',label:'Other'}]
@@ -41,27 +37,8 @@ export default function SchoolStaffCompensation({schoolId,primaryColor,staff,mod
  const load=useCallback(async()=>{
   setLoading(true);setError('')
   try{
-   const [a,r]=await Promise.all([
-    supabase.from('school_staff_appointments').select('id,staff_user_id,job_title,employment_type,start_date,end_date,base_salary,currency_code,base_frequency,status').eq('school_id',schoolId).order('created_at',{ascending:false}),
-    supabase.from('school_payroll_runs').select('id,period_start,period_end,status,created_at').eq('school_id',schoolId).order('period_start',{ascending:false}).limit(24)
-   ])
-   if(a.error)throw a.error;if(r.error)throw r.error
-   const appointmentRows=(a.data||[]) as Omit<Appointment,'addons'>[]
-   const ids=appointmentRows.map(x=>x.id)
-   const ad=ids.length?await supabase.from('school_salary_addons').select('id,appointment_id,name,amount,frequency,currency_code,starts_on,ends_on,active').eq('school_id',schoolId).in('appointment_id',ids).order('created_at'): {data:[],error:null}
-   if(ad.error)throw ad.error
-   const addonRows=(ad.data||[]) as Addon[]
-   setAppointments(appointmentRows.map(row=>({...row,addons:addonRows.filter(x=>x.appointment_id===row.id)})))
-   const runRows=(r.data||[]) as PayrollRun[];setRuns(runRows)
-   const runIds=runRows.map(x=>x.id)
-   if(runIds.length){
-    const [i,p]=await Promise.all([
-     supabase.from('school_payroll_items').select('id,payroll_run_id,appointment_id,staff_user_id,currency_code,base_amount,addon_breakdown,gross_due').eq('school_id',schoolId).in('payroll_run_id',runIds),
-     supabase.from('school_payroll_payments').select('id,payroll_item_id,amount,paid_on,payment_method,reference').eq('school_id',schoolId)
-    ])
-    if(i.error)throw i.error;if(p.error)throw p.error
-    setItems((i.data||[]) as PayrollItem[]);setPayments((p.data||[]) as PayrollPayment[])
-   }else{setItems([]);setPayments([])}
+   const data=await loadStaffCompensation(schoolId)
+   setAppointments(data.appointments);setRuns(data.runs);setItems(data.items);setPayments(data.payments)
   }catch(e){setError(e instanceof Error?e.message:'Unable to load staff compensation records.')}
   finally{setLoading(false)}
  },[schoolId])
@@ -71,29 +48,31 @@ export default function SchoolStaffCompensation({schoolId,primaryColor,staff,mod
  const payrollAppointments=useMemo(()=>appointments.filter(a=>a.start_date<=runForm.period_end&&(!a.end_date||a.end_date>=runForm.period_start)),[appointments,runForm.period_start,runForm.period_end])
  async function createAppointment(e:FormEvent){
   e.preventDefault();setSaving(true);setError('');setNotice('')
-  const {data:auth}=await supabase.auth.getUser()
-  const result=await supabase.from('school_staff_appointments').insert({school_id:schoolId,staff_user_id:form.staff_user_id,job_title:form.job_title.trim(),employment_type:form.employment_type,start_date:form.start_date,base_salary:Number(form.base_salary),currency_code:form.currency_code,base_frequency:form.base_frequency,notes:form.notes.trim()||null,created_by:auth.user?.id||null}).select('id').single()
-  if(result.error){setError(result.error.message);setSaving(false);return}
-  const rows=addonDrafts.filter(x=>x.name.trim()&&Number(x.amount)>0).map(x=>({school_id:schoolId,appointment_id:result.data.id,name:x.name.trim(),amount:Number(x.amount),frequency:x.frequency,currency_code:form.currency_code,starts_on:x.starts_on,ends_on:x.ends_on||null}))
-  if(rows.length){const added=await supabase.from('school_salary_addons').insert(rows);if(added.error){setError('Appointment saved, but salary add-ons could not be saved: '+added.error.message);setSaving(false);await load();return}}
-  setForm({staff_user_id:'',job_title:'',employment_type:'permanent',start_date:today(),base_salary:'',currency_code:'UGX',base_frequency:'monthly',notes:''});setAddonDrafts([]);setNotice('Staff appointment and salary terms saved.');await load();setSaving(false)
+  try{
+   await createStaffAppointment({schoolId,staffUserId:form.staff_user_id,jobTitle:form.job_title,employmentType:form.employment_type,startDate:form.start_date,baseSalary:Number(form.base_salary),currencyCode:form.currency_code,baseFrequency:form.base_frequency,notes:form.notes,addons:addonDrafts})
+   setForm({staff_user_id:'',job_title:'',employment_type:'permanent',start_date:today(),base_salary:'',currency_code:'UGX',base_frequency:'monthly',notes:''});setAddonDrafts([]);setNotice('Staff appointment and salary terms saved.')
+  }catch(e){setError(e instanceof Error?e.message:'Unable to save staff appointment.')}
+  await load();setSaving(false)
  }
  async function addAddon(e:FormEvent){
   e.preventDefault();setSaving(true);setError('');setNotice('')
-  const {error:e1}=await supabase.from('school_salary_addons').insert({school_id:schoolId,appointment_id:newAddon.appointment_id,name:newAddon.name.trim(),amount:Number(newAddon.amount),frequency:newAddon.frequency,currency_code:appointments.find(x=>x.id===newAddon.appointment_id)?.currency_code||'UGX',starts_on:newAddon.starts_on,ends_on:newAddon.ends_on||null})
-  if(e1)setError(e1.message);else{setNewAddon({appointment_id:newAddon.appointment_id,name:'',amount:'',frequency:'monthly',starts_on:today(),ends_on:''});setNotice('Salary add-on added to the appointment.')}
+  try{
+   await addSalaryAddon({schoolId,appointmentId:newAddon.appointment_id,name:newAddon.name,amount:Number(newAddon.amount),frequency:newAddon.frequency,currencyCode:appointments.find(x=>x.id===newAddon.appointment_id)?.currency_code||'UGX',startsOn:newAddon.starts_on,endsOn:newAddon.ends_on||null})
+   setNewAddon({appointment_id:newAddon.appointment_id,name:'',amount:'',frequency:'monthly',starts_on:today(),ends_on:''});setNotice('Salary add-on added to the appointment.')
+  }catch(e){setError(e instanceof Error?e.message:'Unable to add salary component.')}
   await load();setSaving(false)
  }
  async function endAppointment(appointment:Appointment){
   if(!window.confirm('End this appointment as of today? Existing salary and payroll records will remain.'))return
   setSaving(true);setError('');setNotice('')
-  const {error:e1}=await supabase.from('school_staff_appointments').update({status:'ended',end_date:today(),updated_at:new Date().toISOString()}).eq('id',appointment.id).eq('school_id',schoolId)
-  if(e1)setError(e1.message);else setNotice('Appointment ended. Its historical payroll records remain unchanged.')
+  try{await endStaffAppointment(schoolId,appointment.id,today());setNotice('Appointment ended. Its historical payroll records remain unchanged.')}
+  catch(e){setError(e instanceof Error?e.message:'Unable to end appointment.')}
   await load();setSaving(false)
  }
  async function toggleAddon(addon:Addon){
-  setSaving(true);const {error:e1}=await supabase.from('school_salary_addons').update({active:!addon.active}).eq('id',addon.id).eq('school_id',schoolId)
-  if(e1)setError(e1.message);else setNotice(addon.active?'Salary add-on paused.':'Salary add-on reactivated.')
+  setSaving(true);setError('');setNotice('')
+  try{await setSalaryAddonActive(schoolId,addon.id,!addon.active);setNotice(addon.active?'Salary add-on paused.':'Salary add-on reactivated.')}
+  catch(e){setError(e instanceof Error?e.message:'Unable to update salary add-on.')}
   await load();setSaving(false)
  }
  async function preparePayroll(e:FormEvent){
@@ -105,24 +84,10 @@ export default function SchoolStaffCompensation({schoolId,primaryColor,staff,mod
   const existing=runs.find(x=>x.period_start===runForm.period_start&&x.period_end===runForm.period_end)
   if(existing){setError('A payroll run already exists for this exact period. Open the existing run below.');setSaving(false);return}
   if(!payrollAppointments.length){setError('No staff appointments overlap this payroll period.');setSaving(false);return}
-  const {data:auth}=await supabase.auth.getUser()
-  const run=await supabase.from('school_payroll_runs').insert({school_id:schoolId,period_start:runForm.period_start,period_end:runForm.period_end,prepared_by:auth.user?.id||null}).select('id').single()
-  if(run.error){setError(run.error.message);setSaving(false);return}
-  const entries=payrollAppointments.map(appt=>{
-   const basePeriod=overlapPeriod(appt.start_date,appt.end_date,runForm.period_start,runForm.period_end)
-   const baseUnits=unitsFor(appt.base_frequency,basePeriod.start,basePeriod.end,Number(units[appt.id]||0),runForm.period_start,runForm.period_end)
-   const baseAmount=Number((Number(appt.base_salary)*baseUnits).toFixed(2))
-   const breakdown=appt.addons.filter(add=>add.active&&add.starts_on<=runForm.period_end&&(!add.ends_on||add.ends_on>=runForm.period_start)).map(add=>{
-    const addonPeriod=overlapPeriod(add.starts_on,add.ends_on,runForm.period_start,runForm.period_end)
-    const qty=unitsFor(add.frequency,addonPeriod.start,addonPeriod.end,Number(addonUnits[add.id]||0),runForm.period_start,runForm.period_end)
-    return {addon_id:add.id,name:add.name,frequency:add.frequency,rate:Number(add.amount),units:qty,amount:Number((Number(add.amount)*qty).toFixed(2))}
-   }).filter(x=>x.units>0)
-   const addonTotal=breakdown.reduce((s,x)=>s+x.amount,0)
-   return {school_id:schoolId,payroll_run_id:run.data.id,appointment_id:appt.id,staff_user_id:appt.staff_user_id,currency_code:appt.currency_code,base_amount:baseAmount,addon_breakdown:breakdown,gross_due:Number((baseAmount+addonTotal).toFixed(2))}
-  })
-  const inserted=await supabase.from('school_payroll_items').insert(entries)
-  if(inserted.error){setError('Payroll batch was created, but its items could not be saved: '+inserted.error.message);setSaving(false);await load();return}
-  setNotice('Payroll prepared. Review the gross amounts and record payments as they are made.');await load();setSaving(false)
+  await createPayrollRun(schoolId,runForm.period_start,runForm.period_end,entries.map(({payroll_run_id,...entry})=>entry))
+  try{await createPayrollRun(schoolId,runForm.period_start,runForm.period_end,entries);setNotice('Payroll prepared. Review the gross amounts and record payments as they are made.')}
+  catch(e){setError(e instanceof Error?e.message:'Unable to prepare payroll.')}
+  await load();setSaving(false)
  }
  async function recordPayrollPayment(e:FormEvent){
   e.preventDefault();setSaving(true);setError('');setNotice('')
@@ -130,9 +95,8 @@ export default function SchoolStaffCompensation({schoolId,primaryColor,staff,mod
   if(!item){setError('Choose a payroll item.');setSaving(false);return}
   const amount=Number(paymentForm.amount),remaining=Number(item.gross_due)-(paymentTotals[item.id]||0)
   if(amount<=0||amount>remaining+0.001){setError('Payment must be greater than zero and cannot exceed the outstanding balance ('+fmt(remaining,item.currency_code)+').');setSaving(false);return}
-  const {data:auth}=await supabase.auth.getUser()
-  const result=await supabase.from('school_payroll_payments').insert({school_id:schoolId,payroll_item_id:item.id,amount,paid_on:paymentForm.paid_on,payment_method:paymentForm.payment_method,reference:paymentForm.reference.trim()||null,recorded_by:auth.user?.id||null})
-  if(result.error)setError(result.error.message);else{setPaymentForm({payroll_item_id:'',amount:'',paid_on:today(),payment_method:'cash',reference:''});setNotice('Salary payment recorded. The remaining balance has been recalculated.')}
+  try{await recordStaffPayrollPayment({schoolId,payrollItemId:item.id,amount,paidOn:paymentForm.paid_on,paymentMethod:paymentForm.payment_method,reference:paymentForm.reference});setPaymentForm({payroll_item_id:'',amount:'',paid_on:today(),payment_method:'cash',reference:''});setNotice('Salary payment recorded. The remaining balance has been recalculated.')}
+  catch(e){setError(e instanceof Error?e.message:'Unable to record salary payment.')}
   await load();await onChange?.();setSaving(false)
  }
  const memberOptions=staff.filter(x=>x.active)

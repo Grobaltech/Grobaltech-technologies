@@ -1,0 +1,8 @@
+alter table public.hospital_supplier_quotations
+ add constraint hospital_supplier_quotations_supplier_tenant_fk foreign key(hospital_id,supplier_id) references public.hospital_suppliers(hospital_id,id),
+ add constraint hospital_supplier_quotations_request_tenant_fk foreign key(hospital_id,request_id) references public.hospital_purchase_requests(hospital_id,id);
+alter table public.hospital_supplier_quotation_items
+ add constraint hospital_supplier_quote_items_item_tenant_fk foreign key(hospital_id,item_id) references public.hospital_inventory_items(hospital_id,id);
+alter table public.hospital_supplier_invoices
+ add constraint hospital_supplier_invoices_supplier_tenant_fk foreign key(hospital_id,supplier_id) references public.hospital_suppliers(hospital_id,id),
+ add constraint hospital_supplier_invoices_po_tenant_fk foreign key(hospital_id,purchase_order_id) references public.hospital_purchase_orders(hospital_id,id);

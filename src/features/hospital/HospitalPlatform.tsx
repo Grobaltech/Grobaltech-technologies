@@ -51,7 +51,7 @@ const labels: Record<string, string> = {
   queues: 'Queues', discharges: 'Discharges', insurance: 'Insurance', hr: 'Human Resources',
   payroll: 'Payroll', assets: 'Assets', incentives: 'Incentives', procurement: 'Procurement', helpdesk: 'Helpdesk',
 }
-export const HOSPITAL_FEATURE_BASE = '/dev/platform/hospital-management-system'
+export const HOSPITAL_FEATURE_BASE = '/platform/hospital-management-system'
 
 export function HospitalPlatformShell({ children }: { children: ReactNode }) {
   const { slug = '' } = useParams()
@@ -104,7 +104,7 @@ export function HospitalLegacyRedirect() {
   const location = useLocation()
   const navigate = useNavigate()
   const parts = location.pathname.split('/').filter(Boolean)
-  const page = parts.length <= 2 ? 'dashboard' : parts[2]
+  const page = parts.at(-1) === slug ? 'dashboard' : parts.at(-1) || 'dashboard'
   useEffect(() => {
     navigate(`${HOSPITAL_FEATURE_BASE}/${slug}/${page}${location.search}`, { replace: true })
   }, [slug, page, location.search, navigate])

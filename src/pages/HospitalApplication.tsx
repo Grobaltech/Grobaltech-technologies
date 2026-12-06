@@ -30,7 +30,6 @@ export default function HospitalApplication() {
   const [form, setForm] = useState(initialForm)
   const [applications, setApplications] = useState<ExistingApplication[]>([])
   const [loading, setLoading] = useState(true)
-  const [sendingLink, setSendingLink] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')

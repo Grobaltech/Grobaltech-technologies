@@ -3,7 +3,7 @@ import { supabase } from '../../../lib/supabase'
 
 /** inspections domain actions extracted from the lending workspace. */
 export function useInspectionActions(context: any) {
- const { institution, userId, reviewLoan, setReviewLoan, inspection, setBusy, error, setError, message, setMessage, load } = context
+ const { institution, userId, reviewLoan, setReviewLoan, inspection, setBusy, setError, setMessage, load } = context
  
  async function saveInspection(e:FormEvent){
   e.preventDefault();if(!institution||!reviewLoan)return

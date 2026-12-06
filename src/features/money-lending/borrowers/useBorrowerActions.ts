@@ -1,16 +1,30 @@
 import type { FormEvent } from 'react'
 import { createBorrower } from './services/borrowerService'
+import type { Borrower } from '../shared/types'
 
-/** borrowers domain actions extracted from the lending workspace. */
+/** Borrower registration and Director-controlled KYC review actions. */
 export function useBorrowerActions(context: any) {
- const { institution, userId, setShowBorrower, setBusy, setError, setMessage, b, setB, load } = context
- 
+ const { institution, userId, userRole, setShowBorrower, setBusy, setError, setMessage, b, setB, load } = context
+
  async function saveBorrower(e:FormEvent){
   e.preventDefault();if(!institution)return
   setBusy(true);setError('');setMessage('')
   const {error}=await createBorrower({institutionId:institution.id,userId,branchId:b.branch_id,fullName:b.full_name,phone:b.phone,email:b.email,nationalId:b.national_id,dateOfBirth:b.date_of_birth,sex:b.sex,occupation:b.occupation,employer:b.employer,monthlyIncome:b.monthly_income,district:b.district,address:b.address,nextOfKinName:b.next_name,nextOfKinPhone:b.next_phone,nextOfKinRelation:b.next_relation})
-  if(error)setError(error.message);else{setMessage('Borrower registered successfully.');setShowBorrower(false);setB({branch_id:'',full_name:'',phone:'',email:'',national_id:'',date_of_birth:'',sex:'',occupation:'',employer:'',monthly_income:'',district:'',address:'',next_name:'',next_phone:'',next_relation:''});await load()}
+  if(error)setError(error.message);else{setMessage('Borrower registered successfully. The borrower is now awaiting Director KYC review.');setShowBorrower(false);setB({branch_id:'',full_name:'',phone:'',email:'',national_id:'',date_of_birth:'',sex:'',occupation:'',employer:'',monthly_income:'',district:'',address:'',next_name:'',next_phone:'',next_relation:''});await load()}
   setBusy(false)
  }
- return { saveBorrower }
+
+ async function reviewBorrower(borrower:Borrower,decision:'verified'|'rejected'){
+  if(!institution)return
+  if(userRole!=='director'){setError('Only the institution Director can approve or reject borrowers.');return}
+  const note=decision==='rejected'?window.prompt('Reason for rejecting this borrower KYC record:'):window.prompt('Approval note (optional):')
+  if(decision==='rejected'&&!note?.trim()){setError('A rejection reason is required.');return}
+  setBusy(borrower.id);setError('');setMessage('')
+  const {error}=await (await import('../../../lib/supabase')).supabase.rpc('lending_review_borrower',{
+   p_institution_id:institution.id,p_borrower_id:borrower.id,p_decision:decision,p_note:note?.trim()||null,
+  })
+  if(error)setError(error.message);else{setMessage(decision==='verified'?'Borrower approved and KYC verified.':'Borrower KYC rejected.');await load()}
+  setBusy(false)
+ }
+ return { saveBorrower, reviewBorrower }
 }

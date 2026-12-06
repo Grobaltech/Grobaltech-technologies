@@ -1,17 +1,8 @@
 import type { FormEvent } from 'react'
-import { supabase } from '../../../lib/supabase'
-import { money } from '../shared/utils/format'
-import { staffRoles } from '../shared/config'
-import { createLoanApplication, decideLoanApplication } from './services/loanApplicationService'
 
 /** loan-applications domain actions extracted from the lending workspace. */
 export function useLoanApplicationActions(context: any) {
- const {
- institution,userId,userRole,borrowers,products,loans,repayments,monthlyCollected,installments,followups,expenses,branches,staff,jobApplications,departments,attendance,payrollRuns,attendanceDate,
- branchForm,setBranchForm,jobForm,setJobForm,expenseForm,setExpenseForm,showExpense,setShowExpense,expenseStatus,setExpenseStatus,expenseCategory,setExpenseCategory,
- tab,setTab,search,setSearch,showBorrower,setShowBorrower,showLoan,setShowLoan,showProduct,setShowProduct,reviewLoan,setReviewLoan,inspection,setInspection,
- p,setP,busy,setBusy,error,setError,message,setMessage,b,setB,l,setL,setLoans,setBorrowers,load,
-} = context
+ const { institution, userId, products, setTab, setShowLoan, p, setBusy, error, setError, message, setMessage, l, load } = context
  
  async function decideLoan(loan:any,decision:'approved'|'rejected'){
   if(!institution)return

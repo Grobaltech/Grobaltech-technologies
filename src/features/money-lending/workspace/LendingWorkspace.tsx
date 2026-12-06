@@ -4,7 +4,8 @@ import { supabase } from '../../../lib/supabase'
 import type { Institution, Borrower, Product } from '../shared/types'
 import { input, card, staffRoles, expenseCategories } from '../shared/config'
 import { money } from '../shared/utils/format'
-import { Users, Search, ArrowLeft, Loader2 } from 'lucide-react'
+import { ArrowLeft, Loader2 } from 'lucide-react'
+import BorrowerList from '../borrowers/BorrowerList'
 
 export default function LendingOperations(){
  const navigate=useNavigate()

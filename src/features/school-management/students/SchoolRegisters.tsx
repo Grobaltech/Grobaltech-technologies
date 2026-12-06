@@ -49,7 +49,7 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
   setSaving(true);setError('');setNotice('')
   try{
    const editableDates=dates.filter(day=>!isAttendanceDateLocked(day))
-   const rows=classStudents.flatMap(s=>editableDates.map(day=>({school_id:schoolId,student_id:s.id,attendance_date:day,session_type:session,status:attendance[s.id+':'+day]?'present':'absent'})))
+   const rows=classStudents.flatMap(s=>editableDates.map(day=>({school_id:schoolId,student_id:s.id,attendance_date:day,session_type:session,status:(attendance[s.id+':'+day]?'present':'absent') as 'present'|'absent'})))
    if(!rows.length)throw new Error('All dates in this register belong to closed terms. Attendance history is locked.')
    await saveClassAttendance(rows)
    setNotice('Class attendance saved for '+editableDates.length+' open days.'+(editableDates.length<dates.length?' Closed-term dates were skipped.':''))

@@ -299,3 +299,22 @@ input, select, textarea, button { max-width: 100%; }
   .overflow-x-auto { overscroll-behavior-inline: contain; }
   table { display: block; max-width: 100%; overflow-x: auto; }
 }
+
+
+/* Hospital feature screens inherit the active Grobaltech brand palette. */
+.hospital-platform-content [class~="text-[#79583e]"],
+.hospital-platform-content [class~="text-[#8a6547]"],
+.hospital-platform-content [class~="text-[#9b7654]"],
+.hospital-platform-content [class~="text-[#a17b5a]"] { color: var(--brand-primary) !important; }
+.hospital-platform-content [class~="bg-[#79583e]"],
+.hospital-platform-content [class~="bg-[#8a6547]"] { background-color: var(--brand-primary) !important; }
+.hospital-platform-content [class~="bg-[#f7f1e8]"],
+.hospital-platform-content [class~="bg-[#fbf8f3]"] { background-color: color-mix(in srgb, var(--brand-primary) 7%, white) !important; }
+.hospital-platform-content [class~="border-[#eadfce]"],
+.hospital-platform-content [class~="border-[#e4d7c8]"],
+.hospital-platform-content [class~="border-[#eee5da]"] { border-color: color-mix(in srgb, var(--brand-primary) 18%, white) !important; }
+.hospital-platform-content [class~="focus:border-[#a17b5a]"]:focus { border-color: var(--brand-primary) !important; }
+.hospital-platform-content [class~="text-[#766453]"],
+.hospital-platform-content [class~="text-[#988574]"],
+.hospital-platform-content [class~="text-[#594536]"] { color: #64748b !important; }
+.hospital-platform-content [class~="bg-[#fffdfa]"] { background-color: white !important; }

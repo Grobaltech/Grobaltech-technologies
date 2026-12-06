@@ -77,7 +77,7 @@ export default function FeatureBreadcrumbs() {
     })
     return () => { document.getElementById('feature-breadcrumb-schema')?.remove() }
   }, [title, description, path, featureSlug, featureName, pageName, parts.join('/')])
-  const items = [{ label: 'GROBALTECH Home', to: '/' }]
+  const items = [{ label: 'Home', to: '/' }]
   if (parts[0] === 'features') {
     items.push({ label: 'Features', to: '/features/' })
     if (featureName && featureSlug) items.push({ label: featureName, to: '/features/' + featureSlug + '/' })

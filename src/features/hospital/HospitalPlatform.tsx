@@ -110,3 +110,7 @@ export function HospitalLegacyRedirect() {
   }, [slug, page, location.search, navigate])
   return <main className="grid min-h-[50vh] place-items-center text-sm font-semibold text-slate-500">Opening hospital workspace…</main>
 }
+
+export default function HospitalPlatform() {
+  return <HospitalPlatformShell><HospitalFeatureRouter /></HospitalPlatformShell>
+}

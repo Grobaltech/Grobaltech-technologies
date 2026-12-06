@@ -35,5 +35,6 @@ export async function saveSchoolAssessmentMarks(input:{schoolId:string;assessmen
  if(rows.some(x=>x.score<0||x.score>input.maxScore))throw new Error('A mark is outside the allowed score range.')
  const result=await supabase.from('school_assessment_marks').upsert(rows,{onConflict:'school_id,assessment_id,student_id'})
  if(result.error)throw result.error
- await supabase.from('school_assessments').update({status:'marked'}).eq('id',input.assessmentId).eq('school_id',input.schoolId)
+ const statusUpdate=await supabase.from('school_assessments').update({status:'marked'}).eq('id',input.assessmentId).eq('school_id',input.schoolId)
+ if(statusUpdate.error)throw new Error('Marks were saved, but the assessment status could not be updated: '+statusUpdate.error.message)
 }

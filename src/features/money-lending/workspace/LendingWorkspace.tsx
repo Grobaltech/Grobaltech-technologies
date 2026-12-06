@@ -4,6 +4,7 @@ import { supabase } from '../../../lib/supabase'
 import type { Institution, Borrower, Product } from '../shared/types'
 import { input, card, staffRoles, expenseCategories } from '../shared/config'
 import { money } from '../shared/utils/format'
+import { loadLendingWorkspaceIdentity } from '../shared/services/institutionService'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import BorrowerList from '../borrowers/BorrowerList'
 import LoanProductList from '../loan-products/LoanProductList'
@@ -62,16 +63,13 @@ export default function LendingOperations(){
  const [l,setL]=useState({branch_id:'',borrower_id:'',product_id:'',principal:'',purpose:'',applied_on:new Date().toISOString().slice(0,10)})
  async function load(){
   setError('')
-  const {data:auth}=await supabase.auth.getUser()
-  if(!auth.user){navigate('/features/money-lending/login',{replace:true});return}
-  setUserId(auth.user.id)
-  const {data:member,error:memberError}=await supabase.from('lending_members').select('institution_id,role').eq('user_id',auth.user.id).eq('active',true).limit(1).maybeSingle()
-  if(memberError){setError(memberError.message);return}
-  if(!member){setError('This account is not assigned to an active lending institution.');return}
-  setUserRole(member.role||'')
-  const {data:inst,error:instError}=await supabase.from('lending_institutions').select('id,name,slug,status').eq('id',member.institution_id).maybeSingle()
-  if(instError||!inst){setError(instError?.message||'Institution not found');return}
-  setInstitution(inst as Institution)
+  const identity=await loadLendingWorkspaceIdentity()
+  if(identity.unauthenticated){navigate('/features/money-lending/login',{replace:true});return}
+  if(identity.error||!identity.institution){setError(identity.error||'Unable to load institution context.');return}
+  setUserId(identity.userId)
+  setUserRole(identity.role)
+  const inst=identity.institution
+  setInstitution(inst)
   const [br,pr]=await Promise.all([
    supabase.from('lending_borrowers').select('id,borrower_number,full_name,phone,email,district,branch_id,kyc_status').eq('institution_id',inst.id).order('created_at',{ascending:false}),
    supabase.from('lending_loan_products').select('id,name,min_amount,max_amount,currency_code,term_days,interest_method,interest_rate,repayment_frequency,grace_period_days,late_fee_type,late_fee_value,active').eq('institution_id',inst.id).order('name')

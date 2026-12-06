@@ -86,11 +86,22 @@ export default function SchoolAdmin() {
       const { data: provisionResult, error: provisionError } = await supabase.functions.invoke('provision-school-github', {
         body: { school_id: approvedSchoolId },
       })
+      const { data: centralApplication } = await supabase.from('grobaltech_applications')
+        .select('id,status').eq('source_table', 'school_applications').eq('source_record_id', id).maybeSingle()
+      let companyFolderMessage = 'Shared company folder is awaiting central application synchronisation.'
+      if (centralApplication?.status === 'approved') {
+        const { data: companyResult, error: companyError } = await supabase.functions.invoke('provision-company-github', {
+          body: { application_id: centralApplication.id },
+        })
+        companyFolderMessage = companyError || companyResult?.error
+          ? 'Shared company folder needs attention: ' + (companyResult?.error || companyError?.message || 'Provisioning failed.')
+          : 'Shared company folder created at ' + companyResult.path + '.'
+      }
       if (provisionError || provisionResult?.error) {
-        const reason = provisionError?.message || provisionResult?.error || 'GitHub folder provisioning is pending.'
-        setNotice(`School approved and tenant created. GitHub folder setup needs attention: ${reason}`)
+        const reason = provisionError?.message || provisionResult?.error || 'School website folder provisioning is pending.'
+        setNotice(`School approved and tenant created. School website folder needs attention: ${reason} ${companyFolderMessage}`)
       } else {
-        setNotice(`School approved. Its tenant, School Director access and GitHub website folder are ready at ${provisionResult.path}.`)
+        setNotice(`School approved. School website folder: ${provisionResult.path}. ${companyFolderMessage}`)
       }
       await load()
     }

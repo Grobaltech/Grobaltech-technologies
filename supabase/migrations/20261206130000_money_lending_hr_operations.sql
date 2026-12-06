@@ -178,7 +178,7 @@ create or replace function public.lending_mark_payroll_paid(
 language plpgsql
 security invoker
 set search_path = ''
-as $
+as $payroll$
 declare
   v_institution_id uuid;
 begin
@@ -220,7 +220,7 @@ begin
     raise exception 'Payroll status changed before payment could be recorded';
   end if;
 end;
-$;
+$payroll$;
 
 revoke all on function public.lending_mark_payroll_paid(uuid,text,text) from public, anon;
 grant execute on function public.lending_mark_payroll_paid(uuid,text,text) to authenticated;

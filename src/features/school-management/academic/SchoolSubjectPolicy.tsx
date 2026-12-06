@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { RefreshCw, Save, ShieldCheck, SlidersHorizontal } from 'lucide-react'
-import { supabase } from '../../../lib/supabase'
+import { loadSchoolSubjectPolicy, saveSchoolSubjectPolicy } from './services/subject-policy.service'
+import type { Framework, Subject, SubjectStatus as Status, SubjectPolicySettings as Settings } from './services/subject-policy.service'
 
 type Props = { schoolId: string; primaryColor: string; canManage: boolean }
-type Framework = { id: string; code: string; name: string }
-type Subject = { id: string; name: string; code: string; offered: boolean }
-type Status = 'compulsory' | 'elective' | 'not_offered'
-type Settings = { o_level_subject_selection_start_level: string; subject_selection_opens_on: string; subject_selection_closes_on: string }
 const levels = ['S1','S2','S3','S4']
 const input = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-400'
 const label = 'mb-1.5 block text-xs font-bold text-slate-500'
@@ -24,44 +21,9 @@ export default function SchoolSubjectPolicy({schoolId,primaryColor,canManage}:Pr
  const load=useCallback(async()=>{
   setLoading(true);setError('');setNotice('')
   try{
-   const [frameworkRows,settingResult]=await Promise.all([
-    supabase.from('school_curriculum_frameworks').select('framework_id,curriculum_frameworks(id,code,name)').eq('school_id',schoolId),
-    supabase.from('school_academic_settings').select('o_level_subject_selection_start_level,subject_selection_opens_on,subject_selection_closes_on').eq('school_id',schoolId).maybeSingle()
-   ])
-   if(frameworkRows.error)throw frameworkRows.error
-   if(settingResult.error)throw settingResult.error
-   const picked=(frameworkRows.data||[]).map((x:any)=>Array.isArray(x.curriculum_frameworks)?x.curriculum_frameworks[0]:x.curriculum_frameworks).find((x:any)=>x?.code==='ug-secondary')
-   if(!picked)throw new Error('The Uganda secondary curriculum has not been selected for this school yet.')
-   const frameworkInfo=picked as Framework
-   setFramework(frameworkInfo)
-   const [items,offered,ruleRows]=await Promise.all([
-    supabase.from('curriculum_level_items').select('level_code,subject_id,is_compulsory').eq('framework_id',frameworkInfo.id).in('level_code',levels).eq('item_type','subject'),
-    supabase.from('school_subject_offerings').select('subject_id').eq('school_id',schoolId).eq('cycle_code','o_level').eq('enabled',true),
-    supabase.from('school_subject_rules').select('level_code,subject_id,subject_status').eq('school_id',schoolId).eq('framework_id',frameworkInfo.id).in('level_code',['S3','S4'])
-   ])
-   if(items.error)throw items.error
-   if(offered.error)throw offered.error
-   if(ruleRows.error)throw ruleRows.error
-   const ids=[...new Set((items.data||[]).map((x:any)=>x.subject_id).filter(Boolean))]
-   const catalogue=ids.length?await supabase.from('curriculum_subjects').select('id,name,code').in('id',ids).order('name'):({data:[],error:null} as any)
-   if(catalogue.error)throw catalogue.error
-   const availableForLevel=new Set((items.data||[]).filter((x:any)=>x.subject_id).map((x:any)=>key(x.level_code,x.subject_id)))
-   setAvailableSubjectKeys([...availableForLevel])
-   const offeredIds=new Set((offered.data||[]).map((x:any)=>x.subject_id))
-   const subjectRows=(catalogue.data||[]).map((s:any)=>({id:s.id,name:s.name,code:s.code,offered:offeredIds.has(s.id)})) as Subject[]
-   setSubjects(subjectRows)
-   const saved=new Map((ruleRows.data||[]).map((x:any)=>[key(x.level_code,x.subject_id),x.subject_status as Status]))
-   const startLevel=settingResult.data?.o_level_subject_selection_start_level||'S3'
-   const validForBoth=subjectRows.filter(s=>s.offered&&availableForLevel.has(key('S3',s.id))&&availableForLevel.has(key('S4',s.id)))
-   const savedS3=validForBoth.filter(s=>saved.get(key('S3',s.id))==='compulsory').map(s=>s.id)
-   const savedS4=validForBoth.filter(s=>saved.get(key('S4',s.id))==='compulsory').map(s=>s.id)
-   const common=savedS3.filter(id=>savedS4.includes(id))
-   setCompulsoryIds((common.length?common:savedS3.length?savedS3:savedS4).slice(0,8))
-   if(settingResult.data)setSettings({
-    o_level_subject_selection_start_level:startLevel,
-    subject_selection_opens_on:settingResult.data.subject_selection_opens_on||'',
-    subject_selection_closes_on:settingResult.data.subject_selection_closes_on||''
-   })
+   const data=await loadSchoolSubjectPolicy(schoolId)
+   setFramework(data.framework);setSubjects(data.subjects);setAvailableSubjectKeys(data.availableSubjectKeys);setCompulsoryIds(data.compulsoryIds)
+   if(data.settings)setSettings(data.settings)
   }catch(e){setError(e instanceof Error?e.message:'Unable to load O-Level subject policy.')}
   finally{setLoading(false)}
  },[schoolId])
@@ -79,23 +41,7 @@ export default function SchoolSubjectPolicy({schoolId,primaryColor,canManage}:Pr
    if(compulsoryIds.length!==8)throw new Error('Select exactly 8 compulsory subjects before saving.')
    if(selectableSubjects.length<10)throw new Error('This school must offer at least 10 subjects across both S3 and S4 before saving the 8+2 policy.')
    if(settings.subject_selection_opens_on&&settings.subject_selection_closes_on&&settings.subject_selection_closes_on<settings.subject_selection_opens_on)throw new Error('The closing date cannot be earlier than the opening date.')
-   const auth=await supabase.auth.getUser()
-   const settingsSave=await supabase.from('school_academic_settings').upsert({
-    school_id:schoolId,
-    o_level_subject_selection_start_level:'S3',
-    subject_selection_opens_on:settings.subject_selection_opens_on||null,
-    subject_selection_closes_on:settings.subject_selection_closes_on||null,
-    updated_at:new Date().toISOString()
-   },{onConflict:'school_id'})
-   if(settingsSave.error)throw settingsSave.error
-   const compulsory=new Set(compulsoryIds)
-   const rows=['S3','S4'].flatMap(levelCode=>selectableSubjects.map(subject=>({
-    school_id:schoolId,framework_id:framework.id,level_code:levelCode,subject_id:subject.id,
-    subject_status:(compulsory.has(subject.id)?'compulsory':'elective') as Status,
-    updated_by:auth.data.user?.id||null,updated_at:new Date().toISOString()
-   })))
-   const ruleSave=await supabase.from('school_subject_rules').upsert(rows,{onConflict:'school_id,framework_id,level_code,subject_id'})
-   if(ruleSave.error)throw ruleSave.error
+   await saveSchoolSubjectPolicy({schoolId,framework,subjects:selectableSubjects,compulsoryIds,opensOn:settings.subject_selection_opens_on,closesOn:settings.subject_selection_closes_on})
    setNotice('Saved: 8 school-compulsory subjects and the remaining school-offered subjects as student electives for S3 and S4.')
    await load()
   }catch(e){setError(e instanceof Error?e.message:'Unable to save subject policy.')}

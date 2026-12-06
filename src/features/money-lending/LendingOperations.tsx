@@ -80,7 +80,7 @@ export default function LendingOperations(){
   e.preventDefault();if(!institution)return
   const amount=Number(expenseForm.amount)
   if(!expenseForm.description.trim()||!Number.isFinite(amount)||amount<=0){setError('Enter an expense description and a valid amount greater than zero.');return}
-  if(expenseForm.receipt_url.trim()&&!/^https?:\\/\\//i.test(expenseForm.receipt_url.trim())){setError('Receipt link must begin with http:// or https://.');return}
+  if(expenseForm.receipt_url.trim()&&!/^https?:\/\//i.test(expenseForm.receipt_url.trim())){setError('Receipt link must begin with http:// or https://.');return}
   setBusy(true);setError('');setMessage('')
   const {error}=await supabase.from('lending_expenses').insert({institution_id:institution.id,expense_date:expenseForm.expense_date,category:expenseForm.category,description:expenseForm.description.trim(),payee:expenseForm.payee.trim()||null,amount,currency_code:expenseForm.currency_code.toUpperCase(),payment_method:expenseForm.payment_method,payment_reference:expenseForm.payment_reference.trim()||null,receipt_url:expenseForm.receipt_url.trim()||null,notes:expenseForm.notes.trim()||null,created_by:userId,status:'pending'})
   if(error)setError(error.message);else{setMessage('Expense recorded and submitted for approval.');setShowExpense(false);setExpenseForm({expense_date:new Date().toISOString().slice(0,10),category:'other',description:'',payee:'',amount:'',currency_code:'UGX',payment_method:'cash',payment_reference:'',receipt_url:'',notes:''});await load()}

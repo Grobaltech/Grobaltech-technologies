@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import PasswordInput from '../components/PasswordInput'
+import PasswordInput from '../../../components/PasswordInput'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, GraduationCap, LogIn } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 import { resolveDashboardDestination } from '../../../lib/dashboard-routing'
-import { getSchoolApplicationDraft, submitSchoolApplication } from '../features/schools/application'
+import { getSchoolApplicationDraft, submitSchoolApplication } from '../admissions/application'
 
 type SchoolInfo={id:string;name:string;slug:string;primary_color:string|null;secondary_color:string|null;logo_url:string|null}
 export default function SchoolLogin({schoolSlug:schoolSlugOverride}:{schoolSlug?:string}={}) {

@@ -113,9 +113,10 @@ function ApplicationRoutes() {
       {/* Authenticated platform administration and school-specific portals remain focused workspaces. */}
       <Route path="/reports/verify/:token" element={<SchoolReportVerification />} />
       <Route path="/tenant/:slug" element={<TenantEntry />} />
-      {/* Canonical hospital workspaces use the platform namespace without an extra dev segment. */}
-      <Route path="/platform/hospital-management-system/:slug/*" element={<HospitalPlatform />} />
-      {/* Redirect earlier hospital URLs to the canonical workspace URL. */}
+      {/* Canonical hospital workspaces live under the Features namespace. */}
+      <Route path="/features/hospital-management-system/:slug/*" element={<HospitalPlatform />} />
+      {/* Redirect all earlier hospital workspace URL formats to the canonical URL. */}
+      <Route path="/platform/hospital-management-system/:slug/*" element={<HospitalLegacyRedirect />} />
       <Route path="/dev/platform/hospital-management-system/:slug/*" element={<HospitalLegacyRedirect />} />
       <Route path="/hospital/:slug/*" element={<HospitalLegacyRedirect />} />
       <Route path="/platform" element={<PlatformDashboard />} />

@@ -5,12 +5,7 @@ import { staffRoles } from '../shared/config'
 
 /** hr domain actions extracted from the lending workspace. */
 export function useHumanResourceActions(context: any) {
- const {
- institution,userId,userRole,borrowers,products,loans,repayments,monthlyCollected,installments,followups,expenses,branches,staff,jobApplications,departments,attendance,payrollRuns,attendanceDate,
- branchForm,setBranchForm,jobForm,setJobForm,expenseForm,setExpenseForm,showExpense,setShowExpense,expenseStatus,setExpenseStatus,expenseCategory,setExpenseCategory,
- tab,setTab,search,setSearch,showBorrower,setShowBorrower,showLoan,setShowLoan,showProduct,setShowProduct,reviewLoan,setReviewLoan,inspection,setInspection,
- p,setP,busy,setBusy,error,setError,message,setMessage,b,setB,l,setL,setLoans,setBorrowers,load,
-} = context
+ const { institution, userId, userRole, staff, attendance, attendanceDate, jobForm, setJobForm, setBusy, error, setError, message, setMessage, load } = context
  
  async function saveJobApplication(e:FormEvent){
   e.preventDefault();if(!institution)return

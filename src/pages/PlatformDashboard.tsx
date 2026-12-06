@@ -160,7 +160,7 @@ export default function PlatformDashboard() {
       setSigningOut(false)
       return
     }
-    navigate('/schools/login', { replace: true })
+    navigate('/platform/login', { replace: true })
   }
 
   const filteredNavigation = useMemo(() => navigation.map(group => ({
@@ -183,7 +183,7 @@ export default function PlatformDashboard() {
         <Activity className="mx-auto text-primary-600" size={38} />
         <h1 className="mt-4 text-2xl font-extrabold text-dark-900">Grobaltech administration</h1>
         <p className="mt-3 text-sm leading-6 text-slate-500">This area is restricted to explicitly provisioned Grobaltech platform administrators. A school owner account cannot grant itself platform access.</p>
-        <button onClick={() => navigate('/schools/login?next=/platform')} className="mt-6 rounded-full bg-primary-600 px-6 py-3 font-semibold text-white">Sign in to platform</button>
+        <button onClick={() => navigate('/platform/login')} className="mt-6 rounded-full bg-primary-600 px-6 py-3 font-semibold text-white">Sign in to platform</button>
       </section>
     </main>
   )

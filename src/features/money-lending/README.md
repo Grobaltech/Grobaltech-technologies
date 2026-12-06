@@ -1,0 +1,29 @@
+# Money Lending feature architecture
+
+Money Lending follows the modular folder convention used by Hospital Management. The public route continues to import `LendingOperations.tsx`, which is a stable facade over the workspace implementation.
+
+## Domain modules
+
+- `dashboard/`: portfolio overview and operational summaries
+- `borrowers/`: borrower onboarding, KYC and borrower records
+- `loan-products/`: product rules, pricing and repayment terms
+- `loan-applications/`: applications and applicant workflow
+- `inspections/`: field verification and inspection reports
+- `approvals/`: credit decisions and approval controls
+- `disbursements/`: loan release and disbursement records
+- `repayments/`: payment capture, allocation and receipts
+- `collections/`: arrears, schedules and follow-up work
+- `expenses/`: operational expenses and approval
+- `branches/`: branch directory and branch operations
+- `hr/`: recruitment, employee records, attendance and payroll
+- `accounting/`: financial ledgers and reconciliation
+- `reports/`: operational and financial reporting
+- `settings/`: institution configuration and access settings
+- `shared/`: reusable types, configuration, UI, hooks, services and utilities
+- `workspace/`: authenticated workspace composition
+
+## Refactoring rule
+
+New domain work belongs in its matching module. Keep cross-domain presentation and data access in shared modules only when genuinely reusable. Do not add new workflows to the legacy workspace component; extract them into the owning domain and compose them through the workspace.
+
+The existing workspace was moved without changing its business logic. Shared types, styling constants, role/category configuration and currency formatting were extracted first. Existing route imports remain compatible through the facade.

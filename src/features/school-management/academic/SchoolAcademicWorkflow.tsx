@@ -4,6 +4,7 @@ import { CalendarDays, ClipboardList, GraduationCap, Printer, RefreshCw, Save, U
 import { QRCodeSVG } from 'qrcode.react'
 import { supabase } from '../../../lib/supabase'
 import { UGANDA_GRADING_PROFILES, gradingProfileForLevel } from './grading'
+import { loadAcademicWorkflowData } from './services/academic-workflow.service'
 
 type Props={section:'timetable'|'examinations';schoolId:string;primaryColor:string}
 type Tab='enrolment'|'teachers'|'timetable'|'assessments'|'marks'|'reports'
@@ -56,47 +57,30 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
  const load=useCallback(async()=>{
   setLoading(true);setError('')
   try{
-   const [c,streamsResult,y,t,s,staffResult,off,a,e,m,l,lessonResult,reportResult,settingsResult,schoolResult,attendanceResult,competencyResult,levelResult]=await Promise.all([
-    supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('name'),
-    supabase.from('streams').select('id,class_id,name').eq('school_id',schoolId).order('name'),
-    supabase.from('academic_years').select('id,name').eq('school_id',schoolId).order('name',{ascending:false}),
-    supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on').eq('school_id',schoolId).order('number'),
-    supabase.from('students').select('id,person_id,admission_no,passport_photo_path').eq('school_id',schoolId).eq('status','enrolled'),
-    supabase.rpc('platform_list_school_members',{p_school_id:schoolId}),
-    supabase.from('school_subject_offerings').select('subject_id,cycle_code').eq('school_id',schoolId).eq('enabled',true),
-    supabase.from('school_teacher_assignments').select('id,teacher_user_id,class_id,subject_id,academic_year_id,is_class_teacher,is_demo_data').eq('school_id',schoolId).eq('active',true),
-    supabase.from('school_assessments').select('id,class_id,subject_id,academic_year_id,term_id,title,assessment_type,max_score,weight,status').eq('school_id',schoolId).order('created_at',{ascending:false}),
-    supabase.from('school_student_enrolments').select('id,student_id,class_id,stream_id,academic_year_id,term_id,status').eq('school_id',schoolId).eq('status','active'),
-    supabase.from('school_assessment_marks').select('id,assessment_id,student_id,score,remarks').eq('school_id',schoolId),
-    supabase.from('school_timetable_entries').select('id,class_id,subject_id,teacher_user_id,term_id,day_of_week,starts_at,ends_at,room,is_demo_data').eq('school_id',schoolId).order('day_of_week').order('starts_at'),
-    supabase.from('school_term_reports').select('id,student_id,stream_id,term_id,report_number,qr_token,status,class_teacher_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,results_snapshot,overall_percentage,overall_grade,published_at,learner_snapshot,school_snapshot,attendance_snapshot,competency_snapshot').eq('school_id',schoolId),
-    supabase.from('school_academic_settings').select('report_grade_scale,primary_subject_policy,promotion_rules').eq('school_id',schoolId).maybeSingle(),
-    supabase.from('schools').select('name,contact_phone,contact_email,address,district').eq('id',schoolId).maybeSingle(),
-    supabase.from('student_attendance_records').select('id,student_id,attendance_date,session_type,status,remarks,is_demo_data').eq('school_id',schoolId),
-    supabase.from('student_competency_observations').select('id,student_id,observed_on,competency,observation,progress_level').eq('school_id',schoolId),
-    supabase.from('levels').select('code,name,next_level_code,is_cycle_final').order('ordinal')
-   ])
-   // Staff directory access is intentionally narrower than academic-record access.
-   // A teacher or registrar may view examination records without permission to list every staff account.
-   for(const r of [c,y,t,s,streamsResult,off,a,e,m,l,lessonResult,reportResult,settingsResult,schoolResult,attendanceResult,competencyResult,levelResult])if(r.error)throw r.error
-   const sr=(s.data||[]) as Student[],ids=sr.map(x=>x.person_id);let people:any[]=[]
-   if(ids.length){const p=await supabase.from('persons').select('id,first_name,last_name,other_names,date_of_birth,sex').eq('school_id',schoolId).in('id',ids);if(p.error)throw p.error;people=p.data||[]}
-   const byId=new Map(people.map(x=>[x.id,x]))
-   const subjectIds=[...new Set((off.data||[]).map((x:any)=>x.subject_id))]
-   let subs:Subject[]=[]
-   if(subjectIds.length){const q=await supabase.from('curriculum_subjects').select('id,name,code').in('id',subjectIds).order('name');if(q.error)throw q.error;subs=(q.data||[]) as Subject[]}
-   const learners=await Promise.all(sr.map(async x=>{const signed=x.passport_photo_path?await supabase.storage.from('learner-passport-photos').createSignedUrl(x.passport_photo_path,3600):{data:null};return {...x,passport_photo_url:signed.data?.signedUrl||null,person:byId.get(x.person_id)}}))
-   setStudents(learners);setClasses((c.data||[]) as Row[]);setStreams((streamsResult.data||[]) as {id:string;class_id:string;name:string}[]);setYears((y.data||[]) as Row[]);setTerms((t.data||[]) as Term[])
-   setStaff((staffResult.error?[]:(staffResult.data||[]) as Staff[]).filter(x=>x.active&&['teacher','subject_teacher','class_teacher','general_teacher','director_of_studies','assistant_director_of_studies'].includes(x.role)))
-   setSubjects(subs);setAssignments((a.data||[]) as Assignment[]);setAssessments((e.data||[]) as Assessment[])
-   setEnrolments((m.data||[]) as Enrolment[]);setMarks((l.data||[]) as Mark[]);setLessons((lessonResult.data||[]) as Lesson[])
-   setTimetableTerm(current=>current&&((t.data||[]) as Term[]).some(term=>term.id===current)?current:((t.data||[]) as Term[]).find(term=>term.academic_year_id===(y.data||[])[0]?.id)?.id||'')
-   setReports((reportResult.data||[]) as TermReport[]);const savedGrades=(settingsResult.data?.report_grade_scale||[]) as GradeBand[];const migratedGrades=savedGrades.map(g=>({...g,profile_id:g.profile_id||'upper_primary'}));const configuredProfiles=new Set(migratedGrades.map(g=>g.profile_id));const defaultGrades=UGANDA_GRADING_PROFILES.filter(p=>!configuredProfiles.has(p.id)).flatMap(p=>p.bands.map(g=>({...g,profile_id:p.id})));setGradeBands([...migratedGrades,...defaultGrades]);const savedPolicy=settingsResult.data?.primary_subject_policy as {p1_p3?:string[];p4_p7?:string[]}|null;setPrimarySubjectPolicy({p1_p3:savedPolicy?.p1_p3||['PENG','MATH','LIT1','LIT2','RE'],p4_p7:savedPolicy?.p4_p7||['PENG','MATH','SCI','SST']})
-   setAttendanceRecords((attendanceResult.data||[]) as Attendance[]);setCompetencyRecords((competencyResult.data||[]) as Competency[])
-    setLevelProgression((levelResult.data||[]) as {code:string;name:string;next_level_code:string|null;is_cycle_final:boolean}[])
-    const savedPromotion=(settingsResult.data?.promotion_rules||{}) as {minimum_average?:number;require_all_subjects?:boolean}
-    setPromotionRules({minimum_average:Number(savedPromotion.minimum_average??50),require_all_subjects:savedPromotion.require_all_subjects??true})
-   if(schoolResult.data){const branding=await supabase.from('school_branding').select('logo_url').eq('school_id',schoolId).maybeSingle();setSchoolInfo({name:schoolResult.data.name||'School',contact_phone:schoolResult.data.contact_phone||'',contact_email:schoolResult.data.contact_email||'',address:schoolResult.data.address||'',district:schoolResult.data.district||'',logo_url:branding.data?.logo_url||'/assets/grobaltech-logo.svg'})} 
+   const data=await loadAcademicWorkflowData(schoolId)
+   const loadedTerms=data.terms as Term[]
+   const loadedYears=data.years as Row[]
+   setStudents(data.students as Student[]);setClasses(data.classes as Row[])
+   setStreams(data.streams as {id:string;class_id:string;name:string}[])
+   setYears(loadedYears);setTerms(loadedTerms)
+   setStaff((data.staff as Staff[]).filter(x=>x.active&&['teacher','subject_teacher','class_teacher','general_teacher','director_of_studies','assistant_director_of_studies'].includes(x.role)))
+   setSubjects(data.subjects as Subject[]);setAssignments(data.assignments as Assignment[])
+   setAssessments(data.assessments as Assessment[]);setEnrolments(data.enrolments as Enrolment[])
+   setMarks(data.marks as Mark[]);setLessons(data.lessons as Lesson[])
+   setTimetableTerm(current=>current&&loadedTerms.some(term=>term.id===current)?current:loadedTerms.find(term=>term.academic_year_id===loadedYears[0]?.id)?.id||'')
+   setReports(data.reports as TermReport[])
+   const savedGrades=(data.settings?.report_grade_scale||[]) as GradeBand[]
+   const migratedGrades=savedGrades.map(g=>({...g,profile_id:g.profile_id||'upper_primary'}))
+   const configuredProfiles=new Set(migratedGrades.map(g=>g.profile_id))
+   const defaultGrades=UGANDA_GRADING_PROFILES.filter(p=>!configuredProfiles.has(p.id)).flatMap(p=>p.bands.map(g=>({...g,profile_id:p.id})))
+   setGradeBands([...migratedGrades,...defaultGrades])
+   const savedPolicy=data.settings?.primary_subject_policy as {p1_p3?:string[];p4_p7?:string[]}|null
+   setPrimarySubjectPolicy({p1_p3:savedPolicy?.p1_p3||['PENG','MATH','LIT1','LIT2','RE'],p4_p7:savedPolicy?.p4_p7||['PENG','MATH','SCI','SST']})
+   setAttendanceRecords(data.attendance as Attendance[]);setCompetencyRecords(data.competencies as Competency[])
+   setLevelProgression(data.levels as {code:string;name:string;next_level_code:string|null;is_cycle_final:boolean}[])
+   const savedPromotion=(data.settings?.promotion_rules||{}) as {minimum_average?:number;require_all_subjects?:boolean}
+   setPromotionRules({minimum_average:Number(savedPromotion.minimum_average??50),require_all_subjects:savedPromotion.require_all_subjects??true})
+   if(data.school)setSchoolInfo({name:data.school.name||'School',contact_phone:data.school.contact_phone||'',contact_email:data.school.contact_email||'',address:data.school.address||'',district:data.school.district||'',logo_url:data.branding?.logo_url||'/assets/grobaltech-logo.svg'})
   }catch(e){setError(e instanceof Error?e.message:'Unable to load academic records.')}
   finally{setLoading(false)}
  },[schoolId])

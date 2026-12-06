@@ -57,3 +57,21 @@ export async function loadAcademicWorkflowData(schoolId:string){
   competencies:competencies.data||[],levels:levels.data||[]
  }
 }
+
+export async function getAcademicWorkflowUserId(){
+ const {data,error}=await supabase.auth.getUser()
+ if(error)throw error
+ return data.user?.id||null
+}
+
+export async function createLearnerPhotoSignedUrl(path:string){
+ const {data,error}=await supabase.storage.from('learner-passport-photos').createSignedUrl(path,3600)
+ if(error)throw error
+ return data?.signedUrl||''
+}
+
+export async function saveAcademicTermReport(payload:Record<string,any>){
+ const result=await supabase.from('school_term_reports').upsert(payload,{onConflict:'school_id,student_id,term_id'}).select('id,student_id,term_id,report_number,qr_token,status,class_teacher_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,results_snapshot,overall_percentage,overall_grade,published_at,learner_snapshot,school_snapshot,attendance_snapshot,competency_snapshot').single()
+ if(result.error)throw result.error
+ return result.data
+}

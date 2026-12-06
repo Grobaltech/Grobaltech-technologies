@@ -1,6 +1,9 @@
 -- Money Lending HR operations: departments, attendance and payroll.
 -- Additive tenant-scoped extension. Existing recruitment and employee records are preserved.
 
+alter table public.lending_staff_profiles
+  add constraint lending_staff_institution_id_unique unique (institution_id, id);
+
 create table if not exists public.lending_departments (
   id uuid primary key default gen_random_uuid(),
   institution_id uuid not null references public.lending_institutions(id) on delete cascade,
@@ -23,7 +26,6 @@ create unique index if not exists lending_departments_code_unique
   where code is not null and length(trim(code)) > 0;
 
 alter table public.lending_staff_profiles
-  add constraint lending_staff_institution_id_unique unique (institution_id, id),
   add column if not exists department_id uuid,
   add column if not exists employee_number text,
   add column if not exists job_title text,

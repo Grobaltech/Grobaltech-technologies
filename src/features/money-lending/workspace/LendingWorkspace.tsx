@@ -96,7 +96,6 @@ export default function LendingOperations(){
   if(jobResult.error)setError(jobResult.error.message);else setJobApplications(jobResult.data||[])
  }
  useEffect(()=>{void load()},[])
- const visible=useMemo(()=>borrowers.filter(x=>(x.full_name+' '+x.phone+' '+(x.borrower_number||'')).toLowerCase().includes(search.toLowerCase())),[borrowers,search])
  async function saveExpense(e:FormEvent){
   e.preventDefault();if(!institution)return
   const amount=Number(expenseForm.amount)

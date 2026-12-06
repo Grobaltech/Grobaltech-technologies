@@ -136,7 +136,7 @@ export default function LendingOperations(){
  async function saveJobApplication(e:FormEvent){
   e.preventDefault();if(!institution)return
   if(!jobForm.full_name.trim()||!jobForm.phone.trim()||!jobForm.position_applied){setError('Enter the applicant name, phone and position.');return}
-  if(jobForm.resume_url.trim()&&!/^https?:\\/\\//i.test(jobForm.resume_url.trim())){setError('CV / résumé link must begin with http:// or https://.');return}
+  if(jobForm.resume_url.trim()&&!/^https?:\/\//i.test(jobForm.resume_url.trim())){setError('CV / résumé link must begin with http:// or https://.');return}
   setBusy(true);setError('');setMessage('')
   const {error}=await supabase.from('lending_job_applications').insert({institution_id:institution.id,branch_id:jobForm.branch_id||null,full_name:jobForm.full_name.trim(),email:jobForm.email.trim()||null,phone:jobForm.phone.trim(),position_applied:jobForm.position_applied,experience_years:jobForm.experience_years?Number(jobForm.experience_years):null,education_level:jobForm.education_level.trim()||null,district:jobForm.district.trim()||null,address:jobForm.address.trim()||null,resume_url:jobForm.resume_url.trim()||null,created_by:userId})
   if(error)setError(error.message);else{setMessage('Recruitment application recorded.');setJobForm({full_name:'',email:'',phone:'',position_applied:'loans_officer',branch_id:'',experience_years:'',education_level:'',district:'',address:'',resume_url:''});await load()}

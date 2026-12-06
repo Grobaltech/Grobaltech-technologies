@@ -84,7 +84,18 @@ export default function SchoolStaffCompensation({schoolId,primaryColor,staff,mod
   const existing=runs.find(x=>x.period_start===runForm.period_start&&x.period_end===runForm.period_end)
   if(existing){setError('A payroll run already exists for this exact period. Open the existing run below.');setSaving(false);return}
   if(!payrollAppointments.length){setError('No staff appointments overlap this payroll period.');setSaving(false);return}
-  await createPayrollRun(schoolId,runForm.period_start,runForm.period_end,entries.map(({payroll_run_id,...entry})=>entry))
+  const entries=payrollAppointments.map(appt=>{
+   const basePeriod=overlapPeriod(appt.start_date,appt.end_date,runForm.period_start,runForm.period_end)
+   const baseUnits=unitsFor(appt.base_frequency,basePeriod.start,basePeriod.end,Number(units[appt.id]||0),runForm.period_start,runForm.period_end)
+   const baseAmount=Number((Number(appt.base_salary)*baseUnits).toFixed(2))
+   const breakdown=appt.addons.filter(add=>add.active&&add.starts_on<=runForm.period_end&&(!add.ends_on||add.ends_on>=runForm.period_start)).map(add=>{
+    const addonPeriod=overlapPeriod(add.starts_on,add.ends_on,runForm.period_start,runForm.period_end)
+    const qty=unitsFor(add.frequency,addonPeriod.start,addonPeriod.end,Number(addonUnits[add.id]||0),runForm.period_start,runForm.period_end)
+    return {addon_id:add.id,name:add.name,frequency:add.frequency,rate:Number(add.amount),units:qty,amount:Number((Number(add.amount)*qty).toFixed(2))}
+   }).filter(x=>x.units>0)
+   const addonTotal=breakdown.reduce((sum,x)=>sum+x.amount,0)
+   return {school_id:schoolId,appointment_id:appt.id,staff_user_id:appt.staff_user_id,currency_code:appt.currency_code,base_amount:baseAmount,addon_breakdown:breakdown,gross_due:Number((baseAmount+addonTotal).toFixed(2))}
+  })
   try{await createPayrollRun(schoolId,runForm.period_start,runForm.period_end,entries);setNotice('Payroll prepared. Review the gross amounts and record payments as they are made.')}
   catch(e){setError(e instanceof Error?e.message:'Unable to prepare payroll.')}
   await load();setSaving(false)

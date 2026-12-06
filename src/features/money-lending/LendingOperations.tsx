@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { Users, FilePlus2, Search, ArrowLeft, Loader2 } from 'lucide-react'
+import { Users, Search, ArrowLeft, Loader2 } from 'lucide-react'
 
 type Institution={id:string;name:string;slug:string;status:string}
 type Borrower={id:string;borrower_number:string|null;full_name:string;phone:string;email:string|null;district:string|null;kyc_status:string}

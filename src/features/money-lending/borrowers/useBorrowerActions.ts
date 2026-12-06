@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react'
 import { createBorrower } from './services/borrowerService'
+import { supabase } from '../../../lib/supabase'
 import type { Borrower } from '../shared/types'
 
 /** Borrower registration and Director-controlled KYC review actions. */
@@ -20,7 +21,7 @@ export function useBorrowerActions(context: any) {
   const note=decision==='rejected'?window.prompt('Reason for rejecting this borrower KYC record:'):window.prompt('Approval note (optional):')
   if(decision==='rejected'&&!note?.trim()){setError('A rejection reason is required.');return}
   setBusy(borrower.id);setError('');setMessage('')
-  const {error}=await (await import('../../../lib/supabase')).supabase.rpc('lending_review_borrower',{
+  const {error}=await supabase.rpc('lending_review_borrower',{
    p_institution_id:institution.id,p_borrower_id:borrower.id,p_decision:decision,p_note:note?.trim()||null,
   })
   if(error)setError(error.message);else{setMessage(decision==='verified'?'Borrower approved and KYC verified.':'Borrower KYC rejected.');await load()}

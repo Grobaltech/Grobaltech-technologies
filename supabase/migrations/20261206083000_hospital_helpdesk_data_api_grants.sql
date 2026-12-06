@@ -1,0 +1,2 @@
+-- Explicitly expose only the operations used by authenticated hospital staff; keep anonymous access disabled.
+revoke all on public.hospital_helpdesk_tickets,public.hospital_helpdesk_comments,public.hospital_helpdesk_events from anon,authenticated; grant select,insert,update on public.hospital_helpdesk_tickets to authenticated; grant select,insert on public.hospital_helpdesk_comments to authenticated; grant select on public.hospital_helpdesk_events to authenticated;

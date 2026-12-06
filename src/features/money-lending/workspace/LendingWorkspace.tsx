@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../../../lib/supabase'
 import type { Institution, Borrower, Product } from '../shared/types'
@@ -22,8 +22,6 @@ import LendingAccounting from '../accounting/LendingAccounting'
 import LendingReports from '../reports/LendingReports'
 import LendingSettings from '../settings/LendingSettings'
 import LoanApplicationRegister from '../loan-applications/LoanApplicationRegister'
-import { listBorrowers, createBorrower } from '../borrowers/services/borrowerService'
-import { listLoanApplications, createLoanApplication, decideLoanApplication } from '../loan-applications/services/loanApplicationService'
 import { useLendingWorkspaceActions } from './useLendingWorkspaceActions'
 
 export default function LendingOperations(){

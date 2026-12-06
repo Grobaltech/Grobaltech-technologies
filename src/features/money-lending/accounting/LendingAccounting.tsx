@@ -1,0 +1,11 @@
+import { money } from '../shared/utils/format'
+type Props = { repayments: any[]; expenses: any[]; cardClass: string }
+export default function LendingAccounting({ repayments, expenses, cardClass }: Props) {
+ const currencies = Array.from(new Set([...repayments.map(row => row.loan?.currency_code || 'UGX'), ...expenses.map(row => row.currency_code || 'UGX')]))
+ return <section className={cardClass + ' mt-5'}><div><h3 className="font-bold">Cashbook overview</h3><p className="text-xs text-slate-500">Recorded repayments and approved or paid operating expenses, grouped by currency</p></div>{currencies.length ? currencies.map(currency => {
+  const income = repayments.filter(row => (row.loan?.currency_code || 'UGX') === currency).reduce((sum,row) => sum + Number(row.amount || 0),0)
+  const cost = expenses.filter(row => (row.currency_code || 'UGX') === currency && ['approved','paid'].includes(row.status)).reduce((sum,row) => sum + Number(row.amount || 0),0)
+  const pending = expenses.filter(row => (row.currency_code || 'UGX') === currency && row.status === 'pending').reduce((sum,row) => sum + Number(row.amount || 0),0)
+  return <div key={currency} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Repayments · {currency}</p><p className="mt-1 text-lg font-bold">{money(income,currency)}</p></div><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Approved / paid expenses</p><p className="mt-1 text-lg font-bold">{money(cost,currency)}</p></div><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Net recorded movement</p><p className="mt-1 text-lg font-bold">{money(income-cost,currency)}</p></div><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Pending expenses</p><p className="mt-1 text-lg font-bold">{money(pending,currency)}</p></div></div>
+ }) : <p className="py-8 text-center text-sm text-slate-500">No accounting transactions are available yet.</p>}<p className="mt-4 text-xs text-slate-500">Operational cashbook summary only; this is not a statutory financial statement. Disbursements and opening balances are excluded.</p></section>
+}

@@ -138,7 +138,7 @@ function ApplicationRoutes() {
       <Route path="/reports/verify/:token" element={<SchoolReportVerification />} />
       <Route path="/tenant/:slug" element={<TenantEntry />} />
       {/* Canonical hospital feature URLs live under the Grobaltech platform namespace. */}
-      <Route path="/dev/platform/features/hospital-management-system/:slug/*" element={<HospitalPlatform />} />
+      <Route path="/dev/platform/hospital-management-system/:slug/*" element={<HospitalPlatform />} />
       {/* Keep old links working, but immediately move them to the canonical URL. */}
       <Route path="/hospital/:slug/*" element={<HospitalLegacyRedirect />} />
       <Route path="/platform" element={<PlatformDashboard />} />

@@ -19,7 +19,7 @@ export default function HospitalAssets(){
  const [maint,setMaint]=useState({asset_id:'',maintenance_type:'preventive',description:'',scheduled_for:'',vendor:'',reference_number:'',cost:'0'})
  const [disposal,setDisposal]=useState({asset_id:'',disposal_date:today(),disposal_method:'sale',proceeds:'0',reason:''})
  const [period,setPeriod]=useState(today().slice(0,7)+'-01')
- const load=useCallback(async(id:string,manager:boolean)=>{
+ const load=useCallback(async(id:string)=>{
   setLoading(true);setError('')
   const [a,c,d,e,m,g,z]=await Promise.all([
    supabase.from('hospital_fixed_assets').select('*').eq('hospital_id',id).order('asset_number'),
@@ -37,9 +37,9 @@ export default function HospitalAssets(){
  useEffect(()=>{void(async()=>{const {data:{user:u}}=await supabase.auth.getUser();if(!u){setError('Sign in to access asset management.');setLoading(false);return}setUser(u.id)
   const {data:h,error:he}=await supabase.from('hospitals').select('id,status').eq('slug',slug).maybeSingle();if(he||!h||h.status!=='active'){setError(he?.message||'Active hospital not found.');setLoading(false);return}
   const {data:m,error:me}=await supabase.from('hospital_memberships').select('role').eq('hospital_id',h.id).eq('user_id',u.id).eq('active',true);if(me||!m?.length){setError(me?.message||'Active hospital membership required.');setLoading(false);return}
-  const isAdmin=m.some(x=>['hospital_owner','hospital_admin'].includes(x.role));setHospital(h.id);setAdmin(isAdmin);await load(h.id,isAdmin)
+  const isAdmin=m.some(x=>['hospital_owner','hospital_admin'].includes(x.role));setHospital(h.id);setAdmin(isAdmin);await load(h.id)
  })()},[slug,load])
- const refresh=()=>hospital&&void load(hospital,admin)
+ const refresh=()=>hospital&&void load(hospital)
  const act=async(fn:()=>any,msg:string)=>{setSaving(true);setError('');setNotice('');const r=await fn();setSaving(false);if(r.error)setError(r.error.message);else{setNotice(msg);await load(hospital,admin)}}
  const addCategory=(e:FormEvent)=>{e.preventDefault();return act(()=>supabase.from('hospital_asset_categories').insert({hospital_id:hospital,...category,default_useful_life_months:Number(category.default_useful_life_months),created_by:user}),'Asset category created.')}
  const addAsset=(e:FormEvent)=>{e.preventDefault();return act(()=>supabase.from('hospital_fixed_assets').insert({hospital_id:hospital,...asset,department_id:asset.department_id||null,assigned_employee_id:asset.assigned_employee_id||null,acquisition_cost:Number(asset.acquisition_cost),residual_value:Number(asset.residual_value),useful_life_months:Number(asset.useful_life_months),created_by:user}),'Asset registered.')}

@@ -5,7 +5,7 @@ import { staffRoles } from '../shared/config'
 
 /** hr domain actions extracted from the lending workspace. */
 export function useHumanResourceActions(context: any) {
- const { institution, userId, userRole, staff, attendance, attendanceDate, jobForm, setJobForm, setBusy, error, setError, message, setMessage, load } = context
+ const { institution, userId, userRole, staff, attendance, attendanceDate, jobForm, setJobForm, setBusy, setError, setMessage, load } = context
  
  async function saveJobApplication(e:FormEvent){
   e.preventDefault();if(!institution)return

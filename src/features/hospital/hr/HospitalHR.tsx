@@ -20,7 +20,7 @@ export default function HospitalHR(){
  const [shiftForm,setShiftForm]=useState({employee_id:'',department_id:'',shift_name:'Day shift',starts_at:'',ends_at:''})
  const [selected,setSelected]=useState('')
  const manager=isManager
- const load=useCallback(async(id:string,managerAccess:boolean)=>{
+ const load=useCallback(async(id:string,managerAccess:boolean,currentUserId:string)=>{
   setLoading(true);setError('')
   const [p,d,c,k,l,a,s,m]=await Promise.all([
    supabase.from('hospital_employee_profiles').select('*').eq('hospital_id',id).order('employee_number'),
@@ -30,7 +30,7 @@ export default function HospitalHR(){
    supabase.from('hospital_leave_requests').select('*').eq('hospital_id',id).order('created_at',{ascending:false}),
    supabase.from('hospital_attendance_records').select('*').eq('hospital_id',id).order('work_date',{ascending:false}).limit(500),
    supabase.from('hospital_shift_assignments').select('*').eq('hospital_id',id).order('starts_at',{ascending:false}).limit(500),
-   managerAccess?supabase.from('hospital_memberships').select('id,user_id,email,role,active').eq('hospital_id',id).eq('active',true).order('email'):Promise.resolve({data:[],error:null})
+   supabase.from('hospital_memberships').select('id,user_id,email,role,active').eq('hospital_id',id).eq('active',true).eq(managerAccess?'hospital_id':'user_id',managerAccess?id:currentUserId).order('email')
   ])
   const e=p.error||d.error||c.error||k.error||l.error||a.error||s.error||m.error
   if(e)setError(e.message);else{setProfiles(p.data||[]);setDepartments(d.data||[]);setCredentials(c.data||[]);setContracts(k.data||[]);setLeaves(l.data||[]);setAttendance(a.data||[]);setShifts(s.data||[]);setMembers(m.data||[])}
@@ -38,13 +38,13 @@ export default function HospitalHR(){
  },[])
  useEffect(()=>{void(async()=>{const {data:{user:u}}=await supabase.auth.getUser();if(!u){setError('Sign in to access HR.');setLoading(false);return}setUser(u.id)
   const {data:h,error:he}=await supabase.from('hospitals').select('id,status').eq('slug',slug).maybeSingle();if(he||!h||h.status!=='active'){setError(he?.message||'Active hospital not found.');setLoading(false);return}
-  const {data:m,error:me}=await supabase.from('hospital_memberships').select('role').eq('hospital_id',h.id).eq('user_id',u.id).eq('active',true).limit(1).maybeSingle();if(me||!m){setError(me?.message||'Active hospital membership required.');setLoading(false);return}
-  const admin=['hospital_owner','hospital_admin'].includes(m.role);setHospital(h.id);setIsManager(admin);await load(h.id,admin)
+  const {data:memberships,error:me}=await supabase.from('hospital_memberships').select('role').eq('hospital_id',h.id).eq('user_id',u.id).eq('active',true);if(me||!memberships?.length){setError(me?.message||'Active hospital membership required.');setLoading(false);return}
+  const admin=memberships.some(m=>['hospital_owner','hospital_admin'].includes(m.role));setHospital(h.id);setIsManager(admin);await load(h.id,admin,u.id)
  })()},[slug,load])
  const name=(id:string)=>{const p=profiles.find(x=>x.id===id);return p? p.employee_number+' · '+p.job_title:'Employee'}
  const dept=(id:string)=>departments.find(x=>x.id===id)?.name||'Unassigned'
  const own=profiles.find(p=>members.some(m=>m.id===p.membership_id&&m.user_id===user))||profiles[0]
- const run=async(fn:()=>any,msg:string)=>{setSaving(true);setError('');setNotice('');const r=await fn();setSaving(false);if(r.error)setError(r.error.message);else{setNotice(msg);if(hospital)await load(hospital,isManager)}}
+ const run=async(fn:()=>any,msg:string)=>{setSaving(true);setError('');setNotice('');const r=await fn();setSaving(false);if(r.error)setError(r.error.message);else{setNotice(msg);if(hospital)await load(hospital,isManager,user)}}
  const createProfile=(e:React.FormEvent)=>{e.preventDefault();return run(()=>supabase.from('hospital_employee_profiles').insert({...profileForm,hospital_id:hospital,hire_date:profileForm.hire_date||null,department_id:profileForm.department_id||null,created_by:user}),'Employee record created.')}
  const createCredential=(e:React.FormEvent)=>{e.preventDefault();return run(()=>supabase.from('hospital_employee_credentials').insert({...credentialForm,hospital_id:hospital,issued_on:credentialForm.issued_on||null,expires_on:credentialForm.expires_on||null,created_by:user}),'Credential added for verification.')}
  const createContract=(e:React.FormEvent)=>{e.preventDefault();return run(()=>supabase.from('hospital_employee_contracts').insert({...contractForm,hospital_id:hospital,end_date:contractForm.end_date||null,renewal_notice_days:Number(contractForm.renewal_notice_days),created_by:user}),'Contract recorded.')}
@@ -53,7 +53,7 @@ export default function HospitalHR(){
  const review=(id:string,decision:string)=>run(()=>supabase.rpc('hospital_review_leave_request',{p_hospital_id:hospital,p_leave_id:id,p_decision:decision,p_notes:decision==='rejected'?'Reviewed by hospital HR':''}),'Leave decision recorded.')
  const checkIn=(id:string)=>run(()=>supabase.rpc('hospital_hr_check_in',{p_hospital_id:hospital,p_employee_id:id,p_work_date:dateNow(),p_status:'present'}),'Attendance check-in recorded.')
  const checkOut=(id:string)=>{const row=attendance.find(x=>x.employee_id===id&&x.work_date===dateNow());if(!row)return;return run(()=>supabase.rpc('hospital_hr_check_out',{p_hospital_id:hospital,p_attendance_id:row.id}),'Attendance check-out recorded.')}
- const refresh=()=>hospital&&void load(hospital,isManager)
+ const refresh=()=>hospital&&void load(hospital,isManager,user)
  const todayAttendance=useMemo(()=>attendance.filter(a=>a.work_date===dateNow()),[attendance])
  if(loading)return <main className="grid min-h-screen place-items-center bg-[#faf8f5] text-sm text-stone-500">Loading employee & HR workspace…</main>
  if(error&&!hospital)return <main className="mx-auto max-w-xl p-8"><p className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}</p></main>

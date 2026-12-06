@@ -56,7 +56,8 @@ export const HOSPITAL_FEATURE_BASE = '/features/hospital-management-system'
 export function HospitalPlatformShell({ children }: { children: ReactNode }) {
   const { slug = '' } = useParams()
   const location = useLocation()
-  const page = location.pathname.split('/').filter(Boolean).at(-1) || 'dashboard'
+  const lastPathSegment = location.pathname.split('/').filter(Boolean).at(-1)
+  const page = lastPathSegment === slug ? 'dashboard' : lastPathSegment || 'dashboard'
   const [hospitalName, setHospitalName] = useState(slug.split('-').map(w => w.charAt(0).toUpperCase()+w.slice(1)).join(' '))
   useEffect(() => {
     let active = true

@@ -39,7 +39,7 @@ export default function ProfessionalProfileSections({ userId }: { userId: string
     const {error:e}=await supabase.from(table).insert({...payload,user_id:userId})
     setBusy(false)
     if(e){setError(e.message);return}
-    setNotice('Saved successfully.');(event.currentTarget as HTMLFormElement).reset();await load()
+    setNotice('Saved successfully.');await load()
   }
   async function remove(table:string,id:string) {
     setError('');const {error:e}=await supabase.from(table).delete().eq('id',id).eq('user_id',userId)

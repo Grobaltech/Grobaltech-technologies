@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router-dom'
-import { Phone, Menu, X, Search, ChevronDown, GraduationCap, Share2, CircleDollarSign, HeartPulse, UserRound, LogOut, LayoutDashboard, UserPlus, ExternalLink } from 'lucide-react'
+import { Phone, Menu, X, Search, ChevronDown, GraduationCap, Share2, CircleDollarSign, HeartPulse, UserRound, LogOut, LayoutDashboard, UserPlus, ExternalLink, Store } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
@@ -102,6 +102,7 @@ export default function Header() {
                   <a href="/features/social-publisher/" onClick={() => setFeaturesOpen(false)} className="mx-3 mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><Share2 className="h-4 w-4 text-primary-600" /> Social Publisher <span className="ml-auto text-xs text-primary-600">Explore →</span></a>
                   <Link to="/features/money-lending/" onClick={() => setFeaturesOpen(false)} className="mx-3 mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><CircleDollarSign className="h-4 w-4 text-emerald-600" /> Money Lending <span className="ml-auto text-xs text-primary-600">Explore →</span></Link>
                   <Link to="/features/hospital-management-system/" onClick={() => setFeaturesOpen(false)} className="mx-3 mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><HeartPulse className="h-4 w-4 text-rose-600" /> Hospital Management System <span className="ml-auto text-xs text-primary-600">Explore →</span></Link>
+                  <Link to="/features/business-suite/" onClick={() => setFeaturesOpen(false)} className="mx-3 mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><Store className="h-4 w-4 text-primary-600" /> Business Suite <span className="ml-auto text-xs text-primary-600">Explore →</span></Link>
                   {schoolProjectsOpen && <div className="mt-2 border-t border-slate-100 pt-2"><p className="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">School projects</p>
                     {schoolProjects.map(project => <a key={project.slug} href={`/school/${project.slug}`} target="_blank" rel="noopener noreferrer" onClick={() => setFeaturesOpen(false)} className="flex items-start justify-between gap-3 rounded-xl px-3 py-3 transition hover:bg-primary-50 group">
                       <span><span className="block text-sm font-semibold text-slate-800 group-hover:text-primary-700">{project.label}</span><span className="mt-1 block text-xs text-slate-500">{project.description}</span></span><ExternalLink className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 group-hover:text-primary-600" />
@@ -182,6 +183,7 @@ export default function Header() {
                     <a href="/features/social-publisher/" onClick={() => setOpen(false)} className="mobile-nav-sub-link"><span className="flex items-center gap-2"><Share2 className="h-4 w-4 text-primary-600" />Social Publisher</span><ExternalLink className="h-4 w-4 text-slate-400" /></a>
                     <Link to="/features/money-lending/" onClick={() => setOpen(false)} className="mobile-nav-sub-link"><span className="flex items-center gap-2"><CircleDollarSign className="h-4 w-4 text-emerald-600" />Money Lending</span><ExternalLink className="h-4 w-4 text-slate-400" /></Link>
                     <Link to="/features/hospital-management-system/" onClick={() => setOpen(false)} className="mobile-nav-sub-link"><span className="flex items-center gap-2"><HeartPulse className="h-4 w-4 text-rose-600" />Hospital Management System</span><ExternalLink className="h-4 w-4 text-slate-400" /></Link>
+                    <Link to="/features/business-suite/" onClick={() => setOpen(false)} className="mobile-nav-sub-link"><span className="flex items-center gap-2"><Store className="h-4 w-4 text-primary-600" />Business Suite</span><ExternalLink className="h-4 w-4 text-slate-400" /></Link>
                   </div>}
                 </div>
                 <Link to="/features/hospital-management-system/" onClick={() => setOpen(false)} className="mobile-nav-highlight"><HeartPulse className="h-5 w-5 text-rose-600" /><span>Hospital Management System</span><span className="ml-auto text-xs font-semibold">Explore →</span></Link>

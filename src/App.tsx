@@ -20,6 +20,7 @@ const AccountRegister = lazy(() => import('./pages/AccountRegister'))
 const AccountLogin = lazy(() => import('./pages/AccountLogin'))
 const MyAccount = lazy(() => import('./pages/MyAccount'))
 const ProfessionalProfile = lazy(() => import('./pages/ProfessionalProfile'))
+const ProfessionalProfileErrorBoundary = lazy(() => import('./components/ProfessionalProfileErrorBoundary'))
 const PublicProfessionalProfile = lazy(() => import('./pages/PublicProfessionalProfile'))
 const PlatformShell = lazy(() => import('./components/PlatformShell'))
 const PlatformApprovals = lazy(() => import('./pages/PlatformApprovals'))
@@ -96,8 +97,8 @@ function ApplicationRoutes() {
         <Route path="account/register" element={<AccountRegister />} />
         <Route path="account/login" element={<AccountLogin />} />
         <Route path="my-account" element={<MyAccount />} />
-        <Route path="my-account/profile" element={<ProfessionalProfile />} />
-        <Route path="professionals/:slug" element={<PublicProfessionalProfile />} />
+        <Route path="my-account/profile" element={<ProfessionalProfileErrorBoundary><ProfessionalProfile /></ProfessionalProfileErrorBoundary>} />
+        <Route path="professionals/:slug" element={<ProfessionalProfileErrorBoundary><PublicProfessionalProfile /></ProfessionalProfileErrorBoundary>} />
         <Route path="features/school-management-system" element={<SchoolManagementFeature />} />
         <Route path="features/hospital-management-system" element={<HospitalManagementFeature />} />
         <Route path="features/hospital-management-system/apply" element={<HospitalApplication />} />

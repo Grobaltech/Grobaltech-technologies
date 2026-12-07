@@ -27,6 +27,7 @@ import { CustomersPage } from './customers'
 import { SuppliersPage } from './suppliers'
 import { AccountingPage } from './accounting'
 import { HumanResourcesPage } from './human-resources'
+import { ReportsPage } from './reports'
 import { useBusinessSuiteWorkspaces } from '../shared/hooks/useBusinessSuiteWorkspaces'
 import {
   BusinessSuiteAsyncState,
@@ -193,6 +194,8 @@ export default function BusinessSuiteWorkspace() {
               <AccountingPage workspace={resolvedWorkspace} />
             ) : validModule === 'human-resources' ? (
               <HumanResourcesPage workspace={resolvedWorkspace} />
+            ) : validModule === 'reports' ? (
+              <ReportsPage workspace={resolvedWorkspace} />
             ) : (
               <BusinessSuiteModulePage moduleKey={validModule} />
             )}

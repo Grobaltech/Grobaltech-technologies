@@ -408,3 +408,13 @@ html.dark .mobile-account-balloon .account-balloon-outline path { fill:#111c2e; 
 html.dark .mobile-nav-footer { background:#111c2e!important; }
 html.dark .mobile-nav-drawer button.border-slate-200 { border-color:#475569!important; color:#e2e8f0!important; }
 @media (prefers-reduced-motion:reduce) { .account-balloon-shell { animation:none!important; } }
+
+html.dark [class~="bg-white"], html.dark [class~="bg-slate-50"], html.dark [class~="bg-slate-100"] { background-color:#111c2e!important; }
+html.dark [class~="bg-slate-200"] { background-color:#263449!important; }
+html.dark [class~="text-slate-900"], html.dark [class~="text-slate-800"], html.dark [class~="text-slate-700"] { color:#e2e8f0!important; }
+html.dark [class~="text-slate-600"], html.dark [class~="text-slate-500"] { color:#a8b6c9!important; }
+html.dark [class~="text-slate-400"], html.dark [class~="text-slate-300"] { color:#94a3b8!important; }
+html.dark [class~="border-slate-100"], html.dark [class~="border-slate-200"], html.dark [class~="border-slate-300"] { border-color:#334155!important; }
+html.dark input, html.dark select, html.dark textarea { background-color:#111c2e; color:#e2e8f0; border-color:#475569; }
+html.dark input::placeholder, html.dark textarea::placeholder { color:#94a3b8; }
+html.dark .bg-white\\/95 { background-color:rgba(15,23,42,.96)!important; }

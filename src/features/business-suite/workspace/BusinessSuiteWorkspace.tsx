@@ -66,6 +66,7 @@ export default function BusinessSuiteWorkspace() {
   const [resolvedWorkspace, setResolvedWorkspace] = useState<BusinessSuiteTenantContext | null>(null)
   const [resolving, setResolving] = useState(true)
   const [resolveError, setResolveError] = useState<string | null>(null)
+  const [retryKey, setRetryKey] = useState(0)
 
   useEffect(() => {
     let current = true
@@ -90,7 +91,7 @@ export default function BusinessSuiteWorkspace() {
       })
 
     return () => { current = false }
-  }, [slug])
+  }, [slug, retryKey])
 
   const selectedWorkspace = useMemo(
     () => workspaces.find((workspace) => workspace.tenantSlug === slug) ?? resolvedWorkspace ?? activeWorkspace,
@@ -108,17 +109,15 @@ export default function BusinessSuiteWorkspace() {
   }
 
   if (loading || resolving) {
-    return <div className="mx-auto max-w-7xl px-4 py-12"><BusinessSuiteAsyncState state="loading" title="Opening your workspace" message="Checking your active Business Suite access…" /></div>
+    return <div className="mx-auto max-w-7xl px-4 py-12"><BusinessSuiteAsyncState loading loadingLabel="Checking your active Business Suite access…" /></div>
   }
 
   if (error || resolveError || !resolvedWorkspace) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12">
         <BusinessSuiteAsyncState
-          state="error"
-          title="Workspace unavailable"
-          message={resolveError ?? error ?? 'This workspace could not be loaded.'}
-          onRetry={() => { void refresh(); navigate('/features/business-suite') }}
+          error={resolveError ?? error ?? 'This workspace could not be loaded.'}
+          onRetry={() => { void refresh(); setRetryKey((value) => value + 1) }}
         />
         <Link to="/features/business-suite" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-primary-700 hover:text-primary-900">
           <ChevronLeft className="h-4 w-4" /> Back to Business Suite

@@ -26,6 +26,7 @@ const PlatformShell = lazy(() => import('./components/PlatformShell'))
 const PlatformApprovals = lazy(() => import('./pages/PlatformApprovals'))
 const PlatformUsers = lazy(() => import('./pages/PlatformUsers'))
 const PlatformWorkspace = lazy(() => import('./pages/PlatformWorkspace'))
+const PlatformProducts = lazy(() => import('./pages/PlatformProducts'))
 const AuthComplete = lazy(() => import('./pages/AuthComplete'))
 const DashboardRouter = lazy(() => import('./pages/DashboardRouter'))
 const SchoolDashboard = lazy(() => import('./pages/SchoolDashboard'))
@@ -131,6 +132,7 @@ function ApplicationRoutes() {
         <Route path="social-publisher" element={<SocialPublisherConsole />} />
         <Route path="users" element={<PlatformUsers />} />
         <Route path="schools" element={<SchoolAdmin />} />
+        <Route path="products" element={<PlatformProducts />} />
         <Route path="applications" element={<SchoolAdmin />} />
         <Route path=":section" element={<PlatformWorkspace />} />
       </Route>

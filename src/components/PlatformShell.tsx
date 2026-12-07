@@ -4,7 +4,7 @@ import {
   Activity, Bell, BookOpen, BriefcaseBusiness,
   ChevronDown, ClipboardCheck, ClipboardList, CreditCard, FileText, FolderKanban,
   Globe2, GraduationCap, Headset, LayoutDashboard, LogOut, Menu, Search, Settings,
-  ShieldCheck, Users, Wallet, X
+  ShieldCheck, Users, Wallet, X, Package
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
@@ -28,6 +28,7 @@ const groups = [
   ]},
   { title: 'Business', items: [
     { label: 'Services & products', to: '/platform/services', icon: FolderKanban },
+    { label: 'Website products', to: '/platform/products', icon: Package },
     { label: 'Plans & subscriptions', to: '/platform/plans', icon: CreditCard },
     { label: 'School subscriptions', to: '/platform/subscriptions', icon: BookOpen },
     { label: 'Invoices & billing', to: '/platform/invoices', icon: FileText },
@@ -43,6 +44,7 @@ export default function PlatformShell() {
   const location = useLocation()
   const navigate = useNavigate()
   const [authorized, setAuthorized] = useState<boolean | null>(null)
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false)
   const [email, setEmail] = useState('')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -55,8 +57,11 @@ export default function PlatformShell() {
       if (!alive) return
       if (!auth.user) { setAuthorized(false); return }
       setEmail(auth.user.email || '')
-      const { data } = await supabase.from('platform_admins').select('active').eq('user_id', auth.user.id).maybeSingle()
-      if (alive) setAuthorized(Boolean(data?.active))
+      const { data } = await supabase.from('platform_admins').select('role,active').eq('user_id', auth.user.id).maybeSingle()
+      if (alive) {
+        setAuthorized(Boolean(data?.active))
+        setIsSuperAdmin(Boolean(data?.active && data.role === 'super_admin'))
+      }
     })()
     return () => { alive = false }
   }, [])
@@ -70,7 +75,7 @@ export default function PlatformShell() {
 
   const page = groups.flatMap(group => group.items).find(item => item.to === location.pathname)?.label
     || (location.pathname.startsWith('/platform/') ? 'Platform workspace' : 'Dashboard')
-  const filtered = groups.map(group => ({ ...group, items: group.items.filter(item => item.label.toLowerCase().includes(query.toLowerCase())) })).filter(group => group.items.length)
+  const filtered = groups.map(group => ({ ...group, items: group.items.filter(item => (isSuperAdmin || item.to !== '/platform/products') && item.label.toLowerCase().includes(query.toLowerCase())) })).filter(group => group.items.length)
 
   if (authorized === null) return <main className="grid min-h-screen place-items-center bg-[#f7f8fc] text-sm font-semibold text-slate-500">Verifying platform access…</main>
   if (!authorized) return <main className="grid min-h-screen place-items-center bg-slate-50 p-5"><section className="max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center"><ShieldCheck className="mx-auto text-primary-600" size={38}/><h1 className="mt-4 text-xl font-extrabold">Platform administrator access required</h1><p className="mt-2 text-sm leading-6 text-slate-500">This workspace is available only to active Grobaltech platform administrators.</p><button onClick={() => navigate('/schools/login?next=/platform')} className="mt-5 rounded-full bg-primary-600 px-5 py-3 text-sm font-bold text-white">Sign in</button></section></main>

@@ -21,6 +21,7 @@ import { businessSuiteCoreModules } from '../shared/config/businessSuiteModules'
 import BusinessSuiteDashboard from './dashboard/BusinessSuiteDashboard'
 import { PointOfSalePage } from './point-of-sale'
 import { InventoryPage } from './inventory'
+import { PurchasesPage } from './purchases'
 import { useBusinessSuiteWorkspaces } from '../shared/hooks/useBusinessSuiteWorkspaces'
 import {
   BusinessSuiteAsyncState,
@@ -175,6 +176,8 @@ export default function BusinessSuiteWorkspace() {
               <PointOfSalePage workspace={resolvedWorkspace} />
             ) : validModule === 'inventory' ? (
               <InventoryPage workspace={resolvedWorkspace} />
+            ) : validModule === 'purchases' ? (
+              <PurchasesPage workspace={resolvedWorkspace} />
             ) : (
               <BusinessSuiteModulePage moduleKey={validModule} />
             )}

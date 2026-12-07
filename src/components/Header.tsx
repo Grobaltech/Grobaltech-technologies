@@ -20,6 +20,7 @@ const schoolProjects = [
 
 export default function Header() {
   const [open, setOpen] = useState(false)
+  const [drawerClosing, setDrawerClosing] = useState(false)
   const [featuresOpen, setFeaturesOpen] = useState(false)
   const [schoolProjectsOpen, setSchoolProjectsOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
@@ -46,11 +47,17 @@ export default function Header() {
     return () => { active = false; subscription.unsubscribe() }
   }, [])
 
+  function closeMobileMenu() {
+    if (!open || drawerClosing) return
+    setDrawerClosing(true)
+    window.setTimeout(() => { setOpen(false); setDrawerClosing(false) }, 360)
+  }
+
   async function handleSignOut() {
     setSigningOut(true)
     const { error } = await supabase.auth.signOut()
     setSigningOut(false)
-    if (!error) { setAccountOpen(false); setOpen(false); window.location.assign('/') }
+    if (!error) { setAccountOpen(false); closeMobileMenu(); window.location.assign('/') }
   }
 
   return (
@@ -162,7 +169,7 @@ export default function Header() {
             <Link to="/contact" className="hidden sm:inline-flex items-center gap-1 px-5 py-2.5 rounded-full bg-primary-500 text-white text-sm font-semibold hover:bg-primary-600 transition shadow-lg shadow-primary-500/25">
               Get Started →
             </Link>
-            <button className="lg:hidden p-2 rounded-lg hover:bg-slate-100" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>
+            <button className="lg:hidden p-2 rounded-lg hover:bg-slate-100" onClick={() => { if (open) closeMobileMenu(); else { setDrawerClosing(false); setOpen(true) } }} aria-label="Menu" aria-expanded={open}>
               <Menu className="w-6 h-6" />
             </button>
           </div>
@@ -170,10 +177,10 @@ export default function Header() {
 
                 {open && createPortal((
           <div className="mobile-nav-layer lg:hidden">
-            <button type="button" className="mobile-nav-backdrop" aria-label="Close navigation menu" onClick={() => setOpen(false)} />
-            <aside id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Main navigation" className="mobile-nav-drawer">
+            <button type="button" className={`mobile-nav-backdrop ${drawerClosing ? 'is-closing' : ''}`} aria-label="Close navigation menu" onClick={closeMobileMenu} />
+            <aside id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Main navigation" className={`mobile-nav-drawer ${drawerClosing ? 'is-closing' : ''}`}>
               <div className="mobile-nav-header">
-                <Link to="/" onClick={() => setOpen(false)} className="flex min-w-0 items-center gap-3"><img src="/assets/grobaltech-logo.svg" alt="" className="h-10 w-10 shrink-0 object-contain" /><span className="truncate text-base font-extrabold tracking-wide text-dark-900">GROBALTECH</span></Link>
+                <Link to="/" onClick={closeMobileMenu} className="flex min-w-0 items-center gap-3"><img src="/assets/grobaltech-logo.svg" alt="" className="h-10 w-10 shrink-0 object-contain" /><span className="truncate text-base font-extrabold tracking-wide text-dark-900">GROBALTECH</span></Link>
                 <button type="button" onClick={() => setOpen(false)} aria-label="Close navigation menu" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-primary-50 hover:text-primary-700"><X className="h-5 w-5" /></button>
               </div>
               <nav className="mobile-nav-content" aria-label="Mobile navigation links">

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from '
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Camera, CheckCircle2, Globe2, LoaderCircle, LockKeyhole, Save, ShieldCheck, UserRound } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import ProfessionalProfileSections from './ProfessionalProfileSections'
 
 type ProfileForm = {
   display_name: string
@@ -15,6 +16,7 @@ type ProfileForm = {
   city: string
   website_url: string
   profile_visibility: 'private' | 'grobaltech_members' | 'public'
+  public_slug: string
   onboarding_completed_at: string | null
 }
 
@@ -30,6 +32,7 @@ const emptyProfile: ProfileForm = {
   city: '',
   website_url: '',
   profile_visibility: 'private',
+  public_slug: '',
   onboarding_completed_at: null,
 }
 
@@ -59,7 +62,7 @@ export default function ProfessionalProfile() {
       setEmail(user.email || '')
       const { data, error: loadError } = await supabase
         .from('grobaltech_user_profiles')
-        .select('display_name,professional_title,occupation,biography,avatar_url,phone,country,district,city,website_url,profile_visibility,onboarding_completed_at')
+        .select('display_name,professional_title,occupation,biography,avatar_url,phone,country,district,city,website_url,profile_visibility,public_slug,onboarding_completed_at')
         .eq('user_id', user.id)
         .maybeSingle()
       if (!active) return
@@ -71,6 +74,7 @@ export default function ProfessionalProfile() {
           ...(data || {}),
           display_name: data?.display_name || String(user.user_metadata?.full_name || user.user_metadata?.name || ''),
           phone: data?.phone || String(user.user_metadata?.phone || ''),
+          public_slug: data?.public_slug || '',
         })
       }
       setLoading(false)
@@ -110,8 +114,10 @@ export default function ProfessionalProfile() {
       return
     }
     setSaving(true)
+    const generatedSlug = profile.public_slug || (profile.display_name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) + '-' + userId.slice(0, 6))
     const payload = {
       ...profile,
+      public_slug: profile.profile_visibility === 'public' ? generatedSlug : profile.public_slug,
       user_id: userId,
       onboarding_completed_at: complete ? (profile.onboarding_completed_at || new Date().toISOString()) : profile.onboarding_completed_at,
     }
@@ -123,7 +129,7 @@ export default function ProfessionalProfile() {
       setError(saveError.message)
       return
     }
-    setProfile(current => ({ ...current, onboarding_completed_at: payload.onboarding_completed_at }))
+    setProfile(current => ({ ...current, public_slug: payload.public_slug, onboarding_completed_at: payload.onboarding_completed_at }))
     setNotice(complete ? 'Your professional profile setup is complete.' : 'Your profile changes have been saved.')
     if (complete) navigate('/my-account', { replace: true })
   }
@@ -240,6 +246,7 @@ export default function ProfessionalProfile() {
             <p className="mt-3 text-xs leading-5 text-slate-500">Your profile starts private. Changing visibility does not change your account login, service memberships or permissions.</p>
           </section>
 
+          {profile.profile_visibility === 'public' && <div className="rounded-2xl bg-primary-50 p-4 text-sm text-primary-900"><b>Your public profile link</b><p className="mt-1 break-all">{window.location.origin}/professionals/{profile.public_slug || (profile.display_name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) + '-' + userId.slice(0, 6))}</p><p className="mt-1 text-xs text-primary-700">Save your profile to activate this link. Phone number and email are never shown on the public page.</p></div>}
           <div className="flex flex-col-reverse justify-between gap-3 sm:flex-row sm:items-center">
             <Link to="/my-account" className="inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50">Cancel</Link>
             <div className="flex flex-col gap-3 sm:flex-row">
@@ -248,6 +255,7 @@ export default function ProfessionalProfile() {
             </div>
           </div>
         </form>
+        <ProfessionalProfileSections userId={userId} />
       </div>
     </main>
   )

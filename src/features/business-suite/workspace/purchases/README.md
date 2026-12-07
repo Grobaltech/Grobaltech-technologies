@@ -1,16 +1,34 @@
 # Purchases
 
-This folder owns the purchases module for Grobaltech Business Suite.
+This folder owns the purchasing and procurement module for Grobaltech Business Suite.
 
-## Scope
+## Module responsibilities
 
-Supplier quotations, purchase orders, goods received notes, supplier invoices and purchase returns.
+- Supplier quotations and comparison
+- Purchase requisitions and purchase orders
+- Approval workflow and audit trail
+- Goods received notes with quantity and condition checks
+- Supplier invoice matching
+- Purchase returns and supplier credit notes
+- Reconciliation hand-off to accounting and inventory
 
-## Implementation rules
+## Folder structure
+
+- `types/`: purchase documents, lines and supplier invoice contracts
+- `config/`: document labels, statuses and workflow configuration
+- `components/`: summary, workflow, purchase register and invoice control
+- `pages/`: purchases workspace page
+- `index.ts`: public module exports
+
+## Integration safeguards
 
 - Use the existing Grobaltech Supabase project, authentication and tenant architecture.
-- Scope every read and write to the active tenant and enforce access with database RLS.
-- Do not add a separate database, authentication system or Cloudflare Worker.
-- Keep shared UI and types in `../shared` only when they are genuinely reusable across modules.
-- Build and verify this module independently before connecting its production workflows.
-- Keep category-specific behaviour configurable; do not assume every business category uses identical workflows.
+- Every document and line must be tenant-scoped and protected by RLS.
+- Supplier references must resolve to the active tenant's supplier records.
+- Approved receiving records must create inventory ledger movements exactly once.
+- Invoice matching must reconcile against ordered and received quantities.
+- Payment state belongs to accounting and must not be duplicated here.
+- Do not create a separate database, authentication system or Cloudflare Worker.
+- Do not enable writes until purchasing tables, approval permissions, stock integration and accounting integration are reviewed and tested.
+
+The current screens are a UI and type foundation only. They do not claim that supplier or purchasing records exist in the database.

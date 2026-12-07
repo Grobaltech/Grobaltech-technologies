@@ -75,6 +75,14 @@ export default function ProfessionalProfile() {
           display_name: data?.display_name || String(user.user_metadata?.full_name || user.user_metadata?.name || ''),
           phone: data?.phone || String(user.user_metadata?.phone || ''),
           public_slug: data?.public_slug || '',
+          professional_title: data?.professional_title || '',
+          occupation: data?.occupation || '',
+          biography: data?.biography || '',
+          avatar_url: data?.avatar_url || '',
+          country: data?.country || '',
+          district: data?.district || '',
+          city: data?.city || '',
+          website_url: data?.website_url || '',
         })
       }
       setLoading(false)

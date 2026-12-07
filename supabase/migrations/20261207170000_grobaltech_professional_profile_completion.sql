@@ -6,7 +6,8 @@ create unique index if not exists grobaltech_user_profiles_public_slug_uidx
   on public.grobaltech_user_profiles (lower(public_slug))
   where public_slug is not null;
 
-create or replace view public.grobaltech_public_profiles
+drop view if exists public.grobaltech_public_profiles;
+create view public.grobaltech_public_profiles
 with (security_barrier = true)
 as
 select user_id, public_slug, display_name, professional_title, occupation, biography,

@@ -1,0 +1,4 @@
+import { GitBranch, MapPin } from 'lucide-react'
+export default function BranchesSettingsPanel() {
+  return <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center gap-2"><GitBranch className="h-5 w-5 text-primary-700"/><div><h3 className="font-bold text-slate-900">Branches & locations</h3><p className="text-xs text-slate-500">Manage authorised operating locations</p></div></div><div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center"><MapPin className="mx-auto h-7 w-7 text-slate-400"/><p className="mt-2 text-sm font-semibold text-slate-700">Branch records are not connected</p><p className="mx-auto mt-1 max-w-lg text-xs leading-5 text-slate-500">Branch creation, head-office designation, activation and staff assignments will use the tenant-scoped branch service. No branches are assumed or generated here.</p></div></section>
+}

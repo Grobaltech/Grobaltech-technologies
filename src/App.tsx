@@ -31,6 +31,7 @@ const SocialPublisherLanding = lazy(() => import('./pages/SocialPublisher'))
 const SocialPublisherConsole = lazy(() => import('./pages/SocialPublisherConsole'))
 const MoneyLending = lazy(() => import('./features/money-lending/MoneyLending'))
 const BusinessSuiteLanding = lazy(() => import('./features/business-suite/overview/BusinessSuiteLanding'))
+const BusinessSuiteWorkspace = lazy(() => import('./features/business-suite/workspace/BusinessSuiteWorkspace'))
 const FeaturesIndex = lazy(() => import('./pages/FeaturesIndex'))
 const SchoolManagementFeature = lazy(() => import('./pages/SchoolManagementFeature'))
 const HospitalManagementFeature = lazy(() => import('./pages/HospitalManagementFeature'))
@@ -92,6 +93,7 @@ function ApplicationRoutes() {
         <Route index element={<AuthLanding />} />
         <Route path="features" element={<FeaturesIndex />} />
         <Route path="features/business-suite" element={<BusinessSuiteLanding />} />
+        <Route path="features/business-suite/:slug/*" element={<BusinessSuiteWorkspace />} />
         <Route path="platform/login" element={<PlatformLogin />} />
         <Route path="account/register" element={<AccountRegister />} />
         <Route path="account/login" element={<AccountLogin />} />

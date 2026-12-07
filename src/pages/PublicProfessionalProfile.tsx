@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, BriefcaseBusiness, GraduationCap, MapPin, ShieldCheck, UserRound } from 'lucide-react'
+import { ArrowLeft, BriefcaseBusiness, GraduationCap, ShieldCheck, UserRound } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 function safeExternalUrl(value:string|null|undefined){if(!value)return '';try{const parsed=new URL(value);return parsed.protocol==='https:'||parsed.protocol==='http:'?parsed.href:''}catch{return ''}}

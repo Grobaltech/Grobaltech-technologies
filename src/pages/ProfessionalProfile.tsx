@@ -75,6 +75,14 @@ export default function ProfessionalProfile() {
           display_name: data?.display_name || String(user.user_metadata?.full_name || user.user_metadata?.name || ''),
           phone: data?.phone || String(user.user_metadata?.phone || ''),
           public_slug: data?.public_slug || '',
+          professional_title: data?.professional_title || '',
+          occupation: data?.occupation || '',
+          biography: data?.biography || '',
+          avatar_url: data?.avatar_url || '',
+          country: data?.country || '',
+          district: data?.district || '',
+          city: data?.city || '',
+          website_url: data?.website_url || '',
         })
       }
       setLoading(false)
@@ -229,7 +237,7 @@ export default function ProfessionalProfile() {
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <label className="block text-sm font-semibold text-slate-700">Professional title<input required value={profile.professional_title} onChange={e => update('professional_title', e.target.value)} placeholder="e.g. Business Consultant" className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-primary-500"/></label>
               <label className="block text-sm font-semibold text-slate-700">Occupation / industry<input value={profile.occupation} onChange={e => update('occupation', e.target.value)} placeholder="e.g. Education, Technology, Healthcare" className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-primary-500"/></label>
-              <label className="block text-sm font-semibold text-slate-700 sm:col-span-2">Professional biography<textarea required rows={5} maxLength={1200} value={profile.biography} onChange={e => update('biography', e.target.value)} placeholder="Tell people about your professional background, experience and what you do…" className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-primary-500"/><span className="mt-1 block text-right text-xs font-normal text-slate-400">{profile.biography.length}/1200</span></label>
+              <label className="block text-sm font-semibold text-slate-700 sm:col-span-2">Professional biography<textarea required rows={5} maxLength={1200} value={profile.biography} onChange={e => update('biography', e.target.value)} placeholder="Tell people about your professional background, experience and what you do…" className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-primary-500"/><span className="mt-1 block text-right text-xs font-normal text-slate-400">{String(profile.biography || '').length}/1200</span></label>
               <label className="block text-sm font-semibold text-slate-700 sm:col-span-2">Professional website<input type="url" value={profile.website_url} onChange={e => update('website_url', e.target.value)} placeholder="https://" className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-primary-500"/></label>
             </div>
           </section>

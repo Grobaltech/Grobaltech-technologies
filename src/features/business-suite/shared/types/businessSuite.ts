@@ -11,7 +11,7 @@ export interface BusinessSuiteTenantContext {
   tenantId: string
   tenantSlug: string
   companyName: string
-  featureKey: 'business-suite'
+  featureKey: 'business_suite'
 }
 
 /**

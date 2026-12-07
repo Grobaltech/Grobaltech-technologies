@@ -124,12 +124,16 @@ export default function Header() {
 
           <div className="flex items-center gap-3">
             <button onClick={() => window.dispatchEvent(new Event('grobaltech:open-search'))} aria-label="Search products" title="Search (Ctrl+K)" className="w-10 h-10 rounded-full flex items-center justify-center text-slate-700 hover:bg-primary-50 hover:text-primary-600 transition"><Search className="w-5 h-5" /></button>
-            <div className="relative">
+            <div className="relative account-menu-anchor">
               <button type="button" onClick={() => setAccountOpen(value => !value)} aria-label="User account" aria-expanded={accountOpen} className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:border-primary-200 hover:bg-primary-50 hover:text-primary-600">
                 <UserRound className="h-5 w-5" />
               </button>
               {accountOpen && (
-                <div className="absolute right-0 top-full mt-3 w-72 overflow-hidden rounded-2xl border border-slate-100 bg-white p-2 shadow-xl shadow-slate-900/10">
+                <div className="account-balloon-shell absolute right-0 top-full mt-3 w-72">
+                  <svg className="account-balloon-outline" viewBox="0 0 288 220" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M268 0 V20 Q268 25 264 29 L250 42 H16 Q8 42 8 50 V204 Q8 212 16 212 H272 Q280 212 280 204 V50 Q280 42 272 42 H286" />
+                  </svg>
+                  <div className="account-balloon-panel relative p-2">
                   {user ? (
                     <>
                       <div className="border-b border-slate-100 px-3 py-3">
@@ -147,6 +151,7 @@ export default function Header() {
                       <Link to="/platform/login" onClick={() => setAccountOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-xs font-medium text-slate-500 hover:bg-slate-50">Staff & administrator login</Link>
                     </>
                   )}
+                  </div>
                 </div>
               )}
             </div>

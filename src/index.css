@@ -388,3 +388,23 @@ input, select, textarea, button { max-width: 100%; }
 @media (prefers-reduced-motion:reduce) {
   .account-balloon-shell,.account-balloon-outline path,.account-balloon-panel { animation:none!important;opacity:1!important;transform:none!important;stroke-dashoffset:0!important; }
 }
+
+
+/* Grobaltech public-site dark theme and consistent profile balloon styling. */
+html.dark body { background:#0b1220; color:#e2e8f0; color-scheme:dark; }
+html.dark .sticky.top-0 { background:rgba(15,23,42,.96)!important; border-color:#263449!important; }
+html.dark .account-balloon-outline path { fill:#111c2e; }
+html.dark .account-balloon-panel { color:#e2e8f0; }
+html.dark .account-balloon-panel .border-b { border-color:#334155!important; }
+html.dark .account-balloon-panel .text-slate-800, html.dark .account-balloon-panel .text-slate-700 { color:#e2e8f0!important; }
+html.dark .account-balloon-panel .text-slate-500, html.dark .account-balloon-panel .text-slate-400 { color:#94a3b8!important; }
+html.dark .mobile-nav-drawer { background:#111c2e; color:#e2e8f0; }
+html.dark .mobile-nav-header, html.dark .mobile-nav-footer, html.dark .mobile-nav-section, html.dark .mobile-nav-account { border-color:#334155!important; background:#111c2e; }
+html.dark .mobile-nav-header .text-dark-900, html.dark .mobile-nav-content .text-slate-800, html.dark .mobile-nav-feature, html.dark .mobile-nav-link, html.dark .mobile-nav-sub-link { color:#e2e8f0!important; }
+html.dark .mobile-nav-label, html.dark .mobile-nav-content .text-slate-500 { color:#94a3b8!important; }
+html.dark .mobile-nav-feature:hover, html.dark .mobile-nav-link:hover, html.dark .mobile-nav-project:hover { background:#1e293b!important; }
+html.dark .mobile-nav-projects, html.dark .mobile-nav-submenu { border-color:#475569!important; }
+html.dark .mobile-account-balloon .account-balloon-outline path { fill:#111c2e; }
+html.dark .mobile-nav-footer { background:#111c2e!important; }
+html.dark .mobile-nav-drawer button.border-slate-200 { border-color:#475569!important; color:#e2e8f0!important; }
+@media (prefers-reduced-motion:reduce) { .account-balloon-shell { animation:none!important; } }

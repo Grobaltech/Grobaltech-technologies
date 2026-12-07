@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft, CheckCircle2, Edit3, ExternalLink, ImagePlus, Loader2,
@@ -130,7 +131,7 @@ export default function PlatformProducts() {
     setFormOpen(true)
   }
 
-  async function saveProduct(event: React.FormEvent<HTMLFormElement>) {
+  async function saveProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (authorized !== true) return
     const slug = makeSlug(form.slug || form.name)

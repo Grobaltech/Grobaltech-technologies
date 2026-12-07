@@ -1,16 +1,35 @@
 # Sales
 
-This folder owns the sales module for Grobaltech Business Suite.
+This folder owns the sales and customer billing module for Grobaltech Business Suite.
 
-## Scope
+## Module responsibilities
 
-Quotes, orders, invoices, receipts, returns, discounts and sales history outside live checkout.
+- Customer quotations and price offers
+- Sales orders and order approval
+- Order fulfilment and dispatch coordination
+- Invoices, receipts and credit notes
+- Customer returns, inspection and refund requests
+- Sales history and outstanding invoice visibility
 
-## Implementation rules
+## Folder structure
+
+- `types/`: sales documents, line items and return contracts
+- `config/`: document labels, statuses and workflow configuration
+- `components/`: summary, workflow, sales register and returns panel
+- `pages/`: sales workspace page
+- `index.ts`: public module exports
+
+## Integration safeguards
 
 - Use the existing Grobaltech Supabase project, authentication and tenant architecture.
-- Scope every read and write to the active tenant and enforce access with database RLS.
-- Do not add a separate database, authentication system or Cloudflare Worker.
-- Keep shared UI and types in `../shared` only when they are genuinely reusable across modules.
-- Build and verify this module independently before connecting its production workflows.
-- Keep category-specific behaviour configurable; do not assume every business category uses identical workflows.
+- Every document, line and return must be tenant-scoped and protected by RLS.
+- Customer references must resolve to the active tenant's customer records.
+- POS checkout and back-office sales must share a consistent sale/document model.
+- Fulfilment must use inventory reservations and stock ledger movements; never adjust stock silently.
+- Invoice numbering, tax, discounts and totals must be calculated and validated server-side.
+- Payment and refund state must reconcile with accounting and the payment provider.
+- Returns must reference the original invoice and follow inspection/approval rules.
+- Do not create a separate database, authentication system or Cloudflare Worker.
+- Do not enable writes until sales tables, document numbering, role permissions, inventory integration and accounting integration are reviewed and tested.
+
+The current screens are a UI and type foundation only. They do not claim that sales, customer, invoice, payment or stock records exist in the database.

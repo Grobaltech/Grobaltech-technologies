@@ -1,17 +1,14 @@
-import { useState } from 'react'
 import { Activity, Clock3, Monitor, ShieldCheck } from 'lucide-react'
 import type { BusinessSuiteTenantContext } from '../../../shared/types/businessSuite'
 import CartPanel from '../components/CartPanel'
 import PaymentPanel from '../components/PaymentPanel'
-import ProductSearch from '../components/ProductSearch'
+import ProductCatalogue from '../components/ProductCatalogue'
 
 interface PointOfSalePageProps {
   workspace: BusinessSuiteTenantContext
 }
 
 export default function PointOfSalePage({ workspace }: PointOfSalePageProps) {
-  const [query, setQuery] = useState('')
-
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -40,15 +37,14 @@ export default function PointOfSalePage({ workspace }: PointOfSalePageProps) {
         </div>
       </div>
 
+      <ProductCatalogue />
+
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
-        <div className="space-y-5">
-          <ProductSearch query={query} onQueryChange={setQuery} />
-          <PaymentPanel />
-        </div>
+        <PaymentPanel />
         <CartPanel />
       </div>
       <p className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-800">
-        This is the first POS interface foundation. It does not create sample sales or pretend to save transactions. Next we will connect the real catalogue, pricing, tax and cashier permissions to the existing Grobaltech database.
+        The catalogue controls are interface-only until the committed database migration is reviewed and applied. No sample products, stock quantities or sales are created, and checkout remains disabled.
       </p>
     </div>
   )

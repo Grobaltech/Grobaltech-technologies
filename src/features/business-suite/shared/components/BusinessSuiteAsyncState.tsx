@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { AlertCircle, LoaderCircle, RefreshCw } from 'lucide-react'
 
 export interface BusinessSuiteAsyncStateProps {
@@ -8,7 +9,7 @@ export interface BusinessSuiteAsyncStateProps {
   emptyDescription?: string
   loadingLabel?: string
   onRetry?: () => void
-  children?: React.ReactNode
+  children?: ReactNode
 }
 
 export default function BusinessSuiteAsyncState({

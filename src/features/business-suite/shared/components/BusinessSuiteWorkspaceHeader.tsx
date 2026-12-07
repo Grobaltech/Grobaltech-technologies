@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Building2 } from 'lucide-react'
 import type { BusinessSuiteCategoryKey, BusinessSuiteTenantContext } from '../types/businessSuite'
 import BusinessSuiteCategoryBadge from './BusinessSuiteCategoryBadge'
@@ -10,7 +11,7 @@ export interface BusinessSuiteWorkspaceHeaderProps {
   category?: BusinessSuiteCategoryKey
   eyebrow?: string
   disabled?: boolean
-  children?: React.ReactNode
+  children?: ReactNode
 }
 
 export default function BusinessSuiteWorkspaceHeader({

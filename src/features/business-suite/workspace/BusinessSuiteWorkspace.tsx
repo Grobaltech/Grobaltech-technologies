@@ -18,6 +18,7 @@ import { Link, NavLink, useLocation, useNavigate, useParams } from 'react-router
 import { getMyBusinessSuiteTenant } from '../shared/services/businessSuiteTenantService'
 import type { BusinessSuiteTenantContext, BusinessSuiteModuleKey } from '../shared/types/businessSuite'
 import { businessSuiteCoreModules } from '../shared/config/businessSuiteModules'
+import BusinessSuiteDashboard from './dashboard/BusinessSuiteDashboard'
 import { useBusinessSuiteWorkspaces } from '../shared/hooks/useBusinessSuiteWorkspaces'
 import {
   BusinessSuiteAsyncState,
@@ -167,35 +168,7 @@ export default function BusinessSuiteWorkspace() {
 
           <div className="min-w-0">
             {validModule === 'dashboard' ? (
-              <div className="space-y-6">
-                <section className="rounded-2xl bg-dark-900 p-6 text-white sm:p-8">
-                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary-200">Business overview</p>
-                  <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">Welcome to {resolvedWorkspace.companyName}</h2>
-                  <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300">
-                    Your business workspace is ready. Use the modules to organise daily operations as each workflow is brought online.
-                  </p>
-                </section>
-                <section>
-                  <div className="mb-4">
-                    <h2 className="text-lg font-bold text-slate-900">Your business tools</h2>
-                    <p className="mt-1 text-sm text-slate-500">Shared modules available in the Business Suite workspace.</p>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                    {businessSuiteCoreModules.filter((module) => module.key !== 'dashboard').map((module) => {
-                      const Icon = moduleIcons[module.key]
-                      return (
-                        <Link key={module.key} to={`/features/business-suite/${slug}/${module.key}`} className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-primary-200 hover:shadow-md">
-                          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-primary-700 group-hover:bg-primary-600 group-hover:text-white">
-                            <Icon className="h-5 w-5" />
-                          </span>
-                          <h3 className="mt-4 text-sm font-bold text-slate-900">{module.label}</h3>
-                          <p className="mt-1 text-xs leading-5 text-slate-500">{module.description}</p>
-                        </Link>
-                      )
-                    })}
-                  </div>
-                </section>
-              </div>
+              <BusinessSuiteDashboard workspace={resolvedWorkspace} />
             ) : (
               <BusinessSuiteModulePage moduleKey={validModule} />
             )}

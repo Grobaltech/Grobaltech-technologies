@@ -1,21 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Barcode, Boxes, CirclePlus, Search, SlidersHorizontal } from 'lucide-react'
-import type { BusinessSuiteCategoryKey } from '../../../shared/types/businessSuite'
 import type { ProductCatalogueFilter } from '../types/product'
 
-interface ProductCatalogueProps {
-  businessCategory: BusinessSuiteCategoryKey
-}
-
-const categoryLabels: Record<BusinessSuiteCategoryKey, string> = {
-  retail: 'Retail',
-  supermarket: 'Supermarket',
-  restaurant: 'Restaurant',
-  auto_service: 'Auto Service',
-  vehicle_dealership: 'Vehicle Dealership',
-}
-
-export default function ProductCatalogue({ businessCategory }: ProductCatalogueProps) {
+export default function ProductCatalogue() {
   const [query, setQuery] = useState('')
   const [itemFilter, setItemFilter] = useState<ProductCatalogueFilter>('all')
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
@@ -34,7 +21,7 @@ export default function ProductCatalogue({ businessCategory }: ProductCatalogueP
             <h3 className="font-bold text-slate-900">Product catalogue</h3>
           </div>
           <p className="mt-1 text-sm text-slate-500">
-            {categoryLabels[businessCategory]} catalogue · products and services
+            Products and services registered for this workspace
           </p>
         </div>
         <button

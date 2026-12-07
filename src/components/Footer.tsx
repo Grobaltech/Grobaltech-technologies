@@ -50,9 +50,10 @@ export default function Footer() {
           <div>
             <h4 className="text-white font-semibold mb-4">Contact</h4>
             <ul className="space-y-2 text-sm">
-              <li>60 Golden Street, New York</li>
-              <li><a href="mailto:info@grobaltech.com" className="hover:text-primary-400 transition">info@grobaltech.com</a></li>
-              <li><a href="tel:+1237878222" className="hover:text-primary-400 transition">+123 7878 222</a></li>
+              <li><a href="tel:+256707836076" className="hover:text-primary-400 transition">+256 707 836 076</a></li>
+              <li><a href="tel:+256767336205" className="hover:text-primary-400 transition">+256 767 336 205</a></li>
+              <li><a href="mailto:grobaltechtechnologies@gmail.com" className="hover:text-primary-400 transition break-all">grobaltechtechnologies@gmail.com</a></li>
+              <li><a href="https://wa.me/2556707836076" target="_blank" rel="noopener noreferrer" className="hover:text-primary-400 transition">WhatsApp: +255 670 783 6076</a></li>
             </ul>
           </div>
         </div>

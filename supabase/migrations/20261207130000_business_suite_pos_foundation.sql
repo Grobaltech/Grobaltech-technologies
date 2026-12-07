@@ -62,7 +62,7 @@ create table if not exists public.business_suite_product_categories (
   unique (tenant_id, id),
   unique (tenant_id, name),
   foreign key (tenant_id, parent_category_id)
-    references public.business_suite_product_categories(tenant_id, id) on delete set null
+    references public.business_suite_product_categories(tenant_id, id) on delete restrict
 );
 
 create table if not exists public.business_suite_products (
@@ -154,7 +154,7 @@ create table if not exists public.business_suite_sales (
   foreign key (tenant_id, register_id)
     references public.business_suite_registers(tenant_id, id) on delete restrict,
   foreign key (tenant_id, cashier_shift_id)
-    references public.business_suite_cashier_shifts(tenant_id, id) on delete set null
+    references public.business_suite_cashier_shifts(tenant_id, id) on delete restrict
 );
 
 create index if not exists business_suite_sales_tenant_date_idx

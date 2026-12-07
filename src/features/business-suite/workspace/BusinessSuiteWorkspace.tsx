@@ -25,6 +25,7 @@ import { PurchasesPage } from './purchases'
 import { SalesPage } from './sales'
 import { CustomersPage } from './customers'
 import { SuppliersPage } from './suppliers'
+import { AccountingPage } from './accounting'
 import { useBusinessSuiteWorkspaces } from '../shared/hooks/useBusinessSuiteWorkspaces'
 import {
   BusinessSuiteAsyncState,
@@ -187,6 +188,8 @@ export default function BusinessSuiteWorkspace() {
               <CustomersPage workspace={resolvedWorkspace} />
             ) : validModule === 'suppliers' ? (
               <SuppliersPage workspace={resolvedWorkspace} />
+            ) : validModule === 'accounting' ? (
+              <AccountingPage workspace={resolvedWorkspace} />
             ) : (
               <BusinessSuiteModulePage moduleKey={validModule} />
             )}

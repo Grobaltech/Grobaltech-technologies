@@ -131,7 +131,7 @@ export default function Header() {
               {accountOpen && (
                 <div className="account-balloon-shell absolute right-0 top-full mt-3 w-72">
                   <svg className="account-balloon-outline" viewBox="0 0 288 220" preserveAspectRatio="none" aria-hidden="true">
-                    <path d="M268 0 V20 Q268 25 264 29 L250 42 H16 Q8 42 8 50 V204 Q8 212 16 212 H272 Q280 212 280 204 V50 Q280 42 272 42 H286" />
+                    <path d="M260 0 L238 22 H16 Q8 22 8 30 V204 Q8 212 16 212 H272 Q280 212 280 204 V30 Q280 22 272 22 H282 Z" />
                   </svg>
                   <div className="account-balloon-panel relative p-2">
                   {user ? (

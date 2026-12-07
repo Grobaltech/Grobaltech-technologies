@@ -20,6 +20,7 @@ import type { BusinessSuiteTenantContext, BusinessSuiteModuleKey } from '../shar
 import { businessSuiteCoreModules } from '../shared/config/businessSuiteModules'
 import BusinessSuiteDashboard from './dashboard/BusinessSuiteDashboard'
 import { PointOfSalePage } from './point-of-sale'
+import { InventoryPage } from './inventory'
 import { useBusinessSuiteWorkspaces } from '../shared/hooks/useBusinessSuiteWorkspaces'
 import {
   BusinessSuiteAsyncState,
@@ -172,6 +173,8 @@ export default function BusinessSuiteWorkspace() {
               <BusinessSuiteDashboard workspace={resolvedWorkspace} />
             ) : validModule === 'point-of-sale' ? (
               <PointOfSalePage workspace={resolvedWorkspace} />
+            ) : validModule === 'inventory' ? (
+              <InventoryPage workspace={resolvedWorkspace} />
             ) : (
               <BusinessSuiteModulePage moduleKey={validModule} />
             )}

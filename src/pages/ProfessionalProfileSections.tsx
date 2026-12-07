@@ -17,6 +17,8 @@ export default function ProfessionalProfileSections({ userId }: { userId: string
   const [busy,setBusy]=useState(false)
 
   async function load() {
+    if (!userId) return
+    try {
     const results = await Promise.all([
       supabase.from('grobaltech_profile_experience').select('*').eq('user_id',userId).order('display_order'),
       supabase.from('grobaltech_profile_education').select('*').eq('user_id',userId).order('display_order'),
@@ -31,6 +33,9 @@ export default function ProfessionalProfileSections({ userId }: { userId: string
     setSkills((results[2].data||[]) as Row[])
     setLinks((results[3].data||[]) as Row[])
     setRequests((results[4].data||[]) as Row[])
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Unable to load profile sections. Please refresh and try again.')
+    }
   }
   useEffect(()=>{void load()},[userId])
 

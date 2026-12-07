@@ -15,7 +15,7 @@ function toTenantContext(row: GrobaltechTenantRow): BusinessSuiteTenantContext {
     tenantId: row.id,
     tenantSlug: row.slug,
     companyName: row.company_name,
-    featureKey: 'business-suite',
+    featureKey: 'business_suite',
   }
 }
 
@@ -36,7 +36,7 @@ export async function getMyBusinessSuiteTenants(): Promise<BusinessSuiteTenantCo
     .from('grobaltech_tenants')
     .select('id, owner_user_id, feature_key, company_name, slug, status')
     .eq('owner_user_id', authData.user.id)
-    .eq('feature_key', 'business-suite')
+    .eq('feature_key', 'business_suite')
     .eq('status', 'active')
     .order('created_at', { ascending: true })
 
@@ -65,7 +65,7 @@ export async function getMyBusinessSuiteTenant(
     .select('id, owner_user_id, feature_key, company_name, slug, status')
     .eq('slug', normalizedSlug)
     .eq('owner_user_id', authData.user.id)
-    .eq('feature_key', 'business-suite')
+    .eq('feature_key', 'business_suite')
     .eq('status', 'active')
     .maybeSingle()
 

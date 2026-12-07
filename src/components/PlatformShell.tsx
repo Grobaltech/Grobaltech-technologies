@@ -4,7 +4,7 @@ import {
   Activity, Bell, BookOpen, BriefcaseBusiness,
   ChevronDown, ClipboardCheck, ClipboardList, CreditCard, FileText, FolderKanban,
   Globe2, GraduationCap, Headset, LayoutDashboard, LogOut, Menu, Search, Settings,
-  ShieldCheck, Users, Wallet, X
+  ShieldCheck, Users, Wallet, X, Package
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
@@ -28,6 +28,7 @@ const groups = [
   ]},
   { title: 'Business', items: [
     { label: 'Services & products', to: '/platform/services', icon: FolderKanban },
+    { label: 'Website products', to: '/platform/products', icon: Package },
     { label: 'Plans & subscriptions', to: '/platform/plans', icon: CreditCard },
     { label: 'School subscriptions', to: '/platform/subscriptions', icon: BookOpen },
     { label: 'Invoices & billing', to: '/platform/invoices', icon: FileText },

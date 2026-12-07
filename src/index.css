@@ -338,3 +338,48 @@ input, select, textarea, button { max-width: 100%; }
 .mobile-nav-drawer { position: fixed; top: 0; right: 0; bottom: 0; height: 100vh; height: 100dvh; max-height: 100dvh; overscroll-behavior: contain; touch-action: pan-y; }
 .mobile-nav-content { flex: 1 1 0%; min-height: 0; height: 0; overflow-y: scroll; overscroll-behavior-y: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
 @media (max-width: 1023px) { .hospital-service-nav { top: 5rem; } }
+
+
+/* Profile menu: the connector draws itself into the dropdown balloon outline */
+.account-menu-anchor { isolation:isolate; }
+.account-balloon-shell {
+  z-index:60;
+  margin-top:12px;
+  padding-top:0;
+  filter:drop-shadow(0 12px 24px rgba(15,23,42,.13));
+  animation:account-balloon-arrive .52s cubic-bezier(.2,.8,.2,1) both;
+}
+.account-balloon-outline {
+  position:absolute;
+  z-index:0;
+  top:-42px;
+  left:0;
+  width:100%;
+  height:calc(100% + 42px);
+  overflow:visible;
+  pointer-events:none;
+}
+.account-balloon-outline path {
+  fill:#fff;
+  stroke:var(--brand-primary);
+  stroke-width:1.6;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-dasharray:1100;
+  stroke-dashoffset:1100;
+  animation:account-balloon-draw .72s cubic-bezier(.55,.05,.25,1) .04s forwards;
+}
+.account-balloon-panel {
+  z-index:1;
+  margin-top:0;
+  background:transparent;
+  opacity:0;
+  transform:translateY(-5px);
+  animation:account-balloon-content .32s ease .38s forwards;
+}
+@keyframes account-balloon-draw { to { stroke-dashoffset:0; } }
+@keyframes account-balloon-content { to { opacity:1;transform:translateY(0); } }
+@keyframes account-balloon-arrive { from { transform:translateY(-4px); } to { transform:translateY(0); } }
+@media (prefers-reduced-motion:reduce) {
+  .account-balloon-shell,.account-balloon-outline path,.account-balloon-panel { animation:none!important;opacity:1!important;transform:none!important;stroke-dashoffset:0!important; }
+}

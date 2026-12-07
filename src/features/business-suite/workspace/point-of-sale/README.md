@@ -34,3 +34,8 @@ Every operational table carries the existing `grobaltech_tenants.id` as `tenant_
 **Important:** this is a repository migration only. It has not been executed against the connected Supabase project. The POS UI must remain non-writing until the migration is reviewed and deliberately applied, then tested with separate tenant accounts and roles.
 
 Branch-level row restrictions, stock ledger movements, payment-provider settlement, receipt numbering, and accounting journal integration are later stages; they must be designed before those capabilities are enabled.
+
+
+## Product catalogue interface
+
+The catalogue screen now has search controls for product name, SKU and barcode, filters for physical products/services and active/inactive status, and columns prepared for cost price, selling price, stock and status. It intentionally renders no fabricated catalogue rows. Stock remains unavailable until a stock movement ledger is implemented. The add-item action remains disabled until the migration is applied and role permissions are verified.

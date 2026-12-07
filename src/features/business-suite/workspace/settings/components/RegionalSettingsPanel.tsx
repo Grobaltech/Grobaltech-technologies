@@ -1,0 +1,6 @@
+import { Globe2 } from 'lucide-react'
+import { regionalSettingGuidance } from '../config/settings'
+const settings=[['Currency','Currency code and decimal precision'],['Language & locale','Interface language and locale conventions'],['Time zone','Business operating time zone'],['Date format','Date display preference'],['Number format','Decimal and thousands separators']]
+export default function RegionalSettingsPanel() {
+  return <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center gap-2"><Globe2 className="h-5 w-5 text-primary-700"/><div><h3 className="font-bold text-slate-900">Regional preferences</h3><p className="text-xs text-slate-500">Configure how dates, amounts and language are presented</p></div></div><div className="mt-4 grid gap-3 sm:grid-cols-2">{settings.map(([label,detail])=><div key={label} className="rounded-xl border border-slate-200 p-3"><p className="text-sm font-semibold text-slate-800">{label}</p><p className="mt-1 text-xs text-slate-500">{detail}</p><p className="mt-2 text-[11px] text-slate-400">Not configured</p></div>)}</div><ul className="mt-3 space-y-1 text-xs leading-5 text-slate-500">{regionalSettingGuidance.map(item=><li key={item}>• {item}</li>)}</ul></section>
+}

@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useMemo,useState} from 'react'
-import {Bell,CalendarClock,Check,CheckCheck,Clock,MessageSquare,Plus,RefreshCw,Send,ShieldAlert,Users} from 'lucide-react'
+import type {ReactNode} from 'react'
+import {Bell,CalendarClock,Clock,MessageSquare,Plus,RefreshCw,ShieldAlert} from 'lucide-react'
 import {createSchoolAnnouncement,loadSchoolCommunications,markSchoolAnnouncementRead,updateSchoolAnnouncementStatus} from './services/communications.service'
 import type {CommunicationAudience,CommunicationClass,CommunicationPriority,SchoolAnnouncement} from './services/communications.service'
 
@@ -17,7 +18,7 @@ export default function SchoolCommunications({schoolId,primaryColor,canManage}:P
  const visible=useMemo(()=>announcements.filter(a=>filter==='drafts'?a.status==='draft':a.status==='published'&&(filter==='all'||a.audience_type===filter)),[announcements,filter])
  const panel='rounded-3xl border border-slate-200 bg-white p-5 shadow-sm'
  const input='mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-slate-400'
- const field=(label:string,control:React.ReactNode)=><label className="block text-xs font-bold text-slate-500">{label}{control}</label>
+ const field=(label:string,control:ReactNode)=><label className="block text-xs font-bold text-slate-500">{label}{control}</label>
  async function act(fn:()=>Promise<unknown>,message:string){setSaving(true);setError('');setNotice('');try{await fn();setNotice(message);await refresh()}catch(e){setError(e instanceof Error?e.message:'The communication action failed.')}finally{setSaving(false)}}
  const action=(label:string,onClick:()=>void,disabled=false)=><button type="button" disabled={saving||disabled} onClick={onClick} className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-white disabled:opacity-40" style={{background:primaryColor}}>{label}</button>
  const audienceName=(a:SchoolAnnouncement)=>a.audience_type==='class'?(a.class_name||'Selected class'):({all:'Entire school',staff:'School staff',guardians:'Parents & guardians'} as Record<string,string>)[a.audience_type]

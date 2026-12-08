@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { BookOpen, CalendarDays, CheckCircle2, CircleDollarSign, GraduationCap, Loader2, Plus, RefreshCw, Search, UserPlus, Users, Wallet } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
-import SchoolStaffCompensation from '../staff/SchoolStaffCompensation'
+import SchoolStaffCompensation from '../finance/payroll/SchoolStaffCompensation'
 
 type Section = 'students'|'staff'|'academics'|'finance'
 type Person = { id:string; first_name:string; last_name:string; other_names:string|null; phone:string|null; email:string|null; date_of_birth:string|null; sex:string|null }

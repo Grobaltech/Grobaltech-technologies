@@ -10,7 +10,7 @@ import { faFacebookF, faInstagram, faXTwitter, faYoutube } from '@fortawesome/fr
 import { supabase } from '../../../../lib/supabase'
 import { WebsiteMotionRoot, OwlCarousel } from '../../../../components/website/WebsiteEffects'
 import PublicSchoolAIChat from '../../ai/public-website-assistant/PublicSchoolAIChat'
-import type { WebsiteItem, WebsiteSection } from '../website-studio/WebsiteStudio'
+import type { WebsiteItem, WebsiteSection } from '../website-studio/section-builder/sectionModel'
 import SectionContent from './page-sections/SectionContent'
 import 'swiper/css'
 import 'swiper/css/effect-fade'

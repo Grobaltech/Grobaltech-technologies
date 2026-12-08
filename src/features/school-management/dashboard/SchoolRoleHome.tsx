@@ -8,7 +8,7 @@ const labels:Record<string,string>={
  deputy_headteacher:'Deputy Headteacher',director_of_studies:'Director of Studies',
  assistant_director_of_studies:'Assistant Director of Studies',bursar:'Bursar',
  assistant_bursar:'Assistant Bursar',registrar:'Registrar',secretary:'Secretary',
- assistant_secretary:'Assistant Secretary',class_teacher:'Class Teacher',
+ assistant_secretary:'Assistant Secretary', librarian:'Librarian', assistant_librarian:'Assistant Librarian',class_teacher:'Class Teacher',
  subject_teacher:'Subject Teacher',general_teacher:'General Teacher',teacher:'Teacher',
  catering:'Catering Team',sports:'Sports Team',staff:'School Staff'
 }
@@ -25,6 +25,8 @@ const descriptions:Record<string,string>={
  registrar:'Manage learner records, admissions information and class enrolment.',
  secretary:'Coordinate school records, communication and administrative support.',
  assistant_secretary:'Support learner records, correspondence and day-to-day administration.',
+ librarian:'Manage the school library catalogue, book collection, circulation and library reports.',
+ assistant_librarian:'Support book cataloguing, issue and return processing, reservations and overdue follow-up.',
  class_teacher:'Focus on your class, learner progress, attendance and class assessment work.',
  subject_teacher:'Focus on your allocated subjects, teaching timetable and assessment records.',
  general_teacher:'Access your teaching timetable, assigned classes and academic responsibilities.',

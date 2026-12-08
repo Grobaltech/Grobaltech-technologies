@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { CSSProperties, FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  BookOpen, Building2, Boxes, Bus, CalendarDays, FileBarChart, MessageSquare, CalendarCheck, Check, ChevronDown, ChevronRight, ClipboardList,
+  BookOpen, Building2, Boxes, Bus, CalendarDays, FileBarChart, MessageSquare, CalendarCheck, Check, ChevronDown, ChevronRight, ClipboardList, BrainCircuit,
   ExternalLink, Globe2, GraduationCap, LayoutDashboard, LogOut,
   Menu, Palette, Save, Settings2, ShieldCheck, Sparkles, Users, UserRoundCheck, Wallet, X
 } from 'lucide-react'
@@ -21,13 +21,13 @@ import SchoolBoarding from '../boarding/SchoolBoarding'
 import SchoolTransport from '../transport/SchoolTransport'
 import SchoolInventory from '../inventory/SchoolInventory'
 import SchoolCommunications from '../communications/SchoolCommunications'
-import SchoolReports from '../reports/SchoolReports'
+import SchoolReports from '../reports/SchoolReports'\nimport SchoolAIHub from '../ai/SchoolAIHub'
 
 type School = { id: string; name: string; slug: string; status: string }
 type Membership = { school_id: string; role: string; school: School | null }
 type Branding = { logo_url: string | null; primary_color: string; secondary_color: string; accent_color: string; font_family: string; corner_style: 'rounded'|'soft'|'square' }
 type Metrics = { students: number; staff: number; classes: number; academicYears: number }
-type Section = 'overview'|'themes'|'website'|'brand'|'students'|'staff'|'academics'|'subject-policy'|'timetable'|'examinations'|'registers'|'prefects'|'attendance'|'library'|'boarding'|'transport'|'inventory'|'communications'|'reports'|'finance'|'settings'|'users'
+type Section = 'overview'|'themes'|'website'|'brand'|'students'|'staff'|'academics'|'subject-policy'|'timetable'|'examinations'|'registers'|'prefects'|'attendance'|'library'|'boarding'|'transport'|'inventory'|'communications'|'reports'|'ai'|'finance'|'settings'|'users'
 type WebsiteTheme = { id: string; name: string; category: string; description: string; colors: [string,string,string]; tag: string }
 type HeaderIdentity = { mode:'full'|'custom'|'logo'; displayName:string; tagline:string; fontSize:number; maxWidth:number }
 const defaultHeaderIdentity:HeaderIdentity={mode:'custom',displayName:'',tagline:'Learning • Growing • Thriving',fontSize:19,maxWidth:190}
@@ -78,7 +78,7 @@ const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; role
   { id:'transport', label:'Transport', icon:Bus, roles:[...leadership,'transport_manager','driver','transport_attendant'] },
   { id:'inventory', label:'Inventory & assets', icon:Boxes, roles:[...leadership,'storekeeper','procurement_officer','asset_manager'] },
   { id:'communications', label:'Communications', icon:MessageSquare, roles:[...academics,'bursar','assistant_bursar','librarian','assistant_librarian','boarding_master','assistant_boarding_master','transport_manager','driver','transport_attendant','storekeeper','procurement_officer','asset_manager','catering','sports','staff'] },
-  { id:'reports', label:'Reports & analytics', icon:FileBarChart, roles:[...academicLeaders,'registrar','secretary','assistant_secretary','bursar','assistant_bursar'] },
+  { id:'reports', label:'Reports & analytics', icon:FileBarChart, roles:[...academicLeaders,'registrar','secretary','assistant_secretary','bursar','assistant_bursar'] },\n  { id:'ai', label:'AI assistants', icon:BrainCircuit, roles:[...academics,'bursar','assistant_bursar','librarian','assistant_librarian','boarding_master','assistant_boarding_master','transport_manager','driver','transport_attendant','storekeeper','procurement_officer','asset_manager','catering','sports','staff'] },
   { id:'prefects', label:'Prefects', icon:UserRoundCheck, roles:academicLeaders },
   { id:'finance', label:'Fees & finance', icon:Wallet, roles:finance },
   { id:'themes', label:'Website themes', icon:Sparkles, roles:leadership },
@@ -272,7 +272,7 @@ export default function SchoolDashboard() {
         {section==='transport'&&<SchoolTransport schoolId={schoolId} primaryColor={brand.primary_color} canManage={platformAdminMode||roles.some(role=>['owner','admin','school_director','headteacher','transport_manager'].includes(role))} canOperate={platformAdminMode||roles.some(role=>['owner','admin','school_director','headteacher','transport_manager','driver','transport_attendant'].includes(role))}/>}
         {section==='inventory'&&<SchoolInventory schoolId={schoolId} primaryColor={brand.primary_color} canManageCatalog={platformAdminMode||roles.some(role=>['owner','admin','school_director','headteacher','storekeeper'].includes(role))} canStore={platformAdminMode||roles.some(role=>['owner','admin','school_director','headteacher','storekeeper'].includes(role))} canProcure={platformAdminMode||roles.some(role=>['owner','admin','school_director','headteacher','procurement_officer'].includes(role))} canApprove={platformAdminMode||roles.some(role=>['owner','admin','school_director','headteacher'].includes(role))} canManageAssets={platformAdminMode||roles.some(role=>['owner','admin','school_director','headteacher','asset_manager'].includes(role))}/>}
         {section==='communications'&&<SchoolCommunications schoolId={schoolId} primaryColor={brand.primary_color} canManage={platformAdminMode||roles.some(role=>['owner','admin','school_director','headteacher','secretary','assistant_secretary'].includes(role))}/>}
-        {section==='reports'&&<SchoolReports schoolId={schoolId} primaryColor={brand.primary_color} canViewFinance={platformAdminMode||roles.some(role=>['owner','admin','school_director','headteacher','bursar','assistant_bursar'].includes(role))}/>}
+        {section==='reports'&&<SchoolReports schoolId={schoolId} primaryColor={brand.primary_color} canViewFinance={platformAdminMode||roles.some(role=>['owner','admin','school_director','headteacher','bursar','assistant_bursar'].includes(role))}/> }\n        {section==='ai'&&<SchoolAIHub schoolId={schoolId} schoolName={activeSchool.name} role={selectedRole||'owner'} primaryColor={brand.primary_color}/ >}
         {section==='settings'&&<section className={panelClass}><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--school-primary)]/10 text-[var(--school-primary)]"><Settings2 size={23}/></div><h2 className={`${headingClass} mt-4`}>School settings</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Review the tenant's current configuration and website address.</p><div className="mt-5 grid gap-3 sm:grid-cols-2"><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-400">School name</p><p className="mt-1 font-bold">{activeSchool.name}</p></div><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-400">Tenant status</p><p className="mt-1 font-bold capitalize">{activeSchool.status.replaceAll('_',' ')}</p></div><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-400">School URL</p><Link className="mt-1 break-all font-bold text-[var(--school-primary)]" to={`/schools/${activeSchool.slug}`}>{window.location.origin}/schools/{activeSchool.slug}</Link></div><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-400">Access profile</p><p className="mt-1 font-bold">{platformAdminMode?'Grobaltech Super Administrator':roles.map(r=>roleNames[r]||r).join(', ')}</p></div></div></section>}
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 py-5 text-[11px] text-slate-400"><span>Powered by Grobaltech Technologies</span><span className="flex items-center gap-1"><ShieldCheck size={13}/> Your school's data stays in its own workspace</span></footer>
       </div>

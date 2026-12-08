@@ -9,6 +9,7 @@ import { faCartShopping, faBookOpen, faHeadset, faArrowUp, faGlobe } from '@fort
 import { faFacebookF, faInstagram, faXTwitter, faYoutube } from '@fortawesome/free-brands-svg-icons'
 import { supabase } from '../../../lib/supabase'
 import { WebsiteMotionRoot, OwlCarousel } from '../../../components/website/WebsiteEffects'
+import PublicSchoolAIChat from '../ai/public-website-assistant/PublicSchoolAIChat'
 import type { WebsiteItem, WebsiteSection } from '../../../components/website/WebsiteStudio'
 import 'swiper/css'
 import 'swiper/css/effect-fade'
@@ -204,6 +205,7 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
    <Link to={pagePath(navPages.find(page=>(page.published_slug||page.slug||'').includes('programme'))?.published_slug||'programmes')} aria-label="Programmes" title="Programmes" className="grid h-16 w-[68px] place-items-center text-slate-900 transition hover:bg-slate-50"><FontAwesomeIcon icon={faBookOpen} size="lg"/></Link>
    <a href={school.contact_phone?'tel:'+school.contact_phone:'#contact'} aria-label="Contact the school" title="Contact" className="grid h-16 w-[68px] place-items-center text-slate-900 transition hover:bg-slate-50"><FontAwesomeIcon icon={faHeadset} size="lg"/></a>
   </div>
+  <PublicSchoolAIChat schoolSlug={school.slug} schoolName={school.name} primaryColor={brand.primary_color}/>
   <button onClick={()=>window.scrollTo({top:0,behavior:'smooth'})} aria-label="Back to top" className="fixed bottom-6 right-6 z-30 grid h-14 w-14 place-items-center rounded-full border-[5px] border-white text-white shadow-xl transition hover:-translate-y-1" style={{background:brand.primary_color}}><FontAwesomeIcon icon={faArrowUp} size="lg"/></button>
  </div>
 }

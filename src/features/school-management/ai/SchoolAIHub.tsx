@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AlertCircle, ArrowUp, BookOpen, BrainCircuit, ChartNoAxesCombined, GraduationCap, Lightbulb, LoaderCircle, ShieldCheck, Sparkles, Users } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
+import SchoolAIKnowledgeManager from './SchoolAIKnowledgeManager'
 
 type Capability = {
   id: string
@@ -55,7 +56,7 @@ export default function SchoolAIHub({ schoolId, schoolName, role, primaryColor }
 
   if(!allowed.length)return <section className="rounded-3xl border border-slate-200 bg-white p-8 text-center"><ShieldCheck className="mx-auto text-slate-400" size={32}/><h2 className="mt-3 text-lg font-extrabold">AI access is not assigned to this role</h2><p className="mt-2 text-sm text-slate-500">Ask your School Director or Headteacher which AI capabilities are available for your responsibility.</p></section>
 
-  return <div className="grid gap-5 xl:grid-cols-[280px_minmax(0,1fr)]">
+  return <div>{leadership.includes(role)&&<SchoolAIKnowledgeManager schoolId={schoolId} primaryColor={primaryColor}/>}<div className="grid gap-5 xl:grid-cols-[280px_minmax(0,1fr)]">
     <aside className="rounded-3xl border border-slate-200 bg-white p-4">
       <div className="mb-4 flex items-center gap-3 px-2 py-2"><span className="grid h-11 w-11 place-items-center rounded-2xl text-white" style={{background:primaryColor}}><BrainCircuit size={22}/></span><div><h2 className="font-extrabold">School AI</h2><p className="text-xs text-slate-500">Assistive tools for {schoolName}</p></div></div>
       <div className="space-y-2">{allowed.map(item=>{const Icon=item.icon;return <button key={item.id} onClick={()=>{setActiveId(item.id);setMessages([]);setError('')}} className={'flex w-full items-start gap-3 rounded-2xl p-3 text-left transition '+(active?.id===item.id?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-50')}><Icon size={18} className="mt-0.5 shrink-0"/><span><strong className="block text-sm">{item.title}</strong><small className={'mt-1 block leading-5 '+(active?.id===item.id?'text-white/65':'text-slate-400')}>{item.description}</small></span></button>})}</div>
@@ -70,5 +71,5 @@ export default function SchoolAIHub({ schoolId, schoolName, role, primaryColor }
       </div>
       <form onSubmit={event=>{event.preventDefault();void send()}} className="border-t border-slate-100 bg-white p-4 sm:p-5"><div className="flex items-end gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2 focus-within:border-slate-400"><textarea value={input} onChange={event=>setInput(event.target.value)} rows={2} maxLength={5000} placeholder={'Ask '+(active?.title||'School AI')+'…'} className="max-h-36 min-h-12 flex-1 resize-y bg-transparent px-3 py-2 text-sm outline-none" onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();void send()}}}/><button type="submit" disabled={!input.trim()||sending} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-white disabled:opacity-40" style={{background:primaryColor}} aria-label="Send message"><ArrowUp size={19}/></button></div><p className="mt-2 text-[10px] text-slate-400">Do not enter passwords, national identification numbers or unnecessary personal learner information.</p></form>
     </section>
-  </div>
+  </div></div>
 }

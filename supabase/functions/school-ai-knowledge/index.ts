@@ -95,6 +95,27 @@ Deno.serve(async (req: Request) => {
       if (error) return json({ error: "Could not save your feedback." }, 500);
       return json({ success: true, review_status: "pending", message: "Thank you. Your feedback has been saved for human review." }, 201);
     }
+    if (action === "list_feedback") {
+      if (!isSuperAdmin) return json({ error: "Only a Grobaltech super administrator may review national School AI feedback." }, 403);
+      const { data: feedbackRows, error } = await admin.from("school_ai_feedback")
+        .select("id,school_id,user_id,capability,rating,feedback_text,review_status,created_at,reviewed_by,reviewed_at")
+        .order("created_at", { ascending: false }).limit(100);
+      if (error) return json({ error: "Could not load School AI feedback." }, 500);
+      return json({ feedback: feedbackRows || [] });
+    }
+    if (action === "review_feedback") {
+      if (!isSuperAdmin) return json({ error: "Only a Grobaltech super administrator may review School AI feedback." }, 403);
+      const feedbackId = String(body.feedback_id || "");
+      const reviewStatus = String(body.review_status || "");
+      if (!feedbackId || !["reviewed", "rejected"].includes(reviewStatus)) return json({ error: "Choose a feedback item and a valid review outcome." }, 400);
+      const { data: feedbackRow, error: lookupError } = await admin.from("school_ai_feedback").select("id").eq("id", feedbackId).maybeSingle();
+      if (lookupError || !feedbackRow) return json({ error: "Feedback item not found." }, 404);
+      const { error } = await admin.from("school_ai_feedback").update({
+        review_status: reviewStatus, reviewed_by: userId, reviewed_at: new Date().toISOString(),
+      }).eq("id", feedbackId);
+      if (error) return json({ error: "Could not update the feedback review." }, 500);
+      return json({ success: true, feedback_id: feedbackId, review_status: reviewStatus });
+    }
     if (action === "sync_national_curriculum") {
       if (!isSuperAdmin || scopeType !== "national") return json({ error: "Only a Grobaltech super administrator may synchronise national curriculum references." }, 403);
       const [{ data: frameworks, error: frameworkError }, { data: subjects, error: subjectError }, { data: learningAreas, error: areaError }] = await Promise.all([

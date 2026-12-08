@@ -12,6 +12,7 @@ export default function SchoolAIKnowledgeManager({ schoolId, primaryColor, scope
   const [audience,setAudience]=useState('all')
   const [sources,setSources]=useState<Source[]>([])
   const [busy,setBusy]=useState(false)
+  const [syncing,setSyncing]=useState(false)
   const [error,setError]=useState('')
   const [notice,setNotice]=useState('')
 
@@ -38,6 +39,19 @@ export default function SchoolAIKnowledgeManager({ schoolId, primaryColor, scope
     finally { setBusy(false) }
   }
 
+  async function syncCurriculum() {
+    setSyncing(true);setError('');setNotice('')
+    try {
+      const {data,error:invokeError}=await supabase.functions.invoke('school-ai-knowledge',{body:{action:'sync_national_curriculum',scope_type:'national'}})
+      if(invokeError)throw new Error(invokeError.message)
+      if(data?.error)throw new Error(data.error)
+      const created=(data?.results||[]).filter((item: {status:string})=>item.status==='draft').length
+      setNotice(`Curriculum sync finished. ${created} new framework resource(s) were prepared as drafts for review.`)
+      await load()
+    } catch(err) { setError(err instanceof Error?err.message:'Unable to synchronise the curriculum catalogue.') }
+    finally { setSyncing(false) }
+  }
+
   async function publish(sourceId:string) {
     setBusy(true);setError('');setNotice('')
     try {
@@ -53,7 +67,7 @@ export default function SchoolAIKnowledgeManager({ schoolId, primaryColor, scope
   return <section className="mb-5 overflow-hidden rounded-3xl border border-slate-200 bg-white">
     <div className="flex items-center justify-between gap-3 border-b border-slate-100 p-5">
       <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl" style={{background:primaryColor+'18',color:primaryColor}}><BookOpen size={20}/></span><div><h2 className="font-extrabold">{scopeType==='national'?'National School AI Knowledge':'School AI Knowledge'}</h2><p className="text-xs text-slate-500">{scopeType==='national'?'Manage verified Uganda-wide curriculum and education references':'Add approved school policies, curriculum resources and guidance'}</p></div></div>
-      <button type="button" onClick={()=>void load().catch(err=>setError(err.message))} className="rounded-xl border border-slate-200 p-2 text-slate-500 hover:bg-slate-50" aria-label="Refresh knowledge sources"><RefreshCw size={17}/></button>
+      <div className="flex items-center gap-2">{scopeType==='national'&&<button type="button" disabled={syncing||busy} onClick={()=>void syncCurriculum()} className="rounded-xl px-3 py-2 text-xs font-bold text-white disabled:opacity-40" style={{background:primaryColor}}>{syncing?'Synchronising…':'Sync curriculum catalogue'}</button>}<button type="button" onClick={()=>void load().catch(err=>setError(err.message))} className="rounded-xl border border-slate-200 p-2 text-slate-500 hover:bg-slate-50" aria-label="Refresh knowledge sources"><RefreshCw size={17}/></button></div>
     </div>
     <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <form onSubmit={ingest} className="space-y-3">

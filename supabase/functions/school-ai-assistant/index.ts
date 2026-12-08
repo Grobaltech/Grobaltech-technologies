@@ -6,7 +6,6 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { ...corsHeaders, "Content-Type": "application/json" },
 });
@@ -29,6 +28,7 @@ const capabilityInstructions: Record<string, string> = {
   "early-warning": "You support early identification of possible learner support needs. Review only supplied, preferably de-identified information. Explain uncertainty, avoid labels or diagnoses, and recommend supportive human review. Never make discipline, exclusion or safeguarding determinations.",
   "o-level-subject-advisor": "You advise learners choosing subjects after Senior Two in Uganda. Learners may study around 10 to 15 subjects in Senior One and Two and then continue with the school's configured ten-subject programme in Senior Three and Four. Use only options and rules supplied by the user; ask for the school's actual subject list where missing. Consider interests, strengths and future ambitions without making the final choice.",
   "a-level-combination-assistant": "You advise learners entering Senior Five about A-Level combinations. Use only combinations and entry requirements supplied by the school or user. Explain subject implications and possible further-study pathways without guaranteeing admission or career outcomes.",
+  "public-website-assistant": "You are the public information assistant for this school. Answer visitor questions using only the approved published school information supplied below. Do not invent fees, dates, admission requirements, facilities, staff names or policies. If the answer is not in the published information, say you cannot confirm it and direct the visitor to the school's official phone or email. Never reveal private learner, guardian, staff or financial records.",
 };
 
 Deno.serve(async (req: Request) => {
@@ -40,38 +40,66 @@ Deno.serve(async (req: Request) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
     if (!supabaseUrl || !serviceKey) return json({ error: "School AI server configuration is incomplete." }, 500);
 
-    const authHeader = req.headers.get("Authorization") || "";
-    const token = authHeader.replace(/^Bearer\s+/i, "");
-    if (!token) return json({ error: "Sign in to use this school AI assistant." }, 401);
-
-    const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: authData, error: authError } = await admin.auth.getUser(token);
-    if (authError || !authData.user) return json({ error: "Your session is invalid or expired. Please sign in again." }, 401);
-
     const body = await req.json();
-    const schoolId = String(body.school_id || "");
     const capability = String(body.capability || "");
     const message = String(body.message || "").trim();
     const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
-    if (!schoolId || !roleAccess[capability] || !message || message.length > 5000) {
-      return json({ error: "Provide a school, supported AI capability and a message of up to 5,000 characters." }, 400);
+    const isPublic = capability === "public-website-assistant";
+    if ((!isPublic && !roleAccess[capability]) || !message || message.length > (isPublic ? 2000 : 5000)) {
+      return json({ error: "Provide a supported AI capability and a message within the allowed length." }, 400);
     }
 
-    const actorId = authData.user.id;
-    const { data: platformAdmin } = await admin.from("platform_admins")
-      .select("role,active").eq("user_id", actorId).maybeSingle();
-    const isSuperAdmin = platformAdmin?.active === true && platformAdmin.role === "super_admin";
+    const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    let schoolName = "";
+    let actorRole = "";
+    let publicKnowledge = "";
+    let contactDetails = "";
 
-    const { data: school, error: schoolError } = await admin.from("schools")
-      .select("id,name,status").eq("id", schoolId).is("deleted_at", null).maybeSingle();
-    if (schoolError || !school) return json({ error: "School workspace not found." }, 404);
-    if (school.status !== "active" && !isSuperAdmin) return json({ error: "AI is available only for active school workspaces." }, 403);
+    if (isPublic) {
+      const slug = String(body.school_slug || "").trim().toLowerCase();
+      if (!/^[a-z0-9][a-z0-9-]{1,80}$/.test(slug)) return json({ error: "The school website could not be identified." }, 400);
+      const { data: school, error: schoolError } = await admin.from("schools")
+        .select("id,name,slug,status,contact_phone,contact_email,address,district,country")
+        .eq("slug", slug).eq("status", "active").is("deleted_at", null).maybeSingle();
+      if (schoolError || !school) return json({ error: "This school website is not currently available." }, 404);
+      schoolName = school.name;
+      contactDetails = [
+        school.contact_phone ? `Official phone: ${school.contact_phone}` : "",
+        school.contact_email ? `Official email: ${school.contact_email}` : "",
+        [school.address, school.district, school.country].filter(Boolean).join(", ") ? `Address: ${[school.address, school.district, school.country].filter(Boolean).join(", ")}` : "",
+      ].filter(Boolean).join("\n");
+      const { data: pages } = await admin.from("school_website_pages")
+        .select("published_title,published_slug,published_content")
+        .eq("school_id", school.id).not("published_slug", "is", null).order("sort_order").limit(25);
+      publicKnowledge = JSON.stringify((pages || []).map((page: any) => ({
+        title: page.published_title,
+        slug: page.published_slug,
+        content: page.published_content,
+      }))).slice(0, 18000);
+    } else {
+      const authHeader = req.headers.get("Authorization") || "";
+      const token = authHeader.replace(/^Bearer\s+/i, "");
+      if (!token) return json({ error: "Sign in to use this school AI assistant." }, 401);
+      const { data: authData, error: authError } = await admin.auth.getUser(token);
+      if (authError || !authData.user) return json({ error: "Your session is invalid or expired. Please sign in again." }, 401);
 
-    const { data: membership } = await admin.from("school_members")
-      .select("role,active").eq("school_id", schoolId).eq("user_id", actorId).maybeSingle();
-    const role = membership?.active ? String(membership.role || "") : "";
-    if (!isSuperAdmin && (!role || !roleAccess[capability].includes(role))) {
-      return json({ error: "Your active school role is not permitted to use this AI capability." }, 403);
+      const schoolId = String(body.school_id || "");
+      if (!schoolId) return json({ error: "Choose a school workspace." }, 400);
+      const actorId = authData.user.id;
+      const { data: platformAdmin } = await admin.from("platform_admins")
+        .select("role,active").eq("user_id", actorId).maybeSingle();
+      const isSuperAdmin = platformAdmin?.active === true && platformAdmin.role === "super_admin";
+      const { data: school, error: schoolError } = await admin.from("schools")
+        .select("id,name,status").eq("id", schoolId).is("deleted_at", null).maybeSingle();
+      if (schoolError || !school) return json({ error: "School workspace not found." }, 404);
+      if (school.status !== "active" && !isSuperAdmin) return json({ error: "AI is available only for active school workspaces." }, 403);
+      const { data: membership } = await admin.from("school_members")
+        .select("role,active").eq("school_id", schoolId).eq("user_id", actorId).maybeSingle();
+      actorRole = membership?.active ? String(membership.role || "") : "";
+      if (!isSuperAdmin && (!actorRole || !roleAccess[capability].includes(actorRole))) {
+        return json({ error: "Your active school role is not permitted to use this AI capability." }, 403);
+      }
+      schoolName = school.name;
     }
 
     const apiKey = Deno.env.get("SCHOOL_AI_API_KEY") || Deno.env.get("OPENAI_API_KEY") || "";
@@ -86,10 +114,11 @@ Deno.serve(async (req: Request) => {
 
     const systemPrompt = [
       capabilityInstructions[capability],
-      `You are assisting the school named "${school.name}". The current user's authorised school role is "${role || "Grobaltech Super Administrator"}".`,
-      "You do not have direct access to school records, the internet, or hidden files. Do not claim to have read school data unless it is included in the user's messages.",
-      "Protect privacy. Ask the user to remove learner names, contact details, national IDs and other direct identifiers before sharing sensitive cases.",
-      "Be clear, practical and concise. If a fact is not known, say so and ask for the school's approved information.",
+      `You are assisting ${schoolName}.`,
+      isPublic ? `Approved public school information (published website content only):\n${publicKnowledge}\n${contactDetails}` : `The current user's authorised school role is "${actorRole}".`,
+      "Do not claim to have queried school databases, records or the internet.",
+      "Protect privacy. Never ask for passwords, national IDs or unnecessary personal information.",
+      "Be clear, practical and concise. If a fact is not known, say so rather than guessing.",
       "Generated guidance is advisory. A qualified human school official remains responsible for official decisions."
     ].join("\n\n");
 
@@ -98,22 +127,16 @@ Deno.serve(async (req: Request) => {
       headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model,
-        messages: [
-          { role: "system", content: systemPrompt },
-          ...safeHistory,
-          { role: "user", content: message },
-        ],
-        temperature: 0.4,
-        max_tokens: 1200,
+        messages: [{ role: "system", content: systemPrompt }, ...safeHistory, { role: "user", content: message }],
+        temperature: 0.35,
+        max_tokens: isPublic ? 700 : 1200,
       }),
     });
-
     if (!response.ok) {
       const detail = await response.text();
       console.error("School AI provider error", response.status, detail.slice(0, 1000));
       return json({ error: response.status === 429 ? "The AI service is busy. Please try again shortly." : "The AI provider could not complete this request. Please try again later." }, 502);
     }
-
     const result = await response.json();
     const reply = result?.choices?.[0]?.message?.content;
     if (typeof reply !== "string" || !reply.trim()) return json({ error: "The AI provider returned no answer." }, 502);

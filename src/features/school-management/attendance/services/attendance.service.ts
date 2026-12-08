@@ -49,3 +49,21 @@ export async function saveClassAttendance(schoolId:string,date:string,session:At
  const {error}=await supabase.from('student_attendance_records').upsert(rows,{onConflict:'school_id,student_id,attendance_date,session_type'})
  if(error)throw error
 }
+
+export type AttendanceHistoryRecord={student_id:string;attendance_date:string;session_type:AttendanceSession;status:AttendanceStatus;arrival_time:string|null;remarks:string|null}
+export async function loadAttendanceHistory(schoolId:string,yearId:string,termId:string,classId:string,fromDate:string,toDate:string,session:AttendanceSession){
+ const {data:enrolments,error:e1}=await supabase.from('school_student_enrolments').select('student_id').eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId).eq('class_id',classId)
+ if(e1)throw e1
+ const ids=[...new Set((enrolments||[]).map(x=>x.student_id))]
+ if(!ids.length)return [] as AttendanceHistoryRecord[]
+ const records:AttendanceHistoryRecord[]=[]
+ for(let offset=0;;offset+=1000){
+  const {data,error}=await supabase.from('student_attendance_records').select('student_id,attendance_date,session_type,status,arrival_time,remarks')
+   .eq('school_id',schoolId).eq('session_type',session).in('student_id',ids).gte('attendance_date',fromDate).lte('attendance_date',toDate)
+   .order('attendance_date',{ascending:false}).range(offset,offset+999)
+  if(error)throw error
+  records.push(...(data||[]) as AttendanceHistoryRecord[])
+  if(!data||data.length<1000)break
+ }
+ return records
+}

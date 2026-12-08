@@ -1,42 +1,59 @@
 # School AI Module
 
-The School AI module provides five focused AI capabilities over the existing School Management feature. It is a school-scoped feature inside Grobaltech Technologies, not a separate application, Worker or database.
+Grobaltech School AI is a shared education intelligence layer inside the existing School Management feature. It is not a separate application, Worker or database.
 
-## Capabilities
+## Eight assistants
 
-- `school-analyst/`: management intelligence across enrolment, academics, attendance, finance and operations.
-- `teaching-assistant/`: teacher support for lesson plans, schemes of work, assessments and marking guides.
-- `learning-assistant/`: learner-facing explanations, practice and revision support.
-- `administration-assistant/`: drafting, information retrieval and administrative workflow assistance.
-- `early-warning/`: evidence-based indicators for attendance and academic risk, with human review.
-- `o-level-subject-advisor/`: supports subject selection after Senior Two, helping learners narrow the broad S1–S2 programme (approximately 10–15 subjects) to the school's configured 10-subject O-Level programme.
-- `a-level-combination-assistant/`: helps learners entering Senior Five compare the A-Level combinations actually offered by their school.
-- `public-website-assistant/`: answers public visitors' questions about a specific school using only school-approved website content, FAQs and public notices; it never exposes private student or operational records.
+- `school-analyst/`: school management intelligence.
+- `teaching-assistant/`: teacher planning, resources and assessments.
+- `learning-assistant/`: learner explanations, practice and revision.
+- `administration-assistant/`: school administration support.
+- `early-warning/`: supportive, human-reviewed learner risk indicators.
+- `o-level-subject-advisor/`: subject selection after Senior Two, following the school's configured ten-subject programme.
+- `a-level-combination-assistant/`: Senior Five combination guidance using the school's configured options.
+- `public-website-assistant/`: public visitor support using published school information only.
 
-## Shared design rules
+## Shared national intelligence, private school knowledge
 
-- Resolve school context from the authenticated user's active school membership; enforce `school_id` boundaries and existing Supabase RLS.
-- Respect role permissions and field-level sensitivity. Never expose finance, learner, guardian or staff information to an unauthorized user.
-- Keep provider credentials and model calls on trusted server-side infrastructure. Do not put API keys in browser code.
-- Keep the model/provider replaceable behind a shared adapter when implementation begins.
-- Treat generated content and analysis as assistance, not authoritative school decisions. Require human review for grading, discipline, safeguarding, financial actions and learner interventions.
-- Minimize personal data sent to models; avoid sending direct identifiers unless necessary and explicitly permitted.
-- Do not create a second school database or duplicate existing records.
+- One national knowledge corpus contains verified Uganda-wide curriculum and education references.
+- Every school can maintain a separate private knowledge corpus for its own policies, handbooks, fees, timetable and approved materials.
+- Retrieval always includes national material plus only the currently authorised school's material.
+- Public website visitors receive only public national material and published public information for the relevant school.
+- School records and learner data are never added to the shared national corpus by default.
 
-Each capability owns its implementation files and may add `components/`, `pages/`, `services/`, `hooks/`, `types/` and `utils/` as needed. Shared AI infrastructure should be introduced only when its actual implementation is designed.
+## Architecture
 
-## Working implementation
+- OpenAI is the model provider, called only from Supabase Edge Functions.
+- Supabase remains the single central database and storage platform.
+- Supabase pgvector stores 1536-dimensional embeddings for OpenAI `text-embedding-3-small`.
+- `school_ai_knowledge_sources` tracks provenance, scope, audience and publication status.
+- `school_ai_knowledge_chunks` stores text chunks and embeddings.
+- `school_ai_feedback` collects optional ratings and corrections for review.
+- `school_ai_curated_examples` stores only reviewed examples for evaluation and possible future fine-tuning.
+- All four tables have RLS enabled and deny direct client access; trusted server-side code uses service-role access.
+- `match_school_ai_knowledge` is service-role-only and filters school-scoped knowledge by the authorised school ID.
 
-- `SchoolAIHub.tsx` provides the authenticated role-aware AI workspace.
-- `supabase/functions/school-ai-assistant/index.ts` is the server-side provider adapter. It verifies the authenticated user, active school membership, school status and capability-specific role before sending a request to the model provider.
-- `public-website-assistant/PublicSchoolAIChat.tsx` adds a visitor chat launcher to each public school website. The edge function resolves the school from its verified slug and supplies only published website pages and public contact details as knowledge.
-- Model calls use an OpenAI-compatible Chat Completions endpoint. Provider settings are server-side only:
-  - `SCHOOL_AI_API_KEY` (or `OPENAI_API_KEY`)
-  - `SCHOOL_AI_BASE_URL` (optional; defaults to the OpenAI API base URL)
-  - `SCHOOL_AI_MODEL` (optional; defaults to `gpt-4o-mini`)
+## Current provider configuration
 
-## Current integration limits
+The assistant Edge Function reads server-side secrets:
+- `SCHOOL_AI_API_KEY` (or `OPENAI_API_KEY`)
+- `SCHOOL_AI_BASE_URL` (optional; defaults to OpenAI)
+- `SCHOOL_AI_MODEL` (optional; defaults to `gpt-4o-mini`)
 
-The assistant UI and secure request path are in place. The School Analyst receives school-scoped aggregate enrolment, staffing, attendance, academic and finance indicators; it does not send learner or staff identities. Early Warning currently analyses the previous 30 days of attendance and sends only temporary anonymous learner labels with a clearly documented illustrative screening signal. It does not yet analyse individual academic marks. Learners and linked guardians can use the Learning Assistant and subject advisers from the school portal. O-Level advisers receive the school's enabled O-Level subject offerings; A-Level advisers receive configured active combinations and their subjects. If a school has not configured its options, the assistant must say so rather than inventing them. Do not treat the AI as a source of official school policy or learner decisions.
+Knowledge embeddings will additionally require a server-side OpenAI embedding model setting; use `text-embedding-3-small` initially. Never expose API keys in browser code or repository files.
 
-The Edge Function must be deployed to the existing central Supabase project before requests can be served. No provider secret is stored in the repository or browser bundle.
+## Knowledge-base workflow
+
+See `knowledge-base/README.md` for source ingestion, review and retrieval rules.
+
+## Model improvement
+
+See `training/README.md`. Start with retrieval and evaluation, not foundation-model training. Fine-tuning is a later, evidence-led option using approved, rights-cleared and de-identified examples only.
+
+## Security principles
+
+- Preserve existing role checks, active-school membership checks and tenant isolation.
+- Never allow a school to retrieve another school's knowledge.
+- Never expose private records through the public website assistant.
+- Minimise personal data sent to the model.
+- Human review is mandatory for high-impact decisions.

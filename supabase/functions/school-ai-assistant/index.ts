@@ -240,6 +240,41 @@ Deno.serve(async (req: Request) => {
       typeof item.content === "string" && item.content.length <= 5000
     ).map((item: any) => ({ role: item.role, content: item.content }));
 
+    let retrievedKnowledge = "";
+    try {
+      const embeddingResponse = await fetch(`${baseUrl}/embeddings`, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: Deno.env.get("SCHOOL_AI_EMBEDDING_MODEL") || "text-embedding-3-small", input: message }),
+      });
+      if (embeddingResponse.ok) {
+        const embeddingPayload = await embeddingResponse.json();
+        const queryEmbedding = embeddingPayload?.data?.[0]?.embedding;
+        if (Array.isArray(queryEmbedding) && queryEmbedding.length === 1536) {
+          const audience = isPublic ? "public" :
+            ["student"].includes(actorRole) ? "learners" :
+            actorRole === "guardian" ? "guardians" :
+            ["teacher", "general_teacher", "subject_teacher", "class_teacher", "deputy_headteacher", "director_of_studies", "assistant_director_of_studies"].includes(actorRole) ? "teachers" :
+            ["owner", "school_director", "admin", "headteacher"].includes(actorRole) ? "leadership" : "staff";
+          const { data: knowledgeRows, error: knowledgeError } = await admin.rpc("match_school_ai_knowledge", {
+            query_embedding: JSON.stringify(queryEmbedding),
+            match_school_id: isPublic ? null : String(body.school_id),
+            match_audience: audience,
+            match_count: 8,
+            min_similarity: 0.28,
+          });
+          if (knowledgeError) console.error("School AI knowledge retrieval failed", knowledgeError.message);
+          else retrievedKnowledge = (knowledgeRows || []).map((row: any) =>
+            `[Source: ${row.title}; scope: ${row.scope_type}; relevance: ${Number(row.similarity).toFixed(2)}]\\n${row.content}`
+          ).join("\\n\\n").slice(0, 14000);
+        }
+      } else {
+        console.error("School AI embedding request failed", embeddingResponse.status, (await embeddingResponse.text()).slice(0, 500));
+      }
+    } catch (retrievalError) {
+      console.error("School AI knowledge retrieval unavailable", retrievalError);
+    }
+
     const systemPrompt = [
       capabilityInstructions[capability],
       `You are assisting ${schoolName}.`,

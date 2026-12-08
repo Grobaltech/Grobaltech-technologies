@@ -25,6 +25,7 @@ The School Management application is a feature within the existing Grobaltech Te
 - `inventory/`: stores, procurement, stock and fixed assets
 - `communications/`: announcements, SMS/email adapters, templates and delivery logs
 - `reports/`: cross-module reporting and analytics
+- `ai/`: five school-scoped AI capabilities—school analyst, teaching assistant, learning assistant, administration assistant and early warning intelligence
 - `website/`: public school website renderer
 - `shared/`: reserved for genuinely cross-module components, hooks, services, types and utilities as they are extracted; do not add empty or duplicate abstractions
 

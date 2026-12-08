@@ -87,10 +87,17 @@ Deno.serve(async (req: Request) => {
           const code = subject?.code || area?.code || "";
           return `- ${item.level_code}: ${name}${code ? ` (${code})` : ""}; type=${item.item_type}; compulsory=${item.is_compulsory ? "yes" : "no"}; examined=${item.is_examined ? "yes" : "no"}; group=${item.group_code || "not specified"}`;
         });
+        const officialReferences = framework.code === "ug-ecce"
+          ? ["NCDC Early Childhood Development Learning Framework: https://ncdc.go.ug/wp-content/uploads/2024/02/ECD_FRamework.pdf", "NCDC ECCE Learning Framework page: https://ncdc.go.ug/books/learning-framework/"]
+          : framework.code === "ug-primary"
+          ? ["NCDC Directorates and Primary Curriculum structure: https://ncdc.go.ug/directorates/", "NCDC Understanding Curriculum Materials: https://ncdc.go.ug/wp-content/uploads/2025/04/Understanding-the-curriculum-materials.pdf"]
+          : ["NCDC Lower Secondary Curriculum Framework: https://ncdc.go.ug/wp-content/uploads/2024/03/Curriculum_Framework.pdf", "NCDC Understanding Curriculum Materials (2025): https://ncdc.go.ug/wp-content/uploads/2025/04/Understanding-the-curriculum-materials.pdf", "NCDC Secondary Department guidance: https://ncdc.go.ug/directorates/", "UNEB 2025 Secondary Registration Circular: https://uneb.ac.ug/wp-content/uploads/2025/05/2025_secondary_registration_circular.pdf"];
         const content = [
           `Uganda curriculum framework: ${framework.name}`,
           `Framework code: ${framework.code}; section: ${framework.section_code}; version: ${framework.version}; effective from: ${framework.effective_from}; assessment model: ${framework.assessment_model || "not specified"}.`,
           "The following entries are the structured curriculum catalogue currently stored in Grobaltech. They are reference data, not a replacement for current official NCDC or UNEB publications. Check effective dates and official source documents before treating any entry as binding.",
+          "Official reference documents for review:",
+          ...officialReferences.map((reference) => `- ${reference}`),
           ...lines,
         ].join("\\n");
         const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(content));

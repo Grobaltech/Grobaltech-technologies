@@ -4,7 +4,7 @@ import { supabase } from '../../../lib/supabase'
 
 type Source = { id:string; title:string; description:string|null; source_type:string; audience:string; status:string; created_at:string; approved_at:string|null }
 
-export default function SchoolAIKnowledgeManager({ schoolId, primaryColor }: { schoolId:string; primaryColor:string }) {
+export default function SchoolAIKnowledgeManager({ schoolId, primaryColor, scopeType = "school" }: { schoolId?:string; primaryColor:string; scopeType?:"school"|"national" }) {
   const [title,setTitle]=useState('')
   const [description,setDescription]=useState('')
   const [content,setContent]=useState('')
@@ -16,19 +16,19 @@ export default function SchoolAIKnowledgeManager({ schoolId, primaryColor }: { s
   const [notice,setNotice]=useState('')
 
   async function load() {
-    const {data,error:invokeError}=await supabase.functions.invoke('school-ai-knowledge',{body:{action:'list',scope_type:'school',school_id:schoolId}})
+    const {data,error:invokeError}=await supabase.functions.invoke('school-ai-knowledge',{body:{action:'list',scope_type:scopeType,...(schoolId?{school_id:schoolId}:{})}})
     if(invokeError) throw new Error(invokeError.message)
     if(data?.error) throw new Error(data.error)
     setSources(data?.sources||[])
   }
-  useEffect(()=>{ void load().catch(err=>setError(err instanceof Error?err.message:'Unable to load knowledge sources.')) },[schoolId])
+  useEffect(()=>{ void load().catch(err=>setError(err instanceof Error?err.message:'Unable to load knowledge sources.')) },[schoolId,scopeType])
 
   async function ingest(event:FormEvent) {
     event.preventDefault()
     if(!title.trim()||content.trim().length<80)return
     setBusy(true);setError('');setNotice('')
     try {
-      const {data,error:invokeError}=await supabase.functions.invoke('school-ai-knowledge',{body:{action:'ingest',scope_type:'school',school_id:schoolId,title,description,content,source_type:sourceType,audience}})
+      const {data,error:invokeError}=await supabase.functions.invoke('school-ai-knowledge',{body:{action:'ingest',scope_type:scopeType,...(schoolId?{school_id:schoolId}:{}),title,description,content,source_type:sourceType,audience}})
       if(invokeError)throw new Error(invokeError.message)
       if(data?.error)throw new Error(data.error)
       setNotice(`Processed ${data.chunks_created} knowledge sections. Review the draft below before publishing it.`)
@@ -41,7 +41,7 @@ export default function SchoolAIKnowledgeManager({ schoolId, primaryColor }: { s
   async function publish(sourceId:string) {
     setBusy(true);setError('');setNotice('')
     try {
-      const {data,error:invokeError}=await supabase.functions.invoke('school-ai-knowledge',{body:{action:'publish',scope_type:'school',school_id:schoolId,source_id:sourceId}})
+      const {data,error:invokeError}=await supabase.functions.invoke('school-ai-knowledge',{body:{action:'publish',scope_type:scopeType,...(schoolId?{school_id:schoolId}:{}),source_id:sourceId}})
       if(invokeError)throw new Error(invokeError.message)
       if(data?.error)throw new Error(data.error)
       setNotice('Knowledge source published. The School AI can now retrieve it.')
@@ -52,7 +52,7 @@ export default function SchoolAIKnowledgeManager({ schoolId, primaryColor }: { s
 
   return <section className="mb-5 overflow-hidden rounded-3xl border border-slate-200 bg-white">
     <div className="flex items-center justify-between gap-3 border-b border-slate-100 p-5">
-      <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl" style={{background:primaryColor+'18',color:primaryColor}}><BookOpen size={20}/></span><div><h2 className="font-extrabold">School AI Knowledge</h2><p className="text-xs text-slate-500">Add approved school policies, curriculum resources and guidance</p></div></div>
+      <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl" style={{background:primaryColor+'18',color:primaryColor}}><BookOpen size={20}/></span><div><h2 className="font-extrabold">{scopeType==='national'?'National School AI Knowledge':'School AI Knowledge'}</h2><p className="text-xs text-slate-500">{scopeType==='national'?'Manage verified Uganda-wide curriculum and education references':'Add approved school policies, curriculum resources and guidance'}</p></div></div>
       <button type="button" onClick={()=>void load().catch(err=>setError(err.message))} className="rounded-xl border border-slate-200 p-2 text-slate-500 hover:bg-slate-50" aria-label="Refresh knowledge sources"><RefreshCw size={17}/></button>
     </div>
     <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

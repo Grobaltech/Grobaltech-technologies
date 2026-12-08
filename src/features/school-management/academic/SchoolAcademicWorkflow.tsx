@@ -3,8 +3,9 @@ import type { FormEvent, ReactNode } from 'react'
 import { CalendarDays, ClipboardList, GraduationCap, Printer, RefreshCw, Save, Users, Plus, Trash2 } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { UGANDA_GRADING_PROFILES, gradingProfileForLevel } from './grading'
-import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicWorkflowData, publishSchoolAssessment, saveAcademicTermReport } from './services/academic-workflow.service'
-import { insertAcademicTimetableLesson, insertSchoolAssessment, saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolAssessmentMarks, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
+import { insertSchoolAssessment, publishSchoolAssessment, saveAcademicTermReport, saveSchoolAssessmentMarks } from '../examinations/services/examinations.service'
+import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicWorkflowData } from './services/academic-workflow.service'
+import { insertAcademicTimetableLesson, saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
 
 type Props={section:'timetable'|'examinations';schoolId:string;primaryColor:string}
 type Tab='enrolment'|'teachers'|'timetable'|'assessments'|'marks'|'reports'

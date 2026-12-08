@@ -25,7 +25,7 @@ export async function loadSchoolReportSetup(schoolId:string){
  return {years:(years.data||[]) as ReportYear[],terms:(terms.data||[]) as ReportTerm[],classes:(classes.data||[]) as ReportClass[]}
 }
 
-export async function loadSchoolReports(schoolId:string,yearId:string,termId:string,classId:string):Promise<SchoolReportsData>{
+export async function loadSchoolReports(schoolId:string,yearId:string,termId:string,classId:string,canViewFinance:boolean):Promise<SchoolReportsData>{
  const setup=await loadSchoolReportSetup(schoolId)
  const term=setup.terms.find(t=>t.id===termId)
  const fromDate=term?.starts_on||setup.years.find(y=>y.id===yearId)?.starts_on||'1900-01-01'
@@ -35,9 +35,9 @@ export async function loadSchoolReports(schoolId:string,yearId:string,termId:str
   supabase.from('students').select('id,person_id,admission_no,boarding').eq('school_id',schoolId),
   supabase.from('school_assessments').select('id,class_id,subject_id,title,max_score,weight,status').eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId),
   supabase.from('student_attendance_records').select('student_id,attendance_date,status').eq('school_id',schoolId).gte('attendance_date',fromDate).lte('attendance_date',toDate),
-  supabase.from('school_fee_assessments').select('id,student_id,amount,currency_code,status').eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId),
-  supabase.from('school_fee_payments').select('assessment_id,amount,currency_code,paid_on').eq('school_id',schoolId).gte('paid_on',fromDate).lte('paid_on',toDate),
-  supabase.from('school_expenses').select('amount,currency_code,expense_date').eq('school_id',schoolId).gte('expense_date',fromDate).lte('expense_date',toDate),
+  canViewFinance?supabase.from('school_fee_assessments').select('id,student_id,amount,currency_code,status').eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId):Promise.resolve({data:[],error:null} as any),
+  canViewFinance?supabase.from('school_fee_payments').select('assessment_id,amount,currency_code,paid_on').eq('school_id',schoolId).gte('paid_on',fromDate).lte('paid_on',toDate):Promise.resolve({data:[],error:null} as any),
+  canViewFinance?supabase.from('school_expenses').select('amount,currency_code,expense_date').eq('school_id',schoolId).gte('expense_date',fromDate).lte('expense_date',toDate):Promise.resolve({data:[],error:null} as any),
   supabase.from('school_staff_appointments').select('job_title,status').eq('school_id',schoolId),
   supabase.from('school_inventory_items').select('id').eq('school_id',schoolId).eq('active',true),
   supabase.from('school_inventory_assets').select('id,current_value,status').eq('school_id',schoolId),

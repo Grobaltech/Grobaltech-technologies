@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowDown, ArrowUp, Eye, EyeOff, Layers3, Plus, Trash2 } from 'lucide-react'
+import { Layers3, Plus, Trash2 } from 'lucide-react'
 import { supabase } from '../../../../lib/supabase'
-import SchoolMediaLibrary, { MediaUploadField } from './media-library/SchoolMediaLibrary'
+import SchoolMediaLibrary from './media-library/SchoolMediaLibrary'
 import PageManagementPanel from './page-management/PageManagementPanel'
 import PreviewPublishingPanel from './preview-publishing/PreviewPublishingPanel'
 import SectionEditorWorkspace from './content-editor/SectionEditorWorkspace'
-import { makeFooterItems, makeItem, makeSection, makeStarterSections, presets, slugify, type Props, type WebsiteItem, type WebsitePage, type WebsiteSection } from './section-builder/sectionModel'
+import { makeFooterItems, makeSection, makeStarterSections, presets, slugify, type Props, type WebsiteItem, type WebsitePage, type WebsiteSection } from './section-builder/sectionModel'
 
 export default function WebsiteStudio({schoolId,schoolName,schoolSlug,primaryColor}:Props){
  const [pages,setPages]=useState<WebsitePage[]>([])
@@ -46,7 +46,7 @@ export default function WebsiteStudio({schoolId,schoolName,schoolSlug,primaryCol
     <div className="min-w-0">{!selected?<div className="grid min-h-64 place-items-center rounded-2xl border-2 border-dashed border-slate-200 p-6 text-center"><Layers3 className="text-slate-300" size={32}/><p className="mt-3 font-bold">Your page builder is ready</p><p className="mt-1 text-sm text-slate-500">Create a page to start assembling your website.</p></div>:<div className="space-y-4">
      <div className="flex flex-wrap items-center justify-between gap-3"><div><button type="button" onClick={()=>setWorkspaceStep(workspaceStep==="editor"?"sections":"pages")} className="mb-2 text-xs font-bold" style={{color:primaryColor}}>← {workspaceStep==="editor"?"Back to sections":"Back to all pages"}</button><h3 className="text-lg font-extrabold">{workspaceStep==="editor"?"Edit section":workspaceStep==="sections"?selected.title+" · Sections":"Website pages"}</h3><p className="text-xs text-slate-400">/{selected.slug} · {schoolName}</p></div></div>
      {workspaceStep==="sections"&&<div className="flex gap-2 rounded-2xl bg-slate-50 p-3"><select value={sectionType} onChange={event=>setSectionType(event.target.value)} className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">{presets.map(item=><option key={item[0]} value={item[0]}>{item[1]}</option>)}</select><button onClick={()=>{const section=makeSection(sectionType);setSections(current=>[...current,section]);setActiveSectionId(section.id)}} className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white" style={{background:primaryColor}}><Plus size={14}/> Add</button></div>}
-     <SectionEditorWorkspace workspaceStep={workspaceStep} sections={sections} setSections={setSections} activeSectionId={activeSectionId} setActiveSectionId={setActiveSectionId} setWorkspaceStep={setWorkspaceStep} sectionType={sectionType} setSectionType={setSectionType} primaryColor={primaryColor} schoolId={schoolId} input={input} patchSection={patchSection} patchItem={patchItem} move={move}/>
+     <SectionEditorWorkspace workspaceStep={workspaceStep} sections={sections} setSections={setSections} activeSectionId={activeSectionId} setActiveSectionId={setActiveSectionId} setWorkspaceStep={setWorkspaceStep} primaryColor={primaryColor} schoolId={schoolId} input={input} patchSection={patchSection} patchItem={patchItem} move={move}/>
      {workspaceStep!=="pages"&&<div className="flex items-center justify-between border-t border-slate-100 pt-4"><button onClick={()=>void remove()} className="inline-flex items-center gap-2 text-xs font-semibold text-red-600"><Trash2 size={14}/> Delete page</button>{selected.status==='published'&&<button onClick={()=>void unpublish()} disabled={saving} className="rounded-full border border-amber-200 px-4 py-2 text-xs font-bold text-amber-700">Unpublish page</button>}</div>}
     </div>}</div>
    </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { BookOpen, CheckCircle2, FileText, LoaderCircle, RefreshCw, UploadCloud } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 
@@ -23,7 +23,7 @@ export default function SchoolAIKnowledgeManager({ schoolId, primaryColor }: { s
   }
   useEffect(()=>{ void load().catch(err=>setError(err instanceof Error?err.message:'Unable to load knowledge sources.')) },[schoolId])
 
-  async function ingest(event:React.FormEvent) {
+  async function ingest(event:FormEvent) {
     event.preventDefault()
     if(!title.trim()||content.trim().length<80)return
     setBusy(true);setError('');setNotice('')

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowDown, ArrowUp, Eye, EyeOff, Globe2, ImagePlus, Layers3, Plus, Save, Send, Trash2 } from 'lucide-react'
 import { supabase } from '../../../../lib/supabase'
-import SchoolMediaLibrary, { MediaUploadField } from './SchoolMediaLibrary'
+import SchoolMediaLibrary, { MediaUploadField } from './media-library/SchoolMediaLibrary'
 
 export type WebsiteItem = { id:string; title:string; subtitle:string; body:string; imageUrl:string; meta:string; price:string; buttonText:string; buttonUrl:string; textAnimation?:string; imageEffect?:string; animationDelay?:number }
 export type WebsiteSection = { id:string; type:string; visible:boolean; eyebrow:string; title:string; body:string; imageUrl:string; buttonText:string; buttonUrl:string; items?:WebsiteItem[]; background?:string; layout?:string; slider?:{effect:string;speed:number;autoplay:boolean;delay:number;navigation:boolean;pagination:boolean} }

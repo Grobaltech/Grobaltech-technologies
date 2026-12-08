@@ -10,6 +10,8 @@ import SectionContent from './page-sections/SectionContent'
 import HeaderNavigation from './header-navigation/HeaderNavigation'
 import Hero from './hero/Hero'
 import Footer from './footer/Footer'
+import { resolveWebsiteRouting } from './routing-data/websiteRouting'
+import SchoolWebsiteShell from './site-shell/SchoolWebsiteShell'
 import { buildSchoolNameStyle, buildSchoolThemeStyle, resolveDisplayedSchoolName, resolveHeaderIdentity } from '../website-studio/theme-branding/themeBranding'
 
 type School={id:string;name:string;slug:string;country:string;district:string|null;address:string|null;contact_phone:string|null;contact_email:string|null}
@@ -28,10 +30,7 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
  const [loading,setLoading]=useState(true)
  const [mobileOpen,setMobileOpen]=useState(false)
  const location=useLocation()
- const pathParts=location.pathname.split('/').filter(Boolean)
- const shortSlugRoute=!slugOverride&&pathParts.length>0&&!['school','schools'].includes(pathParts[0])
- const routePageSlug=slugOverride?(pathParts[0]||'home'):shortSlugRoute?(pathParts[1]||'home'):(pathParts[2]||'home')
- const activeSlug=routePageSlug
+ const {activeSlug,pagePath,homePath,loginPath}=resolveWebsiteRouting({slugOverride,pathname:location.pathname,schoolSlug:school?.slug,fallbackSlug:slug})
  useEffect(()=>{let alive=true;async function load(){
   setLoading(true)
   if(previewMode){
@@ -79,7 +78,7 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
  const displayedSchoolName=resolveDisplayedSchoolName(headerIdentity,school.name)
  const schoolTagline=headerIdentity.tagline||'Learning • Growing • Thriving'
  const nameStyle=buildSchoolNameStyle(headerIdentity,brand)
- return <div data-school-theme={websiteSettings.theme_id} className="min-h-screen overflow-hidden bg-white text-slate-900" style={schoolStyle}>
+ return <SchoolWebsiteShell themeId={websiteSettings.theme_id} style={schoolStyle}>
   {previewMode&&<div className="sticky top-0 z-[60] flex flex-wrap items-center justify-between gap-3 bg-slate-950 px-4 py-2.5 text-xs text-white shadow-lg sm:px-6"><span><strong className="mr-2 rounded-full bg-amber-300 px-2 py-1 text-[9px] font-black uppercase tracking-wider text-slate-950">Private preview</strong>Showing the latest saved website content. Only authorised school users can view this preview.</span><Link to={`/schools/dashboard?schoolId=${school.id}`} className="font-extrabold text-amber-300 hover:text-white">Back to website editor →</Link></div>}
   {topbar&&<div className="px-5 py-2.5 text-xs font-bold text-white sm:px-8" style={{background:brand.secondary_color}}><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2"><span>{topbar.title}</span><div className="flex flex-wrap gap-4"><span>{school.contact_phone}</span><span>{school.contact_email}</span><span>{topbar.body}</span></div></div></div>}
   <HeaderNavigation school={school} brand={brand} navPages={navPages} activeSlug={activeSlug} homePath={homePath} loginPath={loginPath} pagePath={pagePath} headerSection={headerSection} headerButton={headerButton} headerIdentity={headerIdentity} displayedSchoolName={displayedSchoolName} schoolTagline={schoolTagline} nameStyle={nameStyle} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} currentTitle={currentTitle}/>
@@ -96,5 +95,5 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
   </div>
   <PublicSchoolAIChat schoolSlug={school.slug} schoolName={school.name} primaryColor={brand.primary_color}/>
   <button onClick={()=>window.scrollTo({top:0,behavior:'smooth'})} aria-label="Back to top" className="fixed bottom-6 right-6 z-30 grid h-14 w-14 place-items-center rounded-full border-[5px] border-white text-white shadow-xl transition hover:-translate-y-1" style={{background:brand.primary_color}}><FontAwesomeIcon icon={faArrowUp} size="lg"/></button>
- </div>
+ </SchoolWebsiteShell>
 }

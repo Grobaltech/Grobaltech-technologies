@@ -1,22 +1,40 @@
 # Inventory & Assets
 
-item catalogue, stock receipts/issues, stores, suppliers, purchase requests, approvals, asset register, maintenance, depreciation records and stock reports.
+The Inventory module manages the school's supply catalogue, stores, stock ledger, suppliers, purchase requests, fixed assets and maintenance records.
 
-## Planned module structure
+## Module structure
 
-- `components/`: module-specific reusable UI
-- `pages/`: route-level screens
-- `services/`: Supabase queries and domain operations
-- `hooks/`: module-specific React hooks
-- `types/`: TypeScript domain types
-- `utils/`: pure helpers and validation
+- `SchoolInventory.tsx`: inventory and asset workspace
+- `services/inventory.service.ts`: tenant-scoped Supabase data access and operations
+- `index.ts`: public module exports
 
-Create these subfolders when their first real implementation is added; avoid empty placeholder files and duplicate shared abstractions.
+## Capabilities
 
-## Architecture rules
+- Catalogue categories and stock items with SKU, unit of measure and reorder levels.
+- Multiple stores with store codes, locations and custodians.
+- Supplier directory and contact records.
+- Append-only stock ledger for opening balances, receipts, issues, returns and adjustments.
+- On-hand stock by item and store, with low-stock alerts.
+- Purchase requests, item lines, approval and rejection workflow.
+- Fixed asset register with acquisition cost, current value, condition and location.
+- Asset repair, servicing, inspection and maintenance history.
 
-- Use the existing central Supabase project and authenticated user identity.
-- Every school-owned record and query must be scoped by the resolved school membership and protected by database Row Level Security.
-- Do not introduce a separate Worker, database, or hardcoded demo-school dependency.
-- Preserve existing application routes, shared theme and compatibility imports.
-- Keep business logic in services and presentation in components/pages.
+## Staff roles
+
+- `storekeeper`: manages stores, catalogue records and stock movements.
+- `procurement_officer`: manages suppliers and submits purchase requests.
+- `asset_manager`: maintains the fixed asset register and maintenance records.
+- School Director, Headteacher and platform administrators retain oversight and purchase approval authority.
+
+Staff appointments use the existing school role appointment RPC. Appointment hierarchy restrictions remain in force.
+
+## Data and security
+
+- Uses the existing central Supabase project and school membership system.
+- All inventory records carry `school_id`, with tenant-consistent foreign keys and Row Level Security.
+- Stock movements are append-only; a database trigger prevents stock issues and negative adjustments from exceeding available stock in a store.
+- No parallel learner registry, separate Worker, D1 database or hardcoded demo-school dependency is introduced.
+
+## Future extensions
+
+Purchase order generation, goods-received notes, stock transfers between stores, barcode scanning, depreciation schedules, disposal approvals and supplier invoice matching can extend this foundation.

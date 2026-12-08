@@ -5,7 +5,8 @@ import { QRCodeSVG } from 'qrcode.react'
 import { UGANDA_GRADING_PROFILES, gradingProfileForLevel } from './grading'
 import { insertSchoolAssessment, publishSchoolAssessment, saveAcademicTermReport, saveSchoolAssessmentMarks } from '../examinations/services/examinations.service'
 import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicWorkflowData } from './services/academic-workflow.service'
-import { insertAcademicTimetableLesson, saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
+import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
+import { insertAcademicTimetableLesson } from '../timetable/services/timetable.service'
 
 type Props={section:'timetable'|'examinations';schoolId:string;primaryColor:string}
 type Tab='enrolment'|'teachers'|'timetable'|'assessments'|'marks'|'reports'

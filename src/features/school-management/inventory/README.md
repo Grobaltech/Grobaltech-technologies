@@ -15,7 +15,7 @@ The Inventory module manages the school's supply catalogue, stores, stock ledger
 - Supplier directory and contact records.
 - Append-only stock ledger for opening balances, receipts, issues, returns and adjustments.
 - On-hand stock by item and store, with low-stock alerts.
-- Purchase requests, item lines, approval and rejection workflow.
+- Purchase requests, item lines, leadership approval/rejection and store receipt workflow.
 - Fixed asset register with acquisition cost, current value, condition and location.
 - Asset repair, servicing, inspection and maintenance history.
 

@@ -1,22 +1,32 @@
 # Examinations & Results
 
-exam sessions, assessment setup, marks entry, moderation, grading, result approval, report cards, promotion decisions and result publication. Reuse academic grading and subject-policy logic rather than duplicating it.
+This module owns assessment setup, marks entry, assessment publication and term-report persistence. The existing academic workflow screen remains the shared user interface for examinations and timetable operations; it imports examination mutations from this module.
 
-## Planned module structure
+## Current implementation
 
-- `components/`: module-specific reusable UI
-- `pages/`: route-level screens
-- `services/`: Supabase queries and domain operations
-- `hooks/`: module-specific React hooks
-- `types/`: TypeScript domain types
-- `utils/`: pure helpers and validation
+- `services/examinations.service.ts`: tenant-scoped assessment creation, mark entry, result publication and term-report persistence.
+- `index.ts`: public service exports.
+- Shared grading profiles remain in `../academic/grading.ts`; the module does not maintain a duplicate grading scale.
+- The shared academic workflow continues to own the combined screen until its timetable and examination interfaces can be separated without breaking existing routes.
 
-Create these subfolders when their first real implementation is added; avoid empty placeholder files and duplicate shared abstractions.
+## Existing data model
 
-## Architecture rules
+Uses the established central Supabase tables:
+- `school_assessments`
+- `school_assessment_marks`
+- `school_term_reports`
+- Existing enrolments, classes, terms, subjects, attendance and competency observations for reports.
 
-- Use the existing central Supabase project and authenticated user identity.
-- Every school-owned record and query must be scoped by the resolved school membership and protected by database Row Level Security.
-- Do not introduce a separate Worker, database, or hardcoded demo-school dependency.
-- Preserve existing application routes, shared theme and compatibility imports.
-- Keep business logic in services and presentation in components/pages.
+No parallel assessment, mark, or report tables are introduced.
+
+## Security and workflow
+
+- Every mutation carries the selected `school_id`; queries also filter by it.
+- Supabase RLS remains the authority for school membership, leadership permissions and teacher subject assignments.
+- Assessment marks are checked against the persisted assessment maximum and cannot be changed through this service after publication.
+- Official report creation/publication remains restricted by the existing database policies.
+- Assessment and report publication uses the existing status and QR-verification workflow.
+
+## Compatibility
+
+Legacy academic service exports re-export the examination operations from this module so existing imports remain valid during the folder-by-folder reorganisation.

@@ -68,6 +68,7 @@ Deno.serve(async (req: Request) => {
 
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     let schoolName = "";
+    let currentSchoolId = "";
     let actorRole = "";
     let publicKnowledge = "";
     let contactDetails = "";
@@ -82,6 +83,7 @@ Deno.serve(async (req: Request) => {
         .eq("slug", slug).eq("status", "active").is("deleted_at", null).maybeSingle();
       if (schoolError || !school) return json({ error: "This school website is not currently available." }, 404);
       schoolName = school.name;
+      currentSchoolId = school.id;
       contactDetails = [
         school.contact_phone ? `Official phone: ${school.contact_phone}` : "",
         school.contact_email ? `Official email: ${school.contact_email}` : "",
@@ -103,6 +105,7 @@ Deno.serve(async (req: Request) => {
       if (authError || !authData.user) return json({ error: "Your session is invalid or expired. Please sign in again." }, 401);
 
       const schoolId = String(body.school_id || "");
+      currentSchoolId = schoolId;
       if (!schoolId) return json({ error: "Choose a school workspace." }, 400);
       const actorId = authData.user.id;
       const { data: platformAdmin } = await admin.from("platform_admins")
@@ -258,7 +261,7 @@ Deno.serve(async (req: Request) => {
             ["owner", "school_director", "admin", "headteacher"].includes(actorRole) ? "leadership" : "staff";
           const { data: knowledgeRows, error: knowledgeError } = await admin.rpc("match_school_ai_knowledge", {
             query_embedding: JSON.stringify(queryEmbedding),
-            match_school_id: isPublic ? null : String(body.school_id),
+            match_school_id: currentSchoolId || null,
             match_audience: audience,
             match_count: 8,
             min_similarity: 0.28,

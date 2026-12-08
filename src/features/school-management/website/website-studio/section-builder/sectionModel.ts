@@ -1,11 +1,9 @@
-import type { FormEvent } from 'react'
-
 export type WebsiteItem = { id:string; title:string; subtitle:string; body:string; imageUrl:string; meta:string; price:string; buttonText:string; buttonUrl:string; textAnimation?:string; imageEffect?:string; animationDelay?:number }
 export type WebsiteSection = { id:string; type:string; visible:boolean; eyebrow:string; title:string; body:string; imageUrl:string; buttonText:string; buttonUrl:string; items?:WebsiteItem[]; background?:string; layout?:string; slider?:{effect:string;speed:number;autoplay:boolean;delay:number;navigation:boolean;pagination:boolean} }
-type WebsitePage = { id:string; title:string; slug:string; status:'draft'|'published'; page_content:{sections?:WebsiteSection[]}; sort_order:number }
-type Props = { schoolId:string; schoolName:string; schoolSlug:string; primaryColor:string }
+export type WebsitePage = { id:string; title:string; slug:string; status:'draft'|'published'; page_content:{sections?:WebsiteSection[]}; sort_order:number }
+export type Props = { schoolId:string; schoolName:string; schoolSlug:string; primaryColor:string }
 
-const presets = [
+export const presets = [
  ['topbar','Announcement / contact bar'],['header','Header and navigation'],['hero','Hero slider'],['about','About / introduction'],['counters','School statistics'],['features','Services and features'],['classes','Programmes and classes'],['teachers','Teachers and team'],['gallery','Activities and gallery'],['events','Events and schedule'],['testimonials','Parent testimonials'],['faq','Guide and FAQs'],['blog','Latest news and articles'],['admissions','Admissions call to action'],['contact','Contact and enrolment'],['footer','Website footer']
 ]
 const copy:Record<string,string[]> = {
@@ -44,13 +42,13 @@ const defaultItems:Record<string,Array<Partial<WebsiteItem>>> = {
  about:[{title:'A caring place to belong',body:'Explain what makes your school community special.'},{title:'Learning for life',body:'Describe the values and approach that guide your teaching.'}],
  blog:[{title:'A day of discovery at school',subtitle:'School news',body:'Share a short introduction to a recent school activity.'},{title:'Helping children learn through play',subtitle:'Parent guide',body:'Share practical learning ideas and updates for families.'}]
 }
-function slugify(value:string){return value.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
-function makeItem(value:Partial<WebsiteItem>={}):WebsiteItem{return{id:crypto.randomUUID(),title:value.title||'New item',subtitle:value.subtitle||'',body:value.body||'',imageUrl:value.imageUrl||'',meta:value.meta||'',price:value.price||'',buttonText:value.buttonText||'',buttonUrl:value.buttonUrl||''}}
-function makeSection(type:string):WebsiteSection {
+export function slugify(value:string){return value.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+export function makeItem(value:Partial<WebsiteItem>={}):WebsiteItem{return{id:crypto.randomUUID(),title:value.title||'New item',subtitle:value.subtitle||'',body:value.body||'',imageUrl:value.imageUrl||'',meta:value.meta||'',price:value.price||'',buttonText:value.buttonText||'',buttonUrl:value.buttonUrl||''}}
+export function makeSection(type:string):WebsiteSection {
  const values=copy[type]||copy.about
  return {id:crypto.randomUUID(),type,visible:true,eyebrow:values[0],title:values[1],body:values[2],imageUrl:'',buttonText:type==='hero'||type==='admissions'?'Apply today':type==='footer'?'Start Registration':'',buttonUrl:'#admissions',background:'light',layout:'grid',slider:type==='hero'?{effect:'fade',speed:800,autoplay:true,delay:5800,navigation:true,pagination:true}:undefined,items:(type==='footer'?makeFooterItems():(defaultItems[type]||[]).map(item=>makeItem(item)))}
 }
-function makeFooterItems():WebsiteItem[]{
+export function makeFooterItems():WebsiteItem[]{
  return [
   {id:crypto.randomUUID(),title:'School gallery photo 1',subtitle:'',body:'',imageUrl:'https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=500&q=80',meta:'gallery',price:'',buttonText:'',buttonUrl:''},
   {id:crypto.randomUUID(),title:'School gallery photo 2',subtitle:'',body:'',imageUrl:'https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=500&q=80',meta:'gallery',price:'',buttonText:'',buttonUrl:''},

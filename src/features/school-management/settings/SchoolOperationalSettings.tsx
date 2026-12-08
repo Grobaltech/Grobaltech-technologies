@@ -112,7 +112,14 @@ export default function SchoolOperationalSettings({ schoolId, schoolName, school
       }, { onConflict: 'school_id' })
       if (saveError) throw saveError
       setSettings(next)
-      setNotice('Your school operational settings have been saved independently for ' + schoolName + '.')
+      const { data: syncData, error: syncError } = await supabase.functions.invoke('provision-school-github', {
+        body: { school_id: schoolId },
+      })
+      if (syncError || !syncData?.success) {
+        setNotice('Your live settings have been saved in Supabase for ' + schoolName + '. The GitHub operational-folder snapshot could not be updated: ' + (syncError?.message || syncData?.error || 'Please ask Grobaltech to check the repository connection.'))
+      } else {
+        setNotice('Your school settings have been saved, and the operational folder was synchronised (' + syncData.files_written + ' files).')
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save school settings.')
     } finally {

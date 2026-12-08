@@ -54,6 +54,7 @@ Deno.serve(async (req: Request) => {
     let actorRole = "";
     let publicKnowledge = "";
     let contactDetails = "";
+    let academicOptions = "";
 
     if (isPublic) {
       const slug = String(body.school_slug || "").trim().toLowerCase();
@@ -119,6 +120,43 @@ Deno.serve(async (req: Request) => {
         return json({ error: "Your active school role or learner/guardian link is not permitted to use this AI capability." }, 403);
       }
       schoolName = school.name;
+
+      if (capability === "o-level-subject-advisor") {
+        const { data: offerings } = await admin.from("school_subject_offerings")
+          .select("subject_id").eq("school_id", schoolId).eq("cycle_code", "o_level").eq("enabled", true);
+        const subjectIds = [...new Set((offerings || []).map((row: any) => row.subject_id))];
+        const { data: subjects } = subjectIds.length
+          ? await admin.from("curriculum_subjects").select("id,code,name,category,description").in("id", subjectIds).eq("is_active", true)
+          : { data: [] };
+        academicOptions = JSON.stringify((subjects || []).map((subject: any) => ({
+          code: subject.code, name: subject.name, category: subject.category, description: subject.description,
+        })));
+        if (!subjectIds.length) academicOptions = "No O-Level subject offerings have been configured for this school yet.";
+      }
+
+      if (capability === "a-level-combination-assistant") {
+        const { data: combinations } = await admin.from("school_subject_combinations")
+          .select("id,code,name").eq("school_id", schoolId).eq("active", true);
+        const combinationIds = (combinations || []).map((row: any) => row.id);
+        const { data: items } = combinationIds.length
+          ? await admin.from("school_subject_combination_items").select("combination_id,subject_id,subject_role")
+            .eq("school_id", schoolId).in("combination_id", combinationIds)
+          : { data: [] };
+        const subjectIds = [...new Set((items || []).map((row: any) => row.subject_id))];
+        const { data: subjects } = subjectIds.length
+          ? await admin.from("curriculum_subjects").select("id,code,name,category,description").in("id", subjectIds)
+          : { data: [] };
+        const subjectMap = new Map((subjects || []).map((subject: any) => [subject.id, subject]));
+        academicOptions = JSON.stringify((combinations || []).map((combination: any) => ({
+          code: combination.code,
+          name: combination.name,
+          subjects: (items || []).filter((item: any) => item.combination_id === combination.id).map((item: any) => {
+            const subject = subjectMap.get(item.subject_id) as any;
+            return { code: subject?.code, name: subject?.name, role: item.subject_role };
+          }),
+        })));
+        if (!combinationIds.length) academicOptions = "No active A-Level combinations have been configured for this school yet.";
+      }
     }
 
     const apiKey = Deno.env.get("SCHOOL_AI_API_KEY") || Deno.env.get("OPENAI_API_KEY") || "";
@@ -135,6 +173,7 @@ Deno.serve(async (req: Request) => {
       capabilityInstructions[capability],
       `You are assisting ${schoolName}.`,
       isPublic ? `Approved public school information (published website content only):\n${publicKnowledge}\n${contactDetails}` : `The current user's authorised school role is "${actorRole}".`,
+      academicOptions ? "School-configured academic subjects and combinations (authoritative options for this school):\n" + academicOptions : "",
       "Do not claim to have queried school databases, records or the internet.",
       "Protect privacy. Never ask for passwords, national IDs or unnecessary personal information.",
       "Be clear, practical and concise. If a fact is not known, say so rather than guessing.",

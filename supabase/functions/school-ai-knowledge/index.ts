@@ -1,0 +1,127 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+});
+const leadershipRoles = ["owner", "school_director", "admin", "headteacher"];
+const allowedAudiences = ["all", "staff", "teachers", "learners", "guardians", "leadership", "public"];
+const allowedTypes = ["curriculum", "policy", "syllabus", "assessment", "handbook", "website", "faq", "teacher_resource", "document"];
+
+function splitText(text: string, maxChars = 4200): string[] {
+  const normalized = text.replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  const paragraphs = normalized.split(/\n\s*\n/);
+  const chunks: string[] = [];
+  let current = "";
+  for (const paragraph of paragraphs) {
+    if (!paragraph) continue;
+    if (paragraph.length > maxChars) {
+      if (current) { chunks.push(current); current = ""; }
+      for (let i = 0; i < paragraph.length; i += maxChars) chunks.push(paragraph.slice(i, i + maxChars));
+      continue;
+    }
+    if (current && current.length + paragraph.length + 2 > maxChars) {
+      chunks.push(current);
+      current = paragraph;
+    } else current += (current ? "\n\n" : "") + paragraph;
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    const apiKey = Deno.env.get("SCHOOL_AI_API_KEY") || Deno.env.get("OPENAI_API_KEY") || "";
+    if (!supabaseUrl || !serviceKey || !apiKey) return json({ error: "Knowledge service is not fully configured." }, 503);
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    if (!token) return json({ error: "Sign in is required." }, 401);
+    const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: auth, error: authError } = await admin.auth.getUser(token);
+    if (authError || !auth.user) return json({ error: "Your session is invalid or expired." }, 401);
+    const userId = auth.user.id;
+    const { data: platformAdmin } = await admin.from("platform_admins").select("role,active").eq("user_id", userId).maybeSingle();
+    const isSuperAdmin = platformAdmin?.active === true && platformAdmin.role === "super_admin";
+    const body = await req.json();
+    const action = String(body.action || "ingest");
+    const scopeType = body.scope_type === "national" ? "national" : "school";
+    const schoolId = scopeType === "school" ? String(body.school_id || "") : null;
+    let actorRole = "";
+    if (scopeType === "national" && !isSuperAdmin) return json({ error: "Only an active Grobaltech super administrator may manage national knowledge." }, 403);
+    if (scopeType === "school") {
+      if (!schoolId) return json({ error: "A school workspace is required." }, 400);
+      const { data: school } = await admin.from("schools").select("id,status").eq("id", schoolId).is("deleted_at", null).maybeSingle();
+      if (!school || (school.status !== "active" && !isSuperAdmin)) return json({ error: "Active school workspace not found." }, 404);
+      const { data: membership } = await admin.from("school_members").select("role,active").eq("school_id", schoolId).eq("user_id", userId).maybeSingle();
+      actorRole = membership?.active ? String(membership.role || "") : "";
+      if (!isSuperAdmin && !leadershipRoles.includes(actorRole)) return json({ error: "Only school leadership may manage this school's AI knowledge." }, 403);
+    }
+    if (action === "publish") {
+      const sourceId = String(body.source_id || "");
+      if (!sourceId) return json({ error: "A knowledge source ID is required." }, 400);
+      const { data: source, error } = await admin.from("school_ai_knowledge_sources").select("id,scope_type,school_id,status").eq("id", sourceId).maybeSingle();
+      if (error || !source || source.scope_type !== scopeType || (scopeType === "school" && source.school_id !== schoolId)) return json({ error: "Knowledge source not found in this authorised scope." }, 404);
+      const { count } = await admin.from("school_ai_knowledge_chunks").select("id", { count: "exact", head: true }).eq("source_id", sourceId);
+      if (!count) return json({ error: "This source has no processed content and cannot be published." }, 409);
+      const { error: updateError } = await admin.from("school_ai_knowledge_sources").update({
+        status: "published", approved_by: userId, approved_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      }).eq("id", sourceId);
+      if (updateError) return json({ error: "Could not publish this knowledge source." }, 500);
+      return json({ success: true, source_id: sourceId, status: "published" });
+    }
+    if (action !== "ingest") return json({ error: "Unsupported knowledge action." }, 400);
+    const title = String(body.title || "").trim().slice(0, 240);
+    const content = String(body.content || "").trim();
+    const audience = String(body.audience || "all");
+    const sourceType = String(body.source_type || "document");
+    if (!title || content.length < 80 || content.length > 500000) return json({ error: "Provide a title and text content between 80 and 500,000 characters." }, 400);
+    if (!allowedAudiences.includes(audience) || !allowedTypes.includes(sourceType)) return json({ error: "Invalid knowledge audience or source type." }, 400);
+    const chunks = splitText(content);
+    if (!chunks.length || chunks.length > 150) return json({ error: "The document must produce between 1 and 150 text chunks." }, 400);
+    const encoder = new TextEncoder();
+    const digest = await crypto.subtle.digest("SHA-256", encoder.encode(content));
+    const contentHash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    const { data: source, error: sourceError } = await admin.from("school_ai_knowledge_sources").insert({
+      scope_type: scopeType, school_id: schoolId, title, description: String(body.description || "").slice(0, 2000),
+      source_type: sourceType, audience, language_code: String(body.language_code || "en").slice(0, 12),
+      source_uri: body.source_uri ? String(body.source_uri).slice(0, 1000) : null,
+      content_hash: contentHash, status: "processing", created_by: userId,
+    }).select("id").single();
+    if (sourceError || !source) return json({ error: sourceError?.code === "23505" ? "This exact document is already registered in this knowledge scope." : "Could not register the knowledge source." }, 409);
+    try {
+      const embeddingResponse = await fetch("https://api.openai.com/v1/embeddings", {
+        method: "POST", headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: Deno.env.get("SCHOOL_AI_EMBEDDING_MODEL") || "text-embedding-3-small", input: chunks }),
+      });
+      if (!embeddingResponse.ok) throw new Error(`Embedding provider returned ${embeddingResponse.status}: ${(await embeddingResponse.text()).slice(0, 400)}`);
+      const payload = await embeddingResponse.json();
+      const rows = (payload.data || []).sort((a: any, b: any) => a.index - b.index).map((item: any, index: number) => ({
+        source_id: source.id, school_id: schoolId, scope_type: scopeType, chunk_index: index,
+        content: chunks[index], token_count: item?.usage?.total_tokens || null, embedding: item.embedding,
+        metadata: { title, audience, source_type: sourceType, language_code: body.language_code || "en" },
+      }));
+      if (rows.length !== chunks.length || rows.some((row: any) => !Array.isArray(row.embedding) || row.embedding.length !== 1536)) throw new Error("Embedding response did not match the expected 1536 dimensions.");
+      const { error: chunkError } = await admin.from("school_ai_knowledge_chunks").insert(rows);
+      if (chunkError) throw chunkError;
+      const { error: updateError } = await admin.from("school_ai_knowledge_sources").update({ status: "draft", updated_at: new Date().toISOString() }).eq("id", source.id);
+      if (updateError) throw updateError;
+      return json({ success: true, source_id: source.id, chunks_created: rows.length, status: "draft", message: "Content is processed and awaiting an authorised human approval before AI retrieval." }, 201);
+    } catch (processingError) {
+      console.error("Knowledge ingestion failed", processingError);
+      await admin.from("school_ai_knowledge_sources").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", source.id);
+      await admin.from("school_ai_knowledge_chunks").delete().eq("source_id", source.id);
+      return json({ error: "The document could not be processed. Check the provider configuration and try again." }, 502);
+    }
+  } catch (error) {
+    console.error("School AI knowledge request failed", error);
+    return json({ error: "Unable to process this knowledge request." }, 500);
+  }
+});

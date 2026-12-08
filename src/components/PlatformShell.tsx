@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Activity, Bell, BookOpen, BriefcaseBusiness,
+  Activity, Bell, BookOpen, BrainCircuit, BriefcaseBusiness,
   ChevronDown, ClipboardCheck, ClipboardList, CreditCard, FileText, FolderKanban,
   Globe2, GraduationCap, Headset, LayoutDashboard, LogOut, Menu, Search, Settings,
   ShieldCheck, Users, Wallet, X
@@ -15,6 +15,7 @@ const groups = [
     { label: 'Money Lending', to: '/platform/money-lending', icon: Wallet },
     { label: 'Schools directory', to: '/platform/schools', icon: GraduationCap },
     { label: 'School applications', to: '/platform/applications', icon: BookOpen },
+    { label: 'National School AI', to: '/platform/school-ai-knowledge', icon: BrainCircuit },
   ]},
   { title: 'Approvals', items: [
     { label: 'Feature approvals', to: '/platform/approvals', icon: ClipboardCheck },

@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { ArrowDown, ArrowUp, Eye, EyeOff, Globe2, ImagePlus, Layers3, Plus, Save, Send, Trash2 } from 'lucide-react'
 import { supabase } from '../../../../lib/supabase'
 import SchoolMediaLibrary, { MediaUploadField } from './media-library/SchoolMediaLibrary'
-import { makeStarterSections, type WebsiteItem, type WebsiteSection } from './section-builder/sectionModel'
+import { makeFooterItems, makeItem, makeSection, makeStarterSections, presets, slugify, type Props, type WebsiteItem, type WebsitePage, type WebsiteSection } from './section-builder/sectionModel'
 
 export default function WebsiteStudio({schoolId,schoolName,schoolSlug,primaryColor}:Props){
  const [pages,setPages]=useState<WebsitePage[]>([])

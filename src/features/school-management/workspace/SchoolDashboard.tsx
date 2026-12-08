@@ -89,7 +89,15 @@ const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; role
   { id:'settings', label:'School settings', icon:Settings2, roles:leadership },
 ]
 
-export default function SchoolDashboard() {
+export type SchoolPortalType = 'administrators' | 'teachers' | 'non-teaching'
+
+const portalRoleGroups: Record<SchoolPortalType, string[]> = {
+  administrators: ['owner','school_director','admin','headteacher','deputy_headteacher','director_of_studies','assistant_director_of_studies'],
+  teachers: ['class_teacher','subject_teacher','teacher','general_teacher'],
+  'non-teaching': ['bursar','assistant_bursar','registrar','secretary','assistant_secretary','librarian','assistant_librarian','boarding_master','assistant_boarding_master','transport_manager','driver','transport_attendant','storekeeper','procurement_officer','asset_manager','catering','sports','staff'],
+}
+
+export default function SchoolDashboard({ portalType }: { portalType?: SchoolPortalType }) {
   const navigate = useNavigate()
   const [memberships,setMemberships] = useState<Membership[]>([])
   const [schoolId,setSchoolId] = useState('')
@@ -165,9 +173,11 @@ export default function SchoolDashboard() {
           if(destination.kind!=='school'){navigate(destination.path,{replace:true});return}
           const {data,error:memberError}=await supabase.from('school_members').select('school_id,role,schools(id,name,slug,status)').eq('user_id',auth.user.id).eq('active',true)
           if(memberError)throw memberError
-          const items=(data||[]).map((item:any)=>({school_id:item.school_id,role:item.role,school:Array.isArray(item.schools)?item.schools[0]||null:item.schools||null})) as Membership[]
+          const allItems=(data||[]).map((item:any)=>({school_id:item.school_id,role:item.role,school:Array.isArray(item.schools)?item.schools[0]||null:item.schools||null})) as Membership[]
+          const items=portalType ? allItems.filter(item=>portalRoleGroups[portalType].includes(item.role)) : allItems
           if(!active)return
           setMemberships(items)
+          if(portalType && !items.length)throw new Error('Your account does not have an active role assigned to this portal. Please use the portal matching your school appointment or contact the school administrator.')
           if(items.length){
             const params=new URLSearchParams(window.location.search)
             const requestedSchool=params.get('schoolId')
@@ -200,14 +210,14 @@ export default function SchoolDashboard() {
     const {error:roleError}=await supabase.rpc('set_active_school_role',{p_school_id:schoolId,p_role:role})
     if(roleError){setError(roleError.message);setSaving(false);return}
     setSelectedRole(role)
-    navigate('/schools/dashboard?schoolId='+encodeURIComponent(schoolId)+'&role='+encodeURIComponent(role),{replace:true})
+    navigate((portalType ? '/schools/'+portalType : '/schools/dashboard')+'?schoolId='+encodeURIComponent(schoolId)+'&role='+encodeURIComponent(role),{replace:true})
     setSaving(false)
   }
   async function switchRole(){
     const {error:clearError}=await supabase.rpc('set_active_school_role',{p_school_id:schoolId,p_role:null})
     if(clearError){setError(clearError.message);return}
     setSelectedRole(null);setSection('overview');setNotice('')
-    navigate('/schools/dashboard?schoolId='+encodeURIComponent(schoolId),{replace:true})
+    navigate((portalType ? '/schools/'+portalType : '/schools/dashboard')+'?schoolId='+encodeURIComponent(schoolId),{replace:true})
   }
   async function signOut(){await supabase.auth.signOut();navigate('/schools/login',{replace:true})}
   async function applyWebsiteTheme(themeId:string){if(!activeSchool)return;setSaving(true);setError('');setNotice('');const {error:themeError}=await supabase.from('school_website_settings').upsert({school_id:activeSchool.id,theme_id:themeId,updated_at:new Date().toISOString()},{onConflict:'school_id'});if(themeError)setError(themeError.message);else{setSelectedTheme(themeId);setNotice('Website theme selected for this school. You can now customize its identity and build your pages.')}setSaving(false)}

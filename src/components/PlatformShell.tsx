@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Activity, Bell, BookOpen, BrainCircuit, BriefcaseBusiness,
+  Activity, Bell, BookOpen, BrainCircuit, BriefcaseBusiness, ClipboardCheck,
   ChevronDown, ClipboardCheck, ClipboardList, CreditCard, FileText, FolderKanban,
   Globe2, GraduationCap, Headset, LayoutDashboard, LogOut, Menu, Search, Settings,
   ShieldCheck, Users, Wallet, X
@@ -16,6 +16,7 @@ const groups = [
     { label: 'Schools directory', to: '/platform/schools', icon: GraduationCap },
     { label: 'School applications', to: '/platform/applications', icon: BookOpen },
     { label: 'National School AI', to: '/platform/school-ai-knowledge', icon: BrainCircuit },
+    { label: 'School AI feedback', to: '/platform/school-ai-feedback', icon: ClipboardCheck },
   ]},
   { title: 'Approvals', items: [
     { label: 'Feature approvals', to: '/platform/approvals', icon: ClipboardCheck },
@@ -72,7 +73,7 @@ export default function PlatformShell() {
 
   const page = groups.flatMap(group => group.items).find(item => item.to === location.pathname)?.label
     || (location.pathname.startsWith('/platform/') ? 'Platform workspace' : 'Dashboard')
-  const filtered = groups.map(group => ({ ...group, items: group.items.filter(item => item.label.toLowerCase().includes(query.toLowerCase()) && (item.to !== '/platform/school-ai-knowledge' || isSuperAdmin)) })).filter(group => group.items.length)
+  const filtered = groups.map(group => ({ ...group, items: group.items.filter(item => item.label.toLowerCase().includes(query.toLowerCase()) && (!['/platform/school-ai-knowledge','/platform/school-ai-feedback'].includes(item.to) || isSuperAdmin)) })).filter(group => group.items.length)
 
   if (authorized === null) return <main className="grid min-h-screen place-items-center bg-[#f7f8fc] text-sm font-semibold text-slate-500">Verifying platform access…</main>
   if (!authorized) return <main className="grid min-h-screen place-items-center bg-slate-50 p-5"><section className="max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center"><ShieldCheck className="mx-auto text-primary-600" size={38}/><h1 className="mt-4 text-xl font-extrabold">Platform administrator access required</h1><p className="mt-2 text-sm leading-6 text-slate-500">This workspace is available only to active Grobaltech platform administrators.</p><button onClick={() => navigate('/schools/login?next=/platform')} className="mt-5 rounded-full bg-primary-600 px-5 py-3 text-sm font-bold text-white">Sign in</button></section></main>

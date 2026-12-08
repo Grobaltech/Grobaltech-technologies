@@ -1,5 +1,6 @@
-import {useCallback,useEffect,useMemo,useState} from 'react'
-import {Boxes,Package,Warehouse,Truck,ClipboardList,ShieldCheck,RefreshCw,AlertCircle,CheckCircle2,PlusCircle} from 'lucide-react'
+import {useCallback,useEffect,useState} from 'react'
+import type {ReactNode} from 'react'
+import {Boxes,Package,Warehouse,Truck,ClipboardList,ShieldCheck,RefreshCw,AlertCircle,CheckCircle2} from 'lucide-react'
 import {createInventoryAsset,createInventoryCategory,createInventoryItem,createInventoryMaintenance,createInventoryPurchaseRequest,createInventoryStore,createInventorySupplier,decideInventoryPurchaseRequest,loadInventoryData,recordInventoryMovement,submitInventoryPurchaseRequest} from './services/inventory.service'
 import type {InventoryAsset,InventoryCategory,InventoryItem,InventoryMaintenance,InventoryMovement,InventoryRequest,InventoryStore,InventorySupplier} from './services/inventory.service'
 type Props={schoolId:string;primaryColor:string;canManageCatalog:boolean;canStore:boolean;canProcure:boolean;canApprove:boolean;canManageAssets:boolean}
@@ -20,7 +21,7 @@ export default function SchoolInventory({schoolId,primaryColor,canManageCatalog,
  const lowStock=items.filter(i=>i.active&&onHand(i.id)<=Number(i.reorder_level))
  const pending=requests.filter(r=>r.status==='submitted')
  const panel='rounded-3xl bg-white p-5 shadow-sm',input='mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-slate-400'
- const field=(label:string,control:React.ReactNode)=><label className="block text-xs font-bold text-slate-500">{label}{control}</label>
+ const field=(label:string,control:ReactNode)=><label className="block text-xs font-bold text-slate-500">{label}{control}</label>
  const itemName=(id:string)=>items.find(x=>x.id===id)?.name||'—',storeName=(id:string)=>stores.find(x=>x.id===id)?.name||'—'
  async function act(fn:()=>Promise<unknown>,message:string){setSaving(true);setError('');setNotice('');try{await fn();setNotice(message);await refresh()}catch(e){setError(e instanceof Error?e.message:'The action could not be completed.')}finally{setSaving(false)}}
  const button=(label:string,fn:()=>void,allowed:boolean)=><button type="button" disabled={saving||!allowed} onClick={fn} className="rounded-xl px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40" style={{background:primaryColor}}>{label}</button>

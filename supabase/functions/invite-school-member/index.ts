@@ -51,15 +51,14 @@ Deno.serve(async (req: Request) => {
       const { data: membership } = await admin.from("school_members")
         .select("role").eq("school_id", schoolId).eq("user_id", actorId).eq("active", true).maybeSingle();
       actorRole = membership?.role || "";
-      if (!["owner", "school_director", "admin", "headteacher"].includes(actorRole)) {
-        return json({ error: "Only the School Director or Headteacher can invite staff to this school." }, 403);
+      if (!["school_director", "headteacher"].includes(actorRole)) {
+        return json({ error: "Only the School Director or Headteacher can appoint school staff." }, 403);
       }
-      if (role === "school_director" || role === "owner" || role === "admin") {
+      if (role === "school_director") {
         return json({ error: "Only Grobaltech Super Administrator can appoint a School Director." }, 403);
       }
-      if (["admin", "headteacher"].includes(actorRole) &&
-          ["headteacher", "deputy_headteacher"].includes(role)) {
-        return json({ error: "Only the School Director or Grobaltech Super Administrator can appoint senior school leaders." }, 403);
+      if (actorRole === "headteacher" && ["school_director", "headteacher"].includes(role)) {
+        return json({ error: "A Headteacher cannot appoint a person at the same or higher leadership level." }, 403);
       }
     }
 

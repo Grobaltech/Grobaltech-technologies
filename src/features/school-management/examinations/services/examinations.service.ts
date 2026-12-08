@@ -1,0 +1,111 @@
+import { supabase } from '../../../../../lib/supabase'
+
+export type SchoolAssessmentInput = {
+  class_id: string
+  subject_id: string
+  academic_year_id: string
+  term_id: string
+  title: string
+  assessment_type: string
+  max_score: string | number
+  weight: string | number
+  scheduled_on: string
+}
+
+export async function insertSchoolAssessment(schoolId: string, exam: SchoolAssessmentInput) {
+  const title = exam.title.trim()
+  const maxScore = Number(exam.max_score)
+  const weight = Number(exam.weight)
+  if (!schoolId || !exam.class_id || !exam.subject_id || !exam.academic_year_id || !exam.term_id) {
+    throw new Error('Choose the school, class, subject, academic year and term.')
+  }
+  if (!title) throw new Error('Enter an assessment title.')
+  if (!Number.isFinite(maxScore) || maxScore <= 0) throw new Error('Maximum mark must be greater than zero.')
+  if (!Number.isFinite(weight) || weight <= 0) throw new Error('Assessment weight must be greater than zero.')
+  const auth = await supabase.auth.getUser()
+  if (auth.error) throw auth.error
+  const { error } = await supabase.from('school_assessments').insert({
+    school_id: schoolId,
+    ...exam,
+    title,
+    max_score: maxScore,
+    weight,
+    scheduled_on: exam.scheduled_on || null,
+    created_by: auth.data.user?.id || null,
+  })
+  if (error) throw error
+}
+
+export async function saveSchoolAssessmentMarks(input: {
+  schoolId: string
+  assessmentId: string
+  maxScore: number
+  learners: { student_id: string }[]
+  scores: Record<string, { score: string; remarks: string }>
+}) {
+  if (!input.schoolId || !input.assessmentId) throw new Error('Select a school assessment.')
+  const assessmentResult = await supabase
+    .from('school_assessments')
+    .select('id,max_score,status')
+    .eq('id', input.assessmentId)
+    .eq('school_id', input.schoolId)
+    .single()
+  if (assessmentResult.error) throw assessmentResult.error
+  if (assessmentResult.data.status === 'published') throw new Error('Published assessment marks are locked.')
+  const maxScore = Number(assessmentResult.data.max_score)
+  if (!Number.isFinite(maxScore) || maxScore <= 0) throw new Error('The assessment maximum mark is invalid.')
+
+  const auth = await supabase.auth.getUser()
+  if (auth.error) throw auth.error
+  const enteredBy = auth.data.user?.id || null
+  const rows = input.learners
+    .filter(learner => input.scores[learner.student_id]?.score !== undefined && input.scores[learner.student_id]?.score.trim() !== '')
+    .map(learner => {
+      const score = Number(input.scores[learner.student_id].score)
+      if (!Number.isFinite(score) || score < 0 || score > maxScore) {
+        throw new Error('Every mark must be a valid number between zero and the assessment maximum.')
+      }
+      return {
+        school_id: input.schoolId,
+        assessment_id: input.assessmentId,
+        student_id: learner.student_id,
+        score,
+        remarks: input.scores[learner.student_id].remarks.trim() || null,
+        entered_by: enteredBy,
+        updated_at: new Date().toISOString(),
+      }
+    })
+  if (!rows.length) throw new Error('Enter at least one mark.')
+  const result = await supabase.from('school_assessment_marks').upsert(rows, {
+    onConflict: 'school_id,assessment_id,student_id',
+  })
+  if (result.error) throw result.error
+  const statusUpdate = await supabase.from('school_assessments')
+    .update({ status: 'marked' })
+    .eq('id', input.assessmentId)
+    .eq('school_id', input.schoolId)
+  if (statusUpdate.error) {
+    throw new Error('Marks were saved, but the assessment status could not be updated: ' + statusUpdate.error.message)
+  }
+}
+
+export async function publishSchoolAssessment(schoolId: string, assessmentId: string) {
+  if (!schoolId || !assessmentId) throw new Error('Select an assessment to publish.')
+  const { error } = await supabase.from('school_assessments')
+    .update({ status: 'published' })
+    .eq('id', assessmentId)
+    .eq('school_id', schoolId)
+  if (error) throw error
+}
+
+export async function saveAcademicTermReport(payload: Record<string, any>) {
+  if (!payload.school_id || !payload.student_id || !payload.term_id) {
+    throw new Error('A school, learner and term are required for a report.')
+  }
+  const result = await supabase.from('school_term_reports')
+    .upsert(payload, { onConflict: 'school_id,student_id,term_id' })
+    .select('id,student_id,term_id,report_number,qr_token,status,class_teacher_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,results_snapshot,overall_percentage,overall_grade,published_at,learner_snapshot,school_snapshot,attendance_snapshot,competency_snapshot')
+    .single()
+  if (result.error) throw result.error
+  return result.data
+}

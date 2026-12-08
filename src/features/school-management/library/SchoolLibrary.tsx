@@ -1,7 +1,6 @@
 import {useCallback,useEffect,useMemo,useState} from 'react'
-import {BookOpen,Boxes,ArrowLeftRight,CalendarClock,Plus,RefreshCw,Search,CheckCircle2,AlertCircle} from 'lucide-react'
+import {BookOpen,Boxes,ArrowLeftRight,CalendarClock,RefreshCw,Search,CheckCircle2,AlertCircle} from 'lucide-react'
 import {createLibraryBook,createLibraryCategory,createLibraryCopy,issueLibraryCopy,loadLibraryData,reserveLibraryBook,returnLibraryCopy,updateLibraryReservation} from './services/library.service'
-import type {LibraryBook,LibraryCategory,LibraryCopy,LibraryLoan,LibraryReservation,LibraryBorrower} from './services/library.service'
 
 type Props={schoolId:string;primaryColor:string}
 type Tab='catalogue'|'copies'|'circulation'|'reservations'

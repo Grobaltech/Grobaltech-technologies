@@ -17,6 +17,8 @@ const roles = [
   { value: 'assistant_bursar', label: 'Assistant Bursar' },
   { value: 'secretary', label: 'Secretary' },
   { value: 'assistant_secretary', label: 'Assistant Secretary / Secretarial Assistant' },
+  { value: 'librarian', label: 'Librarian' },
+  { value: 'assistant_librarian', label: 'Assistant Librarian' },
   { value: 'class_teacher', label: 'Class Teacher' },
   { value: 'subject_teacher', label: 'Subject Teacher' },
   { value: 'general_teacher', label: 'Teacher (General / Assistant Teacher)' },
@@ -25,6 +27,7 @@ const roles = [
 const roleLabel = (value: string) => roles.find(role => role.value === value)?.label || ({
   owner: 'School Director', admin: 'Headteacher', registrar: 'Secretary', teacher: 'Teacher (General / Assistant Teacher)',
   staff: 'School Staff', catering: 'Catering', sports: 'Sports',
+  librarian: 'Librarian', assistant_librarian: 'Assistant Librarian',
 }[value] || value.replaceAll('_', ' '))
 
 export default function PlatformUsers() {

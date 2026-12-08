@@ -54,7 +54,7 @@ export async function loadSchoolReports(schoolId:string,yearId:string,termId:str
  ])
  if(peopleResult.error)throw peopleResult.error
  if(marksResult.error)throw marksResult.error
- const personMap=new Map((peopleResult.data||[]).map((p:any)=>[p.id,p]))
+ const personMap=new Map<string,any>((peopleResult.data||[]).map((p:any)=>[p.id,p]))
  const classMap=new Map(setup.classes.map(c=>[c.id,c.name]))
  const assessmentsRows=(assessments.data||[]).filter(a=>!classId||a.class_id===classId)
  const assessmentMap=new Map(assessmentsRows.map(a=>[a.id,a]))

@@ -49,6 +49,7 @@ const roleNames: Record<string,string> = {
 const leadership = ['owner','school_director','admin','headteacher']
 const academicLeaders = [...leadership,'deputy_headteacher','director_of_studies','assistant_director_of_studies']
 const academics = [...academicLeaders,'registrar','secretary','assistant_secretary','class_teacher','subject_teacher','teacher','general_teacher']
+const attendanceRoles = [...leadership,'deputy_headteacher','registrar','class_teacher','subject_teacher','teacher','general_teacher']
 const finance = ['owner','school_director','admin','headteacher','bursar','assistant_bursar']
 const staffDirectory = leadership
 const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; roles: string[] }[] = [
@@ -61,7 +62,7 @@ const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; role
   { id:'timetable', label:'Timetable & teaching', icon:CalendarDays, roles:academicLeaders },
   { id:'examinations', label:'Examinations & results', icon:ClipboardList, roles:academics },
   { id:'registers', label:'Class registers & lists', icon:Users, roles:academics },
-  { id:'attendance', label:'Attendance', icon:CalendarCheck, roles:academics },
+  { id:'attendance', label:'Attendance', icon:CalendarCheck, roles:attendanceRoles },
   { id:'prefects', label:'Prefects', icon:UserRoundCheck, roles:academicLeaders },
   { id:'finance', label:'Fees & finance', icon:Wallet, roles:finance },
   { id:'themes', label:'Website themes', icon:Sparkles, roles:leadership },

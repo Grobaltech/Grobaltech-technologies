@@ -19,7 +19,7 @@ The School Management application is a feature within the existing Grobaltech Te
 - `attendance/`: learner/staff registers, attendance history and summaries
 - `examinations/`: exam sessions, marks, moderation, results and promotion workflows
 - `timetable/`: calendars, periods, class and teacher schedules
-- `library/`: catalogue, circulation and overdue tracking
+- `library/`: catalogue, circulation and overdue tracking; dedicated Librarian and Assistant Librarian membership roles
 - `boarding/`: houses, dormitories, allocation and boarder welfare
 - `transport/`: vehicles, routes, learner allocation and trip records
 - `inventory/`: stores, procurement, stock and fixed assets

@@ -16,3 +16,8 @@ export default function Hero({hero,activeSlug,currentTitle,school,brand,heroSlid
  {!hero&&activeSlug!=='home'&&<section className="relative overflow-hidden px-6 py-16 sm:py-20" style={{background:brand.secondary_color}}><div className="mx-auto max-w-7xl"><p className="text-xs font-black uppercase tracking-[.2em]" style={{color:brand.accent_color}}>{school.name}</p><h1 className="mt-3 text-4xl font-black text-white sm:text-5xl">{currentTitle}</h1><p className="mt-3 max-w-2xl text-sm leading-7 text-white/75">Explore {currentTitle.toLowerCase()} at {school.name}.</p></div><span className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full border-[36px]" style={{borderColor:brand.primary_color+'66'}}/></section>}
  </>
 }
+
+import 'swiper/css'
+import 'swiper/css/effect-fade'
+import 'swiper/css/navigation'
+import 'swiper/css/pagination'

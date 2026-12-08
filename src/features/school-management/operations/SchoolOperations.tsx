@@ -3,6 +3,8 @@ import type { FormEvent, ReactNode } from 'react'
 import { BookOpen, CalendarDays, CheckCircle2, CircleDollarSign, GraduationCap, Loader2, Plus, RefreshCw, Search, UserPlus, Users, Wallet } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 import SchoolStaffCompensation from '../finance/payroll/SchoolStaffCompensation'
+import { createSchoolFeeItem, generateSchoolFeeAssessments, loadSchoolFinanceData, recordSchoolExpense, recordSchoolFeePayment } from '../finance/services/finance.service'
+import type { SchoolFeeItem as FeeItem, SchoolFeePayment as FeePayment, SchoolFeeAssessment as FeeAssessment, SchoolExpense as Expense } from '../finance/services/finance.service'
 
 type Section = 'students'|'staff'|'academics'|'finance'
 type Person = { id:string; first_name:string; last_name:string; other_names:string|null; phone:string|null; email:string|null; date_of_birth:string|null; sex:string|null }
@@ -22,10 +24,6 @@ type NurseryObservation = { id:string; student_id:string; learning_area_id:strin
 type SchoolCombination = { id:string; code:string; name:string }
 type AcademicYear = { id:string; name:string; starts_on:string; ends_on:string }
 type Term = { id:string; academic_year_id:string; number:number; starts_on:string; ends_on:string; status:string }
-type FeeItem = { id:string; name:string; amount:number; currency_code:string; due_date:string|null; active:boolean; academic_year_id:string|null; class_id:string|null; student_category:'all'|'boarder'|'day' }
-type FeePayment = { id:string; student_id:string; fee_item_id:string; assessment_id:string; receipt_no:string; amount:number; currency_code:string; paid_on:string; payment_method:string; reference:string|null }
-type FeeAssessment = { id:string; student_id:string; fee_item_id:string; term_id:string; amount:number; currency_code:string; status:string; due_date:string|null }
-type Expense = { id:string; expense_date:string; category:string; description:string; amount:number; currency_code:string; payee:string|null; payment_method:string; reference:string|null; is_recurring:boolean; period_label:string|null; notes:string|null; is_demo_data:boolean }
 const expenseCategories=[['salaries','Staff salaries & wages'],['feeding','Feeding & kitchen'],['transport','Transport & fuel'],['utilities','Water & electricity'],['learning_materials','Books & learning materials'],['maintenance','Repairs & maintenance'],['medical','Medical & first aid'],['rent','Rent & property'],['security','Security'],['administration','Administration'],['other','Other expenses']] as const
 type Props = { section:Section; schoolId:string; primaryColor:string; canManageTerms:boolean }
 
@@ -47,22 +45,6 @@ function Field({label,children}:{label:string;children:ReactNode}) {
 function Empty({title,detail}:{title:string;detail:string}) {
  return <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center"><p className="font-bold text-slate-700">{title}</p><p className="mt-1 text-sm text-slate-500">{detail}</p></div>
 }
-async function fetchAllSchoolFeePayments(schoolId:string):Promise<FeePayment[]>{
- const rows:FeePayment[]=[]
- const pageSize=1000
- for(let from=0;;from+=pageSize){
-  const {data,error}=await supabase.from('school_fee_payments')
-   .select('id,student_id,fee_item_id,assessment_id,receipt_no,amount,currency_code,paid_on,payment_method,reference,created_at')
-   .eq('school_id',schoolId).order('paid_on',{ascending:false}).order('created_at',{ascending:false})
-   .range(from,from+pageSize-1)
-  if(error)throw error
-  const page=(data||[]) as FeePayment[]
-  rows.push(...page)
-  if(page.length<pageSize)break
- }
- return rows
-}
-
 function Panel({title,detail,children}:{title:string;detail?:string;children:ReactNode}) {
  return <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"><div className="mb-5"><h2 className="text-lg font-extrabold text-slate-900">{title}</h2>{detail&&<p className="mt-1 text-sm text-slate-500">{detail}</p>}</div>{children}</section>
 }
@@ -182,18 +164,10 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
     setCombinations((combinationResult.data||[]) as SchoolCombination[])
    }
    if(section==='finance'){
-    const [itemsResult,expenseResult,yearResult,classResult,termResult,assessmentResult]=await Promise.all([
-     supabase.from('school_fee_items').select('id,name,amount,currency_code,due_date,active,academic_year_id,class_id,student_category').eq('school_id',schoolId).order('created_at',{ascending:false}),
-     supabase.from('school_expenses').select('id,expense_date,category,description,amount,currency_code,payee,payment_method,reference,is_recurring,period_label,notes,is_demo_data').eq('school_id',schoolId).order('expense_date',{ascending:false}).limit(300),
-     supabase.from('academic_years').select('id,name,starts_on,ends_on').eq('school_id',schoolId).order('starts_on',{ascending:false}),
-     supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('level_code'),
-     supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on,status').eq('school_id',schoolId).order('starts_on',{ascending:false}),
-     supabase.from('school_fee_assessments').select('id,student_id,fee_item_id,term_id,amount,currency_code,status,due_date').eq('school_id',schoolId).order('created_at',{ascending:false}).limit(2000)
-    ])
-    if(itemsResult.error)throw itemsResult.error;if(expenseResult.error)throw expenseResult.error;if(yearResult.error)throw yearResult.error;if(classResult.error)throw classResult.error;if(termResult.error)throw termResult.error;if(assessmentResult.error)throw assessmentResult.error
-    const defaultTermId=termResult.data?.[0]?.id||''
-    setTerms((termResult.data||[]) as Term[]);setSelectedFeeTerm(defaultTermId);setAssessments((assessmentResult.data||[]) as FeeAssessment[])
-    setFeeItems((itemsResult.data||[]) as FeeItem[]);setPayments(await fetchAllSchoolFeePayments(schoolId));setExpenses((expenseResult.data||[]) as Expense[]);setYears((yearResult.data||[]) as AcademicYear[]);setClasses((classResult.data||[]) as SchoolClass[])
+    const finance=await loadSchoolFinanceData(schoolId)
+    const defaultTermId=finance.terms[0]?.id||''
+    setTerms(finance.terms);setSelectedFeeTerm(defaultTermId);setAssessments(finance.assessments)
+    setFeeItems(finance.feeItems);setPayments(finance.payments);setExpenses(finance.expenses);setYears(finance.years);setClasses(finance.classes)
     const staffResult=await supabase.rpc('platform_list_school_members',{p_school_id:schoolId})
     if(staffResult.error)throw staffResult.error
     setStaff((staffResult.data||[]) as Staff[])
@@ -393,44 +367,42 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
 
  async function addFeeItem(event:FormEvent){
   event.preventDefault();setSaving(true);setError('');setNotice('')
-  const {error:actionError}=await supabase.from('school_fee_items').insert({school_id:schoolId,name:feeForm.name.trim(),amount:Number(feeForm.amount),currency_code:feeForm.currency_code.toUpperCase(),academic_year_id:feeForm.academic_year_id||null,class_id:feeForm.class_id||null,due_date:feeForm.due_date||null,student_category:feeForm.student_category})
-  if(actionError)setError(actionError.message);else{setFeeForm({name:'',amount:'',currency_code:'UGX',academic_year_id:'',class_id:'',due_date:'',student_category:'all'});setNotice('School fee item created.');}
-  await load();setSaving(false)
+  try{
+   await createSchoolFeeItem({schoolId,name:feeForm.name,amount:Number(feeForm.amount),currencyCode:feeForm.currency_code,academicYearId:feeForm.academic_year_id||null,classId:feeForm.class_id||null,dueDate:feeForm.due_date||null,studentCategory:feeForm.student_category})
+   setFeeForm({name:'',amount:'',currency_code:'UGX',academic_year_id:'',class_id:'',due_date:'',student_category:'all'})
+   setNotice('School fee item created.')
+   await load()
+  }catch(err){setError(err instanceof Error?err.message:'Unable to create school fee item.')}
+  finally{setSaving(false)}
  }
  async function generateAssessments(){
   if(!selectedFeeTerm){setError('Create an academic term before generating fee assessments.');return}
   const term=terms.find(t=>t.id===selectedFeeTerm);if(!term)return
   setSaving(true);setError('');setNotice('')
-  const {data:enrolments,error:enrolError}=await supabase.from('school_student_enrolments').select('student_id,class_id').eq('school_id',schoolId).eq('academic_year_id',term.academic_year_id).eq('term_id',term.id).eq('status','active')
-  if(enrolError){setError(enrolError.message);setSaving(false);return}
-  const eligible=enrolments||[];const studentIds=[...new Set(eligible.map(e=>e.student_id))]
-  const registeredIds=new Set(students.filter(student=>student.status==='enrolled').map(student=>student.id))
-  const missingCount=[...registeredIds].filter(id=>!studentIds.includes(id)).length
-  if(missingCount>0&&!window.confirm('There are '+missingCount+' registered learners without an active enrolment in this term. Only '+studentIds.length+' actively enrolled learners will be billed. Continue?')){setSaving(false);return}
-  if(!studentIds.length){setError('No active student enrolments were found for this term. Enrol students into classes first.');setSaving(false);return}
-  const {data:studentRows,error:studentError}=await supabase.from('students').select('id,boarding').eq('school_id',schoolId).in('id',studentIds)
-  if(studentError){setError(studentError.message);setSaving(false);return}
-  const byStudent=new Map((studentRows||[]).map(s=>[s.id,s]));const classByStudent=new Map(eligible.map(e=>[e.student_id,e.class_id]))
-  const matching=feeItems.filter(item=>item.active&&(!item.academic_year_id||item.academic_year_id===term.academic_year_id))
-  const rows=studentIds.flatMap(studentId=>{const st=byStudent.get(studentId);if(!st)return [];return matching.filter(item=>(!item.class_id||item.class_id===classByStudent.get(studentId))&&(item.student_category==='all'||item.student_category===(st.boarding?'boarder':'day'))).map(item=>({school_id:schoolId,student_id:studentId,fee_item_id:item.id,academic_year_id:term.academic_year_id,term_id:term.id,amount:Number(item.amount),currency_code:item.currency_code,due_date:item.due_date}))})
-  if(!rows.length){setError('No matching fee items are configured for the selected term and student groups. Create fee items first.');setSaving(false);return}
-  const {error:insertError}=await supabase.from('school_fee_assessments').upsert(rows,{onConflict:'student_id,fee_item_id,term_id',ignoreDuplicates:true})
-  if(insertError)setError(insertError.message);else setNotice('Fee assessments generated for '+studentIds.length+' enrolled learners. Existing assessments were preserved.')
-  await load();setSaving(false)
+  try{
+   const {data:enrolments,error:enrolError}=await supabase.from('school_student_enrolments').select('student_id,class_id').eq('school_id',schoolId).eq('academic_year_id',term.academic_year_id).eq('term_id',term.id).eq('status','active')
+   if(enrolError)throw enrolError
+   const studentIds=[...new Set((enrolments||[]).map(row=>row.student_id))]
+   const registeredIds=new Set(students.filter(student=>student.status==='enrolled').map(student=>student.id))
+   const missingCount=[...registeredIds].filter(id=>!studentIds.includes(id)).length
+   if(missingCount>0&&!window.confirm('There are '+missingCount+' registered learners without an active enrolment in this term. Only '+studentIds.length+' actively enrolled learners will be billed. Continue?'))return
+   if(!studentIds.length)throw new Error('No active student enrolments were found for this term. Enrol students into classes first.')
+   const result=await generateSchoolFeeAssessments({schoolId,term,feeItems})
+   if(!result.assessmentCount)throw new Error('No matching fee items are configured for the selected term and student groups. Create fee items first.')
+   setNotice('Fee assessments generated for '+result.studentCount+' enrolled learners. Existing assessments were preserved.')
+   await load()
+  }catch(err){setError(err instanceof Error?err.message:'Unable to generate fee assessments.')}
+  finally{setSaving(false)}
  }
  async function recordExpense(event:FormEvent){
   event.preventDefault();setSaving(true);setError('');setNotice('')
-  const {data:auth}=await supabase.auth.getUser()
-  const {error:actionError}=await supabase.from('school_expenses').insert({
-   school_id:schoolId,expense_date:expenseForm.expense_date,category:expenseForm.category,
-   description:expenseForm.description.trim(),amount:Number(expenseForm.amount),currency_code:expenseForm.currency_code.toUpperCase(),
-   payee:expenseForm.payee.trim()||null,payment_method:expenseForm.payment_method,reference:expenseForm.reference.trim()||null,
-   is_recurring:expenseForm.is_recurring,period_label:expenseForm.period_label.trim()||null,notes:expenseForm.notes.trim()||null,
-   created_by:auth.user?.id||null,is_demo_data:false
-  })
-  if(actionError)setError(actionError.message)
-  else{setExpenseForm(current=>({...current,description:'',amount:'',payee:'',reference:'',period_label:'',notes:'',is_recurring:false}));setNotice('Expense recorded in the school expense ledger.')}
-  await load();setSaving(false)
+  try{
+   await recordSchoolExpense({schoolId,expenseDate:expenseForm.expense_date,category:expenseForm.category,description:expenseForm.description,amount:Number(expenseForm.amount),currencyCode:expenseForm.currency_code,payee:expenseForm.payee,paymentMethod:expenseForm.payment_method,reference:expenseForm.reference,isRecurring:expenseForm.is_recurring,periodLabel:expenseForm.period_label,notes:expenseForm.notes})
+   setExpenseForm(current=>({...current,description:'',amount:'',payee:'',reference:'',period_label:'',notes:'',is_recurring:false}))
+   setNotice('Expense recorded in the school expense ledger.')
+   await load()
+  }catch(err){setError(err instanceof Error?err.message:'Unable to record school expense.')}
+  finally{setSaving(false)}
  }
 
  async function recordPayment(event:FormEvent){
@@ -439,10 +411,13 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
   if(!assessment){setError('Select an outstanding student bill before recording payment.');setSaving(false);return}
   const amount=Number(paymentForm.amount),paid=paidByAssessment[assessment.id]||0,remaining=Math.max(0,Number(assessment.amount)-paid)
   if(amount<=0||amount>remaining+0.001){setError('Payment must be greater than zero and cannot exceed the outstanding balance ('+money(remaining,assessment.currency_code)+').');setSaving(false);return}
-  const {data:auth}=await supabase.auth.getUser()
-  const {error:actionError}=await supabase.from('school_fee_payments').insert({school_id:schoolId,student_id:assessment.student_id,fee_item_id:assessment.fee_item_id,assessment_id:assessment.id,amount,currency_code:assessment.currency_code,paid_on:paymentForm.paid_on,payment_method:paymentForm.payment_method,reference:paymentForm.reference.trim()||null,received_by:auth.user?.id||null})
-  if(actionError)setError(actionError.message);else{setPaymentForm(current=>({...current,assessment_id:'',amount:'',reference:''}));setNotice('Payment allocated to the selected term bill. Receipt number generated automatically.')}
-  await load();setSaving(false)
+  try{
+   await recordSchoolFeePayment({schoolId,assessment,amount,paidOn:paymentForm.paid_on,paymentMethod:paymentForm.payment_method,reference:paymentForm.reference})
+   setPaymentForm(current=>({...current,assessment_id:'',amount:'',reference:''}))
+   setNotice('Payment allocated to the selected term bill. Receipt number generated automatically.')
+   await load()
+  }catch(err){setError(err instanceof Error?err.message:'Unable to record school fee payment.')}
+  finally{setSaving(false)}
  }
 
  const studentName=(id:string)=>{const student=students.find(item=>item.id===id);return student?.person?[student.person.first_name,student.person.other_names,student.person.last_name].filter(Boolean).join(' '):'Student'}

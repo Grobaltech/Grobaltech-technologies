@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../../lib/supabase'
+import StudentAIChat from '../ai/StudentAIChat'
 import { ArrowLeft, BookOpen, CalendarDays, GraduationCap, LogOut, ShieldCheck, Users } from 'lucide-react'
 
 type Student={id:string;school_id:string;person_id:string;admission_no:string|null;learner_id:string|null;boarding:boolean;isOwnAccount:boolean;name:string;schoolName:string;schoolSlug:string}
@@ -142,6 +143,7 @@ export default function SchoolPortal(){
     </section>}
     <div><h4 className="font-extrabold">Assessment results</h4>{studentMarks.length?<div className="mt-3 overflow-x-auto rounded-2xl border border-slate-100"><table className="w-full min-w-[520px] text-left text-sm"><thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="px-4 py-3">Assessment</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Score</th><th className="px-4 py-3">Remarks</th></tr></thead><tbody>{studentMarks.map(m=><tr key={m.id} className="border-t border-slate-100"><td className="px-4 py-3 font-semibold">{m.title}</td><td className="px-4 py-3">{m.date||'—'}</td><td className="px-4 py-3 font-bold">{m.score}{m.maxScore?' / '+m.maxScore:''}</td><td className="px-4 py-3 text-slate-500">{m.remarks||'—'}</td></tr>)}</tbody></table></div>:<p className="mt-2 rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">No published assessment marks are available yet.</p>}</div>
     {studentObs.length>0&&<div><h4 className="font-extrabold">Learning progress</h4><div className="mt-3 grid gap-3 sm:grid-cols-2">{studentObs.map(o=><article key={o.id} className="rounded-2xl border border-slate-100 p-4"><div className="flex items-center justify-between gap-2"><strong className="text-sm">{o.competency}</strong><span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700">{o.progress_level}</span></div><p className="mt-2 text-sm leading-6 text-slate-500">{o.observation}</p><p className="mt-2 text-[11px] text-slate-400">{o.observed_on}</p></article>)}</div></div>}
+    <StudentAIChat schoolId={student.school_id} schoolName={student.schoolName} studentName={student.name} primaryColor="#4338ca"/>
    </section>})}
    <button onClick={()=>navigate('/')} className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-slate-900"><ArrowLeft size={16}/> Return to Grobaltech</button>
   </div>

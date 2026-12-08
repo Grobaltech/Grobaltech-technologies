@@ -1,25 +1,43 @@
 # Attendance
 
-Daily learner attendance registers, class-based records, boarding sessions, late arrivals, absence reasons, corrections and term-locked history.
+Learner attendance registers, boarding sessions, late arrivals, absence reasons, period summaries and term-locked history.
 
 ## Implemented structure
 
-- `SchoolAttendance.tsx`: daily class register workspace integrated into the school dashboard.
-- `services/attendance.service.ts`: school-scoped setup, enrolment, roster, history and save operations.
+- `SchoolAttendance.tsx`: daily class register and attendance-history workspace, integrated into the School Dashboard.
+- `services/attendance.service.ts`: tenant-scoped academic setup, term enrolments, learner roster, attendance writes and paginated history reads.
+- `index.ts`: public exports for the attendance feature.
+
+## Register capabilities
+
+- Select academic year, term, class, date and session.
+- Record present, absent, late, excused, sick and permission statuses.
+- Capture arrival time and remarks/reasons.
+- Search the class list and review status totals before saving.
+- Separate school-day, morning winter and evening prep sessions. Winter and prep registers include boarders only.
+- Dates are constrained to the selected term.
+- Closed terms are read-only in the interface and are independently protected by the database trigger.
+
+## History and summaries
+
+- Weekly, monthly and full-term history filters.
+- Per-period totals and an attendance rate based only on recorded entries. Unrecorded calendar dates are not incorrectly counted as absences.
+- Daily breakdown of present, absent, late, excused and other statuses.
+- History is loaded for learners enrolled in the selected class and term, including historical enrolments, and paginated to avoid the Supabase row cap.
 
 ## Existing database model
 
-- `student_attendance_records` stores learner, school, date, session, status, arrival time, remarks and recorder.
+- `student_attendance_records` stores school, learner, date, session, status, arrival time, remarks, demo-data flag and recorder.
 - Unique attendance identity is school + learner + date + session.
-- `school_student_enrolments`, `students` and `persons` provide the class roster and learner identity.
-- Supported sessions are `school_day`, `winter` and `prep`; winter and prep registers include boarders only.
-- Existing RLS policies govern who may read, record and update attendance.
-- The database trigger `guard_attendance_for_closed_terms` rejects writes to dates within closed terms. The UI reflects this lock but does not replace database enforcement.
+- `school_student_enrolments`, `students` and `persons` provide class membership and learner identity.
+- Supported session values are `school_day`, `winter` and `prep`.
+- Existing RLS policies govern reading, recording and updating attendance.
+- The database trigger `guard_attendance_for_closed_terms` rejects inserts, updates and deletes for dates within closed terms.
 
 ## Architecture rules
 
 - Use the central Supabase project and authenticated user identity.
-- Scope every query and write by the active `school_id`; resolve class membership through active term enrolments.
+- Scope every query and write by the active `school_id`; resolve class membership through term enrolments.
 - Do not add duplicate attendance tables, a separate Worker, or another database.
-- Preserve existing routes, shared theme and compatibility imports.
-- Future attendance history/reporting must respect the same term-closure rule.
+- Preserve existing routes, shared theme, role permissions and compatibility imports.
+- Attendance permissions in the dashboard align with the existing database insert policy.

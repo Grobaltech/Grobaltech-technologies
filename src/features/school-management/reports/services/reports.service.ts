@@ -67,7 +67,9 @@ export async function loadSchoolReports(schoolId:string,yearId:string,termId:str
  const filteredAttendance=(attendance.data||[]).filter(a=>!classId||enrollmentRows.some(e=>e.student_id===a.student_id))
  const totalAttendance=filteredAttendance.length,present=filteredAttendance.filter(a=>a.status==='present'||a.status==='late').length,absent=filteredAttendance.filter(a=>a.status==='absent').length,late=filteredAttendance.filter(a=>a.status==='late').length
  const byClass=setup.classes.filter(c=>!classId||c.id===classId).map(c=>{const rows=learnerResults.filter(l=>l.class_id===c.id);const withMarks=rows.filter(l=>l.assessments>0);return {class_id:c.id,class_name:c.name,learners:rows.length,average:withMarks.length?withMarks.reduce((s,l)=>s+l.average,0)/withMarks.length:0,pass_rate:withMarks.length?withMarks.filter(l=>l.average>=50).length/withMarks.length*100:0}})
- const feeRows=feeAssessments.data||[],paymentRows=(payments.data||[]).filter(p=>!classId||feeRows.some(f=>f.student_id&&enrollmentRows.some(e=>e.student_id===f.student_id)))
+ const feeRows=feeAssessments.data||[]
+ const allowedAssessmentIds=new Set(feeRows.filter(f=>!classId||enrollmentRows.some(e=>e.student_id===f.student_id)).map(f=>f.id))
+ const paymentRows=(payments.data||[]).filter(p=>allowedAssessmentIds.has(p.assessment_id))
  const assessed=feeRows.filter(f=>!classId||enrollmentRows.some(e=>e.student_id===f.student_id)).reduce((s,x)=>s+Number(x.amount),0)
  const collected=paymentRows.reduce((s,x)=>s+Number(x.amount),0)
  const expenseRows=expenses.data||[]

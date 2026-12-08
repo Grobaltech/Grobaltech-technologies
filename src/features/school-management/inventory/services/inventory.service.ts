@@ -38,20 +38,6 @@ export async function createInventoryAsset(schoolId:string,x:{asset_code:string;
 export async function createInventoryMaintenance(schoolId:string,x:{asset_id:string;maintenance_date:string;maintenance_type:string;description:string;provider:string;cost:number;next_due_on:string;status:string}){const {data:user}=await supabase.auth.getUser();const {error}=await supabase.from('school_inventory_asset_maintenance').insert({...x,school_id:schoolId,provider:x.provider.trim()||null,next_due_on:x.next_due_on||null,recorded_by:user.user?.id||null});if(error)throw error}
 
 export async function receiveInventoryPurchaseRequest(schoolId:string,requestId:string,storeId:string){
- const {data:request,error:requestError}=await supabase.from('school_inventory_purchase_requests').select('request_code,status').eq('school_id',schoolId).eq('id',requestId).single()
- if(requestError)throw requestError
- if(!['approved','partially_received'].includes(request.status))throw new Error('Only approved purchase requests can be received.')
- const {data:lines,error:linesError}=await supabase.from('school_inventory_purchase_request_items').select('id,item_id,quantity,quantity_received,estimated_unit_cost').eq('school_id',schoolId).eq('request_id',requestId)
- if(linesError)throw linesError
- const {data:user}=await supabase.auth.getUser()
- for(const line of lines||[]){
-  const remaining=Number(line.quantity)-Number(line.quantity_received||0)
-  if(remaining<=0)continue
-  const {error:movementError}=await supabase.from('school_inventory_movements').insert({school_id:schoolId,item_id:line.item_id,store_id:storeId,movement_type:'receipt',quantity:remaining,unit_cost:line.estimated_unit_cost||0,movement_date:new Date().toISOString().slice(0,10),reference_number:request.request_code,purchase_request_id:requestId,notes:'Received against approved purchase request',recorded_by:user.user?.id||null})
-  if(movementError)throw movementError
-  const {error:updateLineError}=await supabase.from('school_inventory_purchase_request_items').update({quantity_received:Number(line.quantity)}).eq('school_id',schoolId).eq('id',line.id)
-  if(updateLineError)throw updateLineError
- }
- const {error:finishError}=await supabase.from('school_inventory_purchase_requests').update({status:'received',received_by:user.user?.id||null,received_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('school_id',schoolId).eq('id',requestId)
- if(finishError)throw finishError
+ const {error}=await supabase.rpc('school_inventory_receive_purchase_request',{p_school_id:schoolId,p_request_id:requestId,p_store_id:storeId})
+ if(error)throw error
 }

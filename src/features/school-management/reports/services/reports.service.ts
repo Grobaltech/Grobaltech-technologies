@@ -36,7 +36,7 @@ export async function loadSchoolReports(schoolId:string,yearId:string,termId:str
   supabase.from('school_assessments').select('id,class_id,subject_id,title,max_score,weight,status').eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId),
   supabase.from('student_attendance_records').select('student_id,attendance_date,status').eq('school_id',schoolId).gte('attendance_date',fromDate).lte('attendance_date',toDate),
   supabase.from('school_fee_assessments').select('id,student_id,amount,currency_code,status').eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId),
-  supabase.from('school_fee_payments').select('amount,currency_code,paid_on').eq('school_id',schoolId).gte('paid_on',fromDate).lte('paid_on',toDate),
+  supabase.from('school_fee_payments').select('assessment_id,amount,currency_code,paid_on').eq('school_id',schoolId).gte('paid_on',fromDate).lte('paid_on',toDate),
   supabase.from('school_expenses').select('amount,currency_code,expense_date').eq('school_id',schoolId).gte('expense_date',fromDate).lte('expense_date',toDate),
   supabase.from('school_staff_appointments').select('job_title,status').eq('school_id',schoolId),
   supabase.from('school_inventory_items').select('id').eq('school_id',schoolId).eq('active',true),

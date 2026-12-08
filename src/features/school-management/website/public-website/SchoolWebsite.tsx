@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { CSSProperties } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCartShopping, faBookOpen, faHeadset, faArrowUp } from '@fortawesome/free-solid-svg-icons'
@@ -11,6 +10,7 @@ import SectionContent from './page-sections/SectionContent'
 import HeaderNavigation from './header-navigation/HeaderNavigation'
 import Hero from './hero/Hero'
 import Footer from './footer/Footer'
+import { buildSchoolNameStyle, buildSchoolThemeStyle, resolveDisplayedSchoolName, resolveHeaderIdentity } from '../website-studio/theme-branding/themeBranding'
 
 type School={id:string;name:string;slug:string;country:string;district:string|null;address:string|null;contact_phone:string|null;contact_email:string|null}
 type Brand={logo_url:string|null;primary_color:string;secondary_color:string;accent_color:string;font_family:string;corner_style:string}
@@ -73,12 +73,12 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
  if(loading)return <main className="grid min-h-screen place-items-center bg-orange-50 text-slate-500"><div className="text-center"><div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-orange-200 border-t-orange-500"/><p className="text-sm font-bold">Preparing a little world of discovery…</p></div></main>
  if(!school)return <main className="grid min-h-screen place-items-center p-6 text-center"><div><h1 className="text-2xl font-extrabold">School website unavailable</h1><p className="mt-2 text-sm text-slate-500">This school website is not published or is currently unavailable.</p><Link to="/" className="mt-5 inline-block font-bold text-blue-600">Visit Grobaltech Technologies</Link></div></main>
  const heroSlides:WebsiteItem[]=hero?.items?.length?hero.items:hero?[{id:hero.id,title:hero.title,subtitle:hero.eyebrow,body:hero.body,imageUrl:hero.imageUrl,meta:'',price:'',buttonText:hero.buttonText,buttonUrl:hero.buttonUrl}]:[]
- const schoolStyle={'--school-primary':brand.primary_color,'--school-secondary':brand.secondary_color,'--school-accent':brand.accent_color,fontFamily:brand.font_family} as CSSProperties
+ const schoolStyle=buildSchoolThemeStyle(brand)
  const headerButton=headerSection?.buttonText||'Apply today'
- const headerIdentity=(websiteSettings.theme_settings.header_identity||{}) as {mode?:'full'|'custom'|'logo';displayName?:string;tagline?:string;fontSize?:number;maxWidth?:number}
- const displayedSchoolName=headerIdentity.mode==='logo'?'':headerIdentity.mode==='custom'?(headerIdentity.displayName?.trim()||school.name):school.name
+ const headerIdentity=resolveHeaderIdentity(websiteSettings.theme_settings)
+ const displayedSchoolName=resolveDisplayedSchoolName(headerIdentity,school.name)
  const schoolTagline=headerIdentity.tagline||'Learning • Growing • Thriving'
- const nameStyle={fontSize:headerIdentity.fontSize||19,maxWidth:headerIdentity.maxWidth||190,color:brand.secondary_color} as CSSProperties
+ const nameStyle=buildSchoolNameStyle(headerIdentity,brand)
  return <div data-school-theme={websiteSettings.theme_id} className="min-h-screen overflow-hidden bg-white text-slate-900" style={schoolStyle}>
   {previewMode&&<div className="sticky top-0 z-[60] flex flex-wrap items-center justify-between gap-3 bg-slate-950 px-4 py-2.5 text-xs text-white shadow-lg sm:px-6"><span><strong className="mr-2 rounded-full bg-amber-300 px-2 py-1 text-[9px] font-black uppercase tracking-wider text-slate-950">Private preview</strong>Showing the latest saved website content. Only authorised school users can view this preview.</span><Link to={`/schools/dashboard?schoolId=${school.id}`} className="font-extrabold text-amber-300 hover:text-white">Back to website editor →</Link></div>}
   {topbar&&<div className="px-5 py-2.5 text-xs font-bold text-white sm:px-8" style={{background:brand.secondary_color}}><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2"><span>{topbar.title}</span><div className="flex flex-wrap gap-4"><span>{school.contact_phone}</span><span>{school.contact_email}</span><span>{topbar.body}</span></div></div></div>}

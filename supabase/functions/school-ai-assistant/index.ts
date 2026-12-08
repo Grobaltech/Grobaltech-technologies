@@ -55,6 +55,7 @@ Deno.serve(async (req: Request) => {
     let publicKnowledge = "";
     let contactDetails = "";
     let academicOptions = "";
+    let schoolMetrics = "";
 
     if (isPublic) {
       const slug = String(body.school_slug || "").trim().toLowerCase();
@@ -121,6 +122,59 @@ Deno.serve(async (req: Request) => {
       }
       schoolName = school.name;
 
+      if (capability === "school-analyst") {
+        const [students, classes, staff, attendance, marks, assessments, feeAssessments, feePayments, expenses] = await Promise.all([
+          admin.from("students").select("id", { count: "exact", head: true }).eq("school_id", schoolId),
+          admin.from("classes").select("id", { count: "exact", head: true }).eq("school_id", schoolId),
+          admin.from("school_staff_appointments").select("id", { count: "exact", head: true }).eq("school_id", schoolId).eq("status", "active"),
+          admin.from("student_attendance_records").select("status").eq("school_id", schoolId).limit(10000),
+          admin.from("school_assessment_marks").select("score,assessment_id").eq("school_id", schoolId).limit(10000),
+          admin.from("school_assessments").select("id,max_score").eq("school_id", schoolId).limit(5000),
+          admin.from("school_fee_assessments").select("amount").eq("school_id", schoolId).limit(10000),
+          admin.from("school_fee_payments").select("amount").eq("school_id", schoolId).limit(10000),
+          admin.from("school_expenses").select("amount,currency_code").eq("school_id", schoolId).limit(10000),
+        ]);
+        const attendanceRows = attendance.data || [];
+        const attended = attendanceRows.filter((row: any) => ["present", "late"].includes(row.status)).length;
+        const assessmentMap = new Map((assessments.data || []).map((row: any) => [row.id, Number(row.max_score || 0)]));
+        const percentages = (marks.data || []).map((row: any) => { const max = assessmentMap.get(row.assessment_id) || 0; return max > 0 ? Number(row.score) / max * 100 : null; }).filter((value: number | null): value is number => value !== null);
+        const sum = (rows: any[]) => rows.reduce((total, row) => total + Number(row.amount || 0), 0);
+        schoolMetrics = JSON.stringify({
+          learner_count: students.count || 0, class_count: classes.count || 0, active_staff_appointments: staff.count || 0,
+          attendance_records: attendanceRows.length, attendance_present_or_late: attended,
+          attendance_rate_percent: attendanceRows.length ? Number((attended / attendanceRows.length * 100).toFixed(1)) : null,
+          assessment_marks_count: percentages.length, mean_mark_percent: percentages.length ? Number((percentages.reduce((a, b) => a + b, 0) / percentages.length).toFixed(1)) : null,
+          fees_assessed_total: sum(feeAssessments.data || []), fees_collected_total: sum(feePayments.data || []),
+          expenses_total: sum(expenses.data || []), finance_currency_codes: [...new Set((expenses.data || []).map((row: any) => row.currency_code).filter(Boolean))],
+          limitations: "Aggregates across currently available school records; no individual learner or staff identities included. Fee and expense totals are not a reconciled ledger.",
+        });
+      }
+
+      if (capability === "early-warning") {
+        const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        const { data: records } = await admin.from("student_attendance_records")
+          .select("student_id,status,attendance_date").eq("school_id", schoolId).gte("attendance_date", since).order("attendance_date", { ascending: false }).limit(10000);
+        const grouped = new Map<string, { total: number; absent: number; attended: number; latest: string }>();
+        for (const row of records || []) {
+          const current = grouped.get(row.student_id) || { total: 0, absent: 0, attended: 0, latest: row.attendance_date };
+          current.total += 1;
+          if (row.status === "absent") current.absent += 1;
+          if (["present", "late"].includes(row.status)) current.attended += 1;
+          if (row.attendance_date > current.latest) current.latest = row.attendance_date;
+          grouped.set(row.student_id, current);
+        }
+        let index = 0;
+        const anonymousIndicators = [...grouped.values()].map((row) => {
+          index += 1;
+          const rate = row.total ? Number((row.attended / row.total * 100).toFixed(1)) : 0;
+          return { learner_label: "Learner " + String(index).padStart(3, "0"), attendance_records_30_days: row.total, absences_30_days: row.absent, attendance_rate_percent: rate, latest_record_date: row.latest, review_signal: row.total >= 5 && (row.absent >= 3 || rate < 80) };
+        }).filter((row) => row.review_signal).slice(0, 100);
+        schoolMetrics = JSON.stringify({ period_start: since, period_days: 30, learners_with_attendance_records: grouped.size, learners_for_supportive_human_review: anonymousIndicators,
+          method: "An illustrative screening signal only: at least five records and either three or more absences or attendance below 80%. It is not a school policy, diagnosis or disciplinary finding.",
+          privacy: "Learners are represented by temporary labels. No learner names, admission numbers, guardian details or student IDs are sent to the model."
+        });
+      }
+
       if (capability === "o-level-subject-advisor") {
         const { data: offerings } = await admin.from("school_subject_offerings")
           .select("subject_id").eq("school_id", schoolId).eq("cycle_code", "o_level").eq("enabled", true);
@@ -174,6 +228,7 @@ Deno.serve(async (req: Request) => {
       `You are assisting ${schoolName}.`,
       isPublic ? `Approved public school information (published website content only):\n${publicKnowledge}\n${contactDetails}` : `The current user's authorised school role is "${actorRole}".`,
       academicOptions ? "School-configured academic subjects and combinations (authoritative options for this school):\n" + academicOptions : "",
+      schoolMetrics ? "Aggregated school indicators or anonymised attendance support indicators (computed from this school only):\n" + schoolMetrics : "",
       "Do not claim to have queried school databases, records or the internet.",
       "Protect privacy. Never ask for passwords, national IDs or unnecessary personal information.",
       "Be clear, practical and concise. If a fact is not known, say so rather than guessing.",

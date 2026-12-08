@@ -24,6 +24,7 @@ import SchoolCommunications from '../communications/SchoolCommunications'
 import SchoolReports from '../reports/SchoolReports'
 import SchoolAIHub from '../ai/SchoolAIHub'
 import SchoolEmblemUpload from './SchoolEmblemUpload'
+import SchoolOperationalSettings from '../settings/SchoolOperationalSettings'
 
 type School = { id: string; name: string; slug: string; status: string }
 type Membership = { school_id: string; role: string; school: School | null }
@@ -287,7 +288,7 @@ export default function SchoolDashboard({ portalType }: { portalType?: SchoolPor
         {section==='communications'&&<SchoolCommunications schoolId={schoolId} primaryColor={brand.primary_color} canManage={platformAdminMode||roles.some(role=>['owner','admin','school_director','headteacher','secretary','assistant_secretary'].includes(role))}/>}
         {section==='reports'&&<SchoolReports schoolId={schoolId} primaryColor={brand.primary_color} canViewFinance={platformAdminMode||roles.some(role=>['owner','admin','school_director','headteacher','bursar','assistant_bursar'].includes(role))}/> }
         {section==='ai'&&<SchoolAIHub schoolId={schoolId} schoolName={activeSchool.name} role={selectedRole||'owner'} primaryColor={brand.primary_color}/ >}
-        {section==='settings'&&<section className={panelClass}><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--school-primary)]/10 text-[var(--school-primary)]"><Settings2 size={23}/></div><h2 className={`${headingClass} mt-4`}>School settings</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Review the tenant's current configuration and website address.</p><div className="mt-5 grid gap-3 sm:grid-cols-2"><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-400">School name</p><p className="mt-1 font-bold">{activeSchool.name}</p></div><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-400">Tenant status</p><p className="mt-1 font-bold capitalize">{activeSchool.status.replaceAll('_',' ')}</p></div><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-400">School URL</p><Link className="mt-1 break-all font-bold text-[var(--school-primary)]" to={`/schools/${activeSchool.slug}`}>{window.location.origin}/schools/{activeSchool.slug}</Link></div><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-slate-400">Access profile</p><p className="mt-1 font-bold">{platformAdminMode?'Grobaltech Super Administrator':roles.map(r=>roleNames[r]||r).join(', ')}</p></div></div></section>}
+        {section==='settings'&&<SchoolOperationalSettings schoolId={schoolId} schoolName={activeSchool.name} schoolSlug={activeSchool.slug} primaryColor={brand.primary_color}/ >}
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 py-5 text-[11px] text-slate-400"><span>Powered by Grobaltech Technologies</span><span className="flex items-center gap-1"><ShieldCheck size={13}/> Your school's data stays in its own workspace</span></footer>
       </div>
     </main>

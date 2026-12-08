@@ -33,7 +33,7 @@ create table public.school_library_books (
   constraint school_library_books_school_id_category_id_fkey
     foreign key (school_id,category_id)
     references public.school_library_categories(school_id,id)
-    on delete set null (category_id)
+    on delete set null
 );
 create table public.school_library_copies (
   id uuid primary key default gen_random_uuid(),

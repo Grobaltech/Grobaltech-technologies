@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { ArrowUp, Bot, LoaderCircle, MessageCircle, Send, X } from 'lucide-react'
-import { supabase } from '../../../lib/supabase'
+import { ArrowUp, Bot, LoaderCircle, MessageCircle, X } from 'lucide-react'
+import { supabase } from '../../../../lib/supabase'
 
 type Message = { role:'user'|'assistant'; content:string }
 

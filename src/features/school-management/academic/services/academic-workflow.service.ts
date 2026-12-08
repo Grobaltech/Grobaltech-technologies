@@ -70,13 +70,5 @@ export async function createLearnerPhotoSignedUrl(path:string){
  return data?.signedUrl||''
 }
 
-export async function saveAcademicTermReport(payload:Record<string,any>){
- const result=await supabase.from('school_term_reports').upsert(payload,{onConflict:'school_id,student_id,term_id'}).select('id,student_id,term_id,report_number,qr_token,status,class_teacher_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,results_snapshot,overall_percentage,overall_grade,published_at,learner_snapshot,school_snapshot,attendance_snapshot,competency_snapshot').single()
- if(result.error)throw result.error
- return result.data
-}
 
-export async function publishSchoolAssessment(schoolId:string,assessmentId:string){
- const {error}=await supabase.from('school_assessments').update({status:'published'}).eq('id',assessmentId).eq('school_id',schoolId)
- if(error)throw error
-}
+export { saveAcademicTermReport, publishSchoolAssessment } from '../../examinations/services/examinations.service'

@@ -70,7 +70,7 @@ Deno.serve(async (req: Request) => {
       ].filter(Boolean).join("\n");
       const { data: pages } = await admin.from("school_website_pages")
         .select("published_title,published_slug,published_content")
-        .eq("school_id", school.id).not("published_slug", "is", null).order("sort_order").limit(25);
+        .eq("school_id", school.id).eq("status", "published").not("published_slug", "is", null).order("sort_order").limit(25);
       publicKnowledge = JSON.stringify((pages || []).map((page: any) => ({
         title: page.published_title,
         slug: page.published_slug,

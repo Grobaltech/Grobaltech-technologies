@@ -11,7 +11,9 @@ type Enrolment={student_id:string;roll_number:string|null;status:string;class_id
 type Mark={id:string;student_id:string;score:number;remarks:string|null;assessment_id:string;title:string;type:string;date:string|null;maxScore:number}
 type Observation={id:string;student_id:string;competency:string;observation:string;progress_level:string;observed_on:string}
 
-export default function SchoolPortal(){
+export type LearnerPortalAudience = 'student' | 'parent' | 'auto'
+
+export default function SchoolPortal({ audience = 'auto' }: { audience?: LearnerPortalAudience }){
  const navigate=useNavigate()
  const [params]=useSearchParams()
  const schoolId=params.get('schoolId')||''
@@ -39,9 +41,9 @@ export default function SchoolPortal(){
   if(!alive)return
   if(ownStudents.error||guardians.error){setError('We could not verify your school portal profile. Please contact the school office.');setLoading(false);return}
   const guardianRows=guardians.data||[]
-  setIsParent(guardianRows.length>0)
-  let studentRows=(ownStudents.data||[]) as any[]
-  if(guardianRows.length){
+  setIsParent(audience === 'parent' ? true : audience === 'student' ? false : guardianRows.length>0)
+  let studentRows=(audience === 'parent' ? [] : (ownStudents.data||[])) as any[]
+  if(guardianRows.length && audience !== 'student'){
    const links=await supabase.from('student_guardians').select('student_id,relationship').in('guardian_id',guardianRows.map(g=>g.id))
    if(links.error){setError('We could not load the children linked to this account.');setLoading(false);return}
    const ids=[...new Set((links.data||[]).map(x=>x.student_id))]

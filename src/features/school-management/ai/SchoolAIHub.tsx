@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { AlertCircle, ArrowUp, BookOpen, BrainCircuit, ChartNoAxesCombined, GraduationCap, Lightbulb, LoaderCircle, ShieldCheck, Sparkles, Users } from 'lucide-react'
+import { AlertCircle, ArrowUp, BookOpen, BrainCircuit, ChartNoAxesCombined, GraduationCap, Lightbulb, LoaderCircle, ShieldCheck, Sparkles, Star, Users } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 import SchoolAIKnowledgeManager from './SchoolAIKnowledgeManager'
 
@@ -35,14 +35,28 @@ export default function SchoolAIHub({ schoolId, schoolName, role, primaryColor }
   const [input,setInput] = useState('')
   const [sending,setSending] = useState(false)
   const [error,setError] = useState('')
+  const [feedbackSending,setFeedbackSending] = useState(false)
+  const [feedbackGiven,setFeedbackGiven] = useState(false)
   const active = allowed.find(item=>item.id===activeId) || allowed[0]
+
+  async function rateLastAnswer(rating:number) {
+    if(feedbackSending||feedbackGiven||!active)return
+    setFeedbackSending(true);setError('')
+    try {
+      const {data,error:invokeError}=await supabase.functions.invoke('school-ai-knowledge',{body:{action:'feedback',scope_type:'school',school_id:schoolId,capability:active.id,rating}})
+      if(invokeError)throw new Error(invokeError.message)
+      if(data?.error)throw new Error(data.error)
+      setFeedbackGiven(true)
+    } catch(err) { setError(err instanceof Error?err.message:'Unable to save feedback.') }
+    finally { setFeedbackSending(false) }
+  }
 
   async function send(text = input) {
     const question=text.trim()
     if(!question||!active||sending)return
     setError('')
     const next=[...messages,{role:'user' as const,content:question}]
-    setMessages(next);setInput('');setSending(true)
+    setMessages(next);setInput('');setSending(true);setFeedbackGiven(false)
     try {
       const {data,error:invokeError}=await supabase.functions.invoke('school-ai-assistant',{body:{school_id:schoolId,capability:active.id,message:question,history:messages.slice(-8)}})
       if(invokeError)throw new Error(invokeError.message || 'The AI service could not be reached.')
@@ -59,13 +73,13 @@ export default function SchoolAIHub({ schoolId, schoolName, role, primaryColor }
   return <div>{leadership.includes(role)&&<SchoolAIKnowledgeManager schoolId={schoolId} primaryColor={primaryColor}/>}<div className="grid gap-5 xl:grid-cols-[280px_minmax(0,1fr)]">
     <aside className="rounded-3xl border border-slate-200 bg-white p-4">
       <div className="mb-4 flex items-center gap-3 px-2 py-2"><span className="grid h-11 w-11 place-items-center rounded-2xl text-white" style={{background:primaryColor}}><BrainCircuit size={22}/></span><div><h2 className="font-extrabold">School AI</h2><p className="text-xs text-slate-500">Assistive tools for {schoolName}</p></div></div>
-      <div className="space-y-2">{allowed.map(item=>{const Icon=item.icon;return <button key={item.id} onClick={()=>{setActiveId(item.id);setMessages([]);setError('')}} className={'flex w-full items-start gap-3 rounded-2xl p-3 text-left transition '+(active?.id===item.id?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-50')}><Icon size={18} className="mt-0.5 shrink-0"/><span><strong className="block text-sm">{item.title}</strong><small className={'mt-1 block leading-5 '+(active?.id===item.id?'text-white/65':'text-slate-400')}>{item.description}</small></span></button>})}</div>
+      <div className="space-y-2">{allowed.map(item=>{const Icon=item.icon;return <button key={item.id} onClick={()=>{setActiveId(item.id);setMessages([]);setError('');setFeedbackGiven(false)}} className={'flex w-full items-start gap-3 rounded-2xl p-3 text-left transition '+(active?.id===item.id?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-50')}><Icon size={18} className="mt-0.5 shrink-0"/><span><strong className="block text-sm">{item.title}</strong><small className={'mt-1 block leading-5 '+(active?.id===item.id?'text-white/65':'text-slate-400')}>{item.description}</small></span></button>})}</div>
     </aside>
     <section className="flex min-h-[620px] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
       <header className="border-b border-slate-100 p-5 sm:p-6"><div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl" style={{background:primaryColor+'18',color:primaryColor}}><Sparkles size={20}/></span><div><h2 className="text-lg font-extrabold">{active?.title}</h2><p className="text-xs text-slate-500">{active?.description}</p></div></div><p className="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">AI-generated guidance may be incomplete. Verify important information and retain human responsibility for school decisions.</p></header>
       <div className="flex-1 space-y-4 overflow-y-auto bg-slate-50/70 p-4 sm:p-6">
         {!messages.length&&<div className="mx-auto max-w-xl py-10 text-center"><BrainCircuit className="mx-auto text-slate-300" size={42}/><h3 className="mt-4 text-xl font-extrabold text-slate-800">How can I help?</h3><p className="mt-2 text-sm text-slate-500">Ask a question or start with one of these suggestions.</p><div className="mt-6 grid gap-2 sm:grid-cols-2">{active?.examples.map(example=><button key={example} onClick={()=>void send(example)} className="rounded-2xl border border-slate-200 bg-white p-3 text-left text-sm font-semibold text-slate-600 transition hover:border-slate-400">{example}</button>)}</div></div>}
-        {messages.map((message,index)=><div key={index} className={'flex '+(message.role==='user'?'justify-end':'justify-start')}><div className={'max-w-[88%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-7 '+(message.role==='user'?'rounded-br-md text-white':'rounded-bl-md border border-slate-200 bg-white text-slate-700 shadow-sm')} style={message.role==='user'?{background:primaryColor}:undefined}>{message.content}</div></div>)}
+        {messages.map((message,index)=><div key={index} className={'flex '+(message.role==='user'?'justify-end':'justify-start')}><div className="max-w-[88%]"><div className={'whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-7 '+(message.role==='user'?'rounded-br-md text-white':'rounded-bl-md border border-slate-200 bg-white text-slate-700 shadow-sm')} style={message.role==='user'?{background:primaryColor}:undefined}>{message.content}</div>{message.role==='assistant'&&index===messages.length-1&&<div className="mt-2 flex items-center gap-2 px-1 text-[11px] text-slate-400"><span>{feedbackGiven?'Thanks for your feedback':feedbackSending?'Saving feedback…':'Rate this answer'}</span>{!feedbackGiven&&[1,2,3,4,5].map(rating=><button key={rating} type="button" disabled={feedbackSending} onClick={()=>void rateLastAnswer(rating)} className="rounded-md p-1 text-slate-400 transition hover:bg-amber-50 hover:text-amber-500 disabled:opacity-40" aria-label={'Rate answer '+rating+' out of 5'}><Star size={14}/></button>)}</div>}</div></div>)}
         {sending&&<div className="flex items-center gap-2 text-sm text-slate-500"><LoaderCircle className="animate-spin" size={16}/> Thinking…</div>}
         {error&&<div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"><AlertCircle size={17} className="mt-0.5 shrink-0"/>{error}</div>}
       </div>

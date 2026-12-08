@@ -13,11 +13,11 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const roleAccess: Record<string, string[]> = {
   "school-analyst": ["owner", "school_director", "admin", "headteacher"],
   "teaching-assistant": ["owner", "school_director", "admin", "headteacher", "deputy_headteacher", "director_of_studies", "assistant_director_of_studies", "class_teacher", "subject_teacher", "teacher", "general_teacher"],
-  "learning-assistant": ["owner", "school_director", "admin", "headteacher", "deputy_headteacher", "director_of_studies", "assistant_director_of_studies", "class_teacher", "subject_teacher", "teacher", "general_teacher"],
+  "learning-assistant": ["owner", "school_director", "admin", "headteacher", "deputy_headteacher", "director_of_studies", "assistant_director_of_studies", "class_teacher", "subject_teacher", "teacher", "general_teacher", "student", "guardian"],
   "administration-assistant": ["owner", "school_director", "admin", "headteacher", "secretary", "assistant_secretary", "registrar"],
   "early-warning": ["owner", "school_director", "admin", "headteacher", "deputy_headteacher", "director_of_studies", "assistant_director_of_studies"],
-  "o-level-subject-advisor": ["owner", "school_director", "admin", "headteacher", "deputy_headteacher", "director_of_studies", "assistant_director_of_studies"],
-  "a-level-combination-assistant": ["owner", "school_director", "admin", "headteacher", "deputy_headteacher", "director_of_studies", "assistant_director_of_studies"],
+  "o-level-subject-advisor": ["owner", "school_director", "admin", "headteacher", "deputy_headteacher", "director_of_studies", "assistant_director_of_studies", "student", "guardian"],
+  "a-level-combination-assistant": ["owner", "school_director", "admin", "headteacher", "deputy_headteacher", "director_of_studies", "assistant_director_of_studies", "student", "guardian"],
 };
 
 const capabilityInstructions: Record<string, string> = {
@@ -96,8 +96,27 @@ Deno.serve(async (req: Request) => {
       const { data: membership } = await admin.from("school_members")
         .select("role,active").eq("school_id", schoolId).eq("user_id", actorId).maybeSingle();
       actorRole = membership?.active ? String(membership.role || "") : "";
+      if (!actorRole && !isSuperAdmin && ["learning-assistant", "o-level-subject-advisor", "a-level-combination-assistant"].includes(capability)) {
+        const { data: ownStudent } = await admin.from("students").select("id")
+          .eq("school_id", schoolId).eq("auth_user_id", actorId).maybeSingle();
+        if (ownStudent) actorRole = "student";
+        else {
+          const { data: guardianRows } = await admin.from("guardians").select("id")
+            .eq("school_id", schoolId).eq("auth_user_id", actorId);
+          const guardianIds = (guardianRows || []).map((row: any) => row.id);
+          if (guardianIds.length) {
+            const { data: links } = await admin.from("student_guardians").select("student_id").in("guardian_id", guardianIds);
+            const studentIds = [...new Set((links || []).map((row: any) => row.student_id))];
+            if (studentIds.length) {
+              const { data: linkedStudent } = await admin.from("students").select("id")
+                .eq("school_id", schoolId).in("id", studentIds).limit(1).maybeSingle();
+              if (linkedStudent) actorRole = "guardian";
+            }
+          }
+        }
+      }
       if (!isSuperAdmin && (!actorRole || !roleAccess[capability].includes(actorRole))) {
-        return json({ error: "Your active school role is not permitted to use this AI capability." }, 403);
+        return json({ error: "Your active school role or learner/guardian link is not permitted to use this AI capability." }, 403);
       }
       schoolName = school.name;
     }

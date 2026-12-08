@@ -80,7 +80,7 @@ const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; role
   { id:'inventory', label:'Inventory & assets', icon:Boxes, roles:[...leadership,'storekeeper','procurement_officer','asset_manager'] },
   { id:'communications', label:'Communications', icon:MessageSquare, roles:[...academics,'bursar','assistant_bursar','librarian','assistant_librarian','boarding_master','assistant_boarding_master','transport_manager','driver','transport_attendant','storekeeper','procurement_officer','asset_manager','catering','sports','staff'] },
   { id:'reports', label:'Reports & analytics', icon:FileBarChart, roles:[...academicLeaders,'registrar','secretary','assistant_secretary','bursar','assistant_bursar'] },
-  { id:'ai', label:'AI assistants', icon:BrainCircuit, roles:[...academics,'bursar','assistant_bursar','librarian','assistant_librarian','boarding_master','assistant_boarding_master','transport_manager','driver','transport_attendant','storekeeper','procurement_officer','asset_manager','catering','sports','staff'] },
+  { id:'ai', label:'AI assistants', icon:BrainCircuit, roles:academics },
   { id:'prefects', label:'Prefects', icon:UserRoundCheck, roles:academicLeaders },
   { id:'finance', label:'Fees & finance', icon:Wallet, roles:finance },
   { id:'themes', label:'Website themes', icon:Sparkles, roles:leadership },

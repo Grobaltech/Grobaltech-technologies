@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useMemo,useState} from 'react'
+import type {ReactNode} from 'react'
 import {Activity,BookOpen,Boxes,CalendarDays,Download,FileBarChart,Printer,RefreshCw,Users,Wallet} from 'lucide-react'
 import {loadSchoolReportSetup,loadSchoolReports} from './services/reports.service'
 import type {ReportClass,ReportTerm,ReportYear,SchoolReportsData} from './services/reports.service'
@@ -22,7 +23,7 @@ export default function SchoolReports({schoolId,primaryColor,canViewFinance}:Pro
  const exportAcademic=()=>data&&downloadCsv('school-academic-performance.csv',data.academic.learners.map(x=>({'Admission No.':x.admission_no,Learner:x.learner_name,Class:x.class_name,'Average %':x.average.toFixed(1),Assessments:x.assessments,'Attendance %':x.attendance_rate.toFixed(1)})))
  const exportOverview=()=>data&&downloadCsv('school-summary-report.csv',[{AcademicYear:years.find(y=>y.id===yearId)?.name||'',Term:termOptions.find(t=>t.id===termId)?.number||'',Enrolment:data.enrolment.total,Boarders:data.enrolment.boarders,Day:data.enrolment.day,AttendanceRate:pct(data.attendance.rate),AcademicAverage:pct(data.academic.average),PassRate:pct(data.academic.passRate),...(canViewFinance?{FeesAssessed:data.finance.assessed,FeesCollected:data.finance.collected,Outstanding:data.finance.outstanding,Expenses:data.finance.expenses}:{})}])
  const card='rounded-3xl border border-slate-200 bg-white p-5 shadow-sm'
- const stat=(label:string,value:string,sub:string,icon:React.ReactNode)=><div className="rounded-2xl border border-slate-100 bg-white p-4"><div className="flex items-center justify-between gap-2"><p className="text-xs font-bold text-slate-500">{label}</p><span className="text-slate-400">{icon}</span></div><p className="mt-2 text-2xl font-black tracking-tight text-slate-900">{value}</p><p className="mt-1 text-xs text-slate-500">{sub}</p></div>
+ const stat=(label:string,value:string,sub:string,icon:ReactNode)=><div className="rounded-2xl border border-slate-100 bg-white p-4"><div className="flex items-center justify-between gap-2"><p className="text-xs font-bold text-slate-500">{label}</p><span className="text-slate-400">{icon}</span></div><p className="mt-2 text-2xl font-black tracking-tight text-slate-900">{value}</p><p className="mt-1 text-xs text-slate-500">{sub}</p></div>
  const tableHead='px-3 py-3 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-500'
  const tableCell='px-3 py-3 text-sm text-slate-700'
  return <div className="space-y-5">

@@ -2,7 +2,6 @@ import { Sparkles } from 'lucide-react'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import { Autoplay, EffectFade, EffectCube, EffectCoverflow, EffectFlip, EffectCreative, Navigation, Pagination } from 'swiper/modules'
 import type { WebsiteItem, WebsiteSection } from '../../website-studio/section-builder/sectionModel'
-import type { CSSProperties } from 'react'
 import { ActionLink } from '../page-sections/SectionContent'
 
 type Brand={primary_color:string;secondary_color:string;accent_color:string}

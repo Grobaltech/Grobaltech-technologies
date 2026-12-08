@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { ArrowRight, CheckCircle2, ChevronDown, Clock3, Mail, MapPin, Phone, Quote } from 'lucide-react'
 import { OwlCarousel } from '../../../../../components/website/WebsiteEffects'
-import type { WebsiteItem, WebsiteSection } from '../../website-studio/WebsiteStudio'
+import type { WebsiteItem, WebsiteSection } from '../../website-studio/section-builder/sectionModel'
 
 type School={id:string;name:string;slug:string;country:string;district:string|null;address:string|null;contact_phone:string|null;contact_email:string|null}
 type Brand={logo_url:string|null;primary_color:string;secondary_color:string;accent_color:string;font_family:string;corner_style:string}

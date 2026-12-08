@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { BookOpen, CheckCircle2, FileText, LoaderCircle, RefreshCw, UploadCloud } from 'lucide-react'
+import { BookOpen, CheckCircle2, FileText, RefreshCw, UploadCloud } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 
 type Source = { id:string; title:string; description:string|null; source_type:string; audience:string; status:string; created_at:string; approved_at:string|null }

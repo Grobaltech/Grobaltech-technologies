@@ -24,3 +24,19 @@ The School AI module provides five focused AI capabilities over the existing Sch
 - Do not create a second school database or duplicate existing records.
 
 Each capability owns its implementation files and may add `components/`, `pages/`, `services/`, `hooks/`, `types/` and `utils/` as needed. Shared AI infrastructure should be introduced only when its actual implementation is designed.
+
+## Working implementation
+
+- `SchoolAIHub.tsx` provides the authenticated role-aware AI workspace.
+- `supabase/functions/school-ai-assistant/index.ts` is the server-side provider adapter. It verifies the authenticated user, active school membership, school status and capability-specific role before sending a request to the model provider.
+- `public-website-assistant/PublicSchoolAIChat.tsx` adds a visitor chat launcher to each public school website. The edge function resolves the school from its verified slug and supplies only published website pages and public contact details as knowledge.
+- Model calls use an OpenAI-compatible Chat Completions endpoint. Provider settings are server-side only:
+  - `SCHOOL_AI_API_KEY` (or `OPENAI_API_KEY`)
+  - `SCHOOL_AI_BASE_URL` (optional; defaults to the OpenAI API base URL)
+  - `SCHOOL_AI_MODEL` (optional; defaults to `gpt-4o-mini`)
+
+## Current integration limits
+
+The assistant UI and secure request path are in place. The first release does not yet fetch private operational records for the School Analyst or Early Warning tools; users must provide appropriately de-identified information in the prompt. Learner/guardian portal entry points and live curriculum/subject catalogue retrieval are the next integration steps. Do not treat the AI as a source of official school policy or learner decisions.
+
+The Edge Function must be deployed to the existing central Supabase project before requests can be served. No provider secret is stored in the repository or browser bundle.

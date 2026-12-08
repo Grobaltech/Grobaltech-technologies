@@ -15,8 +15,20 @@ The School Management application is a feature within the existing Grobaltech Te
 - `students/`: student and school registers
 - `operations/`: day-to-day school operations
 - `staff/`: staff compensation and payroll-related screens
+- `finance/`: fees, receipts, expenses, budgets and financial controls
+- `attendance/`: learner/staff registers, attendance history and summaries
+- `examinations/`: exam sessions, marks, moderation, results and promotion workflows
+- `timetable/`: calendars, periods, class and teacher schedules
+- `library/`: catalogue, circulation and overdue tracking
+- `boarding/`: houses, dormitories, allocation and boarder welfare
+- `transport/`: vehicles, routes, learner allocation and trip records
+- `inventory/`: stores, procurement, stock and fixed assets
+- `communications/`: announcements, SMS/email adapters, templates and delivery logs
+- `reports/`: cross-module reporting and analytics
 - `website/`: public school website renderer
 - `shared/`: reserved for genuinely cross-module components, hooks, services, types and utilities as they are extracted; do not add empty or duplicate abstractions
+
+Each module owns its own `components/`, `pages/`, `services/`, `hooks/`, `types/` and `utils/` as needed. Add subfolders when real implementation files are introduced; avoid empty placeholder files.
 
 ## Compatibility
 

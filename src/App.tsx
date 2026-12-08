@@ -12,6 +12,11 @@ const Contact = lazy(() => import('./pages/Contact'))
 const SchoolRegister = lazy(() => import('./pages/SchoolRegister'))
 const SchoolLogin = lazy(() => import('./pages/SchoolLogin'))
 const SchoolPortal = lazy(() => import('./pages/SchoolPortal'))
+const SchoolAdministratorPortal = lazy(() => import('./features/school-management/portal/SchoolAdministratorPortal'))
+const SchoolTeachersPortal = lazy(() => import('./features/school-management/portal/SchoolTeachersPortal'))
+const SchoolNonTeachingPortal = lazy(() => import('./features/school-management/portal/SchoolNonTeachingPortal'))
+const SchoolStudentPortal = lazy(() => import('./features/school-management/portal/SchoolStudentPortal'))
+const SchoolParentPortal = lazy(() => import('./features/school-management/portal/SchoolParentPortal'))
 const SchoolStatus = lazy(() => import('./pages/SchoolStatus'))
 const SchoolAdmin = lazy(() => import('./pages/SchoolAdmin'))
 const PlatformDashboard = lazy(() => import('./pages/PlatformDashboard'))
@@ -140,6 +145,11 @@ function ApplicationRoutes() {
       </Route>
       <Route path="/schools/login" element={<SchoolLogin />} />
       <Route path="/schools/portal" element={<SchoolPortal />} />
+      <Route path="/schools/administrators/*" element={<SchoolAdministratorPortal />} />
+      <Route path="/schools/teachers/*" element={<SchoolTeachersPortal />} />
+      <Route path="/schools/non-teaching/*" element={<SchoolNonTeachingPortal />} />
+      <Route path="/schools/students/*" element={<SchoolStudentPortal />} />
+      <Route path="/schools/parents/*" element={<SchoolParentPortal />} />
       <Route path="/school/:slug/login" element={<SchoolLogin />} />
       <Route path="/schools/:slug/login" element={<SchoolLogin />} />
       <Route path="/:slug/login" element={<SchoolLogin />} />

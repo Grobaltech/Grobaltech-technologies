@@ -34,7 +34,8 @@ const roleOptions = [
  ['registrar','Registrar'],['class_teacher','Class Teacher'],['subject_teacher','Subject Teacher'],
  ['general_teacher','General Teacher'],['teacher','Teacher'],['catering','Catering'],['sports','Sports'],['staff','General Staff'],
  ['librarian','Librarian'],['assistant_librarian','Assistant Librarian'],['boarding_master','Boarding Master'],['assistant_boarding_master','Assistant Boarding Master'],
- ['transport_manager','Transport Manager'],['driver','Driver'],['transport_attendant','Transport Attendant']
+ ['transport_manager','Transport Manager'],['driver','Driver'],['transport_attendant','Transport Attendant'],
+ ['storekeeper','Storekeeper'],['procurement_officer','Procurement Officer'],['asset_manager','Asset Manager']
 ]
 const localLanguageCodes=['LUG','ATESO','DHOP','LEB_ACOLI','LEBLANGO','LUGBARATI','LUMASAABA','LUSOGA','RUNYORO','RUNYANKORE']
 const inputClass='w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-50'

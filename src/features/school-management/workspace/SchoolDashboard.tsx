@@ -21,7 +21,8 @@ import SchoolBoarding from '../boarding/SchoolBoarding'
 import SchoolTransport from '../transport/SchoolTransport'
 import SchoolInventory from '../inventory/SchoolInventory'
 import SchoolCommunications from '../communications/SchoolCommunications'
-import SchoolReports from '../reports/SchoolReports'\nimport SchoolAIHub from '../ai/SchoolAIHub'
+import SchoolReports from '../reports/SchoolReports'
+import SchoolAIHub from '../ai/SchoolAIHub'
 
 type School = { id: string; name: string; slug: string; status: string }
 type Membership = { school_id: string; role: string; school: School | null }
@@ -78,7 +79,8 @@ const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; role
   { id:'transport', label:'Transport', icon:Bus, roles:[...leadership,'transport_manager','driver','transport_attendant'] },
   { id:'inventory', label:'Inventory & assets', icon:Boxes, roles:[...leadership,'storekeeper','procurement_officer','asset_manager'] },
   { id:'communications', label:'Communications', icon:MessageSquare, roles:[...academics,'bursar','assistant_bursar','librarian','assistant_librarian','boarding_master','assistant_boarding_master','transport_manager','driver','transport_attendant','storekeeper','procurement_officer','asset_manager','catering','sports','staff'] },
-  { id:'reports', label:'Reports & analytics', icon:FileBarChart, roles:[...academicLeaders,'registrar','secretary','assistant_secretary','bursar','assistant_bursar'] },\n  { id:'ai', label:'AI assistants', icon:BrainCircuit, roles:[...academics,'bursar','assistant_bursar','librarian','assistant_librarian','boarding_master','assistant_boarding_master','transport_manager','driver','transport_attendant','storekeeper','procurement_officer','asset_manager','catering','sports','staff'] },
+  { id:'reports', label:'Reports & analytics', icon:FileBarChart, roles:[...academicLeaders,'registrar','secretary','assistant_secretary','bursar','assistant_bursar'] },
+  { id:'ai', label:'AI assistants', icon:BrainCircuit, roles:[...academics,'bursar','assistant_bursar','librarian','assistant_librarian','boarding_master','assistant_boarding_master','transport_manager','driver','transport_attendant','storekeeper','procurement_officer','asset_manager','catering','sports','staff'] },
   { id:'prefects', label:'Prefects', icon:UserRoundCheck, roles:academicLeaders },
   { id:'finance', label:'Fees & finance', icon:Wallet, roles:finance },
   { id:'themes', label:'Website themes', icon:Sparkles, roles:leadership },

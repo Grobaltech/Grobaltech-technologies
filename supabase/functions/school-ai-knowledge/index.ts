@@ -64,6 +64,75 @@ Deno.serve(async (req: Request) => {
       actorRole = membership?.active ? String(membership.role || "") : "";
       if (!isSuperAdmin && !leadershipRoles.includes(actorRole)) return json({ error: "Only school leadership may manage this school's AI knowledge." }, 403);
     }
+    if (action === "sync_national_curriculum") {
+      if (!isSuperAdmin || scopeType !== "national") return json({ error: "Only a Grobaltech super administrator may synchronise national curriculum references." }, 403);
+      const [{ data: frameworks, error: frameworkError }, { data: subjects, error: subjectError }, { data: learningAreas, error: areaError }] = await Promise.all([
+        admin.from("curriculum_frameworks").select("id,code,name,section_code,version,effective_from,assessment_model").eq("is_current", true),
+        admin.from("curriculum_subjects").select("id,code,name,category,description").eq("is_active", true),
+        admin.from("curriculum_learning_areas").select("id,code,name,description"),
+      ]);
+      if (frameworkError || subjectError || areaError) return json({ error: "Could not read the structured curriculum catalogue." }, 500);
+      const subjectMap = new Map((subjects || []).map((item: any) => [item.id, item]));
+      const areaMap = new Map((learningAreas || []).map((item: any) => [item.id, item]));
+      const results: any[] = [];
+      for (const framework of frameworks || []) {
+        const { data: items, error: itemError } = await admin.from("curriculum_level_items")
+          .select("level_code,item_type,subject_id,learning_area_id,is_compulsory,is_examined,group_code,ordinal")
+          .eq("framework_id", framework.id).order("level_code").order("ordinal");
+        if (itemError) { results.push({ framework: framework.code, status: "failed" }); continue; }
+        const lines = (items || []).map((item: any) => {
+          const subject: any = item.subject_id ? subjectMap.get(item.subject_id) : null;
+          const area: any = item.learning_area_id ? areaMap.get(item.learning_area_id) : null;
+          const name = subject?.name || area?.name || "Unlabelled curriculum item";
+          const code = subject?.code || area?.code || "";
+          return `- ${item.level_code}: ${name}${code ? ` (${code})` : ""}; type=${item.item_type}; compulsory=${item.is_compulsory ? "yes" : "no"}; examined=${item.is_examined ? "yes" : "no"}; group=${item.group_code || "not specified"}`;
+        });
+        const content = [
+          `Uganda curriculum framework: ${framework.name}`,
+          `Framework code: ${framework.code}; section: ${framework.section_code}; version: ${framework.version}; effective from: ${framework.effective_from}; assessment model: ${framework.assessment_model || "not specified"}.`,
+          "The following entries are the structured curriculum catalogue currently stored in Grobaltech. They are reference data, not a replacement for current official NCDC or UNEB publications. Check effective dates and official source documents before treating any entry as binding.",
+          ...lines,
+        ].join("\\n");
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(content));
+        const contentHash = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+        const { data: existing } = await admin.from("school_ai_knowledge_sources").select("id,status").eq("scope_type", "national").eq("content_hash", contentHash).maybeSingle();
+        if (existing) { results.push({ framework: framework.code, status: "already_exists", source_id: existing.id }); continue; }
+        const chunks = splitText(content);
+        const { data: source, error: sourceError } = await admin.from("school_ai_knowledge_sources").insert({
+          scope_type: "national", school_id: null, title: framework.name,
+          description: "Generated from Grobaltech's active structured curriculum catalogue. Verify against current official NCDC publications before approval.",
+          source_type: "curriculum", audience: "all", language_code: "en",
+          source_uri: `grobaltech://structured-curriculum/${framework.code}`,
+          content_hash: contentHash, status: "processing", created_by: userId,
+        }).select("id").single();
+        if (sourceError || !source) { results.push({ framework: framework.code, status: "failed" }); continue; }
+        try {
+          const response = await fetch("https://api.openai.com/v1/embeddings", {
+            method: "POST", headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ model: Deno.env.get("SCHOOL_AI_EMBEDDING_MODEL") || "text-embedding-3-small", input: chunks }),
+          });
+          if (!response.ok) throw new Error(`Embedding provider returned ${response.status}`);
+          const payload = await response.json();
+          const ordered = (payload.data || []).sort((a: any, b: any) => a.index - b.index);
+          if (ordered.length !== chunks.length || ordered.some((entry: any) => !Array.isArray(entry.embedding) || entry.embedding.length !== 1536)) throw new Error("Invalid embedding response");
+          const rows = ordered.map((entry: any, index: number) => ({
+            source_id: source.id, school_id: null, scope_type: "national", chunk_index: index,
+            content: chunks[index], embedding: entry.embedding,
+            metadata: { framework_code: framework.code, framework_version: framework.version, audience: "all", source_type: "curriculum" },
+          }));
+          const { error: chunkError } = await admin.from("school_ai_knowledge_chunks").insert(rows);
+          if (chunkError) throw chunkError;
+          await admin.from("school_ai_knowledge_sources").update({ status: "draft", updated_at: new Date().toISOString() }).eq("id", source.id);
+          results.push({ framework: framework.code, status: "draft", source_id: source.id, chunks_created: rows.length });
+        } catch (syncError) {
+          console.error("National curriculum sync failed", framework.code, syncError);
+          await admin.from("school_ai_knowledge_chunks").delete().eq("source_id", source.id);
+          await admin.from("school_ai_knowledge_sources").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", source.id);
+          results.push({ framework: framework.code, status: "failed" });
+        }
+      }
+      return json({ success: true, frameworks_processed: results.length, results, message: "Curriculum catalogue synchronised as draft references. Review official source documents before publishing." });
+    }
     if (action === "list") {
       let sourceQuery = admin.from("school_ai_knowledge_sources")
         .select("id,title,description,source_type,audience,status,created_at,approved_at")

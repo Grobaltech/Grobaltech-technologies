@@ -71,7 +71,7 @@ Deno.serve(async (req: Request) => {
   const branch = Deno.env.get("GITHUB_DEFAULT_BRANCH") || "main";
   const fullName = `${owner}/${repo}`;
   const { data: school, error: schoolError } = await admin.from("schools")
-    .select("id,name,slug,country,district,address,contact_phone,contact_email,status,created_at")
+    .select("id,name,slug,school_category,country,district,address,contact_phone,contact_email,status,created_at")
     .eq("id", schoolId).is("deleted_at", null).maybeSingle();
   if (schoolError || !school) return json({ error: schoolError?.message || "School not found." }, 404);
 

@@ -229,7 +229,7 @@ Deno.serve(async (req: Request) => {
       isPublic ? `Approved public school information (published website content only):\n${publicKnowledge}\n${contactDetails}` : `The current user's authorised school role is "${actorRole}".`,
       academicOptions ? "School-configured academic subjects and combinations (authoritative options for this school):\n" + academicOptions : "",
       schoolMetrics ? "Aggregated school indicators or anonymised attendance support indicators (computed from this school only):\n" + schoolMetrics : "",
-      "Do not claim to have queried school databases, records or the internet.",
+      "Do not claim to have access to school data beyond the published public pages or the school-scoped context explicitly supplied in this request. When aggregate indicators are supplied, describe them as a snapshot and state their limitations.",
       "Protect privacy. Never ask for passwords, national IDs or unnecessary personal information.",
       "Be clear, practical and concise. If a fact is not known, say so rather than guessing.",
       "Generated guidance is advisory. A qualified human school official remains responsible for official decisions."

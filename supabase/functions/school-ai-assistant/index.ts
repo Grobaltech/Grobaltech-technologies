@@ -10,6 +10,22 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   status, headers: { ...corsHeaders, "Content-Type": "application/json" },
 });
 
+const publicRequestWindows = new Map<string, { count: number; resetAt: number }>();
+function allowPublicRequest(req: Request): boolean {
+  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const now = Date.now();
+  const current = publicRequestWindows.get(ip);
+  if (!current || current.resetAt <= now) {
+    publicRequestWindows.set(ip, { count: 1, resetAt: now + 15 * 60 * 1000 });
+    if (publicRequestWindows.size > 10000) {
+      for (const [key, value] of publicRequestWindows) if (value.resetAt <= now) publicRequestWindows.delete(key);
+    }
+    return true;
+  }
+  current.count += 1;
+  return current.count <= 20;
+}
+
 const roleAccess: Record<string, string[]> = {
   "school-analyst": ["owner", "school_director", "admin", "headteacher"],
   "teaching-assistant": ["owner", "school_director", "admin", "headteacher", "deputy_headteacher", "director_of_studies", "assistant_director_of_studies", "class_teacher", "subject_teacher", "teacher", "general_teacher"],
@@ -48,6 +64,7 @@ Deno.serve(async (req: Request) => {
     if ((!isPublic && !roleAccess[capability]) || !message || message.length > (isPublic ? 2000 : 5000)) {
       return json({ error: "Provide a supported AI capability and a message within the allowed length." }, 400);
     }
+    if (isPublic && !allowPublicRequest(req)) return json({ error: "This school assistant has received several questions from your connection. Please wait a few minutes and try again." }, 429);
 
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     let schoolName = "";

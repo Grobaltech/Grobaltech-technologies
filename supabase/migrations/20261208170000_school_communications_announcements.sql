@@ -13,6 +13,7 @@ create table if not exists public.school_communication_announcements (
  updated_by uuid references auth.users(id) on delete set null,
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now(),
+ constraint school_communication_announcement_id_school_unique unique(id,school_id),
  constraint school_communication_class_target_check check ((audience_type='class' and class_id is not null) or (audience_type<>'class' and class_id is null)),
  constraint school_communication_class_school_fk foreign key (class_id,school_id) references public.classes(id,school_id) on delete cascade
 );

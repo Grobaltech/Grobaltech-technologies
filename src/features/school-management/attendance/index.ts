@@ -1,1 +1,2 @@
-export { default as SchoolAttendance } from './SchoolAttendance'\nexport * from './services/attendance.service'\n
+export { default as SchoolAttendance } from './SchoolAttendance'
+export * from './services/attendance.service'

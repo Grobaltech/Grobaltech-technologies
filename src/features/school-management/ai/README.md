@@ -9,6 +9,8 @@ The School AI module provides five focused AI capabilities over the existing Sch
 - `learning-assistant/`: learner-facing explanations, practice and revision support.
 - `administration-assistant/`: drafting, information retrieval and administrative workflow assistance.
 - `early-warning/`: evidence-based indicators for attendance and academic risk, with human review.
+- `o-level-subject-advisor/`: supports subject selection after Senior Two, helping learners narrow the broad S1–S2 programme (approximately 10–15 subjects) to the school's configured 10-subject O-Level programme.
+- `a-level-combination-assistant/`: helps learners entering Senior Five compare the A-Level combinations actually offered by their school.
 
 ## Shared design rules
 

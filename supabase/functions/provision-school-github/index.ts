@@ -56,15 +56,25 @@ Deno.serve(async (req: Request) => {
   const { data: authData, error: authError } = await admin.auth.getUser(token);
   if (authError || !authData.user) return json({ error: "Your session is invalid or expired." }, 401);
 
-  const { data: platformAdmin } = await admin.from("platform_admins")
-    .select("role,active").eq("user_id", authData.user.id).maybeSingle();
-  if (platformAdmin?.active !== true || platformAdmin.role !== "super_admin") {
-    return json({ error: "Only the Grobaltech Super Administrator can provision school repository folders." }, 403);
-  }
-
   const body = await req.json().catch(() => ({}));
   const schoolId = String(body.school_id || "");
   if (!schoolId) return json({ error: "A school ID is required." }, 400);
+
+  const { data: platformAdmin } = await admin.from("platform_admins")
+    .select("role,active").eq("user_id", authData.user.id).maybeSingle();
+  const isPlatformAdmin = platformAdmin?.active === true && platformAdmin.role === "super_admin";
+  if (!isPlatformAdmin) {
+    const { data: schoolLeader, error: leaderError } = await admin.from("school_members")
+      .select("role")
+      .eq("school_id", schoolId)
+      .eq("user_id", authData.user.id)
+      .eq("active", true)
+      .in("role", ["owner", "admin", "school_director", "headteacher"])
+      .maybeSingle();
+    if (leaderError || !schoolLeader) {
+      return json({ error: "Only this school's active owner, admin, School Director or Headteacher can synchronise its operational folder." }, 403);
+    }
+  }
 
   const owner = Deno.env.get("GITHUB_REPOSITORY_OWNER") || "Grobaltech";
   const repo = Deno.env.get("GITHUB_REPOSITORY_NAME") || "Grobaltech-technologies";

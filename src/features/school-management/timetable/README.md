@@ -1,22 +1,25 @@
-# Timetable & Scheduling
+# Timetable & Teaching
 
-academic calendars, terms, periods, class timetables, teacher allocation, rooms, breaks, lunch, duty rosters and conflict validation.
+This module owns school timetable lesson scheduling. The combined academic workflow remains the existing UI entry point, while timetable writes are handled here.
 
-## Planned module structure
+## Current implementation
 
-- `components/`: module-specific reusable UI
-- `pages/`: route-level screens
-- `services/`: Supabase queries and domain operations
-- `hooks/`: module-specific React hooks
-- `types/`: TypeScript domain types
-- `utils/`: pure helpers and validation
+- `services/timetable.service.ts`: tenant-scoped timetable lesson creation and input validation.
+- `index.ts`: public timetable service exports.
+- Timetable reads and the shared class/teacher/term selectors remain in the academic workflow data loader until the screen is separated without breaking existing routes.
 
-Create these subfolders when their first real implementation is added; avoid empty placeholder files and duplicate shared abstractions.
+## Existing data model
 
-## Architecture rules
+Uses the existing `school_timetable_entries` table and its school-scoped foreign keys to classes, academic years and terms. No parallel timetable table is introduced.
 
-- Use the existing central Supabase project and authenticated user identity.
-- Every school-owned record and query must be scoped by the resolved school membership and protected by database Row Level Security.
-- Do not introduce a separate Worker, database, or hardcoded demo-school dependency.
-- Preserve existing application routes, shared theme and compatibility imports.
-- Keep business logic in services and presentation in components/pages.
+## Validation and security
+
+- Every insert includes the selected `school_id`.
+- Day of week is restricted to Monday–Saturday (1–6).
+- Lesson end time must be later than start time.
+- Supabase RLS and existing foreign-key/check constraints remain authoritative for membership and data integrity.
+- Existing 40-minute lesson and school-day presentation defaults remain in the shared workflow.
+
+## Compatibility
+
+The academic mutations service re-exports the timetable insert function for legacy imports.

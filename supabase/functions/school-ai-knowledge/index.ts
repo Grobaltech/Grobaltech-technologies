@@ -62,7 +62,38 @@ Deno.serve(async (req: Request) => {
       if (!school || (school.status !== "active" && !isSuperAdmin)) return json({ error: "Active school workspace not found." }, 404);
       const { data: membership } = await admin.from("school_members").select("role,active").eq("school_id", schoolId).eq("user_id", userId).maybeSingle();
       actorRole = membership?.active ? String(membership.role || "") : "";
-      if (!isSuperAdmin && !leadershipRoles.includes(actorRole)) return json({ error: "Only school leadership may manage this school's AI knowledge." }, 403);
+      if (action !== "feedback" && !isSuperAdmin && !leadershipRoles.includes(actorRole)) return json({ error: "Only school leadership may manage this school's AI knowledge." }, 403);
+    }
+    if (action === "feedback") {
+      if (scopeType !== "school" || !schoolId) return json({ error: "Feedback must belong to a school workspace." }, 400);
+      const capability = String(body.capability || "");
+      const rating = Number(body.rating);
+      const feedbackText = String(body.feedback_text || "").trim().slice(0, 3000);
+      const supportedCapabilities = ["school-analyst", "teaching-assistant", "learning-assistant", "administration-assistant", "early-warning", "o-level-subject-advisor", "a-level-combination-assistant", "public-website-assistant"];
+      if (!supportedCapabilities.includes(capability) || !Number.isInteger(rating) || rating < 1 || rating > 5) return json({ error: "Provide a supported AI capability and a rating from 1 to 5." }, 400);
+      const { data: school } = await admin.from("schools").select("id,status").eq("id", schoolId).is("deleted_at", null).maybeSingle();
+      if (!school || school.status !== "active") return json({ error: "Active school workspace not found." }, 404);
+      const { data: membership } = await admin.from("school_members").select("active").eq("school_id", schoolId).eq("user_id", userId).maybeSingle();
+      let canRate = isSuperAdmin || membership?.active === true;
+      if (!canRate) {
+        const { data: student } = await admin.from("students").select("id").eq("school_id", schoolId).eq("auth_user_id", userId).maybeSingle();
+        canRate = Boolean(student);
+      }
+      if (!canRate) {
+        const { data: guardianRows } = await admin.from("guardians").select("id").eq("school_id", schoolId).eq("auth_user_id", userId);
+        const guardianIds = (guardianRows || []).map((row: any) => row.id);
+        if (guardianIds.length) {
+          const { data: links } = await admin.from("student_guardians").select("student_id").in("guardian_id", guardianIds);
+          canRate = Boolean(links?.length);
+        }
+      }
+      if (!canRate) return json({ error: "You are not authorised to submit feedback for this school." }, 403);
+      const { error } = await admin.from("school_ai_feedback").insert({
+        school_id: schoolId, user_id: userId, capability, rating,
+        feedback_text: feedbackText || null, review_status: "pending",
+      });
+      if (error) return json({ error: "Could not save your feedback." }, 500);
+      return json({ success: true, review_status: "pending", message: "Thank you. Your feedback has been saved for human review." }, 201);
     }
     if (action === "sync_national_curriculum") {
       if (!isSuperAdmin || scopeType !== "national") return json({ error: "Only a Grobaltech super administrator may synchronise national curriculum references." }, 403);

@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useState} from 'react'
 import type {ReactNode} from 'react'
-import {Boxes,Package,Warehouse,Truck,ClipboardList,ShieldCheck,RefreshCw,AlertCircle,CheckCircle2} from 'lucide-react'
+import {Boxes,Package,Warehouse,ClipboardList,ShieldCheck,RefreshCw,AlertCircle,CheckCircle2} from 'lucide-react'
 import {createInventoryAsset,createInventoryCategory,createInventoryItem,createInventoryMaintenance,createInventoryPurchaseRequest,createInventoryStore,createInventorySupplier,decideInventoryPurchaseRequest,loadInventoryData,recordInventoryMovement,submitInventoryPurchaseRequest} from './services/inventory.service'
 import type {InventoryAsset,InventoryCategory,InventoryItem,InventoryMaintenance,InventoryMovement,InventoryRequest,InventoryStore,InventorySupplier} from './services/inventory.service'
 type Props={schoolId:string;primaryColor:string;canManageCatalog:boolean;canStore:boolean;canProcure:boolean;canApprove:boolean;canManageAssets:boolean}

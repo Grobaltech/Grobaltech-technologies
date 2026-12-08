@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
       "school_director", "headteacher", "deputy_headteacher", "director_of_studies",
       "assistant_director_of_studies", "bursar", "assistant_bursar", "secretary",
       "assistant_secretary", "class_teacher", "subject_teacher", "general_teacher",
-      "registrar", "teacher", "catering", "sports", "staff",
+      "registrar", "teacher", "catering", "sports", "staff", "librarian", "assistant_librarian",
     ];
     if (!schoolId || !/^\S+@\S+\.\S+$/.test(email) || !allowedRoles.includes(role)) {
       return json({ error: "Provide a valid school, email address and school role." }, 400);

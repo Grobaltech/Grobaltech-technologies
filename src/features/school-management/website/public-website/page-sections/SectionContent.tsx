@@ -6,7 +6,7 @@ import type { WebsiteItem, WebsiteSection } from '../../website-studio/section-b
 type School={id:string;name:string;slug:string;country:string;district:string|null;address:string|null;contact_phone:string|null;contact_email:string|null}
 type Brand={logo_url:string|null;primary_color:string;secondary_color:string;accent_color:string;font_family:string;corner_style:string}
 
-function ActionLink({href,children,primaryColor,className=''}:{href:string;children:ReactNode;primaryColor:string;className?:string}){
+export function ActionLink({href,children,primaryColor,className=''}:{href:string;children:ReactNode;primaryColor:string;className?:string}){
  return <a href={href||'#contact'} className={'inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-extrabold text-white shadow-sm transition hover:-translate-y-0.5 '+className} style={{background:primaryColor}}>{children}<ArrowRight size={16}/></a>
 }
 function SectionHeading({section,brand,dark=false}:{section:WebsiteSection;brand:Brand;dark?:boolean}){

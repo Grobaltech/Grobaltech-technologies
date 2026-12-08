@@ -1,3 +1,12 @@
+-- Keep tenant_id intact when a category is deleted; only clear the optional category reference.
+alter table public.school_library_books
+ drop constraint if exists school_library_books_school_id_category_id_fkey;
+alter table public.school_library_books
+ add constraint school_library_books_school_id_category_id_fkey
+ foreign key (school_id,category_id)
+ references public.school_library_categories(school_id,id)
+ on delete set null (category_id);
+
 -- Atomic issue and return operations; both run as the caller and remain subject to RLS.
 create or replace function public.school_library_issue_copy(
  p_school_id uuid,p_copy_id uuid,p_student_id uuid,p_due_on date,p_notes text default null

@@ -64,6 +64,15 @@ Deno.serve(async (req: Request) => {
       actorRole = membership?.active ? String(membership.role || "") : "";
       if (!isSuperAdmin && !leadershipRoles.includes(actorRole)) return json({ error: "Only school leadership may manage this school's AI knowledge." }, 403);
     }
+    if (action === "list") {
+      const { data: sources, error } = await admin.from("school_ai_knowledge_sources")
+        .select("id,title,description,source_type,audience,status,created_at,approved_at")
+        .eq("scope_type", scopeType)
+        .eq("school_id", schoolId)
+        .order("created_at", { ascending: false }).limit(50);
+      if (error) return json({ error: "Could not load this school's knowledge sources." }, 500);
+      return json({ sources: sources || [] });
+    }
     if (action === "publish") {
       const sourceId = String(body.source_id || "");
       if (!sourceId) return json({ error: "A knowledge source ID is required." }, 400);

@@ -42,6 +42,7 @@ const roleNames: Record<string,string> = {
   bursar:'Bursar', assistant_bursar:'Assistant Bursar',
   registrar:'Registrar', secretary:'Secretary',
   assistant_secretary:'Assistant Secretary / Secretarial Assistant',
+  librarian:'Librarian', assistant_librarian:'Assistant Librarian',
   class_teacher:'Class Teacher', subject_teacher:'Subject Teacher',
   teacher:'Teacher (General / Assistant Teacher)', general_teacher:'Teacher (General / Assistant Teacher)',
   catering:'Catering', sports:'Sports', staff:'School Staff'

@@ -76,6 +76,33 @@ const fields: Partial<Record<SectionKey, FieldDef[]>> = {
     { path: 'appointment_policies', label: 'Appointment policies', type: 'textarea', hint: 'JSON rules for who can appoint staff and role restrictions.' },
   ],
 }
+Object.assign(fields, {
+  modules: [
+    { path: 'enabled', label: 'Enabled modules', type: 'list', hint: 'One module identifier per line.' },
+    { path: 'disabled', label: 'Disabled modules', type: 'list' },
+    { path: 'preferences', label: 'Module preferences', type: 'textarea', hint: 'JSON object for school-specific module behaviour.' },
+  ],
+  ai: [
+    { path: 'assistants', label: 'AI assistant availability', type: 'textarea', hint: 'JSON object to enable or disable the available school assistants.' },
+    { path: 'instructions', label: 'School-specific AI instructions', type: 'textarea', hint: 'JSON object of instructions by assistant. Do not put passwords or private learner records here.' },
+    { path: 'knowledge_source_ids', label: 'Connected knowledge source IDs', type: 'list', hint: 'Use tenant-scoped source IDs only; documents stay in secure storage.' },
+  ],
+  notes: [
+    { path: 'categories', label: 'Note categories', type: 'list' },
+    { path: 'templates', label: 'Note templates', type: 'textarea', hint: 'JSON array of reusable note templates.' },
+    { path: 'permissions', label: 'Note permissions', type: 'textarea', hint: 'JSON rules for who can view, create and edit each note category.' },
+    { path: 'retention', label: 'Retention rules', type: 'textarea', hint: 'JSON retention and archival policy.' },
+  ],
+  website: [
+    { path: 'branding', label: 'Website branding', type: 'textarea', hint: 'JSON for school logo references, colours and identity.' },
+    { path: 'theme', label: 'Website theme', type: 'textarea', hint: 'JSON for layout and theme preferences.' },
+    { path: 'publishing', label: 'Publishing preferences', type: 'textarea', hint: 'JSON for page publishing and approval preferences.' },
+  ],
+  integrations: [
+    { path: 'providers', label: 'Connected service providers', type: 'textarea', hint: 'JSON list of enabled provider names and non-secret configuration.' },
+    { path: 'credential_references', label: 'Secure credential references', type: 'textarea', hint: 'Store secret-manager reference names only. Never paste API keys, passwords or tokens.' },
+  ],
+})
 const getPath = (obj: any, path: string) => path.split('.').reduce((v, k) => v?.[k], obj)
 const setPath = (obj: any, path: string, value: any) => {
   const copy = structuredClone(obj ?? {})

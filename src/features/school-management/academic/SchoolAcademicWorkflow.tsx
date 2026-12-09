@@ -79,12 +79,12 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
    setMarks(data.marks as Mark[]);setLessons(data.lessons as Lesson[])
    setTimetableTerm(current=>current&&loadedTerms.some(term=>term.id===current)?current:loadedTerms.find(term=>term.academic_year_id===loadedYears[0]?.id)?.id||'')
    setReports(data.reports as TermReport[])
+   const configuredAcademic=operationalConfig.academics||{}
    const savedGrades=(configuredAcademic.grading?.bands||configuredAcademic.grading?.report_grade_scale||data.settings?.report_grade_scale||[]) as GradeBand[]
    const migratedGrades=savedGrades.map(g=>({...g,profile_id:g.profile_id||'upper_primary'}))
    const configuredProfiles=new Set(migratedGrades.map(g=>g.profile_id))
    const defaultGrades=UGANDA_GRADING_PROFILES.filter(p=>!configuredProfiles.has(p.id)).flatMap(p=>p.bands.map(g=>({...g,profile_id:p.id})))
    setGradeBands([...migratedGrades,...defaultGrades])
-   const configuredAcademic=operationalConfig.academics||{}
    const savedPolicy=(configuredAcademic.primary_subject_policy||configuredAcademic.subject_selection?.primary_subject_policy||data.settings?.primary_subject_policy) as {p1_p3?:string[];p4_p7?:string[]}|null
    setPrimarySubjectPolicy({p1_p3:savedPolicy?.p1_p3||['PENG','MATH','LIT1','LIT2','RE'],p4_p7:savedPolicy?.p4_p7||['PENG','MATH','SCI','SST']})
    setAttendanceRecords(data.attendance as Attendance[]);setCompetencyRecords(data.competencies as Competency[])

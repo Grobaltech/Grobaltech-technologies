@@ -4,7 +4,7 @@ import { CalendarDays, ClipboardList, GraduationCap, Printer, RefreshCw, Save, U
 import { QRCodeSVG } from 'qrcode.react'
 import { UGANDA_GRADING_PROFILES, gradingProfileForLevel } from './grading'
 import { insertSchoolAssessment, publishSchoolAssessment, saveAcademicTermReport, saveSchoolAssessmentMarks } from '../examinations/services/examinations.service'
-import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicWorkflowData } from './services/academic-workflow.service'
+import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicWorkflowData } from './services/academic-workflow.service'
 import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
 import { insertAcademicTimetableLesson } from '../timetable/services/timetable.service'
 import { loadSchoolOperationalConfig } from '../settings/operationalSettings.service'
@@ -92,10 +92,16 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
    setYears(loadedYears);setTerms(loadedTerms)
    setStaff((data.staff as Staff[]).filter(x=>x.active&&['teacher','subject_teacher','class_teacher','general_teacher','director_of_studies','assistant_director_of_studies'].includes(x.role)))
    setSubjects(availableSubjects);setAssignments(data.assignments as Assignment[])
-   setAssessments(data.assessments as Assessment[]);setEnrolments(data.enrolments as Enrolment[])
-   setMarks(data.marks as Mark[]);setLessons(data.lessons as Lesson[])
-   setTimetableTerm(current=>current&&loadedTerms.some(term=>term.id===current)?current:loadedTerms.find(term=>term.academic_year_id===loadedYears[0]?.id)?.id||'')
-   setReports(data.reports as TermReport[])
+   // Large academic histories are loaded only for the selected year and term below.
+   setAssessments([]);setEnrolments([]);setMarks([]);setLessons([]);setReports([])
+   setAttendanceRecords([]);setCompetencyRecords([])
+   const initialYear=loadedYears[0]?.id||''
+   const initialTerm=loadedTerms.find(term=>term.academic_year_id===initialYear)?.id||''
+   setReportYear(current=>current||initialYear)
+   setReportTerm(current=>current||initialTerm)
+   setReportClass(current=>current||availableClasses[0]?.id||'')
+   setTimetableClass(current=>current||availableClasses[0]?.id||'')
+   setTimetableTerm(current=>current&&loadedTerms.some(term=>term.id===current)?current:initialTerm)
    const savedGrades=(configuredAcademic.grading?.bands||configuredAcademic.grading?.report_grade_scale||data.settings?.report_grade_scale||[]) as GradeBand[]
    const migratedGrades=savedGrades.map(g=>({...g,profile_id:g.profile_id||'upper_primary'}))
    const configuredProfiles=new Set(migratedGrades.map(g=>g.profile_id))
@@ -103,7 +109,6 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
    setGradeBands([...migratedGrades,...defaultGrades])
    const savedPolicy=(configuredAcademic.primary_subject_policy||configuredAcademic.subject_selection?.primary_subject_policy||data.settings?.primary_subject_policy) as {p1_p3?:string[];p4_p7?:string[]}|null
    setPrimarySubjectPolicy({p1_p3:savedPolicy?.p1_p3||['PENG','MATH','LIT1','LIT2','RE'],p4_p7:savedPolicy?.p4_p7||['PENG','MATH','SCI','SST']})
-   setAttendanceRecords(data.attendance as Attendance[]);setCompetencyRecords(data.competencies as Competency[])
    setLevelProgression(data.levels as {code:string;name:string;next_level_code:string|null;is_cycle_final:boolean}[])
    const savedPromotion=(configuredAcademic.promotion||data.settings?.promotion_rules||{}) as {minimum_average?:number;require_all_subjects?:boolean}
    setPromotionRules({minimum_average:Number(savedPromotion.minimum_average??50),require_all_subjects:savedPromotion.require_all_subjects??true})
@@ -112,6 +117,35 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
   finally{setLoading(false)}
  },[schoolId])
  useEffect(()=>{void load()},[load])
+
+ const selectedReportTerm=terms.find(term=>term.id===reportTerm)
+ useEffect(()=>{
+  if(!schoolId||!reportYear||!reportTerm||!selectedReportTerm||selectedReportTerm.academic_year_id!==reportYear)return
+  let live=true
+  setError('')
+  void loadAcademicPeriodData(schoolId,reportYear,reportTerm).then(periodData=>{
+   if(!live)return
+   setEnrolments(periodData.enrolments as Enrolment[])
+   setAssessments(periodData.assessments as Assessment[])
+   setMarks(periodData.marks as Mark[])
+   setLessons(periodData.lessons as Lesson[])
+   setReports(periodData.reports as TermReport[])
+   setAttendanceRecords(periodData.attendance as Attendance[])
+   setCompetencyRecords(periodData.competencies as Competency[])
+   setAssessmentId(current=>periodData.assessments.some((item:any)=>item.id===current)?current:'')
+  }).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load the selected academic period.')})
+  return()=>{live=false}
+ },[schoolId,reportYear,reportTerm,selectedReportTerm?.academic_year_id])
+
+ useEffect(()=>{
+  if(!schoolId||!assessmentId)return
+  let live=true
+  void loadAcademicAssessmentMarks(schoolId,assessmentId).then(rows=>{
+   if(live)setMarks(current=>[...current.filter(mark=>mark.assessment_id!==assessmentId),...(rows as Mark[])])
+  }).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load assessment marks.')})
+  return()=>{live=false}
+ },[schoolId,assessmentId])
+
  const learnerName=(id:string)=>{const s=students.find(x=>x.id===id);return s?.person?[s.person.first_name,s.person.other_names,s.person.last_name].filter(Boolean).join(' '):'Learner'}
  const className=(id:string)=>classes.find(x=>x.id===id)?.name||'Class'
  const subjectsForClass=(id:string)=>{const level=classes.find(x=>x.id===id)?.level_code||'';const codes=level==='P1'||level==='P2'||level==='P3'?primarySubjectPolicy.p1_p3:level==='P4'||level==='P5'||level==='P6'||level==='P7'?primarySubjectPolicy.p4_p7:null;return codes?subjects.filter(x=>codes.includes(x.code)).sort((a,b)=>codes.indexOf(a.code)-codes.indexOf(b.code)):subjects}

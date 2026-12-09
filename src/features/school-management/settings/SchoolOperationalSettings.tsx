@@ -138,7 +138,18 @@ export default function SchoolOperationalSettings({ schoolId, schoolName, school
   }, [schoolId])
   useEffect(() => { void load() }, [load])
 
-  function change(path: string, value: any) { setSettings(current => ({ ...current, [active]: setPath(current[active], path, value) })) }
+  function change(path: string, value: any) {
+    setSettings(current => ({ ...current, [active]: setPath(current[active], path, value) }))
+    // A nested field edit invalidates any cached full-object JSON draft for this section.
+    // Otherwise an older advanced/root JSON draft could overwrite the newer field value.
+    setDrafts(current => {
+      const next = { ...current }
+      Object.keys(next).forEach(key => {
+        if (key === 'advanced:' + active || key.startsWith(active + ':')) delete next[key]
+      })
+      return next
+    })
+  }
   function fieldValue(field: FieldDef) { return getPath(settings[active] || {}, field.path) }
   function fieldChange(field: FieldDef, raw: string) {
     if (field.type === 'list') change(field.path, raw.split('\n').map(v => v.trim()).filter(Boolean))
@@ -195,7 +206,7 @@ export default function SchoolOperationalSettings({ schoolId, schoolName, school
         </div> : <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">This area uses advanced configuration. Expand the editor below to configure it.</p>}
         <details className="mt-6 rounded-2xl border border-slate-200 p-4"><summary className="flex cursor-pointer list-none items-center justify-between text-sm font-bold text-slate-700"><span className="flex items-center gap-2"><ChevronDown size={16}/> Advanced JSON editor</span><span className="text-xs font-medium text-slate-400">For detailed rules</span></summary>
           <p className="my-3 text-xs leading-5 text-slate-500">Advanced users can edit the full configuration object. Use valid JSON. This editor reflects the structured fields above.</p>
-          <textarea spellCheck={false} value={drafts['advanced:'+active] ?? pretty(settings[active] || {})} onChange={e=>setDrafts(v=>({...v,['advanced:'+active]:e.target.value}))} onBlur={e=>{try{setSettings(v=>({...v,[active]:JSON.parse(e.target.value)}));setDrafts(v=>{const n={...v};delete n['advanced:'+active];return n});setError('')}catch{setError('The advanced editor currently contains invalid JSON. Correct it before saving.')}}} rows={18} className="w-full rounded-xl border border-slate-200 bg-slate-950 p-4 font-mono text-xs leading-6 text-emerald-100 outline-none focus:border-blue-500"/>
+          <textarea spellCheck={false} value={drafts['advanced:'+active] ?? pretty(settings[active] || {})} onChange={e=>setDrafts(v=>({...v,['advanced:'+active]:e.target.value}))} onBlur={e=>{try{setSettings(v=>({...v,[active]:JSON.parse(e.target.value)}));setDrafts(v=>{const n={...v};Object.keys(n).forEach(key=>{if(key==='advanced:'+active||key.startsWith(active+':'))delete n[key]});return n});setError('')}catch{setError('The advanced editor currently contains invalid JSON. Correct it before saving.')}}} rows={18} className="w-full rounded-xl border border-slate-200 bg-slate-950 p-4 font-mono text-xs leading-6 text-emerald-100 outline-none focus:border-blue-500"/>
         </details>
       </section>
     </section>

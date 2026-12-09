@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { CheckCircle2, Plus, Wallet, RefreshCw } from 'lucide-react'
 import { addSalaryAddon, createPayrollRun, createStaffAppointment, endStaffAppointment, loadStaffCompensation, recordStaffPayrollPayment, setSalaryAddonActive } from './services/compensation.service'
+import { loadSchoolOperationalConfig } from '../../settings/operationalSettings.service'
 import type { Addon, Appointment, PayrollItem, PayrollPayment, PayrollRun } from './services/compensation.service'
 
 type StaffMember = { user_id:string; email:string; full_name:string; role:string; active:boolean }
@@ -22,6 +23,7 @@ function unitsFor(frequency:string,start:string,end:string,manual:number,periodS
 function overlapPeriod(start:string,end:string|null,periodStart:string,periodEnd:string){return {start:start>periodStart?start:periodStart,end:end&&end<periodEnd?end:periodEnd}}
 export default function SchoolStaffCompensation({schoolId,primaryColor,staff,mode,onChange}:Props){
  const [appointments,setAppointments]=useState<Appointment[]>([])
+ const [staffPositions,setStaffPositions]=useState<string[]>([])
  const [runs,setRuns]=useState<PayrollRun[]>([])
  const [items,setItems]=useState<PayrollItem[]>([])
  const [payments,setPayments]=useState<PayrollPayment[]>([])
@@ -37,7 +39,11 @@ export default function SchoolStaffCompensation({schoolId,primaryColor,staff,mod
  const load=useCallback(async()=>{
   setLoading(true);setError('')
   try{
-   const data=await loadStaffCompensation(schoolId)
+   const [data,operationalConfig]=await Promise.all([loadStaffCompensation(schoolId),loadSchoolOperationalConfig(schoolId)])
+   const configuredPositions=Array.isArray(operationalConfig.staff?.positions)?operationalConfig.staff.positions.filter((x:unknown)=>typeof x==='string'&&x.trim()):[]
+   setStaffPositions(configuredPositions)
+   const configuredCurrency=String(operationalConfig.locale?.currency||'UGX').toUpperCase()
+   setForm(current=>({...current,currency_code:current.currency_code==='UGX'?configuredCurrency:current.currency_code}))
    setAppointments(data.appointments);setRuns(data.runs);setItems(data.items);setPayments(data.payments)
   }catch(e){setError(e instanceof Error?e.message:'Unable to load staff compensation records.')}
   finally{setLoading(false)}
@@ -122,7 +128,7 @@ export default function SchoolStaffCompensation({schoolId,primaryColor,staff,mod
     {!memberOptions.length?<p className="text-sm text-amber-700">Assign staff accounts above before creating appointments.</p>:<form onSubmit={createAppointment} className="space-y-5">
      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <Field title="Staff member"><select required value={form.staff_user_id} onChange={e=>setForm(v=>({...v,staff_user_id:e.target.value}))} className={input}><option value="">Select staff account</option>{memberOptions.map(x=><option key={x.user_id} value={x.user_id}>{x.full_name||x.email} · {x.role.replaceAll('_',' ')}</option>)}</select></Field>
-      <Field title="Position / job title"><input required value={form.job_title} onChange={e=>setForm(v=>({...v,job_title:e.target.value}))} placeholder="e.g. Mathematics teacher" className={input}/></Field>
+      <Field title="Position / job title"><input required list="school-staff-position-options" value={form.job_title} onChange={e=>setForm(v=>({...v,job_title:e.target.value}))} placeholder="Choose a configured position or enter another" className={input}/><datalist id="school-staff-position-options">{staffPositions.map(position=><option key={position} value={position}/>)}</datalist></Field>
       <Field title="Employment type"><select value={form.employment_type} onChange={e=>setForm(v=>({...v,employment_type:e.target.value}))} className={input}><option value="permanent">Permanent</option><option value="contract">Contract</option><option value="temporary">Temporary</option><option value="part_time">Part-time</option><option value="casual">Casual</option></select></Field>
       <Field title="Employment start date"><input required type="date" value={form.start_date} onChange={e=>setForm(v=>({...v,start_date:e.target.value}))} className={input}/></Field>
       <Field title="Basic salary / rate"><input required min="0" step="0.01" type="number" value={form.base_salary} onChange={e=>setForm(v=>({...v,base_salary:e.target.value}))} className={input}/></Field>

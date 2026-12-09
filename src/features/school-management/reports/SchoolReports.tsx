@@ -17,7 +17,7 @@ export default function SchoolReports({schoolId,primaryColor,canViewFinance}:Pro
  const [loading,setLoading]=useState(true),[error,setError]=useState('')
  const setup=useCallback(async()=>{setLoading(true);setError('');try{const result=await loadSchoolReportSetup(schoolId);setYears(result.years);setTerms(result.terms);setClasses(result.classes);const y=result.years[0]?.id||'';const t=result.terms.find(x=>x.academic_year_id===y)?.id||'';setYearId(y);setTermId(t)}catch(e){setError(e instanceof Error?e.message:'Unable to load report filters.')}finally{setLoading(false)}},[schoolId])
  useEffect(()=>{void setup()},[setup])
- useEffect(()=>{if(!yearId||!termId)return;let alive=true;setLoading(true);setError('');loadSchoolReports(schoolId,yearId,termId,classId,canViewFinance).then(result=>{if(alive)setData(result)}).catch(e=>{if(alive)setError(e instanceof Error?e.message:'Unable to generate school reports.')}).finally(()=>{if(alive)setLoading(false)});return()=>{alive=false}},[schoolId,yearId,termId,classId])
+ useEffect(()=>{if(!yearId||!termId)return;let alive=true;setLoading(true);setError('');loadSchoolReports(schoolId,yearId,termId,classId,canViewFinance).then(result=>{if(alive)setData(result)}).catch(e=>{if(alive)setError(e instanceof Error?e.message:'Unable to generate school reports.')}).finally(()=>{if(alive)setLoading(false)});return()=>{alive=false}},[schoolId,yearId,termId,classId,canViewFinance])
  const termOptions=useMemo(()=>terms.filter(t=>t.academic_year_id===yearId),[terms,yearId])
  const learnerOptions=useMemo(()=>(data?.academic.learners||[]).filter(x=>!classId||x.class_id===classId),[data,classId])
  const visibleLearners=useMemo(()=>learnerOptions.filter(x=>!learnerId||x.student_id===learnerId),[learnerOptions,learnerId])

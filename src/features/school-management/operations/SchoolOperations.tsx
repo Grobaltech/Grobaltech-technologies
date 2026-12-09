@@ -106,12 +106,17 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
    if((result.data||[]).length<500)break
   }
   const ids=[...new Set(rows.map(row=>row.person_id).filter(Boolean))]
-  const batches=Array.from({length:Math.ceil(ids.length/100)},(_,i)=>ids.slice(i*100,(i+1)*100))
-  const peopleResults=await Promise.all(batches.map(batch=>supabase.from('persons')
-   .select('id,first_name,last_name,other_names,phone,email,date_of_birth,sex').eq('school_id',schoolId).in('id',batch)))
-  const peopleError=peopleResults.find(result=>result.error)?.error
-  if(peopleError)throw peopleError
-  const people=peopleResults.flatMap(result=>result.data||[]) as Person[]
+  // Keep PostgREST URL/query payloads small: long IN lists can be rejected
+  // with HTTP 400 by the API gateway before the database sees the request.
+  const batches=Array.from({length:Math.ceil(ids.length/20)},(_,i)=>ids.slice(i*20,(i+1)*20))
+  const people:Person[]=[]
+  for(const batch of batches){
+   const result=await supabase.from('persons')
+    .select('id,first_name,last_name,other_names,phone,email,date_of_birth,sex')
+    .eq('school_id',schoolId).in('id',batch)
+   if(result.error)throw new Error(`Unable to load learner contact details (${result.error.code||'Supabase error'}): ${result.error.message}`)
+   people.push(...((result.data||[]) as Person[]))
+  }
   const byId=new Map(people.map(person=>[person.id,person]))
   // Passport photos are signed lazily when a learner profile is opened, not
   // by issuing thousands of Storage requests while the directory loads.

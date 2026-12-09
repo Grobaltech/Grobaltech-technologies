@@ -1,0 +1,77 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Search, Upload, RefreshCw, UserRound, ImagePlus } from 'lucide-react'
+import { supabase } from '../../../lib/supabase'
+
+type Learner={id:string;person_id:string;admission_no:string|null;learner_id:string|null;status:string;boarding:boolean;passport_photo_path:string|null;name:string}
+type Props={schoolId:string;primaryColor:string;canUpload:boolean}
+const field='w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-400'
+const pageSize=40
+
+export default function StudentProfiles({schoolId,primaryColor,canUpload}:Props){
+ const [rows,setRows]=useState<Learner[]>([]),[photos,setPhotos]=useState<Record<string,string>>({})
+ const [search,setSearch]=useState(''),[page,setPage]=useState(0),[selected,setSelected]=useState<Learner|null>(null)
+ const [loading,setLoading]=useState(true),[uploading,setUploading]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
+ async function load(){
+  setLoading(true);setError('')
+  try{
+   const studentResults=await Promise.all(Array.from({length:11},(_,i)=>supabase.from('students').select('id,person_id,admission_no,learner_id,status,boarding,passport_photo_path').eq('school_id',schoolId).order('admission_no').range(i*250,(i+1)*250-1)))
+   const failed=studentResults.find(x=>x.error)?.error;if(failed)throw failed
+   const students=studentResults.flatMap(x=>x.data||[])
+   const personIds=[...new Set(students.map(x=>x.person_id).filter(Boolean))]
+   const peopleResults=await Promise.all(Array.from({length:Math.ceil(personIds.length/100)},(_,i)=>supabase.from('persons').select('id,first_name,last_name,other_names').eq('school_id',schoolId).in('id',personIds.slice(i*100,(i+1)*100))))
+   const peopleError=peopleResults.find(x=>x.error)?.error;if(peopleError)throw peopleError
+   const names=new Map(peopleResults.flatMap(x=>x.data||[]).map(p=>[p.id,[p.first_name,p.other_names,p.last_name].filter(Boolean).join(' ')]))
+   const mapped=students.map(s=>({...s,name:names.get(s.person_id)||'Learner'})) as Learner[]
+   setRows(mapped)
+   setSelected(current=>current?mapped.find(x=>x.id===current.id)||null:null)
+  }catch(e){setError(e instanceof Error?e.message:'Unable to load student profiles.')}
+  finally{setLoading(false)}
+ }
+ useEffect(()=>{void load()},[schoolId])
+ const filtered=useMemo(()=>{const q=search.trim().toLowerCase();if(!q)return rows;return rows.filter(x=>[x.name,x.admission_no,x.learner_id].some(v=>v?.toLowerCase().includes(q)))},[rows,search])
+ const pageRows=filtered.slice(page*pageSize,(page+1)*pageSize)
+ useEffect(()=>{setPage(0)},[search])
+ useEffect(()=>{let live=true;void Promise.all(pageRows.filter(x=>x.passport_photo_path).map(async x=>{const {data}=await supabase.storage.from('learner-passport-photos').createSignedUrl(x.passport_photo_path!,3600);return [x.id,data?.signedUrl||''] as const})).then(items=>{if(live)setPhotos(old=>({...old,Object.fromEntries(items)}))});return()=>{live=false}},[pageRows.map(x=>x.id+':'+x.passport_photo_path).join('|')])
+ async function uploadPhoto(file:File){
+  if(!selected||!canUpload)return
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)){setError('Choose a JPG, PNG or WebP image.');return}
+  if(file.size>5*1024*1024){setError('The photo must be 5 MB or smaller.');return}
+  setUploading(true);setError('');setNotice('')
+  const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg'
+  const path=schoolId+'/'+selected.id+'/passport.'+ext
+  try{
+   const {error:uploadError}=await supabase.storage.from('learner-passport-photos').upload(path,file,{upsert:true,contentType:file.type,cacheControl:'3600'})
+   if(uploadError)throw uploadError
+   const {error:updateError}=await supabase.from('students').update({passport_photo_path:path}).eq('id',selected.id).eq('school_id',schoolId)
+   if(updateError)throw updateError
+   const {data:signed,error:signedError}=await supabase.storage.from('learner-passport-photos').createSignedUrl(path,3600)
+   if(signedError)throw signedError
+   setPhotos(old=>({...old,[selected.id]:signed.signedUrl}))
+   setRows(old=>old.map(x=>x.id===selected.id?{...x,passport_photo_path:path}:x))
+   setSelected(old=>old?{...old,passport_photo_path:path}:old)
+   setNotice('Passport photo saved to this permanent student profile. It will remain the same across class promotions and academic years.')
+  }catch(e){setError(e instanceof Error?e.message:'Unable to upload the student photo.')}
+  finally{setUploading(false)}
+ }
+ return <div className="space-y-5">
+  <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-black" style={{color:primaryColor}}>Student profiles</h2><p className="mt-1 text-sm text-slate-500">One permanent profile per learner. Class and term enrolments remain linked to this record.</p></div><button onClick={()=>void load()} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"><RefreshCw size={15}/> Refresh</button></div>
+  {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+  {notice&&<p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+  <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
+   <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div className="relative min-w-[220px] flex-1"><Search size={16} className="absolute left-3 top-3 text-slate-400"/><input className={field+' pl-9'} placeholder="Search name, admission number or learner ID" value={search} onChange={e=>setSearch(e.target.value)}/></div><span className="text-xs font-bold text-slate-500">{filtered.length.toLocaleString()} learners</span></div>
+    {loading?<div className="grid min-h-40 place-items-center text-sm text-slate-500"><RefreshCw className="animate-spin"/>Loading permanent student records…</div>:<div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm"><thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="p-3">Learner</th><th className="p-3">Admission no.</th><th className="p-3">Learner ID</th><th className="p-3">Status</th></tr></thead><tbody>{pageRows.map(x=><tr key={x.id} onClick={()=>setSelected(x)} className={'cursor-pointer border-t hover:bg-slate-50 '+(selected?.id===x.id?'bg-blue-50':'')}><td className="p-3 font-semibold">{x.name}</td><td className="p-3">{x.admission_no||'—'}</td><td className="p-3">{x.learner_id||'—'}</td><td className="p-3 capitalize">{x.status.replaceAll('_',' ')}</td></tr>)}</tbody></table>{!pageRows.length&&<p className="p-8 text-center text-sm text-slate-500">No matching student profiles.</p>}</div>}
+    <div className="mt-4 flex items-center justify-between text-xs"><span className="text-slate-500">Page {filtered.length? page+1:0} of {Math.max(1,Math.ceil(filtered.length/pageSize))}</span><div className="flex gap-2"><button disabled={page===0} onClick={()=>setPage(x=>Math.max(0,x-1))} className="rounded-lg border px-3 py-2 disabled:opacity-40">Previous</button><button disabled={(page+1)*pageSize>=filtered.length} onClick={()=>setPage(x=>x+1)} className="rounded-lg border px-3 py-2 disabled:opacity-40">Next</button></div></div>
+   </section>
+   <aside className="rounded-2xl border border-slate-200 bg-white p-4">
+    <h3 className="font-extrabold">Learner profile</h3>
+    {!selected?<div className="grid min-h-48 place-items-center text-center text-sm text-slate-500"><div><UserRound size={32} className="mx-auto mb-2 text-slate-300"/>Select a learner to view their profile and manage their passport photo.</div></div>:<div className="mt-4 space-y-3">
+     <div className="mx-auto grid h-36 w-32 place-items-center overflow-hidden rounded-xl border bg-slate-50">{photos[selected.id]?<img src={photos[selected.id]} alt={'Passport photo of '+selected.name} className="h-full w-full object-cover"/>:<div className="text-center text-xs text-slate-400"><ImagePlus size={28} className="mx-auto mb-2"/>No photo uploaded</div>}</div>
+     <div className="text-center"><p className="font-bold text-slate-900">{selected.name}</p><p className="text-xs text-slate-500">{selected.admission_no||'No admission number'} · {selected.learner_id||'No learner ID'}</p></div>
+     <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600"><p><b>Status:</b> <span className="capitalize">{selected.status.replaceAll('_',' ')}</span></p><p className="mt-1"><b>Boarding:</b> {selected.boarding?'Boarder':'Day scholar'}</p><p className="mt-2">This is the permanent learner record. Promotions and repeated term enrolments do not create a new profile.</p></div>
+     {canUpload?<label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white" style={{background:primaryColor}}><Upload size={16}/>{uploading?'Uploading photo…':selected.passport_photo_path?'Replace passport photo':'Upload passport photo'}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={uploading} onChange={e=>{const file=e.target.files?.[0];if(file)void uploadPhoto(file);e.currentTarget.value=''}}/></label>:<p className="text-xs text-slate-500">Photo uploads are limited to the school director, head office administrator and registrar roles.</p>}
+    </div>}
+   </aside>
+  </div>
+ </div>
+}

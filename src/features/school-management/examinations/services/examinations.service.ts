@@ -20,8 +20,12 @@ export async function insertSchoolAssessment(schoolId: string, exam: SchoolAsses
     throw new Error('Choose the school, class, subject, academic year and term.')
   }
   if (!title) throw new Error('Enter an assessment title.')
-  if (!Number.isFinite(maxScore) || maxScore <= 0) throw new Error('Maximum mark must be greater than zero.')
-  if (!Number.isFinite(weight) || weight <= 0) throw new Error('Assessment weight must be greater than zero.')
+  if (!['beginning_of_term','midterm','end_of_term'].includes(exam.assessment_type)) throw new Error('Choose beginning-of-term, midterm or end-of-term examination.')
+  if (maxScore !== 100) throw new Error('School term examinations must be marked out of 100.')
+  if (!Number.isFinite(weight) || weight !== 100) throw new Error('Each term examination uses a 100% weight.')
+  const duplicate = await supabase.from('school_assessments').select('id').eq('school_id',schoolId).eq('class_id',exam.class_id).eq('subject_id',exam.subject_id).eq('academic_year_id',exam.academic_year_id).eq('term_id',exam.term_id).eq('assessment_type',exam.assessment_type).limit(1)
+  if (duplicate.error) throw duplicate.error
+  if (duplicate.data?.length) throw new Error('This examination has already been created for the selected subject, class and term.')
   const auth = await supabase.auth.getUser()
   if (auth.error) throw auth.error
   const { error } = await supabase.from('school_assessments').insert({

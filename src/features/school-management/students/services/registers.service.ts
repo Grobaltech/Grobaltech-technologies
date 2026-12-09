@@ -10,8 +10,8 @@ export async function loadSchoolRegisterData(schoolId:string, includePrefects:bo
   const [classes,years,students,enrolments,terms] = await Promise.all([
     supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('level_code'),
     supabase.from('academic_years').select('id,name').eq('school_id',schoolId).order('starts_on',{ascending:false}),
-    supabase.from('students').select('id,person_id,admission_no').eq('school_id',schoolId).eq('status','enrolled'),
-    supabase.from('school_student_enrolments').select('student_id,class_id,academic_year_id,status,roll_number').eq('school_id',schoolId).eq('status','active'),
+    supabase.from('students').select('id,person_id,admission_no,passport_photo_path').eq('school_id',schoolId),
+    supabase.from('school_student_enrolments').select('student_id,class_id,academic_year_id,status,roll_number').eq('school_id',schoolId),
     supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on,status').eq('school_id',schoolId).order('number')
   ])
   for (const result of [classes,years,students,enrolments,terms]) if (result.error) throw result.error

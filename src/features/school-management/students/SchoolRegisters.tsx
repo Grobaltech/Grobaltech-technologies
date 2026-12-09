@@ -20,7 +20,7 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
   try{
    const data=await loadSchoolRegisterData(schoolId,section!=='registers')
    setClasses(data.classes);setYears(data.years);setStudents(data.students)
-   setEnrolments(data.enrolments);setTerms(data.terms);setPrefects(data.prefects)
+   setTerms(data.terms);setPrefects(data.prefects)
    if(!classId&&data.classes.length)setClassId(data.classes[0].id)
    if(!yearId&&data.years.length)setYearId(data.years[0].id)
   }catch(e){setError(e instanceof Error?e.message:'Unable to load class records.')}

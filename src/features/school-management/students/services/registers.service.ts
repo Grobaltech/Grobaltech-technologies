@@ -16,13 +16,18 @@ export async function loadSchoolRegisterData(schoolId:string, includePrefects:bo
   ])
   for (const result of [classes,years,students,enrolments,terms]) if (result.error) throw result.error
 
-  const personIds = (students.data||[]).map(row=>row.person_id)
-  const people = personIds.length
-    ? await supabase.from('persons').select('id,first_name,last_name,other_names').eq('school_id',schoolId).in('id',personIds)
-    : {data:[],error:null}
-  if (people.error) throw people.error
+  // Keep PostgREST URL sizes bounded: thousands of learner IDs in one .in()
+  // filter can exceed gateway/request limits and fail the entire class register.
+  const personIds = [...new Set((students.data||[]).map(row=>row.person_id).filter(Boolean))]
+  const personBatches = Array.from({length:Math.ceil(personIds.length/100)},(_,i)=>personIds.slice(i*100,(i+1)*100))
+  const peopleResults = await Promise.all(personBatches.map(ids=>
+    supabase.from('persons').select('id,first_name,last_name,other_names').eq('school_id',schoolId).in('id',ids)
+  ))
+  const peopleError = peopleResults.find(result=>result.error)?.error
+  if (peopleError) throw peopleError
+  const people = peopleResults.flatMap(result=>result.data||[])
 
-  const names = new Map((people.data||[]).map(person=>[
+  const names = new Map(people.map(person=>[
     person.id,[person.first_name,person.other_names,person.last_name].filter(Boolean).join(' ')
   ]))
   let prefects:PrefectAppointment[] = []

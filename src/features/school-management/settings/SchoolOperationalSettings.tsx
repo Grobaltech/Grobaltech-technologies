@@ -100,7 +100,8 @@ Object.assign(fields, {
   website: [
     { path: 'branding', label: 'Website branding', type: 'textarea', hint: 'JSON for school logo references, colours and identity.' },
     { path: 'theme', label: 'Website theme', type: 'textarea', hint: 'JSON for layout and theme preferences.' },
-    { path: 'publishing', label: 'Publishing preferences', type: 'textarea', hint: 'JSON for page publishing and approval preferences.' },
+    { path: 'publishing.public_enabled', label: 'Public website visibility', type: 'select', options: ['true', 'false'], hint: 'Turn off public visitor access without deleting pages or their published snapshots. Private preview remains available to authorised users.' },
+    { path: 'publishing', label: 'Additional publishing preferences', type: 'textarea', hint: 'JSON for future publishing and approval preferences. Do not assume approval rules are active unless a workflow is provided.' },
   ],
   integrations: [
     { path: 'providers', label: 'Connected service providers', type: 'textarea', hint: 'JSON list of enabled provider names and non-secret configuration.' },
@@ -155,7 +156,7 @@ export default function SchoolOperationalSettings({ schoolId, schoolName, school
     if (field.type === 'list') change(field.path, raw.split('\n').map(v => v.trim()).filter(Boolean))
     else if (field.type === 'number') change(field.path, raw === '' ? null : Number(raw))
     else if (field.type === 'textarea') change(field.path, parseJson(raw || (field.path === 'payment_policies' ? '{}' : '[]'), field.label))
-    else if (field.path === 'enabled') change(field.path, raw === 'true')
+    else if (field.type === 'select' && field.options?.includes('true') && field.options?.includes('false')) change(field.path, raw === 'true')
     else change(field.path, raw)
   }
   async function save() {

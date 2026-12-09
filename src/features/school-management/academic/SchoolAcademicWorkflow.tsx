@@ -77,10 +77,18 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
    const loadedTermsAll=data.terms as Term[]
    const matchedTerms=loadedTermsAll.filter(term=>configuredTermLabels.includes(('term '+term.number).toLowerCase())||configuredTermLabels.includes(String(term.number)))
    const loadedTerms=matchedTerms.length?matchedTerms:loadedTermsAll
+   const configuredLevels=Array.isArray(operationalConfig.school_profile?.levels)?operationalConfig.school_profile.levels.map((x:any)=>String(x).trim().toLowerCase()).filter(Boolean):[]
+   const allClasses=data.classes as Row[]
+   const matchedClasses=allClasses.filter(row=>configuredLevels.includes(String(row.level_code||'').toLowerCase())||configuredLevels.includes(String(row.name||'').toLowerCase()))
+   const availableClasses=matchedClasses.length?matchedClasses:allClasses
+   const configuredStreams=Array.isArray(operationalConfig.school_profile?.streams)?operationalConfig.school_profile.streams.map((x:any)=>String(x).trim().toLowerCase()).filter(Boolean):[]
+   const allStreams=data.streams as {id:string;class_id:string;name:string}[]
+   const matchedStreams=allStreams.filter(row=>configuredStreams.includes(row.name.toLowerCase()))
+   const availableStreams=matchedStreams.length?matchedStreams:allStreams
    const configuredSubjectNames=Array.isArray(configuredAcademic.subjects)?configuredAcademic.subjects.map((x:any)=>String(x).trim().toLowerCase()).filter(Boolean):[]
    const availableSubjects=(data.subjects as Subject[]).filter(subject=>!configuredSubjectNames.length||configuredSubjectNames.includes(subject.name.toLowerCase())||configuredSubjectNames.includes(subject.code.toLowerCase()))
-   setStudents(data.students as Student[]);setClasses(data.classes as Row[])
-   setStreams(data.streams as {id:string;class_id:string;name:string}[])
+   setStudents(data.students as Student[]);setClasses(availableClasses)
+   setStreams(availableStreams)
    setYears(loadedYears);setTerms(loadedTerms)
    setStaff((data.staff as Staff[]).filter(x=>x.active&&['teacher','subject_teacher','class_teacher','general_teacher','director_of_studies','assistant_director_of_studies'].includes(x.role)))
    setSubjects(availableSubjects);setAssignments(data.assignments as Assignment[])

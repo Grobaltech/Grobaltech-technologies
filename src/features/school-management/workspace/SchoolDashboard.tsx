@@ -15,6 +15,7 @@ import SchoolAcademicWorkflow from '../academic/SchoolAcademicWorkflow'
 import SchoolSubjectPolicy from '../academic/SchoolSubjectPolicy'
 import SchoolRoleHome from '../dashboard/SchoolRoleHome'
 import SchoolRegisters from '../students/SchoolRegisters'
+import StudentProfiles from '../students/StudentProfiles'
 import SchoolAttendance from '../attendance/SchoolAttendance'
 import SchoolLibrary from '../library/SchoolLibrary'
 import SchoolBoarding from '../boarding/SchoolBoarding'
@@ -30,7 +31,7 @@ type School = { id: string; name: string; slug: string; status: string }
 type Membership = { school_id: string; role: string; school: School | null }
 type Branding = { logo_url: string | null; primary_color: string; secondary_color: string; accent_color: string; font_family: string; corner_style: 'rounded'|'soft'|'square' }
 type Metrics = { students: number; staff: number; classes: number; academicYears: number }
-type Section = 'overview'|'themes'|'website'|'brand'|'students'|'staff'|'academics'|'subject-policy'|'timetable'|'examinations'|'registers'|'prefects'|'attendance'|'library'|'boarding'|'transport'|'inventory'|'communications'|'reports'|'ai'|'finance'|'settings'|'users'
+type Section = 'overview'|'themes'|'website'|'brand'|'students'|'student-profiles'|'staff'|'academics'|'subject-policy'|'timetable'|'examinations'|'registers'|'prefects'|'attendance'|'library'|'boarding'|'transport'|'inventory'|'communications'|'reports'|'ai'|'finance'|'settings'|'users'
 type WebsiteTheme = { id: string; name: string; category: string; description: string; colors: [string,string,string]; tag: string }
 type HeaderIdentity = { mode:'full'|'custom'|'logo'; displayName:string; tagline:string; fontSize:number; maxWidth:number }
 const defaultHeaderIdentity:HeaderIdentity={mode:'custom',displayName:'',tagline:'Learning • Growing • Thriving',fontSize:19,maxWidth:190}
@@ -68,6 +69,7 @@ const staffDirectory = leadership
 const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; roles: string[] }[] = [
   { id:'overview', label:'Overview', icon:LayoutDashboard, roles:['*'] },
   { id:'students', label:'Students & guardians', icon:GraduationCap, roles:[...academics,'assistant_secretary','staff'] },
+  { id:'student-profiles', label:'Student profiles & photos', icon:UserRoundCheck, roles:[...academics,'assistant_secretary'] },
   { id:'staff', label:'Staff management', icon:Users, roles:staffDirectory },
   { id:'users', label:'User & role management', icon:ShieldCheck, roles:['owner','school_director','admin','headteacher'] },
   { id:'academics', label:'Academics', icon:BookOpen, roles:academicLeaders },
@@ -288,7 +290,9 @@ export default function SchoolDashboard({ portalType }: { portalType?: SchoolPor
           </section><section className="rounded-2xl border border-dashed border-slate-300 p-5"><p className="font-bold">Your school remains in control</p><p className="mt-1 text-xs leading-5 text-slate-500">Choosing a theme changes only this school's website configuration. It does not change the CRM identity or another school's website. More themes will be added as their page layouts become available.</p></section>
         </div>}
         {section==='website'&&<WebsiteStudio schoolId={schoolId} schoolName={activeSchool.name} schoolSlug={activeSchool.slug} primaryColor={brand.primary_color}/>}
-        {['students','staff','academics','finance'].includes(section)&&<SchoolOperations section={section as 'students'|'staff'|'academics'|'finance'} schoolId={schoolId} primaryColor={brand.primary_color} canManageTerms={platformAdminMode||['owner','admin','school_director'].includes(selectedRole||'')}/>}
+        {section==='students'&&<SchoolOperations section='students' schoolId={schoolId} primaryColor={brand.primary_color} canManageTerms={platformAdminMode||['owner','admin','school_director'].includes(selectedRole||'')}/>}
+        {section==='student-profiles'&&<StudentProfiles schoolId={schoolId} primaryColor={brand.primary_color} canUpload={platformAdminMode||['owner','admin','school_director','registrar'].includes(selectedRole||'')}/>}
+        {['staff','academics','finance'].includes(section)&&<SchoolOperations section={section as 'staff'|'academics'|'finance'} schoolId={schoolId} primaryColor={brand.primary_color} canManageTerms={platformAdminMode||['owner','admin','school_director'].includes(selectedRole||'')}/>} 
         {section==='subject-policy'&&<SchoolSubjectPolicy schoolId={schoolId} primaryColor={brand.primary_color} canManage={platformAdminMode||roles.some(role=>['owner','admin','school_director','headteacher'].includes(role))}/>}
         {(section==='timetable'||section==='examinations')&&<SchoolAcademicWorkflow section={section} schoolId={schoolId} primaryColor={brand.primary_color}/>}
          {(section==='registers'||section==='prefects')&&<SchoolRegisters section={section} schoolId={schoolId} primaryColor={brand.primary_color}/>}

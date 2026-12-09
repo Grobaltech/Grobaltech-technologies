@@ -7,6 +7,7 @@ import { insertSchoolAssessment, publishSchoolAssessment, saveAcademicTermReport
 import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicWorkflowData } from './services/academic-workflow.service'
 import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
 import { insertAcademicTimetableLesson } from '../timetable/services/timetable.service'
+import { loadSchoolOperationalConfig } from '../settings/operationalSettings.service'
 
 type Props={section:'timetable'|'examinations';schoolId:string;primaryColor:string}
 type Tab='enrolment'|'teachers'|'timetable'|'assessments'|'marks'|'reports'
@@ -36,6 +37,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
  const [classes,setClasses]=useState<Row[]>([]),[streams,setStreams]=useState<{id:string;class_id:string;name:string}[]>([]),[years,setYears]=useState<Row[]>([]),[terms,setTerms]=useState<Term[]>([])
  const [students,setStudents]=useState<Student[]>([]),[staff,setStaff]=useState<Staff[]>([]),[subjects,setSubjects]=useState<Subject[]>([])
  const [assignments,setAssignments]=useState<Assignment[]>([]),[assessments,setAssessments]=useState<Assessment[]>([])
+ const [timetablePolicy,setTimetablePolicy]=useState({schoolStart:'08:30',periodMinutes:40,breaks:[{start:'10:30',end:'11:00'}]})
  const [timetableTerm,setTimetableTerm]=useState('')
  const [timetableClass,setTimetableClass]=useState('')
  const [enrolments,setEnrolments]=useState<Enrolment[]>([]),[marks,setMarks]=useState<Mark[]>([]),[lessons,setLessons]=useState<Lesson[]>([])
@@ -59,7 +61,13 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
  const load=useCallback(async()=>{
   setLoading(true);setError('')
   try{
-   const data=await loadAcademicWorkflowData(schoolId)
+   const [data,operationalConfig]=await Promise.all([loadAcademicWorkflowData(schoolId),loadSchoolOperationalConfig(schoolId)])
+   const timetableSettings=operationalConfig.timetable?.settings||{}
+   const configuredStart=typeof timetableSettings.school_start==='string'?timetableSettings.school_start:'08:30'
+   const configuredPeriod=Number(timetableSettings.period_minutes)||40
+   const configuredBreaks=Array.isArray(operationalConfig.timetable?.breaks)?operationalConfig.timetable.breaks.filter((x:any)=>x&&typeof x.start==='string'&&typeof x.end==='string').map((x:any)=>({start:x.start,end:x.end})):[]
+   setTimetablePolicy({schoolStart:configuredStart,periodMinutes:configuredPeriod,breaks:configuredBreaks.length?configuredBreaks:[{start:'10:30',end:'11:00'}]})
+   setLesson(current=>{if(current.starts_at!=='08:30'||current.ends_at!=='09:10')return current;const [h,m]=configuredStart.split(':').map(Number);const end=h*60+m+configuredPeriod;return {...current,starts_at:configuredStart,ends_at:String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0')}})
    const loadedTerms=data.terms as Term[]
    const loadedYears=data.years as Row[]
    setStudents(data.students as Student[]);setClasses(data.classes as Row[])
@@ -175,9 +183,9 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
   const startMinutes=Number(lesson.starts_at.slice(0,2))*60+Number(lesson.starts_at.slice(3,5))
   const endMinutes=Number(lesson.ends_at.slice(0,2))*60+Number(lesson.ends_at.slice(3,5))
   const duration=endMinutes-startMinutes
-  if(duration!==40&&duration!==80)throw new Error('A lesson must be exactly 40 minutes or a double lesson of 80 minutes.')
-  if(startMinutes<510)throw new Error('The school day begins at 8:30 AM.')
-  if(startMinutes<660&&endMinutes>630)throw new Error('Lessons cannot overlap the 10:30–11:00 AM break.')
+  if(duration!==timetablePolicy.periodMinutes&&duration!==timetablePolicy.periodMinutes*2)throw new Error('A lesson must be '+timetablePolicy.periodMinutes+' minutes or a double lesson of '+(timetablePolicy.periodMinutes*2)+' minutes, according to this school timetable.')
+  const [startHour,startMinute]=timetablePolicy.schoolStart.split(':').map(Number);if(startMinutes<startHour*60+startMinute)throw new Error('Lessons cannot start before '+timetablePolicy.schoolStart+'.')
+  if(timetablePolicy.breaks.some(period=>startMinutes<Number(period.end.slice(0,2))*60+Number(period.end.slice(3,5))&&endMinutes>Number(period.start.slice(0,2))*60+Number(period.start.slice(3,5))))throw new Error('This lesson overlaps a configured school break.')
   await insertAcademicTimetableLesson({schoolId,classId:a.class_id,subjectId:a.subject_id,teacherUserId:a.teacher_user_id,academicYearId:a.academic_year_id,termId:lesson.term_id,dayOfWeek:Number(lesson.day_of_week),startsAt:lesson.starts_at,endsAt:lesson.ends_at,room:lesson.room})
   setNotice('Lesson added to the timetable.');await load()
  }

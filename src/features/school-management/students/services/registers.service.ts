@@ -11,7 +11,7 @@ export async function loadSchoolRegisterData(schoolId:string, includePrefects:bo
     supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('level_code'),
     supabase.from('academic_years').select('id,name').eq('school_id',schoolId).order('starts_on',{ascending:false}),
     supabase.from('students').select('id,person_id,admission_no,passport_photo_path').eq('school_id',schoolId),
-    supabase.from('school_student_enrolments').select('student_id,class_id,academic_year_id,status,roll_number').eq('school_id',schoolId),
+    Promise.resolve({data:[],error:null}),
     supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on,status').eq('school_id',schoolId).order('number')
   ])
   for (const result of [classes,years,students,enrolments,terms]) if (result.error) throw result.error
@@ -47,6 +47,15 @@ export async function loadSchoolRegisterData(schoolId:string, includePrefects:bo
     terms:(terms.data||[]) as RegisterTerm[],
     prefects
   }
+}
+
+export async function loadClassYearEnrolments(schoolId:string,classId:string,academicYearId:string):Promise<RegisterEnrolment[]> {
+  const {data,error} = await supabase.from('school_student_enrolments')
+    .select('student_id,class_id,academic_year_id,status,roll_number')
+    .eq('school_id',schoolId).eq('class_id',classId).eq('academic_year_id',academicYearId)
+    .order('roll_number')
+  if(error)throw error
+  return (data||[]) as RegisterEnrolment[]
 }
 
 export async function loadAttendanceRange(schoolId:string,from:string,to:string,session:string):Promise<Record<string,boolean>> {

@@ -28,6 +28,7 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
  const [brand,setBrand]=useState<Brand>(emptyBrand)
  const [pages,setPages]=useState<Page[]>([])
  const [websiteSettings,setWebsiteSettings]=useState<WebsiteSettings>({theme_id:'nursery-playful',theme_settings:{}})
+ const [publicEnabled,setPublicEnabled]=useState(true)
  const [loading,setLoading]=useState(true)
  const [mobileOpen,setMobileOpen]=useState(false)
  const location=useLocation()
@@ -42,16 +43,18 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
   if(!alive)return
   if(found.error||!found.data){setSchool(null);setLoading(false);return}
   setSchool(found.data as School)
-  const [branding,websiteSettingsResult,websitePages]=await Promise.all([
+  const [branding,websiteSettingsResult,websitePages,operationalSettings]=await Promise.all([
    supabase.from('school_branding').select('logo_url,primary_color,secondary_color,accent_color,font_family,corner_style').eq('school_id',found.data.id).maybeSingle(),
    supabase.from('school_website_settings').select('theme_id,theme_settings').eq('school_id',found.data.id).maybeSingle(),
    (previewMode
     ? supabase.from('school_website_pages').select('id,title,slug,status,page_content,published_title,published_slug,published_content,sort_order').eq('school_id',found.data.id).order('sort_order')
-    : supabase.from('school_website_pages').select('id,published_title,published_slug,published_content,sort_order').eq('school_id',found.data.id).eq('status','published').order('sort_order'))
+    : supabase.from('school_website_pages').select('id,published_title,published_slug,published_content,sort_order').eq('school_id',found.data.id).eq('status','published').order('sort_order')),
+   supabase.from('school_operational_settings').select('settings').eq('school_id',found.data.id).maybeSingle()
   ])
   if(!alive)return
   if(branding.data)setBrand(branding.data as Brand)
   if(websiteSettingsResult.data)setWebsiteSettings(websiteSettingsResult.data as WebsiteSettings)
+  setPublicEnabled(operationalSettings.data?.settings?.website?.publishing?.public_enabled !== false)
   if(websitePages.data){
    const rows=websitePages.data as Page[]
    setPages(previewMode?rows.map(page=>({...page,published_title:page.title||page.published_title,published_slug:page.slug||page.published_slug,published_content:page.page_content||page.published_content})):rows)
@@ -68,7 +71,7 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
  const navPages=pages.filter(page=>(page.published_slug||page.slug)!=='home')
  const currentTitle=current?.published_title||current?.title||school?.name||'School'
  if(loading)return <main className="grid min-h-screen place-items-center bg-orange-50 text-slate-500"><div className="text-center"><div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-orange-200 border-t-orange-500"/><p className="text-sm font-bold">Preparing a little world of discovery…</p></div></main>
- if(!school)return <main className="grid min-h-screen place-items-center p-6 text-center"><div><h1 className="text-2xl font-extrabold">School website unavailable</h1><p className="mt-2 text-sm text-slate-500">This school website is not published or is currently unavailable.</p><Link to="/" className="mt-5 inline-block font-bold text-blue-600">Visit Grobaltech Technologies</Link></div></main>
+ if(!school||(!previewMode&&!publicEnabled))return <main className="grid min-h-screen place-items-center p-6 text-center"><div><h1 className="text-2xl font-extrabold">School website unavailable</h1><p className="mt-2 text-sm text-slate-500">This school website is not published, has been disabled by the school, or is currently unavailable.</p><Link to="/" className="mt-5 inline-block font-bold text-blue-600">Visit Grobaltech Technologies</Link></div></main>
  const heroSlides:WebsiteItem[]=hero?.items?.length?hero.items:hero?[{id:hero.id,title:hero.title,subtitle:hero.eyebrow,body:hero.body,imageUrl:hero.imageUrl,meta:'',price:'',buttonText:hero.buttonText,buttonUrl:hero.buttonUrl}]:[]
  const schoolStyle=buildSchoolThemeStyle(brand)
  const headerButton=headerSection?.buttonText||'Apply today'

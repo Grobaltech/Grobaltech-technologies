@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AlertCircle, ArrowUp, BookOpen, BrainCircuit, ChartNoAxesCombined, GraduationCap, Lightbulb, LoaderCircle, ShieldCheck, Sparkles, Star, Users } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
+import { loadSchoolOperationalConfig } from '../settings/operationalSettings.service'
 import SchoolAIKnowledgeManager from './SchoolAIKnowledgeManager'
 
 type Capability = {
@@ -29,7 +30,14 @@ const capabilities: Capability[] = [
 type Message = { role:'user'|'assistant'; content:string }
 
 export default function SchoolAIHub({ schoolId, schoolName, role, primaryColor }: { schoolId:string; schoolName:string; role:string; primaryColor:string }) {
-  const allowed = useMemo(()=>capabilities.filter(item=>item.roles.includes(role)),[role])
+  const [assistantConfig,setAssistantConfig] = useState<Record<string, any> | null>(null)
+  useEffect(()=>{let live=true;loadSchoolOperationalConfig(schoolId).then(config=>{if(live)setAssistantConfig(config.ai?.assistants||{})}).catch(()=>{if(live)setAssistantConfig({})});return()=>{live=false}},[schoolId])
+  const allowed = useMemo(()=>capabilities.filter(item=>{
+    if(!item.roles.includes(role))return false
+    const setting=assistantConfig?.[item.id]
+    if(setting===false||setting?.enabled===false)return false
+    return true
+  }),[role,assistantConfig])
   const [activeId,setActiveId] = useState(allowed[0]?.id || '')
   const [messages,setMessages] = useState<Message[]>([])
   const [input,setInput] = useState('')
@@ -38,6 +46,7 @@ export default function SchoolAIHub({ schoolId, schoolName, role, primaryColor }
   const [feedbackSending,setFeedbackSending] = useState(false)
   const [feedbackGiven,setFeedbackGiven] = useState(false)
   const active = allowed.find(item=>item.id===activeId) || allowed[0]
+  useEffect(()=>{if(!allowed.some(item=>item.id===activeId))setActiveId(allowed[0]?.id||'')},[allowed,activeId])
 
   async function rateLastAnswer(rating:number) {
     if(feedbackSending||feedbackGiven||!active)return

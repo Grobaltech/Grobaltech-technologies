@@ -72,14 +72,22 @@ export async function loadClassYearEnrolments(schoolId:string,classId:string,aca
   return rows
 }
 
-export async function loadAttendanceRange(schoolId:string,from:string,to:string,session:string):Promise<Record<string,boolean>> {
-  const {data,error} = await supabase.from('student_attendance_records')
-    .select('student_id,attendance_date,status').eq('school_id',schoolId)
-    .gte('attendance_date',from).lte('attendance_date',to).eq('session_type',session)
-  if (error) throw error
-  return Object.fromEntries((data||[]).map(row=>[
-    row.student_id+':'+row.attendance_date,row.status==='present'||row.status==='late'
-  ]))
+export async function loadAttendanceRange(schoolId:string,from:string,to:string,session:string,studentIds:string[]):Promise<Record<string,boolean>> {
+  const result:Record<string,boolean> = {}
+  const uniqueIds=[...new Set(studentIds.filter(Boolean))]
+  for(let start=0;start<uniqueIds.length;start+=100){
+    const ids=uniqueIds.slice(start,start+100)
+    for(let offset=0;;offset+=500){
+      const {data,error}=await supabase.from('student_attendance_records')
+        .select('student_id,attendance_date,status').eq('school_id',schoolId).in('student_id',ids)
+        .gte('attendance_date',from).lte('attendance_date',to).eq('session_type',session)
+        .range(offset,offset+499)
+      if(error)throw error
+      for(const row of data||[])result[row.student_id+':'+row.attendance_date]=row.status==='present'||row.status==='late'
+      if((data||[]).length<500)break
+    }
+  }
+  return result
 }
 
 export async function saveClassAttendance(rows:Array<{

@@ -2,6 +2,15 @@
 -- This migration is additive: existing learners, marks and issued reports are retained.
 
 alter table public.school_assessments
+  drop constraint if exists school_assessments_assessment_type_check;
+alter table public.school_assessments
+  add constraint school_assessments_assessment_type_check
+  check (assessment_type = any (array[
+    'beginning_of_term','midterm','end_of_term',
+    'test','coursework','project','practical','mid_term','end_of_term','mock','examination'
+  ]::text[]));
+
+alter table public.school_assessments
   drop constraint if exists school_assessments_status_check;
 
 alter table public.school_assessments
@@ -46,6 +55,16 @@ drop policy if exists "school staff read assessment workflow events" on public.s
 create policy "school staff read assessment workflow events"
   on public.school_assessment_workflow_events for select to authenticated
   using (private.has_school_role(school_id,array[
+    'owner'::member_role,'admin'::member_role,'school_director'::member_role,
+    'headteacher'::member_role,'deputy_headteacher'::member_role,
+    'director_of_studies'::member_role,'assistant_director_of_studies'::member_role,
+    'class_teacher'::member_role,'subject_teacher'::member_role,'teacher'::member_role,'general_teacher'::member_role
+  ]) or private.is_platform_admin());
+
+drop policy if exists "school staff insert assessment workflow events" on public.school_assessment_workflow_events;
+create policy "school staff insert assessment workflow events"
+  on public.school_assessment_workflow_events for insert to authenticated
+  with check (private.has_school_role(school_id,array[
     'owner'::member_role,'admin'::member_role,'school_director'::member_role,
     'headteacher'::member_role,'deputy_headteacher'::member_role,
     'director_of_studies'::member_role,'assistant_director_of_studies'::member_role,
@@ -165,14 +184,28 @@ begin
     return new;
   end if;
 
-  if old.status in ('draft','open','marked') and new.status='submitted' and is_assigned_teacher then
+  if old.status in ('draft','open') and new.status='marked' and is_assigned_teacher
+     and (to_jsonb(new) - array['status','updated_at']) = (to_jsonb(old) - array['status','updated_at']) then
+    return new;
+  end if;
+
+  if old.status='marked' and new.status='marked' and is_assigned_teacher
+     and (to_jsonb(new) - array['status','updated_at']) = (to_jsonb(old) - array['status','updated_at']) then
+    return new;
+  end if;
+
+  if old.status in ('draft','open','marked') and new.status='submitted' and is_assigned_teacher
+     and (to_jsonb(new) - array['status','submitted_by','submitted_at','updated_at']) =
+         (to_jsonb(old) - array['status','submitted_by','submitted_at','updated_at']) then
     new.submitted_by := (select auth.uid());
     new.submitted_at := now();
     return new;
   end if;
 
   if old.status='submitted' and new.status in ('dos_reviewed','marked')
-     and private.has_school_role(old.school_id,array['director_of_studies'::member_role]) then
+     and private.has_school_role(old.school_id,array['director_of_studies'::member_role])
+     and (to_jsonb(new) - array['status','dos_reviewed_by','dos_reviewed_at','updated_at']) =
+         (to_jsonb(old) - array['status','dos_reviewed_by','dos_reviewed_at','updated_at']) then
     if new.status='dos_reviewed' then
       new.dos_reviewed_by := (select auth.uid());
       new.dos_reviewed_at := now();
@@ -181,21 +214,24 @@ begin
   end if;
 
   if old.status in ('submitted','dos_reviewed') and new.status='marked'
-     and private.has_school_role(old.school_id,array['headteacher'::member_role]) then
+     and private.has_school_role(old.school_id,array['headteacher'::member_role])
+     and (to_jsonb(new) - array['status','updated_at']) = (to_jsonb(old) - array['status','updated_at']) then
     return new;
   end if;
 
-  if old.status='dos_reviewed' and new.status in ('approved','marked')
-     and private.has_school_role(old.school_id,array['headteacher'::member_role]) then
-    if new.status='approved' then
-      new.approved_by := (select auth.uid());
-      new.approved_at := now();
-    end if;
+  if old.status='dos_reviewed' and new.status='approved'
+     and private.has_school_role(old.school_id,array['headteacher'::member_role])
+     and (to_jsonb(new) - array['status','approved_by','approved_at','updated_at']) =
+         (to_jsonb(old) - array['status','approved_by','approved_at','updated_at']) then
+    new.approved_by := (select auth.uid());
+    new.approved_at := now();
     return new;
   end if;
 
   if old.status='approved' and new.status='published'
-     and private.has_school_role(old.school_id,array['headteacher'::member_role]) then
+     and private.has_school_role(old.school_id,array['headteacher'::member_role])
+     and (to_jsonb(new) - array['status','published_by','published_at','updated_at']) =
+         (to_jsonb(old) - array['status','published_by','published_at','updated_at']) then
     new.published_by := (select auth.uid());
     new.published_at := now();
     return new;

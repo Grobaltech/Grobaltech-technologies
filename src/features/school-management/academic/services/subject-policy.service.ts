@@ -8,15 +8,15 @@ const levels=['S1','S2','S3','S4']
 const subjectKey=(levelCode:string,subjectId:string)=>levelCode+':'+subjectId
 
 export async function loadSchoolSubjectPolicy(schoolId:string){
- const [frameworkRows,settingResult]=await Promise.all([
+ const [frameworkRows,settingResult,operationalResult]=await Promise.all([
   supabase.from('school_curriculum_frameworks').select('framework_id,curriculum_frameworks(id,code,name)').eq('school_id',schoolId),
   supabase.from('school_academic_settings').select('o_level_subject_selection_start_level,subject_selection_opens_on,subject_selection_closes_on').eq('school_id',schoolId).maybeSingle(),
   supabase.from('school_operational_settings').select('settings').eq('school_id',schoolId).maybeSingle()
  ])
  if(frameworkRows.error)throw frameworkRows.error
  if(settingResult.error)throw settingResult.error
- if(settingResult.error)throw settingResult.error
- const operational=(settingResult.data as any)?.settings||{}
+ if(operationalResult.error)throw operationalResult.error
+ const operational=(operationalResult.data?.settings as any)||{}
  const selectionConfig=operational.academics?.subject_selection||{}
  const compulsoryCount=Math.max(1,Math.min(15,Number(selectionConfig.compulsory_subject_count)||8))
  const electiveCount=Math.max(0,Math.min(10,Number(selectionConfig.elective_subject_count)||2))
@@ -48,7 +48,7 @@ export async function loadSchoolSubjectPolicy(schoolId:string){
   compulsoryIds:(common.length?common:savedS3.length?savedS3:savedS4).slice(0,compulsoryCount),
   compulsoryCount,electiveCount,
   minimumOfferedSubjects:compulsoryCount+electiveCount,
-  settings:settingResult.data?{
+  settings:(settingResult.data||operationalResult.data)?{
    o_level_subject_selection_start_level:selectionConfig.selection_start_level||startLevel,
    compulsory_subject_count:compulsoryCount,elective_subject_count:electiveCount,
    subject_selection_opens_on:settingResult.data.subject_selection_opens_on||'',

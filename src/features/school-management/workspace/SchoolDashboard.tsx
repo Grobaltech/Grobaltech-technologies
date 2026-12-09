@@ -117,23 +117,31 @@ export default function SchoolDashboard({ portalType }: { portalType?: SchoolPor
   const [userEmail,setUserEmail] = useState('')
   const [platformAdminMode,setPlatformAdminMode] = useState(false)
   const [selectedRole,setSelectedRole] = useState<string | null>(null)
+  const [operationalModules,setOperationalModules] = useState<{disabled:string[];boardingEnabled:boolean;transportEnabled:boolean}>({disabled:[],boardingEnabled:true,transportEnabled:true})
 
   const activeMembership = memberships.find(item=>item.school_id===schoolId) || memberships[0]
   const activeSchool = activeMembership?.school
   const assignedRoles = useMemo(()=>[...new Set(memberships.filter(m=>m.school_id===schoolId).map(m=>m.role))],[memberships,schoolId])
   const roles = useMemo(()=>selectedRole ? [selectedRole] : [],[selectedRole])
-  const visibleNav = navItems.filter(item=>item.roles.includes('*')||item.roles.some(role=>roles.includes(role)))
+  const visibleNav = navItems.filter(item=>{
+    if(!(item.roles.includes('*')||item.roles.some(role=>roles.includes(role))))return false
+    if(operationalModules.disabled.includes(item.id))return false
+    if(item.id==='boarding'&&!operationalModules.boardingEnabled)return false
+    if(item.id==='transport'&&!operationalModules.transportEnabled)return false
+    return true
+  })
   const themeStyle = { '--school-primary':brand.primary_color, '--school-secondary':brand.secondary_color, '--school-accent':brand.accent_color, fontFamily:brand.font_family } as CSSProperties
 
   const loadSchoolData = useCallback(async (id: string) => {
     setError('')
-    const [brandingResult,studentsResult,staffResult,classesResult,yearsResult,websiteSettingsResult] = await Promise.all([
+    const [brandingResult,studentsResult,staffResult,classesResult,yearsResult,websiteSettingsResult,operationalSettingsResult] = await Promise.all([
       supabase.from('school_branding').select('logo_url,primary_color,secondary_color,accent_color,font_family,corner_style').eq('school_id',id).maybeSingle(),
       supabase.from('students').select('id',{count:'exact',head:true}).eq('school_id',id),
       supabase.from('school_members').select('user_id',{count:'exact',head:true}).eq('school_id',id).eq('active',true),
       supabase.from('classes').select('id',{count:'exact',head:true}).eq('school_id',id),
       supabase.from('academic_years').select('id',{count:'exact',head:true}).eq('school_id',id),
       supabase.from('school_website_settings').select('theme_id,theme_settings').eq('school_id',id).maybeSingle(),
+      supabase.from('school_operational_settings').select('settings').eq('school_id',id).maybeSingle(),
     ])
     if (brandingResult.error) throw brandingResult.error
     if (studentsResult.error) throw studentsResult.error
@@ -141,6 +149,10 @@ export default function SchoolDashboard({ portalType }: { portalType?: SchoolPor
     if (classesResult.error) throw classesResult.error
     if (yearsResult.error) throw yearsResult.error
     if (websiteSettingsResult.error) throw websiteSettingsResult.error
+    if (operationalSettingsResult.error) throw operationalSettingsResult.error
+    const operational=operationalSettingsResult.data?.settings||{}
+    const disabled=Array.isArray(operational.modules?.disabled)?operational.modules.disabled.filter((x:unknown)=>typeof x==='string'):[]
+    setOperationalModules({disabled,boardingEnabled:operational.boarding?.enabled!==false,transportEnabled:operational.transport?.enabled!==false})
     setBrand(brandingResult.data ? brandingResult.data as Branding : defaultBrand)
     setSelectedTheme(websiteSettingsResult.data?.theme_id || 'nursery-playful')
     const savedThemeSettings=(websiteSettingsResult.data?.theme_settings||{}) as Record<string,unknown>

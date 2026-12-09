@@ -52,6 +52,7 @@ const fields: Partial<Record<SectionKey, FieldDef[]>> = {
     { path: 'policies.attendance_unit', label: 'Attendance register frequency', type: 'select', options: ['daily', 'lesson', 'morning_and_afternoon'] },
     { path: 'policies.late_after_minutes', label: 'Mark late after (minutes)', type: 'number' },
     { path: 'policies.minimum_attendance_percent', label: 'Minimum attendance target (%)', type: 'number' },
+    { path: 'sessions', label: 'Attendance sessions', type: 'list', hint: 'Use school_day, winter and prep. Boarder-only sessions are hidden when boarding is disabled.' },
     { path: 'registers', label: 'Register configuration', type: 'textarea', hint: 'Optional JSON for register layouts and lock periods.' },
   ],
   timetable: [

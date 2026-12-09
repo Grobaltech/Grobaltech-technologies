@@ -68,18 +68,26 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
    const configuredBreaks=Array.isArray(operationalConfig.timetable?.breaks)?operationalConfig.timetable.breaks.filter((x:any)=>x&&typeof x.start==='string'&&typeof x.end==='string').map((x:any)=>({start:x.start,end:x.end})):[]
    setTimetablePolicy({schoolStart:configuredStart,periodMinutes:configuredPeriod,breaks:configuredBreaks.length?configuredBreaks:[{start:'10:30',end:'11:00'}]})
    setLesson(current=>{if(current.starts_at!=='08:30'||current.ends_at!=='09:10')return current;const [h,m]=configuredStart.split(':').map(Number);const end=h*60+m+configuredPeriod;return {...current,starts_at:configuredStart,ends_at:String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0')}})
-   const loadedTerms=data.terms as Term[]
-   const loadedYears=data.years as Row[]
+   const configuredAcademic=operationalConfig.academics||{}
+   const configuredYearLabels=Array.isArray(configuredAcademic.academic_years)?configuredAcademic.academic_years.map((x:any)=>String(x).trim()).filter(Boolean):[]
+   const configuredTermLabels=Array.isArray(configuredAcademic.terms)?configuredAcademic.terms.map((x:any)=>String(x).trim().toLowerCase()).filter(Boolean):[]
+   const loadedYearsAll=data.years as Row[]
+   const matchedYears=loadedYearsAll.filter(year=>configuredYearLabels.includes(year.name))
+   const loadedYears=matchedYears.length?matchedYears:loadedYearsAll
+   const loadedTermsAll=data.terms as Term[]
+   const matchedTerms=loadedTermsAll.filter(term=>configuredTermLabels.includes(('term '+term.number).toLowerCase())||configuredTermLabels.includes(String(term.number)))
+   const loadedTerms=matchedTerms.length?matchedTerms:loadedTermsAll
+   const configuredSubjectNames=Array.isArray(configuredAcademic.subjects)?configuredAcademic.subjects.map((x:any)=>String(x).trim().toLowerCase()).filter(Boolean):[]
+   const availableSubjects=(data.subjects as Subject[]).filter(subject=>!configuredSubjectNames.length||configuredSubjectNames.includes(subject.name.toLowerCase())||configuredSubjectNames.includes(subject.code.toLowerCase()))
    setStudents(data.students as Student[]);setClasses(data.classes as Row[])
    setStreams(data.streams as {id:string;class_id:string;name:string}[])
    setYears(loadedYears);setTerms(loadedTerms)
    setStaff((data.staff as Staff[]).filter(x=>x.active&&['teacher','subject_teacher','class_teacher','general_teacher','director_of_studies','assistant_director_of_studies'].includes(x.role)))
-   setSubjects(data.subjects as Subject[]);setAssignments(data.assignments as Assignment[])
+   setSubjects(availableSubjects);setAssignments(data.assignments as Assignment[])
    setAssessments(data.assessments as Assessment[]);setEnrolments(data.enrolments as Enrolment[])
    setMarks(data.marks as Mark[]);setLessons(data.lessons as Lesson[])
    setTimetableTerm(current=>current&&loadedTerms.some(term=>term.id===current)?current:loadedTerms.find(term=>term.academic_year_id===loadedYears[0]?.id)?.id||'')
    setReports(data.reports as TermReport[])
-   const configuredAcademic=operationalConfig.academics||{}
    const savedGrades=(configuredAcademic.grading?.bands||configuredAcademic.grading?.report_grade_scale||data.settings?.report_grade_scale||[]) as GradeBand[]
    const migratedGrades=savedGrades.map(g=>({...g,profile_id:g.profile_id||'upper_primary'}))
    const configuredProfiles=new Set(migratedGrades.map(g=>g.profile_id))

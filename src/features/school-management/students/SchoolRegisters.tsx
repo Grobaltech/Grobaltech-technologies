@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ClipboardList, Printer, Plus, RefreshCw } from 'lucide-react'
-import { loadSchoolRegisterData, loadAttendanceRange, saveClassAttendance, createPrefectAppointment, endPrefectAppointment } from './services/registers.service'
+import { loadSchoolRegisterData, loadClassYearEnrolments, loadAttendanceRange, saveClassAttendance, createPrefectAppointment, endPrefectAppointment } from './services/registers.service'
 import type { RegisterClass as ClassRow, RegisterStudent as Student, RegisterEnrolment as Enrolment, RegisterTerm as Term, PrefectAppointment as Prefect } from './services/registers.service'
 
 type Props={section:'registers'|'prefects';schoolId:string;primaryColor:string}
@@ -27,6 +27,7 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
   finally{setLoading(false)}
  }
  useEffect(()=>{void load()},[schoolId,section])
+ useEffect(()=>{if(!schoolId||!classId||!yearId){setEnrolments([]);return}let live=true;setEnrolments([]);void loadClassYearEnrolments(schoolId,classId,yearId).then(data=>{if(live)setEnrolments(data)}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load class enrolments.')});return()=>{live=false}},[schoolId,classId,yearId])
 
  const selectedTerm=terms.find(t=>t.id===termId)
  const range=useMemo(()=>{

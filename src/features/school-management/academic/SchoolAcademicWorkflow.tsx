@@ -79,16 +79,17 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
    setMarks(data.marks as Mark[]);setLessons(data.lessons as Lesson[])
    setTimetableTerm(current=>current&&loadedTerms.some(term=>term.id===current)?current:loadedTerms.find(term=>term.academic_year_id===loadedYears[0]?.id)?.id||'')
    setReports(data.reports as TermReport[])
-   const savedGrades=(data.settings?.report_grade_scale||[]) as GradeBand[]
+   const savedGrades=(configuredAcademic.grading?.bands||configuredAcademic.grading?.report_grade_scale||data.settings?.report_grade_scale||[]) as GradeBand[]
    const migratedGrades=savedGrades.map(g=>({...g,profile_id:g.profile_id||'upper_primary'}))
    const configuredProfiles=new Set(migratedGrades.map(g=>g.profile_id))
    const defaultGrades=UGANDA_GRADING_PROFILES.filter(p=>!configuredProfiles.has(p.id)).flatMap(p=>p.bands.map(g=>({...g,profile_id:p.id})))
    setGradeBands([...migratedGrades,...defaultGrades])
-   const savedPolicy=data.settings?.primary_subject_policy as {p1_p3?:string[];p4_p7?:string[]}|null
+   const configuredAcademic=operationalConfig.academics||{}
+   const savedPolicy=(configuredAcademic.primary_subject_policy||configuredAcademic.subject_selection?.primary_subject_policy||data.settings?.primary_subject_policy) as {p1_p3?:string[];p4_p7?:string[]}|null
    setPrimarySubjectPolicy({p1_p3:savedPolicy?.p1_p3||['PENG','MATH','LIT1','LIT2','RE'],p4_p7:savedPolicy?.p4_p7||['PENG','MATH','SCI','SST']})
    setAttendanceRecords(data.attendance as Attendance[]);setCompetencyRecords(data.competencies as Competency[])
    setLevelProgression(data.levels as {code:string;name:string;next_level_code:string|null;is_cycle_final:boolean}[])
-   const savedPromotion=(data.settings?.promotion_rules||{}) as {minimum_average?:number;require_all_subjects?:boolean}
+   const savedPromotion=(configuredAcademic.promotion||data.settings?.promotion_rules||{}) as {minimum_average?:number;require_all_subjects?:boolean}
    setPromotionRules({minimum_average:Number(savedPromotion.minimum_average??50),require_all_subjects:savedPromotion.require_all_subjects??true})
    if(data.school)setSchoolInfo({name:data.school.name||'School',contact_phone:data.school.contact_phone||'',contact_email:data.school.contact_email||'',address:data.school.address||'',district:data.school.district||'',logo_url:data.branding?.logo_url||'/assets/grobaltech-logo.svg'})
   }catch(e){setError(e instanceof Error?e.message:'Unable to load academic records.')}

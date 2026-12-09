@@ -40,7 +40,10 @@ const fields: Partial<Record<SectionKey, FieldDef[]>> = {
     { path: 'academic_years', label: 'Academic years', type: 'list', hint: 'One year per line, e.g. 2026.' },
     { path: 'terms', label: 'Terms / learning periods', type: 'list', hint: 'One term or period per line. Schools may use different calendars.' },
     { path: 'subjects', label: 'Subjects offered', type: 'list', hint: 'One subject per line. This is the school subject catalogue.' },
-    { path: 'subject_selection', label: 'Subject selection and advisory rules', type: 'textarea', hint: 'Optional JSON object describing this school’s subject choice process.' },
+    { path: 'subject_selection.selection_start_level', label: 'Subject selection begins', type: 'select', options: ['S3', 'S4'] },
+    { path: 'subject_selection.compulsory_subject_count', label: 'Compulsory subjects', type: 'number' },
+    { path: 'subject_selection.elective_subject_count', label: 'Electives per learner', type: 'number' },
+    { path: 'subject_selection', label: 'Additional subject advisory rules', type: 'textarea', hint: 'Optional JSON object for voting windows, eligibility and advisory workflow. The fields above control the subject counts and starting level.' },
     { path: 'grading', label: 'Grading rules', type: 'textarea' }, { path: 'promotion', label: 'Promotion rules', type: 'textarea' },
   ],
   finance: [

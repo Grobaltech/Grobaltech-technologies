@@ -10,10 +10,16 @@ const subjectKey=(levelCode:string,subjectId:string)=>levelCode+':'+subjectId
 export async function loadSchoolSubjectPolicy(schoolId:string){
  const [frameworkRows,settingResult]=await Promise.all([
   supabase.from('school_curriculum_frameworks').select('framework_id,curriculum_frameworks(id,code,name)').eq('school_id',schoolId),
-  supabase.from('school_academic_settings').select('o_level_subject_selection_start_level,subject_selection_opens_on,subject_selection_closes_on').eq('school_id',schoolId).maybeSingle()
+  supabase.from('school_academic_settings').select('o_level_subject_selection_start_level,subject_selection_opens_on,subject_selection_closes_on').eq('school_id',schoolId).maybeSingle(),
+  supabase.from('school_operational_settings').select('settings').eq('school_id',schoolId).maybeSingle()
  ])
  if(frameworkRows.error)throw frameworkRows.error
  if(settingResult.error)throw settingResult.error
+ if(settingResult.error)throw settingResult.error
+ const operational=(settingResult.data as any)?.settings||{}
+ const selectionConfig=operational.academics?.subject_selection||{}
+ const compulsoryCount=Math.max(1,Math.min(15,Number(selectionConfig.compulsory_subject_count)||8))
+ const electiveCount=Math.max(0,Math.min(10,Number(selectionConfig.elective_subject_count)||2))
  const picked=(frameworkRows.data||[]).map((x:any)=>Array.isArray(x.curriculum_frameworks)?x.curriculum_frameworks[0]:x.curriculum_frameworks).find((x:any)=>x?.code==='ug-secondary')
  if(!picked)throw new Error('The Uganda secondary curriculum has not been selected for this school yet.')
  const framework=picked as Framework
@@ -39,26 +45,36 @@ export async function loadSchoolSubjectPolicy(schoolId:string){
  const common=savedS3.filter(id=>savedS4.includes(id))
  return {
   framework,subjects,availableSubjectKeys:[...availableForLevel],
-  compulsoryIds:(common.length?common:savedS3.length?savedS3:savedS4).slice(0,8),
+  compulsoryIds:(common.length?common:savedS3.length?savedS3:savedS4).slice(0,compulsoryCount),
+  compulsoryCount,electiveCount,
+  minimumOfferedSubjects:compulsoryCount+electiveCount,
   settings:settingResult.data?{
-   o_level_subject_selection_start_level:startLevel,
+   o_level_subject_selection_start_level:selectionConfig.selection_start_level||startLevel,
+   compulsory_subject_count:compulsoryCount,elective_subject_count:electiveCount,
    subject_selection_opens_on:settingResult.data.subject_selection_opens_on||'',
    subject_selection_closes_on:settingResult.data.subject_selection_closes_on||''
   }:null
  }
 }
 
-export async function saveSchoolSubjectPolicy(input:{schoolId:string;framework:Framework;subjects:Subject[];compulsoryIds:string[];opensOn:string;closesOn:string}){
+export async function saveSchoolSubjectPolicy(input:{schoolId:string;framework:Framework;subjects:Subject[];compulsoryIds:string[];opensOn:string;closesOn:string;selectionStartLevel:string;compulsoryCount:number;electiveCount:number}){
  const auth=await supabase.auth.getUser()
  if(auth.error)throw auth.error
  const settingsSave=await supabase.from('school_academic_settings').upsert({
   school_id:input.schoolId,
-  o_level_subject_selection_start_level:'S3',
+  o_level_subject_selection_start_level:input.selectionStartLevel,
   subject_selection_opens_on:input.opensOn||null,
   subject_selection_closes_on:input.closesOn||null,
   updated_at:new Date().toISOString()
  },{onConflict:'school_id'})
  if(settingsSave.error)throw settingsSave.error
+ const {data:operationalRow,error:operationalError}=await supabase.from('school_operational_settings').select('settings').eq('school_id',input.schoolId).maybeSingle()
+ if(operationalError)throw operationalError
+ const existingSettings=(operationalRow?.settings||{}) as Record<string,any>
+ const existingAcademics=existingSettings.academics||{}
+ const existingSelection=existingAcademics.subject_selection||{}
+ const {error:configError}=await supabase.from('school_operational_settings').upsert({school_id:input.schoolId,settings:{...existingSettings,academics:{...existingAcademics,subject_selection:{...existingSelection,selection_start_level:input.selectionStartLevel,compulsory_subject_count:input.compulsoryCount,elective_subject_count:input.electiveCount}}},updated_at:new Date().toISOString()},{onConflict:'school_id'})
+ if(configError)throw configError
  const compulsory=new Set(input.compulsoryIds)
  const rows=['S3','S4'].flatMap(levelCode=>input.subjects.map(subject=>({
   school_id:input.schoolId,framework_id:input.framework.id,level_code:levelCode,subject_id:subject.id,

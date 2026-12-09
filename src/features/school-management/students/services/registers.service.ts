@@ -42,7 +42,6 @@ export async function loadSchoolRegisterData(schoolId:string, includePrefects:bo
     classes:(classes.data||[]) as RegisterClass[],
     years:(years.data||[]) as {id:string;name:string}[],
     students:(students.data||[]).map(row=>({...row,name:names.get(row.person_id)||'Learner'})) as RegisterStudent[],
-    enrolments:(enrolments.data||[]) as RegisterEnrolment[],
     terms:(terms.data||[]) as RegisterTerm[],
     prefects
   }

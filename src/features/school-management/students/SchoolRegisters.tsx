@@ -36,10 +36,11 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
   const d=new Date(date+'T00:00:00');const day=(d.getDay()+6)%7;const monday=new Date(d);monday.setDate(d.getDate()-day);const sunday=new Date(monday);sunday.setDate(monday.getDate()+6);return {from:monday.toISOString().slice(0,10),to:sunday.toISOString().slice(0,10)}
  },[period,date,selectedTerm?.id,selectedTerm?.starts_on,selectedTerm?.ends_on])
  const dates=useMemo(()=>{const out:string[]=[];const d=new Date(range.from+'T00:00:00');const last=new Date(range.to+'T00:00:00');while(d<=last&&out.length<40){out.push(d.toISOString().slice(0,10));d.setDate(d.getDate()+1)}return out},[range.from,range.to])
- useEffect(()=>{if(section!=='registers'||!schoolId||!range.from||!range.to)return;let live=true;void loadAttendanceRange(schoolId,range.from,range.to,session).then(data=>{if(live)setAttendance(data)}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load attendance.')});return()=>{live=false}},[schoolId,section,range.from,range.to,session])
+
 
  const isAttendanceDateLocked=(day:string)=>terms.some(term=>term.status==='closed'&&day>=term.starts_on&&day<=term.ends_on)
  const classStudents=useMemo(()=>{const unique=new Map<string,Student&{roll_number:string|null}>();for(const e of enrolments.filter(x=>x.class_id===classId&&x.academic_year_id===yearId)){if(unique.has(e.student_id))continue;const student=students.find(s=>s.id===e.student_id);if(student)unique.set(e.student_id,{...student,roll_number:e.roll_number})}return [...unique.values()].sort((a,b)=>(a.roll_number||'').localeCompare(b.roll_number||'')||a.name.localeCompare(b.name))},[enrolments,students,classId,yearId])
+ useEffect(()=>{if(section!=='registers'||!schoolId||!range.from||!range.to||!classStudents.length){setAttendance({});return}let live=true;void loadAttendanceRange(schoolId,range.from,range.to,session,classStudents.map(x=>x.id)).then(data=>{if(live)setAttendance(data)}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load attendance.')});return()=>{live=false}},[schoolId,section,range.from,range.to,session,classStudents.map(x=>x.id).join('|')])
  const name=(id:string)=>students.find(x=>x.id===id)?.name||'Learner'
  const className=(id:string)=>classes.find(x=>x.id===id)?.name||'Class'
  const yearName=(id:string)=>years.find(x=>x.id===id)?.name||'Academic year'

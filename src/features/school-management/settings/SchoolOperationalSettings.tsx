@@ -64,7 +64,7 @@ const fields: Partial<Record<SectionKey, FieldDef[]>> = {
   boarding: [
     { path: 'enabled', label: 'Does this school offer boarding?', type: 'select', options: ['true', 'false'] },
     { path: 'settings.boarding_types', label: 'Boarding categories', type: 'list' },
-    { path: 'settings', label: 'Other boarding arrangements', type: 'textarea', hint: 'JSON for dormitories, routines, supervision and boarding policies.' },
+    { path: 'settings.policies', label: 'Other boarding arrangements', type: 'textarea', hint: 'JSON for dormitories, routines, supervision and boarding policies.' },
   ],
   transport: [
     { path: 'enabled', label: 'Does this school provide transport?', type: 'select', options: ['true', 'false'] },
@@ -94,6 +94,7 @@ export default function SchoolOperationalSettings({ schoolId, schoolName, school
   const [active, setActive] = useState<SectionKey>('school_profile')
   const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false)
   const [error, setError] = useState(''); const [notice, setNotice] = useState('')
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
   const load = useCallback(async () => {
     setLoading(true); setError('')
     const [s, d] = await Promise.all([
@@ -155,7 +156,7 @@ export default function SchoolOperationalSettings({ schoolId, schoolName, school
             const display = field.type === 'list' ? toLines(value) : field.type === 'textarea' ? pretty(value) : field.path === 'enabled' ? String(value ?? false) : value ?? ''
             return <label key={field.path} className={`block text-xs font-bold text-slate-700 ${wide?'sm:col-span-2':''}`}>{field.label}
               {field.type === 'select' ? <select value={String(display)} onChange={e=>fieldChange(field,e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-medium">{(field.options || []).map(o=><option key={o} value={o}>{o === 'true' ? 'Yes' : o === 'false' ? 'No' : o.replaceAll('_',' ')}</option>)}</select>
-              : field.type === 'textarea' || field.type === 'list' ? <textarea rows={field.type==='list'?5:7} value={display} onChange={e=>{try{fieldChange(field,e.target.value);setError('')}catch(err){setError(err instanceof Error?err.message:'Invalid value')}}} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 font-mono text-xs leading-5 text-slate-800 outline-none focus:border-blue-500"/>
+              : field.type === 'textarea' || field.type === 'list' ? <textarea rows={field.type==='list'?5:7} value={field.type==='list'?display:(drafts[active+':'+field.path] ?? display)} onChange={e=>{if(field.type==='list') fieldChange(field,e.target.value); else setDrafts(v=>({...v,[active+':'+field.path]:e.target.value}))}} onBlur={e=>{if(field.type==='textarea'){try{fieldChange(field,e.target.value);setDrafts(v=>{const n={...v};delete n[active+':'+field.path];return n});setError('')}catch(err){setError(err instanceof Error?err.message:'Invalid JSON')}}}} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 font-mono text-xs leading-5 text-slate-800 outline-none focus:border-blue-500"/>
               : <input type={field.type==='number'?'number':'text'} min={field.type==='number'?0:undefined} value={display} onChange={e=>fieldChange(field,e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm font-medium outline-none focus:border-blue-500"/>}
               {field.hint&&<span className="mt-1 block text-[11px] font-normal leading-5 text-slate-500">{field.hint}</span>}
             </label>
@@ -163,7 +164,7 @@ export default function SchoolOperationalSettings({ schoolId, schoolName, school
         </div> : <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">This area uses advanced configuration. Expand the editor below to configure it.</p>}
         <details className="mt-6 rounded-2xl border border-slate-200 p-4"><summary className="flex cursor-pointer list-none items-center justify-between text-sm font-bold text-slate-700"><span className="flex items-center gap-2"><ChevronDown size={16}/> Advanced JSON editor</span><span className="text-xs font-medium text-slate-400">For detailed rules</span></summary>
           <p className="my-3 text-xs leading-5 text-slate-500">Advanced users can edit the full configuration object. Use valid JSON. This editor reflects the structured fields above.</p>
-          <textarea spellCheck={false} value={pretty(settings[active] || {})} onChange={e=>{try{setSettings(v=>({...v,[active]:JSON.parse(e.target.value)}));setError('')}catch{setError('The advanced editor currently contains invalid JSON. Correct it before saving.')}}} rows={18} className="w-full rounded-xl border border-slate-200 bg-slate-950 p-4 font-mono text-xs leading-6 text-emerald-100 outline-none focus:border-blue-500"/>
+          <textarea spellCheck={false} value={drafts['advanced:'+active] ?? pretty(settings[active] || {})} onChange={e=>setDrafts(v=>({...v,['advanced:'+active]:e.target.value}))} onBlur={e=>{try{setSettings(v=>({...v,[active]:JSON.parse(e.target.value)}));setDrafts(v=>{const n={...v};delete n['advanced:'+active];return n});setError('')}catch{setError('The advanced editor currently contains invalid JSON. Correct it before saving.')}}} rows={18} className="w-full rounded-xl border border-slate-200 bg-slate-950 p-4 font-mono text-xs leading-6 text-emerald-100 outline-none focus:border-blue-500"/>
         </details>
       </section>
     </section>

@@ -31,6 +31,7 @@ The shared loader at `operationalSettings.service.ts` reads only the current ten
 - Timetable: school start time, period length and configured breaks are used when creating lessons and validating timetable entries.
 - AI hub: assistant enablement preferences hide assistants disabled by the school, while the existing role permissions remain authoritative.
 - Dashboard: explicitly disabled modules are removed from navigation; boarding and transport navigation follows their school-level enablement switches. The settings area itself remains available to school leadership so a module can be re-enabled.
+- Public website: `website.publishing.public_enabled` can disable public visitor access without deleting pages or published snapshots. Authenticated private preview remains available; absent setting defaults to enabled for backward compatibility.
 
 These are live reads from Supabase. The GitHub operational folder remains an export/snapshot and is not read by the running modules.
 

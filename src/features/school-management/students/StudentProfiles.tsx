@@ -14,9 +14,14 @@ export default function StudentProfiles({schoolId,primaryColor,canUpload}:Props)
  async function load(){
   setLoading(true);setError('')
   try{
-   const studentResults=await Promise.all(Array.from({length:11},(_,i)=>supabase.from('students').select('id,person_id,admission_no,learner_id,status,boarding,passport_photo_path').eq('school_id',schoolId).order('admission_no').range(i*250,(i+1)*250-1)))
-   const failed=studentResults.find(x=>x.error)?.error;if(failed)throw failed
-   const students=studentResults.flatMap(x=>x.data||[])
+   const students: Array<{id:string;person_id:string;admission_no:string|null;learner_id:string|null;status:string;boarding:boolean;passport_photo_path:string|null}> = []
+   for(let offset=0;;offset+=250){
+    const result=await supabase.from('students').select('id,person_id,admission_no,learner_id,status,boarding,passport_photo_path')
+     .eq('school_id',schoolId).order('admission_no').range(offset,offset+249)
+    if(result.error)throw result.error
+    students.push(...(result.data||[]))
+    if((result.data||[]).length<250)break
+   }
    const personIds=[...new Set(students.map(x=>x.person_id).filter(Boolean))]
    const peopleResults=await Promise.all(Array.from({length:Math.ceil(personIds.length/100)},(_,i)=>supabase.from('persons').select('id,first_name,last_name,other_names').eq('school_id',schoolId).in('id',personIds.slice(i*100,(i+1)*100))))
    const peopleError=peopleResults.find(x=>x.error)?.error;if(peopleError)throw peopleError

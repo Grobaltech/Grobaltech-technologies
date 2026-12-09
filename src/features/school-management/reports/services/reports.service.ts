@@ -1,5 +1,17 @@
 import {supabase} from '../../../../lib/supabase'
 
+const REPORT_PAGE_SIZE=500
+async function reportPaged(build:(from:number,to:number)=>any){
+ const rows:any[]=[]
+ for(let offset=0;;offset+=REPORT_PAGE_SIZE){
+  const {data,error}=await build(offset,offset+REPORT_PAGE_SIZE-1)
+  if(error)throw error
+  rows.push(...(data||[]))
+  if((data||[]).length<REPORT_PAGE_SIZE)break
+ }
+ return {data:rows,error:null}
+}
+
 export type ReportYear={id:string;name:string;starts_on:string;ends_on:string}
 export type ReportTerm={id:string;academic_year_id:string;number:number;starts_on:string;ends_on:string;status:string}
 export type ReportClass={id:string;name:string;level_code:string}
@@ -31,27 +43,32 @@ export async function loadSchoolReports(schoolId:string,yearId:string,termId:str
  const fromDate=term?.starts_on||setup.years.find(y=>y.id===yearId)?.starts_on||'1900-01-01'
  const toDate=term?.ends_on||setup.years.find(y=>y.id===yearId)?.ends_on||'2999-12-31'
  const [enrolments,students,assessments,attendance,feeAssessments,payments,expenses,staff,items,assets,movements]=await Promise.all([
-  supabase.from('school_student_enrolments').select('student_id,class_id,academic_year_id,term_id,status').eq('school_id',schoolId).eq('academic_year_id',yearId).eq('status','active').eq('term_id',termId),
-  supabase.from('students').select('id,person_id,admission_no,boarding').eq('school_id',schoolId),
-  supabase.from('school_assessments').select('id,class_id,subject_id,title,max_score,weight,status').eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId),
-  supabase.from('student_attendance_records').select('student_id,attendance_date,status').eq('school_id',schoolId).gte('attendance_date',fromDate).lte('attendance_date',toDate),
-  canViewFinance?supabase.from('school_fee_assessments').select('id,student_id,amount,currency_code,status').eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId):Promise.resolve({data:[],error:null} as any),
-  canViewFinance?supabase.from('school_fee_payments').select('assessment_id,amount,currency_code,paid_on').eq('school_id',schoolId).gte('paid_on',fromDate).lte('paid_on',toDate):Promise.resolve({data:[],error:null} as any),
-  canViewFinance?supabase.from('school_expenses').select('amount,currency_code,expense_date').eq('school_id',schoolId).gte('expense_date',fromDate).lte('expense_date',toDate):Promise.resolve({data:[],error:null} as any),
+  reportPaged((from,to)=>supabase.from('school_student_enrolments').select('student_id,class_id,academic_year_id,term_id,status').eq('school_id',schoolId).eq('academic_year_id',yearId).eq('status','active').eq('term_id',termId).order('id').range(from,to)),
+  reportPaged((from,to)=>supabase.from('students').select('id,person_id,admission_no,boarding').eq('school_id',schoolId).order('id').range(from,to)),
+  reportPaged((from,to)=>supabase.from('school_assessments').select('id,class_id,subject_id,title,max_score,weight,status').eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId).order('id').range(from,to)),
+  reportPaged((from,to)=>supabase.from('student_attendance_records').select('student_id,attendance_date,status').eq('school_id',schoolId).gte('attendance_date',fromDate).lte('attendance_date',toDate).order('id').range(from,to)),
+  canViewFinance?reportPaged((from,to)=>supabase.from('school_fee_assessments').select('id,student_id,amount,currency_code,status').eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId).order('id').range(from,to)):Promise.resolve({data:[],error:null} as any),
+  canViewFinance?reportPaged((from,to)=>supabase.from('school_fee_payments').select('assessment_id,amount,currency_code,paid_on').eq('school_id',schoolId).gte('paid_on',fromDate).lte('paid_on',toDate).order('id').range(from,to)):Promise.resolve({data:[],error:null} as any),
+  canViewFinance?reportPaged((from,to)=>supabase.from('school_expenses').select('amount,currency_code,expense_date').eq('school_id',schoolId).gte('expense_date',fromDate).lte('expense_date',toDate).order('id').range(from,to)):Promise.resolve({data:[],error:null} as any),
   supabase.from('school_staff_appointments').select('job_title,status').eq('school_id',schoolId),
   supabase.from('school_inventory_items').select('id').eq('school_id',schoolId).eq('active',true),
   supabase.from('school_inventory_assets').select('id,current_value,status').eq('school_id',schoolId),
-  supabase.from('school_inventory_movements').select('id,quantity,unit_cost,movement_type,movement_date').eq('school_id',schoolId).gte('movement_date',fromDate).lte('movement_date',toDate)
+  reportPaged((from,to)=>supabase.from('school_inventory_movements').select('id,quantity,unit_cost,movement_type,movement_date').eq('school_id',schoolId).gte('movement_date',fromDate).lte('movement_date',toDate).order('id').range(from,to))
  ])
  for(const r of [enrolments,students,assessments,attendance,feeAssessments,payments,expenses,staff,items,assets,movements])if(r.error)throw r.error
  const enrollmentRows=(enrolments.data||[]).filter(x=>!classId||x.class_id===classId)
  const studentRows=students.data||[]
  const studentMap=new Map(studentRows.map(x=>[x.id,x]))
  const personIds=[...new Set(enrollmentRows.map(x=>studentMap.get(x.student_id)?.person_id).filter(Boolean) as string[])]
- const [peopleResult,marksResult]=await Promise.all([
-  personIds.length?supabase.from('persons').select('id,first_name,last_name,other_names').eq('school_id',schoolId).in('id',personIds):Promise.resolve({data:[],error:null} as any),
-  (assessments.data||[]).length?supabase.from('school_assessment_marks').select('assessment_id,student_id,score').eq('school_id',schoolId).in('assessment_id',(assessments.data||[]).map(x=>x.id)):Promise.resolve({data:[],error:null} as any)
- ])
+ const personBatches=Array.from({length:Math.ceil(personIds.length/100)},(_,i)=>personIds.slice(i*100,(i+1)*100))
+ const peopleBatches=await Promise.all(personBatches.map(ids=>supabase.from('persons').select('id,first_name,last_name,other_names').eq('school_id',schoolId).in('id',ids)))
+ const peopleError=peopleBatches.find(result=>result.error)?.error
+ if(peopleError)throw peopleError
+ const assessmentIds=(assessments.data||[]).map(x=>x.id)
+ const assessmentBatches=Array.from({length:Math.ceil(assessmentIds.length/50)},(_,i)=>assessmentIds.slice(i*50,(i+1)*50))
+ const markBatches=await Promise.all(assessmentBatches.map(ids=>reportPaged((from,to)=>supabase.from('school_assessment_marks').select('assessment_id,student_id,score').eq('school_id',schoolId).in('assessment_id',ids).order('id').range(from,to))))
+ const peopleResult={data:peopleBatches.flatMap(result=>result.data||[]),error:null}
+ const marksResult={data:markBatches.flatMap(result=>result.data||[]),error:null}
  if(peopleResult.error)throw peopleResult.error
  if(marksResult.error)throw marksResult.error
  const personMap=new Map<string,any>((peopleResult.data||[]).map((p:any)=>[p.id,p]))

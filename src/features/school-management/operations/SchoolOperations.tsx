@@ -97,24 +97,41 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
  const [paymentForm,setPaymentForm]=useState({assessment_id:'',amount:'',paid_on:new Date().toISOString().slice(0,10),payment_method:'cash',reference:''})
 
  const loadStudents=useCallback(async()=>{
-  const {data,error:loadError}=await supabase.from('students').select('id,person_id,admission_no,learner_id,status,boarding,passport_photo_path').eq('school_id',schoolId).order('admission_no',{ascending:true})
-  if(loadError)throw loadError
-  const rows=(data||[]) as Student[]
-  const ids=rows.map(row=>row.person_id)
-  let people:Person[]=[]
-  if(ids.length){const result=await supabase.from('persons').select('id,first_name,last_name,other_names,phone,email,date_of_birth,sex').eq('school_id',schoolId).in('id',ids);if(result.error)throw result.error;people=(result.data||[]) as Person[]}
+  const rows:Student[]=[]
+  for(let offset=0;;offset+=500){
+   const result=await supabase.from('students').select('id,person_id,admission_no,learner_id,status,boarding,passport_photo_path')
+    .eq('school_id',schoolId).order('admission_no',{ascending:true}).order('id').range(offset,offset+499)
+   if(result.error)throw result.error
+   rows.push(...((result.data||[]) as Student[]))
+   if((result.data||[]).length<500)break
+  }
+  const ids=[...new Set(rows.map(row=>row.person_id).filter(Boolean))]
+  const batches=Array.from({length:Math.ceil(ids.length/100)},(_,i)=>ids.slice(i*100,(i+1)*100))
+  const peopleResults=await Promise.all(batches.map(batch=>supabase.from('persons')
+   .select('id,first_name,last_name,other_names,phone,email,date_of_birth,sex').eq('school_id',schoolId).in('id',batch)))
+  const peopleError=peopleResults.find(result=>result.error)?.error
+  if(peopleError)throw peopleError
+  const people=peopleResults.flatMap(result=>result.data||[]) as Person[]
   const byId=new Map(people.map(person=>[person.id,person]))
-  const merged=await Promise.all(rows.map(async row=>{const signed=row.passport_photo_path?await supabase.storage.from('learner-passport-photos').createSignedUrl(row.passport_photo_path,3600):{data:null};return {...row,passport_photo_url:signed.data?.signedUrl||null,person:byId.get(row.person_id)}}))
+  // Passport photos are signed lazily when a learner profile is opened, not
+  // by issuing thousands of Storage requests while the directory loads.
+  const merged=rows.map(row=>({...row,passport_photo_url:null,person:byId.get(row.person_id)}))
   setStudents(merged)
   return merged
  },[schoolId])
 
  const loadTermEnrolments=useCallback(async(termId:string,learnerRows:Student[])=>{
   if(!termId){setTermEnrolments([]);return}
-  const {data,error:queryError}=await supabase.from('school_student_enrolments').select('student_id').eq('school_id',schoolId).eq('term_id',termId).eq('status','active')
-  if(queryError)throw queryError
+  const data:{student_id:string}[]=[]
+  for(let offset=0;;offset+=500){
+   const result=await supabase.from('school_student_enrolments').select('student_id')
+    .eq('school_id',schoolId).eq('term_id',termId).eq('status','active').order('student_id').range(offset,offset+499)
+   if(result.error)throw result.error
+   data.push(...(result.data||[]))
+   if((result.data||[]).length<500)break
+  }
   const byId=new Map(learnerRows.map(student=>[student.id,student.boarding]))
-  setTermEnrolments((data||[]).map(row=>({student_id:row.student_id,boarding:Boolean(byId.get(row.student_id))})))
+  setTermEnrolments(data.map(row=>({student_id:row.student_id,boarding:Boolean(byId.get(row.student_id))})))
  },[schoolId])
 
  const load=useCallback(async()=>{
@@ -230,6 +247,14 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
  async function openLearnerProfile(student:Student){
   setSelectedLearner(student);setLearnerProfile(null);setProfileError('');setProfileLoading(true)
   try{
+   if(student.passport_photo_path&&!student.passport_photo_url){
+    const photo=await supabase.storage.from('learner-passport-photos').createSignedUrl(student.passport_photo_path,3600)
+    if(photo.error)throw photo.error
+    const url=photo.data?.signedUrl||null
+    setStudents(current=>current.map(row=>row.id===student.id?{...row,passport_photo_url:url}:row))
+    student={...student,passport_photo_url:url}
+    setSelectedLearner(student)
+   }
    const enrolmentResult=await supabase.from('school_student_enrolments').select('id,enrolled_on,status,roll_number,class_id,academic_year_id,term_id').eq('school_id',schoolId).eq('student_id',student.id).order('enrolled_on',{ascending:false})
    if(enrolmentResult.error)throw enrolmentResult.error
    const enrolments=enrolmentResult.data||[]

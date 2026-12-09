@@ -24,13 +24,14 @@ export async function loadAcademicWorkflowData(schoolId:string){
  // Staff-directory failure remains non-fatal so academic-record access is not broadened.
  for(const result of [classes,years,terms,students,streams,offerings,assignments,assessments,enrolments,marks,lessons,reports,settings,school,attendance,competencies,levels])if(result.error)throw result.error
  const studentRows=(students.data||[]) as any[]
- const personIds=studentRows.map(x=>x.person_id)
- let people:any[]=[]
- if(personIds.length){
-  const result=await supabase.from('persons').select('id,first_name,last_name,other_names,date_of_birth,sex').eq('school_id',schoolId).in('id',personIds)
-  if(result.error)throw result.error
-  people=result.data||[]
- }
+ const personIds=[...new Set(studentRows.map(x=>x.person_id).filter(Boolean))]
+ const personBatches=Array.from({length:Math.ceil(personIds.length/100)},(_,i)=>personIds.slice(i*100,(i+1)*100))
+ const peopleResults=await Promise.all(personBatches.map(ids=>
+  supabase.from('persons').select('id,first_name,last_name,other_names,date_of_birth,sex').eq('school_id',schoolId).in('id',ids)
+ ))
+ const peopleError=peopleResults.find(result=>result.error)?.error
+ if(peopleError)throw peopleError
+ const people:any[]=peopleResults.flatMap(result=>result.data||[])
  const personById=new Map(people.map(person=>[person.id,person]))
  const subjectIds=[...new Set((offerings.data||[]).map((row:any)=>row.subject_id))]
  let subjects:any[]=[]

@@ -21,3 +21,15 @@ The School Dashboard settings workspace loads and saves the active school's row 
 - Domain details are read from `school_domains`. Custom-domain onboarding and DNS/TLS activation remain a controlled hosting operation.
 
 Supabase is the live source of truth. The corresponding `school-sites/<slug>/` folder is a version-controlled, non-secret operational export.
+
+## Connected operational settings
+
+The shared loader at `operationalSettings.service.ts` reads only the current tenant's `school_operational_settings` row. Current module integrations:
+
+- Finance: the school's configured locale currency preselects fee and expense forms. Existing fee items and payments retain their own saved currency.
+- Attendance: configured attendance sessions determine the available register sessions; disabling boarding removes boarder-only sessions. The configured minimum attendance target is displayed with the register.
+- Timetable: school start time, period length and configured breaks are used when creating lessons and validating timetable entries.
+- AI hub: assistant enablement preferences hide assistants disabled by the school, while the existing role permissions remain authoritative.
+- Dashboard: explicitly disabled modules are removed from navigation; boarding and transport navigation follows their school-level enablement switches. The settings area itself remains available to school leadership so a module can be re-enabled.
+
+These are live reads from Supabase. The GitHub operational folder remains an export/snapshot and is not read by the running modules.

@@ -10,14 +10,25 @@ export async function loadSchoolRegisterData(schoolId:string, includePrefects:bo
   const [classes,years,students,terms] = await Promise.all([
     supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('level_code'),
     supabase.from('academic_years').select('id,name').eq('school_id',schoolId).order('starts_on',{ascending:false}),
-    supabase.from('students').select('id,person_id,admission_no,passport_photo_path').eq('school_id',schoolId),
+    Promise.resolve({data:[],error:null}),
     supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on,status').eq('school_id',schoolId).order('number')
   ])
-  for (const result of [classes,years,students,terms]) if (result.error) throw result.error
+  for (const result of [classes,years,terms]) if (result.error) throw result.error
+
+  // Read all permanent learner rows in bounded pages; PostgREST caps a response
+  // at the configured max-rows value (often 1,000).
+  const studentRows: any[] = []
+  for (let offset=0;;offset+=500) {
+    const page = await supabase.from('students').select('id,person_id,admission_no,passport_photo_path')
+      .eq('school_id',schoolId).order('id').range(offset,offset+499)
+    if (page.error) throw page.error
+    studentRows.push(...(page.data||[]))
+    if ((page.data||[]).length < 500) break
+  }
 
   // Keep PostgREST URL sizes bounded: thousands of learner IDs in one .in()
   // filter can exceed gateway/request limits and fail the entire class register.
-  const personIds = [...new Set((students.data||[]).map(row=>row.person_id).filter(Boolean))]
+  const personIds = [...new Set(studentRows.map(row=>row.person_id).filter(Boolean))]
   const personBatches = Array.from({length:Math.ceil(personIds.length/100)},(_,i)=>personIds.slice(i*100,(i+1)*100))
   const peopleResults = await Promise.all(personBatches.map(ids=>
     supabase.from('persons').select('id,first_name,last_name,other_names').eq('school_id',schoolId).in('id',ids)
@@ -41,19 +52,24 @@ export async function loadSchoolRegisterData(schoolId:string, includePrefects:bo
   return {
     classes:(classes.data||[]) as RegisterClass[],
     years:(years.data||[]) as {id:string;name:string}[],
-    students:(students.data||[]).map(row=>({...row,name:names.get(row.person_id)||'Learner'})) as RegisterStudent[],
+    students:studentRows.map(row=>({...row,name:names.get(row.person_id)||'Learner'})) as RegisterStudent[],
     terms:(terms.data||[]) as RegisterTerm[],
     prefects
   }
 }
 
 export async function loadClassYearEnrolments(schoolId:string,classId:string,academicYearId:string):Promise<RegisterEnrolment[]> {
-  const {data,error} = await supabase.from('school_student_enrolments')
-    .select('student_id,class_id,academic_year_id,status,roll_number')
-    .eq('school_id',schoolId).eq('class_id',classId).eq('academic_year_id',academicYearId)
-    .order('roll_number')
-  if(error)throw error
-  return (data||[]) as RegisterEnrolment[]
+  const rows: RegisterEnrolment[] = []
+  for (let offset=0;;offset+=500) {
+    const {data,error} = await supabase.from('school_student_enrolments')
+      .select('student_id,class_id,academic_year_id,status,roll_number')
+      .eq('school_id',schoolId).eq('class_id',classId).eq('academic_year_id',academicYearId)
+      .order('roll_number').range(offset,offset+499)
+    if(error)throw error
+    rows.push(...((data||[]) as RegisterEnrolment[]))
+    if((data||[]).length<500)break
+  }
+  return rows
 }
 
 export async function loadAttendanceRange(schoolId:string,from:string,to:string,session:string):Promise<Record<string,boolean>> {

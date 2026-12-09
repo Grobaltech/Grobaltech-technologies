@@ -33,3 +33,11 @@ The shared loader at `operationalSettings.service.ts` reads only the current ten
 - Dashboard: explicitly disabled modules are removed from navigation; boarding and transport navigation follows their school-level enablement switches. The settings area itself remains available to school leadership so a module can be re-enabled.
 
 These are live reads from Supabase. The GitHub operational folder remains an export/snapshot and is not read by the running modules.
+
+## Academic and staff integrations
+
+- Academic year and term preferences filter the corresponding records shown in the academic workflow when configured names match existing school records. Existing academic-year and term rows remain the authoritative records; the settings form does not fabricate calendar records.
+- The configured subject catalogue filters the subjects available to academic assessment and subject-selection workflows, while the school's enabled curriculum offerings remain the underlying authority.
+- School-specific grading bands, promotion rules and primary subject policies are read by the academic workflow.
+- O-Level subject selection now reads per-school compulsory-subject count, learner elective count and selection start stage from `academics.subject_selection`. The counts are school policy settings, not presented as universal national requirements.
+- Staff appointment forms use the school's configured position list as suggestions and default to the school's locale currency. Existing staff membership roles and database permissions remain authoritative; a position title does not grant administrative access.

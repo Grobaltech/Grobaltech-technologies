@@ -1,4 +1,4 @@
-import { supabase } from '../../../../lib/supabase'
+import { supabase } from '../../../lib/supabase'
 
 export type SchoolOperationalConfig = {
   locale?: { country_code?: string; timezone?: string; currency?: string; language?: string }

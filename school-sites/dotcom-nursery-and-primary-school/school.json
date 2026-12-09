@@ -1,0 +1,18 @@
+{
+  "schema_version": 2,
+  "school": {
+    "id": "241df673-7926-4229-863b-a2b0d7171860",
+    "name": "Dotcom Nursery and Primary School",
+    "slug": "dotcom-nursery-and-primary-school",
+    "school_category": "nursery_primary",
+    "country": "Uganda",
+    "district": "Mbarara",
+    "address": "Kisenyi Central, Mbarara, Uganda",
+    "contact_phone": "0767336205",
+    "contact_email": "www.babwicos@yahoo.com",
+    "status": "active",
+    "created_at": "2026-12-08T14:14:55.446324+00:00"
+  },
+  "tenant_id": "241df673-7926-4229-863b-a2b0d7171860",
+  "generated_at": "2026-12-09T17:00:11.482Z"
+}

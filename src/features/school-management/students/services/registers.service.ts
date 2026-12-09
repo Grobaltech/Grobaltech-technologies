@@ -7,14 +7,13 @@ export type RegisterTerm = { id:string; academic_year_id:string; number:number; 
 export type PrefectAppointment = { id:string; student_id:string; class_id:string; academic_year_id:string; title:string; appointment_type:string; appointed_on:string; ends_on:string|null; active:boolean; notes:string|null }
 
 export async function loadSchoolRegisterData(schoolId:string, includePrefects:boolean) {
-  const [classes,years,students,enrolments,terms] = await Promise.all([
+  const [classes,years,students,terms] = await Promise.all([
     supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('level_code'),
     supabase.from('academic_years').select('id,name').eq('school_id',schoolId).order('starts_on',{ascending:false}),
     supabase.from('students').select('id,person_id,admission_no,passport_photo_path').eq('school_id',schoolId),
-    Promise.resolve({data:[],error:null}),
     supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on,status').eq('school_id',schoolId).order('number')
   ])
-  for (const result of [classes,years,students,enrolments,terms]) if (result.error) throw result.error
+  for (const result of [classes,years,students,terms]) if (result.error) throw result.error
 
   // Keep PostgREST URL sizes bounded: thousands of learner IDs in one .in()
   // filter can exceed gateway/request limits and fail the entire class register.

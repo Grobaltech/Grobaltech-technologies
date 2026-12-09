@@ -33,7 +33,7 @@ export async function loadAcademicWorkflowData(schoolId:string){
   supabase.from('academic_years').select('id,name,starts_on,ends_on').eq('school_id',schoolId).order('starts_on',{ascending:false}),
   supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on').eq('school_id',schoolId).order('number'),
   readPaged<any>((from,to)=>supabase.from('students').select('id,person_id,admission_no,passport_photo_path')
-    .eq('school_id',schoolId).eq('status','enrolled').order('id').range(from,to)),
+    .eq('school_id',schoolId).order('id').range(from,to)),
   supabase.rpc('platform_list_school_members',{p_school_id:schoolId}),
   supabase.from('school_subject_offerings').select('subject_id,cycle_code').eq('school_id',schoolId).eq('enabled',true),
   supabase.from('school_teacher_assignments').select('id,teacher_user_id,class_id,subject_id,academic_year_id,is_class_teacher,is_demo_data').eq('school_id',schoolId).eq('active',true),

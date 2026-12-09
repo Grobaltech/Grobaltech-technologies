@@ -74,6 +74,7 @@ Deno.serve(async (req: Request) => {
     let contactDetails = "";
     let academicOptions = "";
     let schoolMetrics = "";
+    let schoolOperationalSettings: Record<string, any> = {};
 
     if (isPublic) {
       const slug = String(body.school_slug || "").trim().toLowerCase();
@@ -232,6 +233,31 @@ Deno.serve(async (req: Request) => {
         if (!combinationIds.length) academicOptions = "No active A-Level combinations have been configured for this school yet.";
       }
     }
+
+    if (currentSchoolId) {
+      const { data: operationalRow, error: operationalError } = await admin.from("school_operational_settings")
+        .select("settings").eq("school_id", currentSchoolId).maybeSingle();
+      if (operationalError) {
+        console.error("School operational settings lookup failed", operationalError.message);
+        return json({ error: "The school's AI configuration could not be loaded safely. Please try again later." }, 500);
+      }
+      schoolOperationalSettings = (operationalRow?.settings || {}) as Record<string, any>;
+      const assistantSetting = schoolOperationalSettings.ai?.assistants?.[capability];
+      if (assistantSetting === false || assistantSetting?.enabled === false) {
+        return json({ error: "This AI assistant has been disabled by the school." }, 403);
+      }
+    }
+    const configuredInstruction = schoolOperationalSettings.ai?.instructions?.[capability];
+    const schoolCustomInstruction = typeof configuredInstruction === "string"
+      ? configuredInstruction.slice(0, 5000)
+      : typeof configuredInstruction?.instructions === "string"
+        ? configuredInstruction.instructions.slice(0, 5000)
+        : typeof configuredInstruction?.prompt === "string"
+          ? configuredInstruction.prompt.slice(0, 5000)
+          : "";
+    const schoolSubjectSelectionPolicy = schoolOperationalSettings.academics?.subject_selection
+      ? JSON.stringify(schoolOperationalSettings.academics.subject_selection).slice(0, 5000)
+      : "";
 
     const apiKey = Deno.env.get("SCHOOL_AI_API_KEY") || Deno.env.get("OPENAI_API_KEY") || "";
     if (!apiKey) return json({ error: "The AI provider is not configured yet. The secure server connection is ready, but Grobaltech must add the AI provider key to Supabase Edge Function secrets before assistants can respond." }, 503);

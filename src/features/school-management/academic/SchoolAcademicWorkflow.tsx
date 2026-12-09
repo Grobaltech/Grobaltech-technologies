@@ -9,7 +9,7 @@ import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeSc
 import { insertAcademicTimetableLesson } from '../timetable/services/timetable.service'
 import { loadSchoolOperationalConfig } from '../settings/operationalSettings.service'
 
-type Props={section:'timetable'|'examinations';schoolId:string;primaryColor:string}
+type Props={section:'timetable'|'examinations';schoolId:string;primaryColor:string;role:string}
 type Tab='enrolment'|'teachers'|'timetable'|'assessments'|'marks'|'reports'
 type Row={id:string;name:string;level_code?:string}
 type Student={id:string;person_id:string;admission_no:string|null;passport_photo_path?:string|null;passport_photo_url?:string|null;person?:{first_name:string;last_name:string;other_names:string|null;date_of_birth?:string|null;sex?:string|null}}
@@ -31,9 +31,10 @@ const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
 function Field({label,children}:{label:string;children:ReactNode}){return <label className="block"><span className="mb-1.5 block text-xs font-bold text-slate-500">{label}</span>{children}</label>}
 function Panel({title,detail,children}:{title:string;detail:string;children:ReactNode}){return <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"><h3 className="font-extrabold text-slate-900">{title}</h3><p className="mb-4 mt-1 text-xs text-slate-500">{detail}</p>{children}</section>}
 
-export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:Props){
+export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,role}:Props){
  const [tab,setTab]=useState<Tab>(section==='timetable'?'timetable':'assessments')
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
+ const [currentUserId,setCurrentUserId]=useState('')
  const [classes,setClasses]=useState<Row[]>([]),[streams,setStreams]=useState<{id:string;class_id:string;name:string}[]>([]),[years,setYears]=useState<Row[]>([]),[terms,setTerms]=useState<Term[]>([])
  const [students,setStudents]=useState<Student[]>([]),[staff,setStaff]=useState<Staff[]>([]),[subjects,setSubjects]=useState<Subject[]>([])
  const [assignments,setAssignments]=useState<Assignment[]>([]),[assessments,setAssessments]=useState<Assessment[]>([])
@@ -61,7 +62,8 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
  const load=useCallback(async()=>{
   setLoading(true);setError('')
   try{
-   const [data,operationalConfig]=await Promise.all([loadAcademicWorkflowData(schoolId),loadSchoolOperationalConfig(schoolId)])
+   const [data,operationalConfig,userId]=await Promise.all([loadAcademicWorkflowData(schoolId),loadSchoolOperationalConfig(schoolId),getAcademicWorkflowUserId()])
+   setCurrentUserId(userId||'')
    const timetableSettings=operationalConfig.timetable?.settings||{}
    const configuredStart=typeof timetableSettings.school_start==='string'?timetableSettings.school_start:'08:30'
    const configuredPeriod=Number(timetableSettings.period_minutes)||40
@@ -153,7 +155,12 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
  const staffName=(id:string)=>{const x=staff.find(y=>y.user_id===id);return x?.full_name||x?.email||'Teacher'}
  const termName=(id:string)=>{const x=terms.find(y=>y.id===id);return x?'Term '+x.number:'Term'}
  const termsFor=(year:string)=>terms.filter(x=>x.academic_year_id===year)
- const currentAssessment=assessments.find(x=>x.id===assessmentId)
+ const schoolWideAcademicEditor=['owner','school_director','headteacher','director_of_studies'].includes(role)
+ const myAssignments=assignments.filter(x=>x.teacher_user_id===currentUserId)
+ const classTeacherClassIds=new Set(myAssignments.filter(x=>x.is_class_teacher).map(x=>x.class_id))
+ const visibleAssessments=assessments.filter(x=>schoolWideAcademicEditor||myAssignments.some(a=>a.class_id===x.class_id&&a.subject_id===x.subject_id&&a.academic_year_id===x.academic_year_id)||classTeacherClassIds.has(x.class_id))
+ const currentAssessment=visibleAssessments.find(x=>x.id===assessmentId)
+ const canEditCurrentAssessment=!!currentAssessment&&(schoolWideAcademicEditor||myAssignments.some(a=>a.class_id===currentAssessment.class_id&&a.subject_id===currentAssessment.subject_id&&a.academic_year_id===currentAssessment.academic_year_id))
  const classLearners=currentAssessment?enrolments.filter(x=>x.class_id===currentAssessment.class_id&&x.academic_year_id===currentAssessment.academic_year_id&&x.term_id===currentAssessment.term_id):[]
  const reportEnrolment=enrolments.find(x=>x.student_id===reportStudent&&x.term_id===reportTerm&&x.class_id===reportClass&&x.stream_id===reportStream)
  const activeTerm=terms.find(x=>x.id===reportTerm)
@@ -241,10 +248,12 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
   setNotice('Lesson added to the timetable.');await load()
  }
  async function createAssessment(){
+  if(!schoolWideAcademicEditor)throw new Error('Only the Director of Studies, Headteacher or school leadership can create examinations.')
   await insertSchoolAssessment(schoolId,exam);setNotice('Assessment created.');setExam(x=>({...x,title:'',scheduled_on:''}));await load()
  }
  async function saveMarks(){
   if(!currentAssessment)throw new Error('Select an assessment.')
+  if(!canEditCurrentAssessment)throw new Error('You can view these marks but cannot edit this subject.')
   await saveSchoolAssessmentMarks({schoolId,assessmentId:currentAssessment.id,maxScore:Number(currentAssessment.max_score),learners:classLearners,scores})
   setNotice('Marks saved successfully.');await load()
  }
@@ -306,18 +315,18 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
    </div>}
    {tab==='assessments'&&<div className="grid gap-5 xl:grid-cols-2"><Panel title="Create examination / assessment" detail="Tests, coursework, practicals, mocks and end-of-term examinations."><form onSubmit={e=>void perform(e,createAssessment)} className="grid gap-3 sm:grid-cols-2">
     <Field label="Assessment title"><input required className={input} value={exam.title} onChange={e=>setExam(x=>({...x,title:e.target.value}))} placeholder="Mid-term Mathematics"/></Field>
-    <Field label="Type"><select className={input} value={exam.assessment_type} onChange={e=>setExam(x=>({...x,assessment_type:e.target.value}))}>{['test','coursework','project','practical','mid_term','end_of_term','mock','examination'].map(x=><option key={x} value={x}>{x.replaceAll('_',' ')}</option>)}</select></Field>
-    <Field label="Class"><select required className={input} value={exam.class_id} onChange={e=>setExam(x=>({...x,class_id:e.target.value,subject_id:''}))}><option value="">Choose class</option>{classes.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
-    <Field label="Subject"><select required className={input} value={exam.subject_id} onChange={e=>setExam(x=>({...x,subject_id:e.target.value}))}><option value="">Choose subject</option>{subjectsForClass(exam.class_id).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+    <Field label="Type"><select className={input} value={exam.assessment_type} onChange={e=>setExam(x=>({...x,assessment_type:e.target.value}))}>{[['beginning_of_term','Beginning of term'],['midterm','Midterm'],['end_of_term','End of term']].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></Field>
+    <Field label="Class"><select required disabled={!schoolWideAcademicEditor} className={input} value={exam.class_id} onChange={e=>setExam(x=>({...x,class_id:e.target.value,subject_id:''}))}><option value="">Choose class</option>{classes.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+    <Field label="Subject"><select required disabled={!schoolWideAcademicEditor} className={input} value={exam.subject_id} onChange={e=>setExam(x=>({...x,subject_id:e.target.value}))}><option value="">Choose subject</option>{subjectsForClass(exam.class_id).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
     <Field label="Academic year"><select required className={input} value={exam.academic_year_id} onChange={e=>setExam(x=>({...x,academic_year_id:e.target.value,term_id:''}))}><option value="">Choose year</option>{years.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
     <Field label="Term"><select required className={input} value={exam.term_id} onChange={e=>setExam(x=>({...x,term_id:e.target.value}))}><option value="">Choose term</option>{termsFor(exam.academic_year_id).map(x=><option key={x.id} value={x.id}>Term {x.number}</option>)}</select></Field>
-    <Field label="Maximum mark"><input required type="number" min="1" step="0.5" className={input} value={exam.max_score} onChange={e=>setExam(x=>({...x,max_score:e.target.value}))}/></Field>
-    <Field label="Weight (%)"><input required type="number" min="1" max="100" className={input} value={exam.weight} onChange={e=>setExam(x=>({...x,weight:e.target.value}))}/></Field>
+    <Field label="Maximum mark"><input type="number" className={input} value="100" disabled readOnly/></Field>
+    <input type="hidden" value="100" readOnly/>
     <Field label="Exam date"><input type="date" className={input} value={exam.scheduled_on} onChange={e=>setExam(x=>({...x,scheduled_on:e.target.value}))}/></Field>
-    <button disabled={saving} className={btn}><ClipboardList size={15}/> Create assessment</button></form></Panel>
+    <button disabled={saving||!schoolWideAcademicEditor} className={btn}><ClipboardList size={15}/> Create assessment</button></form></Panel>
     <Panel title="Assessment register" detail="Publish reviewed results to include them on report cards.">{assessments.length?assessments.map(x=><div key={x.id} className="mb-2 rounded-xl bg-slate-50 p-3"><div className="flex justify-between gap-2"><b className="text-sm">{x.title}</b><span className="text-xs font-bold">{x.status}</span></div><p className="mt-1 text-xs text-slate-500">{className(x.class_id)} · {subjectName(x.subject_id)} · {termName(x.term_id)} · Max {x.max_score}</p><button disabled={saving||x.status==='published'} onClick={async()=>{setSaving(true);try{await publishSchoolAssessment(schoolId,x.id);setNotice('Results published for report cards.');await load()}catch(e){setError(e instanceof Error?e.message:'Unable to publish assessment.')}setSaving(false)}} className="mt-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold">Publish results</button></div>):<p className="py-8 text-center text-sm text-slate-400">No assessments created.</p>}</Panel></div>}
-   {tab==='marks'&&<div className="grid gap-5 xl:grid-cols-[.7fr_1.3fr]"><Panel title="Select assessment" detail="Marks are entered for learners enrolled in the assessment's class and term."><Field label="Assessment"><select className={input} value={assessmentId} onChange={e=>{setAssessmentId(e.target.value);setScores({})}}><option value="">Choose assessment</option>{assessments.map(x=><option key={x.id} value={x.id}>{x.title} · {className(x.class_id)}</option>)}</select></Field>{currentAssessment&&<p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs">{className(currentAssessment.class_id)} · {subjectName(currentAssessment.subject_id)} · Max {currentAssessment.max_score}</p>}</Panel>
-    <Panel title="Enter learner marks" detail="Marks outside the maximum score are rejected."><>{currentAssessment?classLearners.length?<><div className="overflow-x-auto"><table className="w-full min-w-[500px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-400"><th className="py-2">Learner</th><th className="py-2">Score</th><th className="py-2">Remarks</th></tr></thead><tbody>{classLearners.map(x=>{const old=marks.find(m=>m.assessment_id===currentAssessment.id&&m.student_id===x.student_id);const v=scores[x.student_id]||{score:old?String(old.score):'',remarks:old?.remarks||''};return <tr key={x.student_id} className="border-b border-slate-50"><td className="py-2">{learnerName(x.student_id)}</td><td><input type="number" min="0" max={currentAssessment.max_score} step="0.5" className="w-24 rounded-lg border p-2" value={v.score} onChange={e=>setScores(z=>({...z,[x.student_id]:{...v,score:e.target.value}}))}/></td><td><input className="w-full rounded-lg border p-2" value={v.remarks} onChange={e=>setScores(z=>({...z,[x.student_id]:{...v,remarks:e.target.value}}))}/></td></tr>})}</tbody></table></div><button disabled={saving||currentAssessment.status==='published'} onClick={()=>void perform({preventDefault:()=>{}} as FormEvent,saveMarks)} className={btn}><Save size={15}/> Save marks</button></>:<p className="py-8 text-center text-sm text-amber-700">No learners enrolled in this class and term yet.</p>:<p className="py-8 text-center text-sm text-slate-400">Choose an assessment to begin.</p>}</></Panel></div>}
+   {tab==='marks'&&<div className="grid gap-5 xl:grid-cols-[.7fr_1.3fr]"><Panel title="Select assessment" detail="Marks are entered for learners enrolled in the assessment's class and term."><Field label="Assessment"><select className={input} value={assessmentId} onChange={e=>{setAssessmentId(e.target.value);setScores({})}}><option value="">Choose assessment</option>{visibleAssessments.map(x=><option key={x.id} value={x.id}>{x.title} · {className(x.class_id)} · {subjectName(x.subject_id)}</option>)}</select></Field>{currentAssessment&&<p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs">{className(currentAssessment.class_id)} · {subjectName(currentAssessment.subject_id)} · Max {currentAssessment.max_score}</p>}</Panel>
+    <Panel title="Enter learner marks" detail="Marks outside the maximum score are rejected."><>{currentAssessment?classLearners.length?<><div className="overflow-x-auto"><table className="w-full min-w-[500px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-400"><th className="py-2">Learner</th><th className="py-2">Score</th><th className="py-2">Remarks</th></tr></thead><tbody>{classLearners.map(x=>{const old=marks.find(m=>m.assessment_id===currentAssessment.id&&m.student_id===x.student_id);const v=scores[x.student_id]||{score:old?String(old.score):'',remarks:old?.remarks||''};return <tr key={x.student_id} className="border-b border-slate-50"><td className="py-2">{learnerName(x.student_id)}</td><td><input type="number" min="0" max="100" step="0.5" disabled={!canEditCurrentAssessment||currentAssessment.status==='published'} className="w-24 rounded-lg border p-2 disabled:bg-slate-100" value={v.score} onChange={e=>setScores(z=>({...z,[x.student_id]:{...v,score:e.target.value}}))}/></td><td><input disabled={!canEditCurrentAssessment||currentAssessment.status==='published'} className="w-full rounded-lg border p-2 disabled:bg-slate-100" value={v.remarks} onChange={e=>setScores(z=>({...z,[x.student_id]:{...v,remarks:e.target.value}}))}/></td></tr>})}</tbody></table></div><button disabled={saving||!canEditCurrentAssessment||currentAssessment.status==='published'} onClick={()=>void perform({preventDefault:()=>{}} as FormEvent,saveMarks)} className={btn}><Save size={15}/> Save marks</button></>:<p className="py-8 text-center text-sm text-amber-700">No learners enrolled in this class and term yet.</p>:<p className="py-8 text-center text-sm text-slate-400">Choose an assessment to begin.</p>}</></Panel></div>}
    {tab==='reports'&&<div className="space-y-5">
     <style>{'@media print { @page { size: A4 portrait; margin: 10mm; } body * { visibility: hidden !important; } .report-card, .report-card * { visibility: visible !important; } .report-card { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; max-width: none !important; border: 2px solid #111 !important; box-shadow: none !important; } }'}</style>
     <Panel title="End-of-year promotion rules" detail="These settings apply only to this school. Term 3 results produce a recommendation for headteacher review.">

@@ -54,7 +54,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const [enrol,setEnrol]=useState({student_id:'',class_id:'',stream_id:'',academic_year_id:'',term_id:''})
  const [teacher,setTeacher]=useState({teacher_user_id:'',class_id:'',subject_id:'',academic_year_id:'',is_class_teacher:false})
  const [lesson,setLesson]=useState({assignment_id:'',term_id:'',day_of_week:'1',starts_at:'08:30',ends_at:'09:10',room:''})
- const [exam,setExam]=useState({class_id:'',subject_id:'',academic_year_id:'',term_id:'',title:'',assessment_type:'test',max_score:'100',weight:'100',scheduled_on:''})
+ const [exam,setExam]=useState({class_id:'',subject_id:'',academic_year_id:'',term_id:'',title:'',assessment_type:'beginning_of_term',max_score:'100',weight:'100',scheduled_on:''})
  const [assessmentId,setAssessmentId]=useState(''),[scores,setScores]=useState<Record<string,{score:string;remarks:string}>>({})
  const [reportPhotoUrl,setReportPhotoUrl]=useState('')
  const [reportStudent,setReportStudent]=useState(''),[reportClass,setReportClass]=useState(''),[reportStream,setReportStream]=useState(''),[reportYear,setReportYear]=useState(''),[reportTerm,setReportTerm]=useState('')

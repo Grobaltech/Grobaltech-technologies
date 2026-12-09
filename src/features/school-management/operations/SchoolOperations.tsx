@@ -204,7 +204,15 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
     const rows=await loadStudents()
     await loadTermEnrolments(defaultTermId,rows)
    }
-  }catch(err){setError(err instanceof Error?err.message:'Unable to load this school module.')}
+  }catch(err){
+   // Supabase PostgREST errors are plain objects, not always Error instances.
+   // Preserve their safe diagnostic fields so a failed query is not hidden behind
+   // the generic "Unable to load this school module" fallback.
+   const failure=err as {message?:unknown;code?:unknown;details?:unknown;hint?:unknown}
+   const message=typeof failure?.message==='string'?failure.message:err instanceof Error?err.message:'Unknown data-loading error'
+   const code=typeof failure?.code==='string'&&failure.code? ` (${failure.code})`:''
+   setError(message+code)
+  }
   finally{setLoading(false)}
  },[section,schoolId,loadStudents,loadTermEnrolments])
 

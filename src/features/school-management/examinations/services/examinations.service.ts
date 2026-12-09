@@ -93,13 +93,29 @@ export async function saveSchoolAssessmentMarks(input: {
   }
 }
 
+async function transitionSchoolAssessment(schoolId:string,assessmentId:string,status:string) {
+  if(!schoolId||!assessmentId)throw new Error('Select an examination.')
+  const {error}=await supabase.from('school_assessments')
+    .update({status})
+    .eq('id',assessmentId)
+    .eq('school_id',schoolId)
+  if(error)throw error
+}
+
+export async function submitSchoolAssessment(schoolId:string,assessmentId:string) {
+  await transitionSchoolAssessment(schoolId,assessmentId,'submitted')
+}
+export async function reviewSchoolAssessment(schoolId:string,assessmentId:string) {
+  await transitionSchoolAssessment(schoolId,assessmentId,'dos_reviewed')
+}
+export async function approveSchoolAssessment(schoolId:string,assessmentId:string) {
+  await transitionSchoolAssessment(schoolId,assessmentId,'approved')
+}
+export async function returnSchoolAssessmentForCorrection(schoolId:string,assessmentId:string) {
+  await transitionSchoolAssessment(schoolId,assessmentId,'marked')
+}
 export async function publishSchoolAssessment(schoolId: string, assessmentId: string) {
-  if (!schoolId || !assessmentId) throw new Error('Select an assessment to publish.')
-  const { error } = await supabase.from('school_assessments')
-    .update({ status: 'published' })
-    .eq('id', assessmentId)
-    .eq('school_id', schoolId)
-  if (error) throw error
+  await transitionSchoolAssessment(schoolId,assessmentId,'published')
 }
 
 export async function saveAcademicTermReport(payload: Record<string, any>) {

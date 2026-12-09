@@ -1,0 +1,249 @@
+{
+  "title": "School Events",
+  "slug": "events",
+  "status": "published",
+  "sort_order": 5,
+  "page_content": {
+    "sections": [
+      {
+        "id": "topbar",
+        "body": "Call or email our friendly school team.",
+        "type": "topbar",
+        "items": [],
+        "title": "A happy place to learn, play and grow",
+        "layout": "grid",
+        "eyebrow": "WELCOME TO OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "header",
+        "body": "Home · Our story · Programmes · Our people · Admissions · Contact",
+        "type": "header",
+        "items": [],
+        "title": "A warm welcome to every family",
+        "layout": "grid",
+        "eyebrow": "SCHOOL IDENTITY",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "hero",
+        "body": "Keep families informed about school activities and important dates.",
+        "type": "hero",
+        "items": [
+          {
+            "id": "together-at-school",
+            "body": "Sample event listings for your school's calendar.",
+            "meta": "",
+            "price": "",
+            "title": "Together at school",
+            "imageUrl": "https://images.unsplash.com/photo-1472162072942-cd5147eb3902?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "EVENTS",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "There is always something to look forward to",
+        "layout": "grid",
+        "eyebrow": "SCHOOL CALENDAR",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "events",
+        "body": "Replace sample event details with confirmed dates and information.",
+        "type": "events",
+        "items": [
+          {
+            "id": "family-open-day",
+            "body": "A sample invitation for families to tour the school, meet educators and discover our programmes.",
+            "meta": "Sample event · Date to be confirmed",
+            "price": "",
+            "title": "Family Open Day",
+            "imageUrl": "",
+            "subtitle": "Meet our team",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "little-explorers-celebration",
+            "body": "A sample school celebration featuring performances, art and shared family moments.",
+            "meta": "Sample event · Date to be confirmed",
+            "price": "",
+            "title": "Little Explorers' Celebration",
+            "imageUrl": "",
+            "subtitle": "A day of creativity",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "parent-learning-morning",
+            "body": "A sample session for sharing ideas that support children's learning at home.",
+            "meta": "Sample event · Date to be confirmed",
+            "price": "",
+            "title": "Parent Learning Morning",
+            "imageUrl": "",
+            "subtitle": "Growing together",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Moments to learn and celebrate",
+        "layout": "grid",
+        "eyebrow": "UPCOMING ACTIVITIES",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "footer",
+        "body": "A caring learning community where little minds and big dreams belong.",
+        "type": "footer",
+        "items": [],
+        "title": "Growing together, every day",
+        "layout": "grid",
+        "eyebrow": "STAY CONNECTED",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      }
+    ]
+  },
+  "published_title": "School Events",
+  "published_slug": "events",
+  "published_content": {
+    "sections": [
+      {
+        "id": "topbar",
+        "body": "Call or email our friendly school team.",
+        "type": "topbar",
+        "items": [],
+        "title": "A happy place to learn, play and grow",
+        "layout": "grid",
+        "eyebrow": "WELCOME TO OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "header",
+        "body": "Home · Our story · Programmes · Our people · Admissions · Contact",
+        "type": "header",
+        "items": [],
+        "title": "A warm welcome to every family",
+        "layout": "grid",
+        "eyebrow": "SCHOOL IDENTITY",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "hero",
+        "body": "Keep families informed about school activities and important dates.",
+        "type": "hero",
+        "items": [
+          {
+            "id": "together-at-school",
+            "body": "Sample event listings for your school's calendar.",
+            "meta": "",
+            "price": "",
+            "title": "Together at school",
+            "imageUrl": "https://images.unsplash.com/photo-1472162072942-cd5147eb3902?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "EVENTS",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "There is always something to look forward to",
+        "layout": "grid",
+        "eyebrow": "SCHOOL CALENDAR",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "events",
+        "body": "Replace sample event details with confirmed dates and information.",
+        "type": "events",
+        "items": [
+          {
+            "id": "family-open-day",
+            "body": "A sample invitation for families to tour the school, meet educators and discover our programmes.",
+            "meta": "Sample event · Date to be confirmed",
+            "price": "",
+            "title": "Family Open Day",
+            "imageUrl": "",
+            "subtitle": "Meet our team",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "little-explorers-celebration",
+            "body": "A sample school celebration featuring performances, art and shared family moments.",
+            "meta": "Sample event · Date to be confirmed",
+            "price": "",
+            "title": "Little Explorers' Celebration",
+            "imageUrl": "",
+            "subtitle": "A day of creativity",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "parent-learning-morning",
+            "body": "A sample session for sharing ideas that support children's learning at home.",
+            "meta": "Sample event · Date to be confirmed",
+            "price": "",
+            "title": "Parent Learning Morning",
+            "imageUrl": "",
+            "subtitle": "Growing together",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Moments to learn and celebrate",
+        "layout": "grid",
+        "eyebrow": "UPCOMING ACTIVITIES",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "footer",
+        "body": "A caring learning community where little minds and big dreams belong.",
+        "type": "footer",
+        "items": [],
+        "title": "Growing together, every day",
+        "layout": "grid",
+        "eyebrow": "STAY CONNECTED",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      }
+    ]
+  },
+  "published_at": "2026-12-08T14:14:55.446324+00:00"
+}

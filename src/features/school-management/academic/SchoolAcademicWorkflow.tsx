@@ -144,7 +144,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor}:P
    if(live)setMarks(current=>[...current.filter(mark=>mark.assessment_id!==assessmentId),...(rows as Mark[])])
   }).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load assessment marks.')})
   return()=>{live=false}
- },[schoolId,assessmentId])
+ },[schoolId,assessmentId,reportTerm])
 
  const learnerName=(id:string)=>{const s=students.find(x=>x.id===id);return s?.person?[s.person.first_name,s.person.other_names,s.person.last_name].filter(Boolean).join(' '):'Learner'}
  const className=(id:string)=>classes.find(x=>x.id===id)?.name||'Class'

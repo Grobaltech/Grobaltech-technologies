@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { BookOpen, CalendarDays, CheckCircle2, CircleDollarSign, GraduationCap, Loader2, Plus, RefreshCw, Search, UserPlus, Users, Wallet } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
+import { loadSchoolOperationalConfig } from '../settings/operationalSettings.service'
 import SchoolStaffCompensation from '../finance/payroll/SchoolStaffCompensation'
 import { createSchoolFeeItem, generateSchoolFeeAssessments, loadSchoolFinanceData, recordSchoolExpense, recordSchoolFeePayment } from '../finance/services/finance.service'
 import type { SchoolFeeItem as FeeItem, SchoolFeePayment as FeePayment, SchoolFeeAssessment as FeeAssessment, SchoolExpense as Expense } from '../finance/services/finance.service'
@@ -167,6 +168,10 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
     setCombinations((combinationResult.data||[]) as SchoolCombination[])
    }
    if(section==='finance'){
+    const operationalConfig=await loadSchoolOperationalConfig(schoolId)
+    const schoolCurrency=String(operationalConfig.locale?.currency||'UGX').toUpperCase()
+    setFeeForm(current=>({...current,currency_code:schoolCurrency}))
+    setExpenseForm(current=>({...current,currency_code:schoolCurrency}))
     const finance=await loadSchoolFinanceData(schoolId)
     const defaultTermId=finance.terms[0]?.id||''
     setTerms(finance.terms);setSelectedFeeTerm(defaultTermId);setAssessments(finance.assessments)

@@ -1,0 +1,1345 @@
+{
+  "title": "Home",
+  "slug": "home",
+  "status": "published",
+  "sort_order": 0,
+  "page_content": {
+    "sections": [
+      {
+        "id": "topbar",
+        "body": "Call or email our friendly school team.",
+        "type": "topbar",
+        "items": [],
+        "title": "A happy place to learn, play and grow",
+        "layout": "grid",
+        "eyebrow": "WELCOME TO OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "header",
+        "body": "Home · Our story · Programmes · Our people · Admissions · Contact",
+        "type": "header",
+        "items": [],
+        "title": "A warm welcome to every family",
+        "layout": "grid",
+        "eyebrow": "SCHOOL IDENTITY",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "hero",
+        "body": "A joyful early-learning community built around curiosity, confidence, friendship and the wonder of discovery.",
+        "type": "hero",
+        "items": [
+          {
+            "id": "a-joyful-beginning",
+            "body": "A safe, caring and colourful place where every child is encouraged to discover their gifts.",
+            "meta": "Play • Learn • Grow",
+            "price": "",
+            "title": "A joyful beginning",
+            "imageUrl": "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=1800&q=85",
+            "subtitle": "WELCOME, LITTLE EXPLORERS",
+            "buttonUrl": "#programmes",
+            "buttonText": "Explore programmes"
+          },
+          {
+            "id": "learning-through-discovery",
+            "body": "Stories, music, movement and hands-on experiences make learning meaningful and fun.",
+            "meta": "Curiosity in action",
+            "price": "",
+            "title": "Learning through discovery",
+            "imageUrl": "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1800&q=85",
+            "subtitle": "EVERY DAY IS AN ADVENTURE",
+            "buttonUrl": "#teachers",
+            "buttonText": "Meet our teachers"
+          },
+          {
+            "id": "growing-with-confidence",
+            "body": "We partner with families to help children build the skills and confidence for their next big step.",
+            "meta": "A strong foundation",
+            "price": "",
+            "title": "Growing with confidence",
+            "imageUrl": "https://images.unsplash.com/photo-1472162072942-cd5147eb3902?auto=format&fit=crop&w=1800&q=85",
+            "subtitle": "A BRIGHT START FOR EVERY CHILD",
+            "buttonUrl": "#contact",
+            "buttonText": "Enquire today"
+          }
+        ],
+        "title": "Where little minds blossom and bright futures begin",
+        "layout": "carousel",
+        "eyebrow": "A LITTLE PLACE WITH BIG DREAMS",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "about",
+        "body": "Our school is a welcoming early-years community where children learn through purposeful play, caring relationships and exciting everyday discoveries.",
+        "type": "about",
+        "items": [
+          {
+            "id": "child-centred-learning",
+            "body": "Every child is seen, heard and supported at their own pace.",
+            "meta": "",
+            "price": "",
+            "title": "Child-centred learning",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "a-caring-community",
+            "body": "Families and educators work together to help children thrive.",
+            "meta": "",
+            "price": "",
+            "title": "A caring community",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "learning-by-doing",
+            "body": "Creative activities turn questions into confidence and new skills.",
+            "meta": "",
+            "price": "",
+            "title": "Learning by doing",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Little steps today. A lifetime of possibilities.",
+        "layout": "grid",
+        "eyebrow": "A PLACE TO BELONG",
+        "visible": true,
+        "imageUrl": "https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=1200&q=85",
+        "buttonUrl": "#about",
+        "background": "light",
+        "buttonText": "Discover our story"
+      },
+      {
+        "id": "counters",
+        "body": "A few highlights from our sample school profile. Replace these demo figures with your school's verified information.",
+        "type": "counters",
+        "items": [
+          {
+            "id": "happy-learners",
+            "body": "",
+            "meta": "Growing every day",
+            "price": "",
+            "title": "Happy learners",
+            "imageUrl": "",
+            "subtitle": "120+",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "caring-educators",
+            "body": "",
+            "meta": "A dedicated team",
+            "price": "",
+            "title": "Caring educators",
+            "imageUrl": "",
+            "subtitle": "12",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "learning-programmes",
+            "body": "",
+            "meta": "For every early stage",
+            "price": "",
+            "title": "Learning programmes",
+            "imageUrl": "",
+            "subtitle": "4",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "years-of-discovery",
+            "body": "",
+            "meta": "Building bright futures",
+            "price": "",
+            "title": "Years of discovery",
+            "imageUrl": "",
+            "subtitle": "10+",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "A community full of possibility",
+        "layout": "grid",
+        "eyebrow": "GROWING TOGETHER",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "features",
+        "body": "We combine care, creativity and structured early learning in an environment designed for children.",
+        "type": "features",
+        "items": [
+          {
+            "id": "learning-through-play",
+            "body": "Children explore ideas, build friendships and develop essential skills through guided play.",
+            "meta": "",
+            "price": "",
+            "title": "Learning through play",
+            "imageUrl": "",
+            "subtitle": "01",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "caring-educators",
+            "body": "Warm, attentive teachers help every child feel safe, confident and included.",
+            "meta": "",
+            "price": "",
+            "title": "Caring educators",
+            "imageUrl": "",
+            "subtitle": "02",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "creative-discovery",
+            "body": "Art, music, stories and outdoor activities bring learning to life.",
+            "meta": "",
+            "price": "",
+            "title": "Creative discovery",
+            "imageUrl": "",
+            "subtitle": "03",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "family-partnership",
+            "body": "Open communication helps families stay connected to each child's progress.",
+            "meta": "",
+            "price": "",
+            "title": "Family partnership",
+            "imageUrl": "",
+            "subtitle": "04",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "A thoughtful start for every little learner",
+        "layout": "grid",
+        "eyebrow": "WHY FAMILIES CHOOSE US",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "classes",
+        "body": "Explore a sample programme pathway. Your school can change the ages, descriptions, sessions and fees in the website editor.",
+        "type": "classes",
+        "items": [
+          {
+            "id": "playgroup",
+            "body": "A gentle introduction to routines, friendship, language and sensory discovery.",
+            "meta": "Morning / afternoon",
+            "price": "Fees set by school",
+            "title": "Playgroup",
+            "imageUrl": "",
+            "subtitle": "2–3 years",
+            "buttonUrl": "#contact",
+            "buttonText": "View programme"
+          },
+          {
+            "id": "baby-class",
+            "body": "Building confidence through stories, music, movement and guided play.",
+            "meta": "Morning / full day",
+            "price": "Fees set by school",
+            "title": "Baby Class",
+            "imageUrl": "",
+            "subtitle": "3–4 years",
+            "buttonUrl": "#contact",
+            "buttonText": "View programme"
+          },
+          {
+            "id": "middle-class",
+            "body": "Growing early literacy, numeracy, creativity and social confidence.",
+            "meta": "Morning / full day",
+            "price": "Fees set by school",
+            "title": "Middle Class",
+            "imageUrl": "",
+            "subtitle": "4–5 years",
+            "buttonUrl": "#contact",
+            "buttonText": "View programme"
+          },
+          {
+            "id": "top-class",
+            "body": "Developing school readiness, independence and a love of lifelong learning.",
+            "meta": "Morning / full day",
+            "price": "Fees set by school",
+            "title": "Top Class",
+            "imageUrl": "",
+            "subtitle": "5–6 years",
+            "buttonUrl": "#contact",
+            "buttonText": "View programme"
+          }
+        ],
+        "title": "The right beginning at every stage",
+        "layout": "carousel",
+        "eyebrow": "OUR LEARNING PROGRAMMES",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "teachers",
+        "body": "These are sample staff profiles. Replace names, roles and photographs with your own team before launch.",
+        "type": "teachers",
+        "items": [
+          {
+            "id": "sarah-namusoke",
+            "body": "A sample profile for the educator who leads our early learning community.",
+            "meta": "Demo profile",
+            "price": "",
+            "title": "Sarah Namusoke",
+            "imageUrl": "https://images.unsplash.com/photo-1580894732444-8ecded7900cd?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "Head of Early Years",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "daniel-okello",
+            "body": "A sample profile focused on curiosity, creativity and discovery.",
+            "meta": "Demo profile",
+            "price": "",
+            "title": "Daniel Okello",
+            "imageUrl": "https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "Creative Learning Lead",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "grace-atim",
+            "body": "A sample profile for a caring classroom educator.",
+            "meta": "Demo profile",
+            "price": "",
+            "title": "Grace Atim",
+            "imageUrl": "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "Class Teacher",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Big hearts. Bright minds. Caring hands.",
+        "layout": "carousel",
+        "eyebrow": "MEET OUR EDUCATORS",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "gallery",
+        "body": "A glimpse into the colourful experiences that make every school day special.",
+        "type": "gallery",
+        "items": [
+          {
+            "id": "learning-through-play",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Learning through play",
+            "imageUrl": "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "creative-discoveries",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Creative discoveries",
+            "imageUrl": "https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "our-learning-spaces",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Our learning spaces",
+            "imageUrl": "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "outdoor-adventures",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Outdoor adventures",
+            "imageUrl": "https://images.unsplash.com/photo-1472162072942-cd5147eb3902?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "friendship-and-fun",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Friendship and fun",
+            "imageUrl": "https://images.unsplash.com/photo-1544776193-32d404ae6087?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Little moments. Big discoveries.",
+        "layout": "grid",
+        "eyebrow": "LIFE AT OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "events",
+        "body": "Use the school calendar to keep families informed about upcoming activities and important dates.",
+        "type": "events",
+        "items": [
+          {
+            "id": "family-open-day",
+            "body": "A sample invitation for families to tour the school, meet educators and discover our programmes.",
+            "meta": "Sample event · Date to be confirmed",
+            "price": "",
+            "title": "Family Open Day",
+            "imageUrl": "",
+            "subtitle": "Meet our team",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "little-explorers-celebration",
+            "body": "A sample school celebration featuring performances, art and shared family moments.",
+            "meta": "Sample event · Date to be confirmed",
+            "price": "",
+            "title": "Little Explorers' Celebration",
+            "imageUrl": "",
+            "subtitle": "A day of creativity",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "parent-learning-morning",
+            "body": "A sample session for sharing ideas that support children's learning at home.",
+            "meta": "Sample event · Date to be confirmed",
+            "price": "",
+            "title": "Parent Learning Morning",
+            "imageUrl": "",
+            "subtitle": "Growing together",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Moments to learn, share and celebrate",
+        "layout": "grid",
+        "eyebrow": "SCHOOL LIFE",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "testimonials",
+        "body": "Illustrative sample quotes for preview only. Replace these with genuine parent feedback and obtain permission before publication.",
+        "type": "testimonials",
+        "items": [
+          {
+            "id": "sample-parent-story",
+            "body": "“We love the warm welcome and the way children are encouraged to explore and express themselves.”",
+            "meta": "",
+            "price": "",
+            "title": "Sample parent story",
+            "imageUrl": "",
+            "subtitle": "Parent / Guardian",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "sample-family-feedback",
+            "body": "“The school feels like a community. Communication and care make a real difference.”",
+            "meta": "",
+            "price": "",
+            "title": "Sample family feedback",
+            "imageUrl": "",
+            "subtitle": "Parent / Guardian",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "sample-learning-journey",
+            "body": "“We have enjoyed seeing confidence grow through play, friendship and discovery.”",
+            "meta": "",
+            "price": "",
+            "title": "Sample learning journey",
+            "imageUrl": "",
+            "subtitle": "Parent / Guardian",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "What our school community values",
+        "layout": "carousel",
+        "eyebrow": "FAMILY STORIES",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "faq",
+        "body": "Edit these sample answers to reflect your admissions process, school policies and daily routines.",
+        "type": "faq",
+        "items": [
+          {
+            "id": "what-age-can-my-child-join-",
+            "body": "Our sample programmes begin in the early years. Contact the school for the exact age requirements and placement guidance.",
+            "meta": "",
+            "price": "",
+            "title": "What age can my child join?",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "can-we-visit-before-enrolling-",
+            "body": "Yes. Families can contact the school to arrange a visit and meet the team.",
+            "meta": "",
+            "price": "",
+            "title": "Can we visit before enrolling?",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "what-should-my-child-bring-",
+            "body": "The school will provide an approved list of personal items and learning materials during admission.",
+            "meta": "",
+            "price": "",
+            "title": "What should my child bring?",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "how-do-you-keep-parents-updated-",
+            "body": "Schools can describe their communication channels, parent meetings and learner progress updates here.",
+            "meta": "",
+            "price": "",
+            "title": "How do you keep parents updated?",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "A few questions parents often ask",
+        "layout": "grid",
+        "eyebrow": "A HELPFUL GUIDE FOR FAMILIES",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "blog",
+        "body": "A sample news area for school announcements, learning stories and useful guidance for parents.",
+        "type": "blog",
+        "items": [
+          {
+            "id": "why-play-matters-in-early-learning",
+            "body": "Discover how purposeful play supports language, confidence, creativity and friendships.",
+            "meta": "Sample article",
+            "price": "",
+            "title": "Why play matters in early learning",
+            "imageUrl": "https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "Learning and development",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "preparing-for-the-first-school-day",
+            "body": "Simple ways to help children feel comfortable and excited about a new routine.",
+            "meta": "Sample article",
+            "price": "",
+            "title": "Preparing for the first school day",
+            "imageUrl": "https://images.unsplash.com/photo-1472162072942-cd5147eb3902?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "Parent guide",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "a-colourful-week-of-discovery",
+            "body": "A sample story celebrating art, movement, outdoor learning and curiosity.",
+            "meta": "Sample article",
+            "price": "",
+            "title": "A colourful week of discovery",
+            "imageUrl": "https://images.unsplash.com/photo-1544776193-32d404ae6087?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "School life",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Ideas, stories and helpful updates",
+        "layout": "grid",
+        "eyebrow": "FROM OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "admissions",
+        "body": "We would love to welcome your family, answer your questions and help you explore the right programme.",
+        "type": "admissions",
+        "items": [],
+        "title": "A bright beginning starts with a conversation",
+        "layout": "grid",
+        "eyebrow": "YOUR CHILD'S NEXT CHAPTER",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "dark",
+        "buttonText": "Enquire about admission"
+      },
+      {
+        "id": "contact",
+        "body": "Reach out to arrange a visit, ask about programmes or learn more about joining our school community.",
+        "type": "contact",
+        "items": [],
+        "title": "We would love to hear from you",
+        "layout": "grid",
+        "eyebrow": "LET'S TALK",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "soft",
+        "buttonText": ""
+      },
+      {
+        "id": "footer",
+        "body": "A caring learning community where little minds and big dreams belong.",
+        "type": "footer",
+        "items": [],
+        "title": "Growing together, every day",
+        "layout": "grid",
+        "eyebrow": "STAY CONNECTED",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      }
+    ]
+  },
+  "published_title": "Home",
+  "published_slug": "home",
+  "published_content": {
+    "sections": [
+      {
+        "id": "topbar",
+        "body": "Call or email our friendly school team.",
+        "type": "topbar",
+        "items": [],
+        "title": "A happy place to learn, play and grow",
+        "layout": "grid",
+        "eyebrow": "WELCOME TO OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "header",
+        "body": "Home · Our story · Programmes · Our people · Admissions · Contact",
+        "type": "header",
+        "items": [],
+        "title": "A warm welcome to every family",
+        "layout": "grid",
+        "eyebrow": "SCHOOL IDENTITY",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "hero",
+        "body": "A joyful early-learning community built around curiosity, confidence, friendship and the wonder of discovery.",
+        "type": "hero",
+        "items": [
+          {
+            "id": "a-joyful-beginning",
+            "body": "A safe, caring and colourful place where every child is encouraged to discover their gifts.",
+            "meta": "Play • Learn • Grow",
+            "price": "",
+            "title": "A joyful beginning",
+            "imageUrl": "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=1800&q=85",
+            "subtitle": "WELCOME, LITTLE EXPLORERS",
+            "buttonUrl": "#programmes",
+            "buttonText": "Explore programmes"
+          },
+          {
+            "id": "learning-through-discovery",
+            "body": "Stories, music, movement and hands-on experiences make learning meaningful and fun.",
+            "meta": "Curiosity in action",
+            "price": "",
+            "title": "Learning through discovery",
+            "imageUrl": "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1800&q=85",
+            "subtitle": "EVERY DAY IS AN ADVENTURE",
+            "buttonUrl": "#teachers",
+            "buttonText": "Meet our teachers"
+          },
+          {
+            "id": "growing-with-confidence",
+            "body": "We partner with families to help children build the skills and confidence for their next big step.",
+            "meta": "A strong foundation",
+            "price": "",
+            "title": "Growing with confidence",
+            "imageUrl": "https://images.unsplash.com/photo-1472162072942-cd5147eb3902?auto=format&fit=crop&w=1800&q=85",
+            "subtitle": "A BRIGHT START FOR EVERY CHILD",
+            "buttonUrl": "#contact",
+            "buttonText": "Enquire today"
+          }
+        ],
+        "title": "Where little minds blossom and bright futures begin",
+        "layout": "carousel",
+        "eyebrow": "A LITTLE PLACE WITH BIG DREAMS",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "about",
+        "body": "Our school is a welcoming early-years community where children learn through purposeful play, caring relationships and exciting everyday discoveries.",
+        "type": "about",
+        "items": [
+          {
+            "id": "child-centred-learning",
+            "body": "Every child is seen, heard and supported at their own pace.",
+            "meta": "",
+            "price": "",
+            "title": "Child-centred learning",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "a-caring-community",
+            "body": "Families and educators work together to help children thrive.",
+            "meta": "",
+            "price": "",
+            "title": "A caring community",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "learning-by-doing",
+            "body": "Creative activities turn questions into confidence and new skills.",
+            "meta": "",
+            "price": "",
+            "title": "Learning by doing",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Little steps today. A lifetime of possibilities.",
+        "layout": "grid",
+        "eyebrow": "A PLACE TO BELONG",
+        "visible": true,
+        "imageUrl": "https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=1200&q=85",
+        "buttonUrl": "#about",
+        "background": "light",
+        "buttonText": "Discover our story"
+      },
+      {
+        "id": "counters",
+        "body": "A few highlights from our sample school profile. Replace these demo figures with your school's verified information.",
+        "type": "counters",
+        "items": [
+          {
+            "id": "happy-learners",
+            "body": "",
+            "meta": "Growing every day",
+            "price": "",
+            "title": "Happy learners",
+            "imageUrl": "",
+            "subtitle": "120+",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "caring-educators",
+            "body": "",
+            "meta": "A dedicated team",
+            "price": "",
+            "title": "Caring educators",
+            "imageUrl": "",
+            "subtitle": "12",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "learning-programmes",
+            "body": "",
+            "meta": "For every early stage",
+            "price": "",
+            "title": "Learning programmes",
+            "imageUrl": "",
+            "subtitle": "4",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "years-of-discovery",
+            "body": "",
+            "meta": "Building bright futures",
+            "price": "",
+            "title": "Years of discovery",
+            "imageUrl": "",
+            "subtitle": "10+",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "A community full of possibility",
+        "layout": "grid",
+        "eyebrow": "GROWING TOGETHER",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "features",
+        "body": "We combine care, creativity and structured early learning in an environment designed for children.",
+        "type": "features",
+        "items": [
+          {
+            "id": "learning-through-play",
+            "body": "Children explore ideas, build friendships and develop essential skills through guided play.",
+            "meta": "",
+            "price": "",
+            "title": "Learning through play",
+            "imageUrl": "",
+            "subtitle": "01",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "caring-educators",
+            "body": "Warm, attentive teachers help every child feel safe, confident and included.",
+            "meta": "",
+            "price": "",
+            "title": "Caring educators",
+            "imageUrl": "",
+            "subtitle": "02",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "creative-discovery",
+            "body": "Art, music, stories and outdoor activities bring learning to life.",
+            "meta": "",
+            "price": "",
+            "title": "Creative discovery",
+            "imageUrl": "",
+            "subtitle": "03",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "family-partnership",
+            "body": "Open communication helps families stay connected to each child's progress.",
+            "meta": "",
+            "price": "",
+            "title": "Family partnership",
+            "imageUrl": "",
+            "subtitle": "04",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "A thoughtful start for every little learner",
+        "layout": "grid",
+        "eyebrow": "WHY FAMILIES CHOOSE US",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "classes",
+        "body": "Explore a sample programme pathway. Your school can change the ages, descriptions, sessions and fees in the website editor.",
+        "type": "classes",
+        "items": [
+          {
+            "id": "playgroup",
+            "body": "A gentle introduction to routines, friendship, language and sensory discovery.",
+            "meta": "Morning / afternoon",
+            "price": "Fees set by school",
+            "title": "Playgroup",
+            "imageUrl": "",
+            "subtitle": "2–3 years",
+            "buttonUrl": "#contact",
+            "buttonText": "View programme"
+          },
+          {
+            "id": "baby-class",
+            "body": "Building confidence through stories, music, movement and guided play.",
+            "meta": "Morning / full day",
+            "price": "Fees set by school",
+            "title": "Baby Class",
+            "imageUrl": "",
+            "subtitle": "3–4 years",
+            "buttonUrl": "#contact",
+            "buttonText": "View programme"
+          },
+          {
+            "id": "middle-class",
+            "body": "Growing early literacy, numeracy, creativity and social confidence.",
+            "meta": "Morning / full day",
+            "price": "Fees set by school",
+            "title": "Middle Class",
+            "imageUrl": "",
+            "subtitle": "4–5 years",
+            "buttonUrl": "#contact",
+            "buttonText": "View programme"
+          },
+          {
+            "id": "top-class",
+            "body": "Developing school readiness, independence and a love of lifelong learning.",
+            "meta": "Morning / full day",
+            "price": "Fees set by school",
+            "title": "Top Class",
+            "imageUrl": "",
+            "subtitle": "5–6 years",
+            "buttonUrl": "#contact",
+            "buttonText": "View programme"
+          }
+        ],
+        "title": "The right beginning at every stage",
+        "layout": "carousel",
+        "eyebrow": "OUR LEARNING PROGRAMMES",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "teachers",
+        "body": "These are sample staff profiles. Replace names, roles and photographs with your own team before launch.",
+        "type": "teachers",
+        "items": [
+          {
+            "id": "sarah-namusoke",
+            "body": "A sample profile for the educator who leads our early learning community.",
+            "meta": "Demo profile",
+            "price": "",
+            "title": "Sarah Namusoke",
+            "imageUrl": "https://images.unsplash.com/photo-1580894732444-8ecded7900cd?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "Head of Early Years",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "daniel-okello",
+            "body": "A sample profile focused on curiosity, creativity and discovery.",
+            "meta": "Demo profile",
+            "price": "",
+            "title": "Daniel Okello",
+            "imageUrl": "https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "Creative Learning Lead",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "grace-atim",
+            "body": "A sample profile for a caring classroom educator.",
+            "meta": "Demo profile",
+            "price": "",
+            "title": "Grace Atim",
+            "imageUrl": "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "Class Teacher",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Big hearts. Bright minds. Caring hands.",
+        "layout": "carousel",
+        "eyebrow": "MEET OUR EDUCATORS",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "gallery",
+        "body": "A glimpse into the colourful experiences that make every school day special.",
+        "type": "gallery",
+        "items": [
+          {
+            "id": "learning-through-play",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Learning through play",
+            "imageUrl": "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "creative-discoveries",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Creative discoveries",
+            "imageUrl": "https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "our-learning-spaces",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Our learning spaces",
+            "imageUrl": "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "outdoor-adventures",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Outdoor adventures",
+            "imageUrl": "https://images.unsplash.com/photo-1472162072942-cd5147eb3902?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "friendship-and-fun",
+            "body": "",
+            "meta": "",
+            "price": "",
+            "title": "Friendship and fun",
+            "imageUrl": "https://images.unsplash.com/photo-1544776193-32d404ae6087?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Little moments. Big discoveries.",
+        "layout": "grid",
+        "eyebrow": "LIFE AT OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "events",
+        "body": "Use the school calendar to keep families informed about upcoming activities and important dates.",
+        "type": "events",
+        "items": [
+          {
+            "id": "family-open-day",
+            "body": "A sample invitation for families to tour the school, meet educators and discover our programmes.",
+            "meta": "Sample event · Date to be confirmed",
+            "price": "",
+            "title": "Family Open Day",
+            "imageUrl": "",
+            "subtitle": "Meet our team",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "little-explorers-celebration",
+            "body": "A sample school celebration featuring performances, art and shared family moments.",
+            "meta": "Sample event · Date to be confirmed",
+            "price": "",
+            "title": "Little Explorers' Celebration",
+            "imageUrl": "",
+            "subtitle": "A day of creativity",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "parent-learning-morning",
+            "body": "A sample session for sharing ideas that support children's learning at home.",
+            "meta": "Sample event · Date to be confirmed",
+            "price": "",
+            "title": "Parent Learning Morning",
+            "imageUrl": "",
+            "subtitle": "Growing together",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Moments to learn, share and celebrate",
+        "layout": "grid",
+        "eyebrow": "SCHOOL LIFE",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "testimonials",
+        "body": "Illustrative sample quotes for preview only. Replace these with genuine parent feedback and obtain permission before publication.",
+        "type": "testimonials",
+        "items": [
+          {
+            "id": "sample-parent-story",
+            "body": "“We love the warm welcome and the way children are encouraged to explore and express themselves.”",
+            "meta": "",
+            "price": "",
+            "title": "Sample parent story",
+            "imageUrl": "",
+            "subtitle": "Parent / Guardian",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "sample-family-feedback",
+            "body": "“The school feels like a community. Communication and care make a real difference.”",
+            "meta": "",
+            "price": "",
+            "title": "Sample family feedback",
+            "imageUrl": "",
+            "subtitle": "Parent / Guardian",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "sample-learning-journey",
+            "body": "“We have enjoyed seeing confidence grow through play, friendship and discovery.”",
+            "meta": "",
+            "price": "",
+            "title": "Sample learning journey",
+            "imageUrl": "",
+            "subtitle": "Parent / Guardian",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "What our school community values",
+        "layout": "carousel",
+        "eyebrow": "FAMILY STORIES",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "faq",
+        "body": "Edit these sample answers to reflect your admissions process, school policies and daily routines.",
+        "type": "faq",
+        "items": [
+          {
+            "id": "what-age-can-my-child-join-",
+            "body": "Our sample programmes begin in the early years. Contact the school for the exact age requirements and placement guidance.",
+            "meta": "",
+            "price": "",
+            "title": "What age can my child join?",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "can-we-visit-before-enrolling-",
+            "body": "Yes. Families can contact the school to arrange a visit and meet the team.",
+            "meta": "",
+            "price": "",
+            "title": "Can we visit before enrolling?",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "what-should-my-child-bring-",
+            "body": "The school will provide an approved list of personal items and learning materials during admission.",
+            "meta": "",
+            "price": "",
+            "title": "What should my child bring?",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "how-do-you-keep-parents-updated-",
+            "body": "Schools can describe their communication channels, parent meetings and learner progress updates here.",
+            "meta": "",
+            "price": "",
+            "title": "How do you keep parents updated?",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "A few questions parents often ask",
+        "layout": "grid",
+        "eyebrow": "A HELPFUL GUIDE FOR FAMILIES",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "blog",
+        "body": "A sample news area for school announcements, learning stories and useful guidance for parents.",
+        "type": "blog",
+        "items": [
+          {
+            "id": "why-play-matters-in-early-learning",
+            "body": "Discover how purposeful play supports language, confidence, creativity and friendships.",
+            "meta": "Sample article",
+            "price": "",
+            "title": "Why play matters in early learning",
+            "imageUrl": "https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "Learning and development",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "preparing-for-the-first-school-day",
+            "body": "Simple ways to help children feel comfortable and excited about a new routine.",
+            "meta": "Sample article",
+            "price": "",
+            "title": "Preparing for the first school day",
+            "imageUrl": "https://images.unsplash.com/photo-1472162072942-cd5147eb3902?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "Parent guide",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "a-colourful-week-of-discovery",
+            "body": "A sample story celebrating art, movement, outdoor learning and curiosity.",
+            "meta": "Sample article",
+            "price": "",
+            "title": "A colourful week of discovery",
+            "imageUrl": "https://images.unsplash.com/photo-1544776193-32d404ae6087?auto=format&fit=crop&w=900&q=85",
+            "subtitle": "School life",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Ideas, stories and helpful updates",
+        "layout": "grid",
+        "eyebrow": "FROM OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "admissions",
+        "body": "We would love to welcome your family, answer your questions and help you explore the right programme.",
+        "type": "admissions",
+        "items": [],
+        "title": "A bright beginning starts with a conversation",
+        "layout": "grid",
+        "eyebrow": "YOUR CHILD'S NEXT CHAPTER",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "dark",
+        "buttonText": "Enquire about admission"
+      },
+      {
+        "id": "contact",
+        "body": "Reach out to arrange a visit, ask about programmes or learn more about joining our school community.",
+        "type": "contact",
+        "items": [],
+        "title": "We would love to hear from you",
+        "layout": "grid",
+        "eyebrow": "LET'S TALK",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "soft",
+        "buttonText": ""
+      },
+      {
+        "id": "footer",
+        "body": "A caring learning community where little minds and big dreams belong.",
+        "type": "footer",
+        "items": [],
+        "title": "Growing together, every day",
+        "layout": "grid",
+        "eyebrow": "STAY CONNECTED",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      }
+    ]
+  },
+  "published_at": "2026-12-08T14:14:55.446324+00:00"
+}

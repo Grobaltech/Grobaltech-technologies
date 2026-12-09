@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useState} from 'react'
+import {loadSchoolOperationalConfig} from '../settings/operationalSettings.service'
 import {CalendarCheck,ClipboardCheck,Search,ShieldCheck,History,BarChart3} from 'lucide-react'
 import {loadAttendanceSetup,loadAttendanceTerms,loadClassAttendance,loadAttendanceHistory,saveClassAttendance} from './services/attendance.service'
 import type {AttendanceClass,AttendanceEntry,AttendanceLearner,AttendanceSession,AttendanceStatus,AttendanceTerm,AttendanceYear,AttendanceHistoryRecord} from './services/attendance.service'
@@ -29,6 +30,7 @@ export default function SchoolAttendance({schoolId,primaryColor}:Props){
  const [yearId,setYearId]=useState(''),[termId,setTermId]=useState(''),[classId,setClassId]=useState(''),[date,setDate]=useState(today()),[session,setSession]=useState<AttendanceSession>('school_day')
  const [learners,setLearners]=useState<AttendanceLearner[]>([]),[entries,setEntries]=useState<Record<string,AttendanceEntry>>({})
  const [search,setSearch]=useState(''),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
+ const [attendancePolicy,setAttendancePolicy]=useState<{minimum_attendance_percent:number;enabledSessions:string[]}>({minimum_attendance_percent:75,enabledSessions:['school_day','winter','prep']})
  const [historyPeriod,setHistoryPeriod]=useState<HistoryPeriod>('week'),[history,setHistory]=useState<AttendanceHistoryRecord[]>([]),[historyLoading,setHistoryLoading]=useState(false),[historyError,setHistoryError]=useState('')
  const term=terms.find(x=>x.id===termId),locked=term?.status==='closed',dateInTerm=!!term&&date>=term.starts_on&&date<=term.ends_on
  const range=useMemo(()=>dateRange(date,term,historyPeriod),[date,term,historyPeriod])
@@ -40,6 +42,8 @@ export default function SchoolAttendance({schoolId,primaryColor}:Props){
   history.forEach(row=>{const d=days.get(row.attendance_date)||{total:0};d[row.status]=(d[row.status]||0)+1;d.total++;days.set(row.attendance_date,d)})
   return {summary,days:[...days.entries()].sort((a,b)=>b[0].localeCompare(a[0]))}
  },[history])
+ useEffect(()=>{let live=true;loadSchoolOperationalConfig(schoolId).then(config=>{if(!live)return;const policy=config.attendance?.policies||{};const boardingEnabled=config.boarding?.enabled!==false;const configured=Array.isArray(config.attendance?.sessions)?config.attendance.sessions.map((x:any)=>typeof x==='string'?x:x?.id).filter(Boolean):['school_day','winter','prep'];setAttendancePolicy({minimum_attendance_percent:Number(policy.minimum_attendance_percent)||75,enabledSessions:boardingEnabled?configured.filter((x:string)=>['school_day','winter','prep'].includes(x)):['school_day']});if(!boardingEnabled)setSession('school_day')}).catch(()=>{if(live)setAttendancePolicy({minimum_attendance_percent:75,enabledSessions:['school_day','winter','prep']})});return()=>{live=false}},[schoolId])
+ const availableSessions=sessions.filter(item=>attendancePolicy.enabledSessions.includes(item.value))
  useEffect(()=>{let live=true;setLoading(true);loadAttendanceSetup(schoolId).then(r=>{if(!live)return;setYears(r.years);setClasses(r.classes);setYearId(r.years[0]?.id||'');setClassId(r.classes[0]?.id||'')}).catch(e=>live&&setError(e.message||'Unable to load attendance setup.')).finally(()=>live&&setLoading(false));return()=>{live=false}},[schoolId])
  useEffect(()=>{if(!yearId)return;let live=true;loadAttendanceTerms(schoolId,yearId).then(r=>{if(!live)return;setTerms(r);setTermId(r.find(x=>x.status==='open')?.id||r[0]?.id||'')}).catch(e=>live&&setError(e.message||'Unable to load terms.'));return()=>{live=false}},[schoolId,yearId])
  useEffect(()=>{if(!term)return;if(date<term.starts_on||date>term.ends_on)setDate(term.starts_on)},[termId,term?.starts_on,term?.ends_on])
@@ -47,7 +51,7 @@ export default function SchoolAttendance({schoolId,primaryColor}:Props){
  useEffect(()=>{if(!yearId||!termId||!classId||!range.from||!range.to)return;let live=true;setHistoryLoading(true);setHistoryError('');loadAttendanceHistory(schoolId,yearId,termId,classId,range.from,range.to,session).then(rows=>{if(live)setHistory(rows)}).catch(e=>live&&setHistoryError(e.message||'Unable to load attendance history.')).finally(()=>live&&setHistoryLoading(false));return()=>{live=false}},[schoolId,yearId,termId,classId,range.from,range.to,session])
  function update(id:string,patch:Partial<AttendanceEntry>){setEntries(old=>({...old,[id]:{...old[id],...patch}}))}
  async function save(){if(locked||!dateInTerm||!learners.length)return;setSaving(true);setError('');setNotice('');try{await saveClassAttendance(schoolId,date,session,learners.map(x=>entries[x.student_id]));setNotice('Attendance register saved successfully.')}catch(e){setError(e instanceof Error?e.message:'Unable to save attendance.')}finally{setSaving(false)}}
- const recorded=historySummary.summary.total||0,attended=(historySummary.summary.present||0)+(historySummary.summary.late||0),rate=recorded?Math.round(attended/recorded*100):0
+ const recorded=historySummary.summary.total||0,attended=(historySummary.summary.present||0)+(historySummary.summary.late||0),rate=recorded?Math.round(attended/recorded*100):0,attendanceTarget=attendancePolicy.minimum_attendance_percent
  return <div className="space-y-5">
   <section className="rounded-3xl bg-white p-5 shadow-sm sm:p-6"><div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex items-center gap-2 text-sm font-bold" style={{color:primaryColor}}><CalendarCheck size={18}/> Attendance register</div><h2 className="mt-2 text-xl font-extrabold">Daily class attendance</h2><p className="mt-1 text-sm text-slate-500">Record attendance by class, date and session. Boarder sessions automatically exclude day learners.</p></div><span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600">{learners.length} learners</span></div>
    <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -55,7 +59,7 @@ export default function SchoolAttendance({schoolId,primaryColor}:Props){
     <label className="text-xs font-bold text-slate-500">Term<select value={termId} onChange={e=>setTermId(e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 p-3 text-sm">{terms.map(x=><option key={x.id} value={x.id}>Term {x.number} · {x.status}</option>)}</select></label>
     <label className="text-xs font-bold text-slate-500">Class<select value={classId} onChange={e=>setClassId(e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 p-3 text-sm">{classes.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
     <label className="text-xs font-bold text-slate-500">Date<input type="date" min={term?.starts_on} max={term?.ends_on} value={date} onChange={e=>setDate(e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 p-3 text-sm"/></label>
-    <label className="text-xs font-bold text-slate-500">Session<select value={session} onChange={e=>setSession(e.target.value as AttendanceSession)} className="mt-1.5 w-full rounded-xl border border-slate-200 p-3 text-sm">{sessions.map(x=><option key={x.value} value={x.value}>{x.label}</option>)}</select></label>
+    <label className="text-xs font-bold text-slate-500">Session<select value={session} onChange={e=>setSession(e.target.value as AttendanceSession)} className="mt-1.5 w-full rounded-xl border border-slate-200 p-3 text-sm">{availableSessions.map(x=><option key={x.value} value={x.value}>{x.label}</option>)}</select></label>
    </div>
   </section>
   {!dateInTerm&&term&&<div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Select a date within this term ({term.starts_on} to {term.ends_on}).</div>}

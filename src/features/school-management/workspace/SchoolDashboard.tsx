@@ -291,7 +291,7 @@ export default function SchoolDashboard({ portalType }: { portalType?: SchoolPor
         </div>}
         {section==='website'&&<WebsiteStudio schoolId={schoolId} schoolName={activeSchool.name} schoolSlug={activeSchool.slug} primaryColor={brand.primary_color}/>}
         {section==='students'&&<SchoolOperations section='students' schoolId={schoolId} primaryColor={brand.primary_color} canManageTerms={platformAdminMode||['owner','admin','school_director'].includes(selectedRole||'')}/>}
-        {section==='student-profiles'&&<StudentProfiles schoolId={schoolId} primaryColor={brand.primary_color} canUpload={platformAdminMode||['owner','admin','school_director','registrar'].includes(selectedRole||'')}/>}
+        {section==='student-profiles'&&<StudentProfiles schoolId={schoolId} primaryColor={brand.primary_color} canUpload={platformAdminMode||['owner','admin','school_director','headteacher','registrar'].includes(selectedRole||'')}/>}
         {['staff','academics','finance'].includes(section)&&<SchoolOperations section={section as 'staff'|'academics'|'finance'} schoolId={schoolId} primaryColor={brand.primary_color} canManageTerms={platformAdminMode||['owner','admin','school_director'].includes(selectedRole||'')}/>} 
         {section==='subject-policy'&&<SchoolSubjectPolicy schoolId={schoolId} primaryColor={brand.primary_color} canManage={platformAdminMode||roles.some(role=>['owner','admin','school_director','headteacher'].includes(role))}/>}
         {(section==='timetable'||section==='examinations')&&<SchoolAcademicWorkflow section={section} schoolId={schoolId} primaryColor={brand.primary_color}/>}

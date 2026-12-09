@@ -36,7 +36,11 @@ export async function loadSchoolSubjectPolicy(schoolId:string){
  if(catalogue.error)throw catalogue.error
  const availableForLevel=new Set((items.data||[]).filter((x:any)=>x.subject_id).map((x:any)=>subjectKey(x.level_code,x.subject_id)))
  const offeredIds=new Set((offered.data||[]).map((x:any)=>x.subject_id))
- const subjects=(catalogue.data||[]).map((s:any)=>({id:s.id,name:s.name,code:s.code,offered:offeredIds.has(s.id)})) as Subject[]
+ const configuredSubjectNames=Array.isArray(operational.academics?.subjects)?operational.academics.subjects.map((x:any)=>String(x).trim().toLowerCase()).filter(Boolean):[]
+ const catalogueRows=(catalogue.data||[]) as any[]
+ const configuredMatches=catalogueRows.filter(s=>configuredSubjectNames.includes(String(s.name||'').toLowerCase())||configuredSubjectNames.includes(String(s.code||'').toLowerCase()))
+ const allowedConfiguredIds=new Set((configuredMatches.length?configuredMatches:catalogueRows).map(s=>s.id))
+ const subjects=catalogueRows.map((s:any)=>({id:s.id,name:s.name,code:s.code,offered:offeredIds.has(s.id)&&allowedConfiguredIds.has(s.id)})) as Subject[]
  const saved=new Map((ruleRows.data||[]).map((x:any)=>[subjectKey(x.level_code,x.subject_id),x.subject_status as SubjectStatus]))
  const startLevel=settingResult.data?.o_level_subject_selection_start_level||'S3'
  const validForBoth=subjects.filter(s=>s.offered&&availableForLevel.has(subjectKey('S3',s.id))&&availableForLevel.has(subjectKey('S4',s.id)))

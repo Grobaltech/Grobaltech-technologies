@@ -125,7 +125,7 @@ export default function SchoolDashboard({ portalType }: { portalType?: SchoolPor
   const roles = useMemo(()=>selectedRole ? [selectedRole] : [],[selectedRole])
   const visibleNav = navItems.filter(item=>{
     if(!(item.roles.includes('*')||item.roles.some(role=>roles.includes(role))))return false
-    if(operationalModules.disabled.includes(item.id))return false
+    if(item.id!=='settings'&&operationalModules.disabled.includes(item.id))return false
     if(item.id==='boarding'&&!operationalModules.boardingEnabled)return false
     if(item.id==='transport'&&!operationalModules.transportEnabled)return false
     return true

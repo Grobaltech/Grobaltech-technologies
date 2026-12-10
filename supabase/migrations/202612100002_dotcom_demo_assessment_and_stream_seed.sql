@@ -201,7 +201,7 @@ with ranked as (
 ),
 canonical as (select * from ranked where rn=1),
 needed as (
-  select c.*,'beginning_of_term'::text assessment_type,'Beginning-of-Term Examination'::text title
+  select c.*,'beginning_of_term'::text new_assessment_type,'Beginning-of-Term Examination'::text new_title
   from canonical c
   union all
   select c.*,'midterm'::text,'Midterm Examination'::text
@@ -212,7 +212,7 @@ insert into public.school_assessments
    max_score,weight,scheduled_on,status,created_by,created_at,
    submitted_by,submitted_at,dos_reviewed_by,dos_reviewed_at,
    approved_by,approved_at,published_by,published_at)
-select n.school_id,n.class_id,n.subject_id,n.academic_year_id,n.term_id,n.title,n.assessment_type,
+select n.school_id,n.class_id,n.subject_id,n.academic_year_id,n.term_id,n.new_title,n.new_assessment_type,
   100,100,n.scheduled_on,'published',null,n.created_at,
   null,null,null,null,null,null,null,null
 from needed n
@@ -220,7 +220,7 @@ where not exists (
   select 1 from public.school_assessments existing
   where existing.school_id=n.school_id and existing.class_id=n.class_id
     and existing.subject_id=n.subject_id and existing.academic_year_id=n.academic_year_id
-    and existing.term_id=n.term_id and existing.assessment_type=n.assessment_type
+    and existing.term_id=n.term_id and existing.assessment_type=n.new_assessment_type
 );
 
 -- Seed demo beginning/midterm marks from the canonical end-of-term scores.

@@ -41,11 +41,17 @@ export async function loadStaffCompensation(schoolId:string,beforePeriodStart?:s
   payrollItems=(items.data||[]) as PayrollItem[]
   const itemIds=payrollItems.map(x=>x.id)
   if(itemIds.length){
-   const payments=await supabase.from('school_payroll_payments')
-    .select('id,payroll_item_id,amount,paid_on,payment_method,reference')
-    .eq('school_id',schoolId).in('payroll_item_id',itemIds).order('paid_on',{ascending:false}).limit(1000)
-   if(payments.error)throw payments.error
-   payrollPayments=(payments.data||[]) as PayrollPayment[]
+   for(let offset=0;;offset+=500){
+    const payments=await supabase.from('school_payroll_payments')
+     .select('id,payroll_item_id,amount,paid_on,payment_method,reference')
+     .eq('school_id',schoolId).in('payroll_item_id',itemIds)
+     .order('paid_on',{ascending:false}).order('id',{ascending:false})
+     .range(offset,offset+499)
+    if(payments.error)throw payments.error
+    const page=(payments.data||[]) as PayrollPayment[]
+    payrollPayments.push(...page)
+    if(page.length<500)break
+   }
   }
  }
  const addonRows=(ad.data||[]) as Addon[]

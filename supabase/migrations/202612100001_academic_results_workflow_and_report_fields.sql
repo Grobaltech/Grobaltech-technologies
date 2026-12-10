@@ -42,7 +42,8 @@ alter table public.school_term_reports
 -- Year-specific streams preserve historic stream labels and placements.
 alter table public.streams
   add column if not exists academic_year_id uuid,
-  add column if not exists active boolean not null default true;
+  add column if not exists active boolean not null default true,
+  add column if not exists sort_order smallint not null default 0;
 
 alter table public.streams
   drop constraint if exists streams_class_id_name_key;

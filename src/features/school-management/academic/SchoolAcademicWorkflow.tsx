@@ -136,6 +136,8 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   void loadAcademicPeriodData(schoolId,reportYear,reportTerm).then(periodData=>{
    if(!live)return
    setEnrolments(periodData.enrolments as Enrolment[])
+    // Default to a class with actual active learners in the selected term.
+    setReportClass(current=>periodData.enrolments.some((row:any)=>row.class_id===current)?current:(periodData.enrolments[0]?.class_id||current))
    setAssessments(periodData.assessments as Assessment[])
    setMarks(periodData.marks as Mark[])
    setLessons(periodData.lessons as Lesson[])
@@ -172,7 +174,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const currentAssessment=visibleAssessments.find(x=>x.id===assessmentId)
  const canEditCurrentAssessment=!!currentAssessment&&(schoolWideAcademicEditor||myAssignments.some(a=>a.class_id===currentAssessment.class_id&&a.subject_id===currentAssessment.subject_id&&a.academic_year_id===currentAssessment.academic_year_id))
  const classLearners=currentAssessment?enrolments.filter(x=>x.class_id===currentAssessment.class_id&&x.academic_year_id===currentAssessment.academic_year_id&&x.term_id===currentAssessment.term_id):[]
- const reportEnrolment=enrolments.find(x=>x.student_id===reportStudent&&x.term_id===reportTerm&&x.class_id===reportClass&&x.stream_id===reportStream)
+ const reportEnrolment=enrolments.find(x=>x.student_id===reportStudent&&x.term_id===reportTerm&&x.class_id===reportClass&&(!reportStream||x.stream_id===reportStream))
  const activeTerm=terms.find(x=>x.id===reportTerm)
  const reportMarkIndex=useMemo(()=>indexReportMarks(marks),[marks])
  const annualMarkIndex=useMemo(()=>indexReportMarks(annualAssessmentData?.marks||[]),[annualAssessmentData?.marks])
@@ -243,12 +245,12 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const displaySchool=reportExisting?.status==='published'?(reportExisting.school_snapshot||{}):null
  const yearTerms=terms.filter(x=>x.academic_year_id===reportYear).sort((a,b)=>a.number-b.number)
  const reportStreams=streamsForClassYear(reportClass,reportYear,true)
- const reportCohort=enrolments.filter(x=>x.class_id===reportClass&&x.stream_id===reportStream&&x.academic_year_id===reportYear&&x.term_id===reportTerm)
+ const reportCohort=enrolments.filter(x=>x.class_id===reportClass&&(!reportStream||x.stream_id===reportStream)&&x.academic_year_id===reportYear&&x.term_id===reportTerm)
  const cohortAssessments=canonicalReportAssessments(assessments.filter(x=>x.class_id===reportClass&&x.term_id===reportTerm),marks,reportMarkIndex)
  const classCohort=enrolments.filter(x=>x.class_id===reportClass&&x.academic_year_id===reportYear&&x.term_id===reportTerm)
  const classSubjectIds=subjectsForClass(reportClass).map(subject=>subject.id)
  const classCohortScores=useMemo(()=>classCohort.map(enrolment=>({student_id:enrolment.student_id,average:overallTermAverage(buildTermReportRows(classSubjectIds,cohortAssessments,marks,enrolment.student_id,reportMarkIndex))})),[classCohort,classSubjectIds.join('|'),cohortAssessments,marks])
- const streamCohortScores=classCohortScores.filter(score=>reportCohort.some(enrolment=>enrolment.student_id===score.student_id))
+ const streamCohortScores=reportStream?classCohortScores.filter(score=>reportCohort.some(enrolment=>enrolment.student_id===score.student_id)):[]
  const streamPosition=rankWithinCohort(reportStudent,streamCohortScores)
  const classPosition=rankWithinCohort(reportStudent,classCohortScores)
  const displayStreamPosition=reportExisting?.status==='published'&&reportExisting.stream_position&&reportExisting.stream_population?{position:reportExisting.stream_position,population:reportExisting.stream_population}:streamPosition

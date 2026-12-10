@@ -103,6 +103,23 @@ async function transitionSchoolAssessment(schoolId:string,assessmentId:string,st
 }
 
 export async function submitSchoolAssessment(schoolId:string,assessmentId:string) {
+  const assessment=await supabase.from('school_assessments')
+    .select('id,class_id,academic_year_id,term_id')
+    .eq('school_id',schoolId).eq('id',assessmentId).single()
+  if(assessment.error)throw assessment.error
+  const [enrolments,marks]=await Promise.all([
+    supabase.from('school_student_enrolments').select('student_id')
+      .eq('school_id',schoolId).eq('class_id',assessment.data.class_id)
+      .eq('academic_year_id',assessment.data.academic_year_id).eq('term_id',assessment.data.term_id).eq('status','active'),
+    supabase.from('school_assessment_marks').select('student_id')
+      .eq('school_id',schoolId).eq('assessment_id',assessmentId)
+  ])
+  if(enrolments.error)throw enrolments.error
+  if(marks.error)throw marks.error
+  const entered=new Set((marks.data||[]).map(row=>row.student_id))
+  const missing=(enrolments.data||[]).filter(row=>!entered.has(row.student_id))
+  if(missing.length)throw new Error('Cannot submit yet. '+missing.length+' learner mark(s) are still missing.')
+  if(!enrolments.data?.length)throw new Error('There are no active learners enrolled in this examination class and term.')
   await transitionSchoolAssessment(schoolId,assessmentId,'submitted')
 }
 export async function reviewSchoolAssessment(schoolId:string,assessmentId:string) {

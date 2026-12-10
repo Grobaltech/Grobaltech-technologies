@@ -102,6 +102,11 @@ where s.school_id='241df673-7926-4229-863b-a2b0d7171860'::uuid
   and s.academic_year_id=ay.id
   and s.name in ('Sunshine','Rainbow','Blossom');
 
+-- This one-time, tenant-scoped seed is run by the database migration owner,
+-- not a school login. Bypass only the leadership check for this controlled update;
+-- the term/year validation trigger remains enabled.
+alter table public.school_student_enrolments disable trigger guard_school_student_stream_changes;
+
 -- Allocate each learner once by admission number, then apply that same stream
 -- to all active term enrolments in 2026. The three buckets differ by at most one.
 with year as (
@@ -143,6 +148,8 @@ where e.school_id='241df673-7926-4229-863b-a2b0d7171860'::uuid
   and e.class_id=a.class_id and e.student_id=a.student_id
   and e.term_id is not null and e.status='active'
   and e.stream_id is distinct from a.stream_id;
+
+alter table public.school_student_enrolments enable trigger guard_school_student_stream_changes;
 
 -- Validate the existing canonical end-of-term assessment coverage before cloning.
 -- A failure aborts the entire transaction rather than manufacturing end-of-term marks.

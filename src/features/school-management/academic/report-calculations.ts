@@ -16,6 +16,24 @@ export function examColumn(type:string,title=''):'beginning_of_term'|'midterm'|'
   return null
 }
 
+export function canonicalReportAssessments(
+  assessments:ReportAssessment[],
+  marks:ReportMark[]
+):ReportAssessment[] {
+  const selected=new Map<string,{assessment:ReportAssessment;coverage:number}>()
+  for(const assessment of assessments) {
+    const column=examColumn(assessment.assessment_type,assessment.title)
+    if(!column)continue
+    const key=assessment.subject_id+'|'+column
+    const coverage=marks.reduce((count,mark)=>count+(mark.assessment_id===assessment.id?1:0),0)
+    const current=selected.get(key)
+    if(!current||coverage>current.coverage||(coverage===current.coverage&&assessment.id.localeCompare(current.assessment.id)<0)) {
+      selected.set(key,{assessment,coverage})
+    }
+  }
+  return [...selected.values()].map(item=>item.assessment)
+}
+
 export function buildTermReportRows(
   subjectIds:string[],
   assessments:ReportAssessment[],

@@ -25,7 +25,7 @@ type Term={id:string;academic_year_id:string;number:number;starts_on:string;ends
 type GradeBand={grade:string;min:number;max:number;remark?:string;profile_id?:string}
 type Attendance={id:string;student_id:string;attendance_date:string;session_type:string;status:string;remarks:string|null;is_demo_data?:boolean}
 type Competency={id:string;student_id:string;observed_on:string;competency:string;observation:string|null;progress_level:string}
-type TermReport={id:string;student_id:string;stream_id:string|null;term_id:string;report_number:string;qr_token:string;status:'draft'|'published'|'withdrawn';class_teacher_remarks:string|null;headteacher_remarks:string|null;next_term_starts_on:string|null;next_term_ends_on:string|null;results_snapshot:any[];overall_percentage:number|null;overall_grade:string|null;published_at:string|null;learner_snapshot:any;school_snapshot:any;attendance_snapshot:any[];competency_snapshot:any[]}
+type TermReport={id:string;student_id:string;stream_id:string|null;term_id:string;report_number:string;qr_token:string;status:'draft'|'published'|'withdrawn';class_teacher_remarks:string|null;director_of_studies_remarks:string|null;headteacher_remarks:string|null;next_term_starts_on:string|null;next_term_ends_on:string|null;next_term_fees_note:string|null;stream_position:number|null;stream_population:number|null;class_position:number|null;class_population:number|null;exam_column_totals:any;results_snapshot:any[];overall_percentage:number|null;overall_grade:string|null;published_at:string|null;learner_snapshot:any;school_snapshot:any;attendance_snapshot:any[];competency_snapshot:any[]}
 const input='w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-400'
 const btn='inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50'
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
@@ -50,8 +50,8 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const [attendanceRecords,setAttendanceRecords]=useState<Attendance[]>([]),[competencyRecords,setCompetencyRecords]=useState<Competency[]>([])
  const [schoolInfo,setSchoolInfo]=useState({name:'School',contact_phone:'',contact_email:'',address:'',district:'',logo_url:''})
  const [gradeDraft,setGradeDraft]=useState({grade:'A',min:'80',max:'100',remark:'Excellent'})
- const [classTeacherRemarks,setClassTeacherRemarks]=useState(''),[headteacherRemarks,setHeadteacherRemarks]=useState('')
- const [nextTermStarts,setNextTermStarts]=useState(''),[nextTermEnds,setNextTermEnds]=useState('')
+ const [classTeacherRemarks,setClassTeacherRemarks]=useState(''),[directorOfStudiesRemarks,setDirectorOfStudiesRemarks]=useState(''),[headteacherRemarks,setHeadteacherRemarks]=useState('')
+ const [nextTermStarts,setNextTermStarts]=useState(''),[nextTermEnds,setNextTermEnds]=useState(''),[nextTermFeesNote,setNextTermFeesNote]=useState('')
  const [enrol,setEnrol]=useState({student_id:'',class_id:'',stream_id:'',academic_year_id:'',term_id:''})
  const [teacher,setTeacher]=useState({teacher_user_id:'',class_id:'',subject_id:'',academic_year_id:'',is_class_teacher:false})
  const [lesson,setLesson]=useState({assignment_id:'',term_id:'',day_of_week:'1',starts_at:'08:30',ends_at:'09:10',room:''})
@@ -216,7 +216,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  useEffect(()=>{if(reportStudent&&!reportCohort.some(x=>x.student_id===reportStudent))setReportStudent('')},[reportStudent,reportCohort])
  useEffect(()=>{const available=terms.filter(x=>x.academic_year_id===reportYear).sort((a,b)=>a.number-b.number);if(available.length&&!available.some(x=>x.id===reportTerm))setReportTerm(available[0].id)},[reportYear,reportTerm,terms])
  useEffect(()=>{let active=true;const path=reportExisting?.status==='published'?(reportExisting.learner_snapshot as any)?.passport_photo_path:students.find(x=>x.id===reportStudent)?.passport_photo_path;if(!path){setReportPhotoUrl(students.find(x=>x.id===reportStudent)?.passport_photo_url||'');return()=>{active=false}}void createLearnerPhotoSignedUrl(path).then(url=>{if(active)setReportPhotoUrl(url)}).catch(()=>{if(active)setReportPhotoUrl('')});return()=>{active=false}},[reportStudent,reportExisting?.id,students])
- useEffect(()=>{setClassTeacherRemarks(reportExisting?.class_teacher_remarks||'');setHeadteacherRemarks(reportExisting?.headteacher_remarks||'');setNextTermStarts(reportExisting?.next_term_starts_on||nextTerm?.starts_on||'');setNextTermEnds(reportExisting?.next_term_ends_on||nextTerm?.ends_on||'')},[reportExisting?.id,reportTerm,nextTerm?.id])
+ useEffect(()=>{setClassTeacherRemarks(reportExisting?.class_teacher_remarks||'');setDirectorOfStudiesRemarks(reportExisting?.director_of_studies_remarks||'');setHeadteacherRemarks(reportExisting?.headteacher_remarks||'');setNextTermStarts(reportExisting?.next_term_starts_on||nextTerm?.starts_on||'');setNextTermEnds(reportExisting?.next_term_ends_on||nextTerm?.ends_on||'');setNextTermFeesNote(reportExisting?.next_term_fees_note||'')},[reportExisting?.id,reportTerm,nextTerm?.id])
 
  async function savePromotionRules(){
   if(promotionRules.minimum_average<0||promotionRules.minimum_average>100)throw new Error('Promotion average must be between 0 and 100.')
@@ -243,8 +243,94 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   const next=gradeBands.filter(x=>!(x.profile_id===activeProfile.id&&x.grade===grade))
   await saveSchoolGradeScale(schoolId,next);setGradeBands(next);setNotice('Grade band removed from '+activeProfile.label+'.')
  }
- async function saveReportDraft(){if(!reportEnrolment)throw new Error('This learner has no enrolment in the selected term.');if(!reportRows.length)throw new Error('No assessment marks are available to save.');if(reportExisting?.status==='published')throw new Error('This report has already been published and is locked.');const userId=await getAcademicWorkflowUserId();const payload={school_id:schoolId,student_id:reportStudent,class_id:reportEnrolment.class_id,stream_id:reportEnrolment.stream_id,academic_year_id:reportEnrolment.academic_year_id,term_id:reportTerm,status:'draft',class_teacher_remarks:classTeacherRemarks||null,headteacher_remarks:headteacherRemarks||null,next_term_starts_on:nextTermStarts||null,next_term_ends_on:nextTermEnds||null,results_snapshot:reportRows.map(x=>({subject_id:x.subject_id,subject_name:subjectName(x.subject_id),score:Number(x.score.toFixed(2)),grade:activeGradeBands.find(g=>x.score>=g.min&&x.score<=g.max)?.grade||'',count:x.count,assessment_marks:x.assessment_marks,remarks:x.remarks})),learner_snapshot:{name:learnerName(reportStudent),admission_no:students.find(x=>x.id===reportStudent)?.admission_no||null,date_of_birth:students.find(x=>x.id===reportStudent)?.person?.date_of_birth||null,sex:students.find(x=>x.id===reportStudent)?.person?.sex||null,class_name:className(reportEnrolment.class_id)+' / Stream '+(streams.find(x=>x.id===reportEnrolment.stream_id)?.name||''),passport_photo_path:students.find(x=>x.id===reportStudent)?.passport_photo_path||null,promotion_decision:finalTerm?{recommendation:promotionRecommendation,average:Number(reportOverall.toFixed(2)),minimum_average:promotionRules.minimum_average,next_class:nextClass?.name||null,confirmed:false}:null},school_snapshot:{name:schoolInfo.name,address:schoolInfo.address,district:schoolInfo.district,contact_phone:schoolInfo.contact_phone,contact_email:schoolInfo.contact_email,logo_url:schoolInfo.logo_url||'/assets/grobaltech-logo.svg'},attendance_snapshot:attendanceSessions.map(session=>{const rows=reportAttendance.filter(x=>x.session_type===session);const counts=rows.reduce((acc,x)=>{acc[x.status]=(acc[x.status]||0)+1;return acc},{ } as Record<string,number>);return {session_type:session,total:rows.length,present:counts.present||0,absent:counts.absent||0,late:counts.late||0,sick:counts.sick||0}}),competency_snapshot:reportCompetencies.map(x=>({observed_on:x.observed_on,competency:x.competency,observation:x.observation,progress_level:x.progress_level})),overall_percentage:Number(reportOverall.toFixed(2)),overall_grade:reportGrade||null,created_by:userId};const r=await saveAcademicTermReport(payload);setReports(old=>[...old.filter(x=>x.id!==r.id),r as TermReport]);setNotice('Report draft saved. It is not yet official.');}
- async function publishReport(){if(!reportEnrolment)throw new Error('This learner has no enrolment in the selected term.');if(!reportAllPublished)throw new Error('Publish every assessment for this class and term before publishing learner reports.');if(reportMissingMarks.length)throw new Error('Missing marks for: '+reportMissingMarks.map(x=>x.title).join(', '));if(!reportRows.length)throw new Error('No subject results are available.');if(reportExisting?.status==='published')throw new Error('This report is already published.');if(!activeGradeBands.length)throw new Error('Configure the school grading scale before publishing official reports.');if(!reportGrade)throw new Error('The overall result does not fall within a configured grade band.');const userId=await getAcademicWorkflowUserId();if(!userId)throw new Error('Your session has expired. Sign in again.');const payload={school_id:schoolId,student_id:reportStudent,class_id:reportEnrolment.class_id,stream_id:reportEnrolment.stream_id,academic_year_id:reportEnrolment.academic_year_id,term_id:reportTerm,status:'published',class_teacher_remarks:classTeacherRemarks||null,headteacher_remarks:headteacherRemarks||null,next_term_starts_on:nextTermStarts||null,next_term_ends_on:nextTermEnds||null,results_snapshot:reportRows.map(x=>({subject_id:x.subject_id,subject_name:subjectName(x.subject_id),score:Number(x.score.toFixed(2)),grade:activeGradeBands.find(g=>x.score>=g.min&&x.score<=g.max)?.grade||'',count:x.count,assessment_marks:x.assessment_marks,remarks:x.remarks})),learner_snapshot:{name:learnerName(reportStudent),admission_no:students.find(x=>x.id===reportStudent)?.admission_no||null,date_of_birth:students.find(x=>x.id===reportStudent)?.person?.date_of_birth||null,sex:students.find(x=>x.id===reportStudent)?.person?.sex||null,class_name:className(reportEnrolment.class_id),passport_photo_path:students.find(x=>x.id===reportStudent)?.passport_photo_path||null,promotion_decision:finalTerm?{recommendation:promotionRecommendation,average:Number(reportOverall.toFixed(2)),minimum_average:promotionRules.minimum_average,next_class:nextClass?.name||null,confirmed:false}:null},school_snapshot:{name:schoolInfo.name,address:schoolInfo.address,district:schoolInfo.district,contact_phone:schoolInfo.contact_phone,contact_email:schoolInfo.contact_email,logo_url:schoolInfo.logo_url||'/assets/grobaltech-logo.svg'},attendance_snapshot:attendanceSessions.map(session=>{const rows=reportAttendance.filter(x=>x.session_type===session);const counts=rows.reduce((acc,x)=>{acc[x.status]=(acc[x.status]||0)+1;return acc},{ } as Record<string,number>);return {session_type:session,total:rows.length,present:counts.present||0,absent:counts.absent||0,late:counts.late||0,sick:counts.sick||0}}),competency_snapshot:reportCompetencies.map(x=>({observed_on:x.observed_on,competency:x.competency,observation:x.observation,progress_level:x.progress_level})),overall_percentage:Number(reportOverall.toFixed(2)),overall_grade:reportGrade,published_by:userId,published_at:new Date().toISOString(),created_by:userId};const r=await saveAcademicTermReport(payload);setReports(old=>[...old.filter(x=>x.id!==r.id),r as TermReport]);setClassTeacherRemarks(r.class_teacher_remarks||'');setHeadteacherRemarks(r.headteacher_remarks||'');setNotice('Report card published. Its results are now locked and the QR verification code is active.');}
+ async function saveReportDraft(){
+  if(!reportEnrolment)throw new Error('This learner has no enrolment in the selected term.')
+  if(reportExisting?.status==='published')throw new Error('This report has already been published and is locked.')
+  if(role==='class_teacher'||(role==='director_of_studies'&&reportExisting)){
+   if(!reportExisting)throw new Error('The Director of Studies or Headteacher must create the report draft before remarks can be saved.')
+   const patch=role==='class_teacher'?{class_teacher_remarks:classTeacherRemarks||null}:{director_of_studies_remarks:directorOfStudiesRemarks||null}
+   const {error:updateError}=await supabase.from('school_term_reports').update(patch).eq('id',reportExisting.id).eq('school_id',schoolId)
+   if(updateError)throw updateError
+   setReports(old=>old.map(item=>item.id===reportExisting.id?{...item,...patch}:item))
+   setNotice(role==='class_teacher'?'Class teacher remarks saved.':'Director of Studies remarks saved.')
+   return
+  }
+  if(!['owner','school_director','headteacher','director_of_studies'].includes(role))throw new Error('Your school role cannot create report drafts.')
+  const userId=await getAcademicWorkflowUserId()
+  const payload={
+   school_id:schoolId,student_id:reportStudent,class_id:reportEnrolment.class_id,stream_id:reportEnrolment.stream_id,
+   academic_year_id:reportEnrolment.academic_year_id,term_id:reportTerm,status:'draft',
+   class_teacher_remarks:classTeacherRemarks||null,director_of_studies_remarks:directorOfStudiesRemarks||null,
+   headteacher_remarks:headteacherRemarks||null,next_term_starts_on:nextTermStarts||null,next_term_ends_on:nextTermEnds||null,
+   next_term_fees_note:nextTermFeesNote||null,
+   stream_position:streamPosition?.position??null,stream_population:streamPosition?.population??null,
+   class_position:classPosition?.position??null,class_population:classPosition?.population??null,
+   exam_column_totals:reportColumnSummary,
+   results_snapshot:reportRows.map(row=>({
+    subject_id:row.subject_id,subject_name:subjectName(row.subject_id),
+    beginning_of_term:row.beginning_of_term,midterm:row.midterm,end_of_term:row.end_of_term
+   })),
+   learner_snapshot:{
+    name:learnerName(reportStudent),admission_no:students.find(x=>x.id===reportStudent)?.admission_no||null,
+    date_of_birth:students.find(x=>x.id===reportStudent)?.person?.date_of_birth||null,
+    sex:students.find(x=>x.id===reportStudent)?.person?.sex||null,
+    class_name:className(reportEnrolment.class_id)+' / '+(streams.find(x=>x.id===reportEnrolment.stream_id)?.name||''),
+    passport_photo_path:students.find(x=>x.id===reportStudent)?.passport_photo_path||null,
+    stream_position:streamPosition,class_position:classPosition,
+    promotion_decision:finalTerm?{recommendation:promotionRecommendation,average:reportOverall,minimum_average:promotionRules.minimum_average,next_class:nextClass?.name||null,confirmed:false}:null
+   },
+   school_snapshot:{name:schoolInfo.name,address:schoolInfo.address,district:schoolInfo.district,contact_phone:schoolInfo.contact_phone,contact_email:schoolInfo.contact_email,logo_url:schoolInfo.logo_url||'/assets/grobaltech-logo.svg'},
+   attendance_snapshot:attendanceSessions.map(session=>{const rows=reportAttendance.filter(x=>x.session_type===session);const counts=rows.reduce((acc,x)=>{acc[x.status]=(acc[x.status]||0)+1;return acc},{ } as Record<string,number>);return {session_type:session,total:rows.length,present:counts.present||0,absent:counts.absent||0,late:counts.late||0,sick:counts.sick||0}}),
+   competency_snapshot:reportCompetencies.map(x=>({observed_on:x.observed_on,competency:x.competency,observation:x.observation,progress_level:x.progress_level})),
+   overall_percentage:reportOverall,overall_grade:reportGrade||null,created_by:userId
+  }
+  const saved=await saveAcademicTermReport(payload)
+  setReports(old=>[...old.filter(item=>item.id!==saved.id),saved as TermReport])
+  setNotice('Report draft saved. It is not yet an official report.')
+ }
+ async function publishReport(){
+  if(role!=='headteacher')throw new Error('Only the Headteacher can give final approval and publish report cards.')
+  if(!reportEnrolment)throw new Error('This learner has no enrolment in the selected term.')
+  if(!reportAllPublished)throw new Error('All three examinations for every subject must be approved and published before issuing this report.')
+  if(reportMissingMarks.length)throw new Error('Missing marks for: '+reportMissingMarks.join(', '))
+  if(reportOverall===null)throw new Error('The term average cannot be calculated until all examination marks are entered.')
+  if(!streamPosition||!classPosition)throw new Error('Complete marks for every learner in this stream and class before publishing ranked report cards.')
+  if(reportExisting?.status==='published')throw new Error('This report is already published.')
+  if(!activeGradeBands.length)throw new Error('Configure the school grading scale before publishing official reports.')
+  if(!reportGrade)throw new Error('The overall result does not fall within a configured grade band.')
+  const userId=await getAcademicWorkflowUserId()
+  if(!userId)throw new Error('Your session has expired. Sign in again.')
+  const payload={
+   school_id:schoolId,student_id:reportStudent,class_id:reportEnrolment.class_id,stream_id:reportEnrolment.stream_id,
+   academic_year_id:reportEnrolment.academic_year_id,term_id:reportTerm,status:'published',
+   class_teacher_remarks:classTeacherRemarks||null,director_of_studies_remarks:directorOfStudiesRemarks||null,
+   headteacher_remarks:headteacherRemarks||null,next_term_starts_on:nextTermStarts||null,next_term_ends_on:nextTermEnds||null,
+   next_term_fees_note:nextTermFeesNote||null,
+   stream_position:streamPosition.position,stream_population:streamPosition.population,
+   class_position:classPosition.position,class_population:classPosition.population,
+   exam_column_totals:reportColumnSummary,
+   results_snapshot:reportRows.map(row=>({
+    subject_id:row.subject_id,subject_name:subjectName(row.subject_id),
+    beginning_of_term:row.beginning_of_term,midterm:row.midterm,end_of_term:row.end_of_term
+   })),
+   learner_snapshot:{
+    name:learnerName(reportStudent),admission_no:students.find(x=>x.id===reportStudent)?.admission_no||null,
+    date_of_birth:students.find(x=>x.id===reportStudent)?.person?.date_of_birth||null,
+    sex:students.find(x=>x.id===reportStudent)?.person?.sex||null,
+    class_name:className(reportEnrolment.class_id)+' / '+(streams.find(x=>x.id===reportEnrolment.stream_id)?.name||''),
+    passport_photo_path:students.find(x=>x.id===reportStudent)?.passport_photo_path||null,
+    stream_position:streamPosition,class_position:classPosition,
+    promotion_decision:finalTerm?{recommendation:promotionRecommendation,average:reportOverall,minimum_average:promotionRules.minimum_average,next_class:nextClass?.name||null,confirmed:false}:null
+   },
+   school_snapshot:{name:schoolInfo.name,address:schoolInfo.address,district:schoolInfo.district,contact_phone:schoolInfo.contact_phone,contact_email:schoolInfo.contact_email,logo_url:schoolInfo.logo_url||'/assets/grobaltech-logo.svg'},
+   attendance_snapshot:attendanceSessions.map(session=>{const rows=reportAttendance.filter(x=>x.session_type===session);const counts=rows.reduce((acc,x)=>{acc[x.status]=(acc[x.status]||0)+1;return acc},{ } as Record<string,number>);return {session_type:session,total:rows.length,present:counts.present||0,absent:counts.absent||0,late:counts.late||0,sick:counts.sick||0}}),
+   competency_snapshot:reportCompetencies.map(x=>({observed_on:x.observed_on,competency:x.competency,observation:x.observation,progress_level:x.progress_level})),
+   overall_percentage:Number(reportOverall.toFixed(2)),overall_grade:reportGrade,published_by:userId,published_at:new Date().toISOString(),created_by:userId
+  }
+  const saved=await saveAcademicTermReport(payload)
+  setReports(old=>[...old.filter(item=>item.id!==saved.id),saved as TermReport])
+  setNotice('Headteacher-approved report card published and locked.')
+ }
  async function perform(event:FormEvent,fn:()=>Promise<void>){event.preventDefault();setSaving(true);setError('');setNotice('');try{await fn()}catch(e){setError(e instanceof Error?e.message:'Unable to save record.')}finally{setSaving(false)}}
  async function enrolLearner(){
   if(!enrol.stream_id)throw new Error('Choose a stream for this class.')

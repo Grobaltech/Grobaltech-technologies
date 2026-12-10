@@ -487,19 +487,8 @@ begin
   ) into is_assigned_teacher;
 
   if new.status is not distinct from old.status then
-    if not is_school_leader and (
-      new.school_id is distinct from old.school_id or
-      new.class_id is distinct from old.class_id or
-      new.subject_id is distinct from old.subject_id or
-      new.academic_year_id is distinct from old.academic_year_id or
-      new.term_id is distinct from old.term_id or
-      new.title is distinct from old.title or
-      new.assessment_type is distinct from old.assessment_type or
-      new.max_score is distinct from old.max_score or
-      new.weight is distinct from old.weight or
-      new.scheduled_on is distinct from old.scheduled_on or
-      new.created_by is distinct from old.created_by
-    ) then
+    if not is_school_leader and
+      (to_jsonb(new) - array['updated_at']) is distinct from (to_jsonb(old) - array['updated_at']) then
       raise exception 'Teachers may only submit their assigned examination results.';
     end if;
     return new;

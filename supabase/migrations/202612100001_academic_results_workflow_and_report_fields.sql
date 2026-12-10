@@ -303,7 +303,7 @@ begin
     return new;
   end if;
 
-  if old.status in ('draft','open') and new.status='marked' and is_assigned_teacher
+  if old.status in ('draft','open') and new.status='marked' and (is_assigned_teacher or is_school_leader)
      and (to_jsonb(new) - array['status','updated_at']) = (to_jsonb(old) - array['status','updated_at']) then
     return new;
   end if;

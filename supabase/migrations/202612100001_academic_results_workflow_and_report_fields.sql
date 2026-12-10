@@ -49,7 +49,7 @@ create table if not exists public.school_learner_promotion_decisions (
   from_class_id uuid not null,
   to_class_id uuid,
   from_term_id uuid not null,
-  decision text not null check (decision in ('promoted','completed','pending_school_decision','pending_setup')),
+  decision text not null check (decision in ('promoted','repeated','completed','pending_school_decision','pending_setup')),
   annual_average numeric(5,2),
   calculation_method text not null,
   passmark numeric(5,2) not null,

@@ -7,7 +7,7 @@ import Code39Barcode from '../reports/Code39Barcode'
 import { UGANDA_GRADING_PROFILES, gradingProfileForLevel } from './grading'
 import { buildTermReportRows, canonicalReportAssessments, dedupeReportRows, indexReportMarks, examColumn, ordinal, overallTermAverage, rankWithinCohort, summarizeExamColumns } from './report-calculations'
 import { approveSchoolAssessment, insertSchoolAssessment, publishSchoolAssessment, returnSchoolAssessmentForCorrection, reviewSchoolAssessment, saveAcademicTermReport, saveSchoolAssessmentMarks, submitSchoolAssessment } from '../examinations/services/examinations.service'
-import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
+import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentEnrolments, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
 import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
 import { autoAllocateClassStreams, DEFAULT_STREAM_NAMES, saveClassStreams } from './services/academic-streams.service'
 import { recordLearnerPromotion } from './services/promotion.service'
@@ -63,7 +63,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const [teacher,setTeacher]=useState({teacher_user_id:'',class_id:'',subject_id:'',academic_year_id:'',is_class_teacher:false})
  const [lesson,setLesson]=useState({assignment_id:'',term_id:'',day_of_week:'1',starts_at:'08:30',ends_at:'09:10',room:''})
  const [exam,setExam]=useState({class_id:'',subject_id:'',academic_year_id:'',term_id:'',title:'',assessment_type:'beginning_of_term',max_score:'100',weight:'100',scheduled_on:''})
- const [assessmentId,setAssessmentId]=useState(''),[scores,setScores]=useState<Record<string,{score:string;remarks:string}>>({})
+ const [assessmentId,setAssessmentId]=useState(''),[assessmentEnrolments,setAssessmentEnrolments]=useState<Enrolment[]>([]),[scores,setScores]=useState<Record<string,{score:string;remarks:string}>>({})
  const [reportPhotoUrl,setReportPhotoUrl]=useState('')
  const [annualAssessmentData,setAnnualAssessmentData]=useState<{terms:any[];assessments:Assessment[];marks:Mark[]}|null>(null)
  const [annualPromotionLoading,setAnnualPromotionLoading]=useState(false)
@@ -175,7 +175,16 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const visibleAssessments=assessments.filter(x=>schoolWideAcademicEditor||myAssignments.some(a=>a.class_id===x.class_id&&a.subject_id===x.subject_id&&a.academic_year_id===x.academic_year_id)||classTeacherClassIds.has(x.class_id))
  const currentAssessment=visibleAssessments.find(x=>x.id===assessmentId)
  const canEditCurrentAssessment=!!currentAssessment&&(schoolWideAcademicEditor||myAssignments.some(a=>a.class_id===currentAssessment.class_id&&a.subject_id===currentAssessment.subject_id&&a.academic_year_id===currentAssessment.academic_year_id))
- const classLearners=currentAssessment?enrolments.filter(x=>x.class_id===currentAssessment.class_id&&x.academic_year_id===currentAssessment.academic_year_id&&x.term_id===currentAssessment.term_id):[]
+ const classLearners=assessmentEnrolments
+ useEffect(()=>{
+  if(!schoolId||!currentAssessment){setAssessmentEnrolments([]);return}
+  let live=true
+  setAssessmentEnrolments([])
+  void loadAcademicAssessmentEnrolments(schoolId,currentAssessment.class_id,currentAssessment.academic_year_id,currentAssessment.term_id)
+   .then(rows=>{if(live)setAssessmentEnrolments(rows as Enrolment[])})
+   .catch(e=>{if(live){setAssessmentEnrolments([]);setError(e instanceof Error?e.message:'Unable to load learners enrolled in this assessment.') }})
+  return()=>{live=false}
+ },[schoolId,currentAssessment?.id,currentAssessment?.class_id,currentAssessment?.academic_year_id,currentAssessment?.term_id])
  const reportEnrolment=enrolments.find(x=>x.student_id===reportStudent&&x.term_id===reportTerm&&x.class_id===reportClass&&(!reportStream||x.stream_id===reportStream))
  const activeTerm=terms.find(x=>x.id===reportTerm)
  const reportMarkIndex=useMemo(()=>indexReportMarks(marks),[marks])

@@ -1,0 +1,299 @@
+{
+  "title": "Programmes",
+  "slug": "programmes",
+  "status": "published",
+  "sort_order": 2,
+  "page_content": {
+    "sections": [
+      {
+        "id": "topbar",
+        "body": "Call or email our friendly school team.",
+        "type": "topbar",
+        "items": [],
+        "title": "A happy place to learn, play and grow",
+        "layout": "grid",
+        "eyebrow": "WELCOME TO OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "header",
+        "body": "Home · Our story · Programmes · Our people · Admissions · Contact",
+        "type": "header",
+        "items": [],
+        "title": "A warm welcome to every family",
+        "layout": "grid",
+        "eyebrow": "SCHOOL IDENTITY",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "hero",
+        "body": "Explore age-appropriate programmes and learning experiences.",
+        "type": "hero",
+        "items": [
+          {
+            "id": "a-joyful-pathway",
+            "body": "From first friendships to school readiness, every stage has room to grow.",
+            "meta": "",
+            "price": "",
+            "title": "A joyful pathway",
+            "imageUrl": "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1800&q=85",
+            "subtitle": "PROGRAMMES",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "A learning journey for every little explorer",
+        "layout": "grid",
+        "eyebrow": "OUR PROGRAMMES",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "classes",
+        "body": "Programme names, age ranges, sessions and fees are sample values that each school can customise.",
+        "type": "classes",
+        "items": [
+          {
+            "id": "playgroup",
+            "body": "A gentle introduction to routines, friendship, language and sensory discovery.",
+            "meta": "Morning / afternoon",
+            "price": "Fees set by school",
+            "title": "Playgroup",
+            "imageUrl": "",
+            "subtitle": "2–3 years",
+            "buttonUrl": "#contact",
+            "buttonText": "View programme"
+          },
+          {
+            "id": "baby-class",
+            "body": "Building confidence through stories, music, movement and guided play.",
+            "meta": "Morning / full day",
+            "price": "Fees set by school",
+            "title": "Baby Class",
+            "imageUrl": "",
+            "subtitle": "3–4 years",
+            "buttonUrl": "#contact",
+            "buttonText": "View programme"
+          },
+          {
+            "id": "middle-class",
+            "body": "Growing early literacy, numeracy, creativity and social confidence.",
+            "meta": "Morning / full day",
+            "price": "Fees set by school",
+            "title": "Middle Class",
+            "imageUrl": "",
+            "subtitle": "4–5 years",
+            "buttonUrl": "#contact",
+            "buttonText": "View programme"
+          },
+          {
+            "id": "top-class",
+            "body": "Developing school readiness, independence and a love of lifelong learning.",
+            "meta": "Morning / full day",
+            "price": "Fees set by school",
+            "title": "Top Class",
+            "imageUrl": "",
+            "subtitle": "5–6 years",
+            "buttonUrl": "#contact",
+            "buttonText": "View programme"
+          }
+        ],
+        "title": "Find the right place to begin",
+        "layout": "grid",
+        "eyebrow": "PROGRAMME OVERVIEW",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "admissions",
+        "body": "Talk to our team about availability, placement and a school visit.",
+        "type": "admissions",
+        "items": [],
+        "title": "Let's find the right programme for your child",
+        "layout": "grid",
+        "eyebrow": "READY TO EXPLORE?",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "dark",
+        "buttonText": "Contact admissions"
+      },
+      {
+        "id": "footer",
+        "body": "A caring learning community where little minds and big dreams belong.",
+        "type": "footer",
+        "items": [],
+        "title": "Growing together, every day",
+        "layout": "grid",
+        "eyebrow": "STAY CONNECTED",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      }
+    ]
+  },
+  "published_title": "Programmes",
+  "published_slug": "programmes",
+  "published_content": {
+    "sections": [
+      {
+        "id": "topbar",
+        "body": "Call or email our friendly school team.",
+        "type": "topbar",
+        "items": [],
+        "title": "A happy place to learn, play and grow",
+        "layout": "grid",
+        "eyebrow": "WELCOME TO OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "header",
+        "body": "Home · Our story · Programmes · Our people · Admissions · Contact",
+        "type": "header",
+        "items": [],
+        "title": "A warm welcome to every family",
+        "layout": "grid",
+        "eyebrow": "SCHOOL IDENTITY",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "hero",
+        "body": "Explore age-appropriate programmes and learning experiences.",
+        "type": "hero",
+        "items": [
+          {
+            "id": "a-joyful-pathway",
+            "body": "From first friendships to school readiness, every stage has room to grow.",
+            "meta": "",
+            "price": "",
+            "title": "A joyful pathway",
+            "imageUrl": "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1800&q=85",
+            "subtitle": "PROGRAMMES",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "A learning journey for every little explorer",
+        "layout": "grid",
+        "eyebrow": "OUR PROGRAMMES",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "classes",
+        "body": "Programme names, age ranges, sessions and fees are sample values that each school can customise.",
+        "type": "classes",
+        "items": [
+          {
+            "id": "playgroup",
+            "body": "A gentle introduction to routines, friendship, language and sensory discovery.",
+            "meta": "Morning / afternoon",
+            "price": "Fees set by school",
+            "title": "Playgroup",
+            "imageUrl": "",
+            "subtitle": "2–3 years",
+            "buttonUrl": "#contact",
+            "buttonText": "View programme"
+          },
+          {
+            "id": "baby-class",
+            "body": "Building confidence through stories, music, movement and guided play.",
+            "meta": "Morning / full day",
+            "price": "Fees set by school",
+            "title": "Baby Class",
+            "imageUrl": "",
+            "subtitle": "3–4 years",
+            "buttonUrl": "#contact",
+            "buttonText": "View programme"
+          },
+          {
+            "id": "middle-class",
+            "body": "Growing early literacy, numeracy, creativity and social confidence.",
+            "meta": "Morning / full day",
+            "price": "Fees set by school",
+            "title": "Middle Class",
+            "imageUrl": "",
+            "subtitle": "4–5 years",
+            "buttonUrl": "#contact",
+            "buttonText": "View programme"
+          },
+          {
+            "id": "top-class",
+            "body": "Developing school readiness, independence and a love of lifelong learning.",
+            "meta": "Morning / full day",
+            "price": "Fees set by school",
+            "title": "Top Class",
+            "imageUrl": "",
+            "subtitle": "5–6 years",
+            "buttonUrl": "#contact",
+            "buttonText": "View programme"
+          }
+        ],
+        "title": "Find the right place to begin",
+        "layout": "grid",
+        "eyebrow": "PROGRAMME OVERVIEW",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "admissions",
+        "body": "Talk to our team about availability, placement and a school visit.",
+        "type": "admissions",
+        "items": [],
+        "title": "Let's find the right programme for your child",
+        "layout": "grid",
+        "eyebrow": "READY TO EXPLORE?",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "dark",
+        "buttonText": "Contact admissions"
+      },
+      {
+        "id": "footer",
+        "body": "A caring learning community where little minds and big dreams belong.",
+        "type": "footer",
+        "items": [],
+        "title": "Growing together, every day",
+        "layout": "grid",
+        "eyebrow": "STAY CONNECTED",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      }
+    ]
+  },
+  "published_at": "2026-12-08T14:14:55.446324+00:00"
+}

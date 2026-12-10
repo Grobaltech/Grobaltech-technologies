@@ -7,7 +7,7 @@ import Code39Barcode from '../reports/Code39Barcode'
 import { UGANDA_GRADING_PROFILES, gradingProfileForLevel } from './grading'
 import { buildTermReportRows, canonicalReportAssessments, dedupeReportRows, indexReportMarks, examColumn, ordinal, overallTermAverage, rankWithinCohort, summarizeExamColumns } from './report-calculations'
 import { approveSchoolAssessment, insertSchoolAssessment, publishSchoolAssessment, returnSchoolAssessmentForCorrection, reviewSchoolAssessment, saveAcademicTermReport, saveSchoolAssessmentMarks, submitSchoolAssessment } from '../examinations/services/examinations.service'
-import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentEnrolments, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
+import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentEnrolments, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicReportCohort, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
 import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
 import { autoAllocateClassStreams, DEFAULT_STREAM_NAMES, saveClassStreams } from './services/academic-streams.service'
 import { recordLearnerPromotion } from './services/promotion.service'
@@ -67,7 +67,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const [reportPhotoUrl,setReportPhotoUrl]=useState('')
  const [annualAssessmentData,setAnnualAssessmentData]=useState<{terms:any[];assessments:Assessment[];marks:Mark[]}|null>(null)
  const [annualPromotionLoading,setAnnualPromotionLoading]=useState(false)
- const [reportStudent,setReportStudent]=useState(''),[reportClass,setReportClass]=useState(''),[reportStream,setReportStream]=useState(''),[reportYear,setReportYear]=useState(''),[reportTerm,setReportTerm]=useState('')
+ const [reportStudent,setReportStudent]=useState(''),[reportClass,setReportClass]=useState(''),[reportStream,setReportStream]=useState(''),[reportYear,setReportYear]=useState(''),[reportTerm,setReportTerm]=useState(''),[reportCohortRows,setReportCohortRows]=useState<Enrolment[]>([])
 
  const load=useCallback(async()=>{
   setLoading(true);setError('')
@@ -185,7 +185,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    .catch(e=>{if(live){setAssessmentEnrolments([]);setError(e instanceof Error?e.message:'Unable to load learners enrolled in this assessment.') }})
   return()=>{live=false}
  },[schoolId,currentAssessment?.id,currentAssessment?.class_id,currentAssessment?.academic_year_id,currentAssessment?.term_id])
- const reportEnrolment=enrolments.find(x=>x.student_id===reportStudent&&x.term_id===reportTerm&&x.class_id===reportClass&&(!reportStream||x.stream_id===reportStream))
+ const reportEnrolment=reportCohort.find(x=>x.student_id===reportStudent&&x.term_id===reportTerm&&x.academic_year_id===reportYear&&x.class_id===reportClass)
  const activeTerm=terms.find(x=>x.id===reportTerm)
  const reportMarkIndex=useMemo(()=>indexReportMarks(marks),[marks])
  const annualMarkIndex=useMemo(()=>indexReportMarks(annualAssessmentData?.marks||[]),[annualAssessmentData?.marks])
@@ -256,7 +256,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const displaySchool=reportExisting?.status==='published'?(reportExisting.school_snapshot||{}):null
  const yearTerms=terms.filter(x=>x.academic_year_id===reportYear).sort((a,b)=>a.number-b.number)
  const reportStreams=streamsForClassYear(reportClass,reportYear,true)
- const reportCohort=enrolments.filter(x=>x.class_id===reportClass&&(!reportStream||x.stream_id===reportStream)&&x.academic_year_id===reportYear&&x.term_id===reportTerm)
+ const reportCohort=reportCohortRows.filter(x=>!reportStream||x.stream_id===reportStream)
  const cohortAssessments=canonicalReportAssessments(assessments.filter(x=>x.class_id===reportClass&&x.term_id===reportTerm),marks,reportMarkIndex)
  const classCohort=enrolments.filter(x=>x.class_id===reportClass&&x.academic_year_id===reportYear&&x.term_id===reportTerm)
  const classSubjectIds=subjectsForClass(reportClass).map(subject=>subject.id)
@@ -270,7 +270,16 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  useEffect(()=>{if(!reportYear&&years.length)setReportYear(years[0].id);if(!reportClass&&classes.length)setReportClass(classes[0].id)},[reportYear,reportClass,years,classes])
  useEffect(()=>{if(!streamConfig.class_id||!streamConfig.academic_year_id)return;const saved=streamSettings.find(item=>item.class_id===streamConfig.class_id&&item.academic_year_id===streamConfig.academic_year_id);if(saved)setStreamConfig(current=>({...current,stream_count:saved.stream_count,stream_names:[...saved.stream_names]}));else setStreamConfig(current=>({...current,stream_count:3,stream_names:[...DEFAULT_STREAM_NAMES.slice(0,3)]}))},[streamSettings,streamConfig.class_id,streamConfig.academic_year_id])
  useEffect(()=>{const available=streamsForClassYear(reportClass,reportYear,true);if(reportStream&&!available.some(x=>x.id===reportStream))setReportStream('')},[reportClass,reportYear,reportStream,streams])
- useEffect(()=>{if(reportStudent&&!reportCohort.some(x=>x.student_id===reportStudent))setReportStudent('')},[reportStudent,reportCohort])
+ useEffect(()=>{
+  if(!schoolId||!reportYear||!reportTerm||!reportClass){setReportCohortRows([]);return}
+  let live=true
+  setReportCohortRows([])
+  void loadAcademicReportCohort(schoolId,reportYear,reportTerm,reportClass)
+   .then(rows=>{if(live)setReportCohortRows(rows as Enrolment[])})
+   .catch(e=>{if(live){setReportCohortRows([]);setError(e instanceof Error?e.message:'Unable to load the report learner register.') }})
+  return()=>{live=false}
+ },[schoolId,reportYear,reportTerm,reportClass])
+ useEffect(()=>{if(reportStudent&&!reportCohort.some(x=>x.student_id===reportStudent))setReportStudent('')},[reportStudent,reportCohortRows,reportStream])
  useEffect(()=>{const available=terms.filter(x=>x.academic_year_id===reportYear).sort((a,b)=>a.number-b.number);if(available.length&&!available.some(x=>x.id===reportTerm))setReportTerm(available[0].id)},[reportYear,reportTerm,terms])
  useEffect(()=>{let active=true;const path=reportExisting?.status==='published'?(reportExisting.learner_snapshot as any)?.passport_photo_path:students.find(x=>x.id===reportStudent)?.passport_photo_path;if(!path){setReportPhotoUrl(students.find(x=>x.id===reportStudent)?.passport_photo_url||'');return()=>{active=false}}void createLearnerPhotoSignedUrl(path).then(url=>{if(active)setReportPhotoUrl(url)}).catch(()=>{if(active)setReportPhotoUrl('')});return()=>{active=false}},[reportStudent,reportExisting?.id,students])
  useEffect(()=>{setClassTeacherRemarks(reportExisting?.class_teacher_remarks||'');setDirectorOfStudiesRemarks(reportExisting?.director_of_studies_remarks||'');setHeadteacherRemarks(reportExisting?.headteacher_remarks||'');setNextTermStarts(reportExisting?.next_term_starts_on||nextTerm?.starts_on||'');setNextTermEnds(reportExisting?.next_term_ends_on||nextTerm?.ends_on||'');setNextTermFeesNote(reportExisting?.next_term_fees_note||'')},[reportExisting?.id,reportTerm,nextTerm?.id])

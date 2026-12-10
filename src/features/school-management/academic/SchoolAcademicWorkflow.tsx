@@ -8,6 +8,7 @@ import { buildTermReportRows, examColumn, overallTermAverage, rankWithinCohort, 
 import { approveSchoolAssessment, insertSchoolAssessment, publishSchoolAssessment, returnSchoolAssessmentForCorrection, reviewSchoolAssessment, saveAcademicTermReport, saveSchoolAssessmentMarks, submitSchoolAssessment } from '../examinations/services/examinations.service'
 import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
 import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
+import { autoAllocateClassStreams, DEFAULT_STREAM_NAMES, saveClassStreams } from './services/academic-streams.service'
 import { insertAcademicTimetableLesson } from '../timetable/services/timetable.service'
 import { loadSchoolOperationalConfig } from '../settings/operationalSettings.service'
 
@@ -37,7 +38,10 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const [tab,setTab]=useState<Tab>(section==='timetable'?'timetable':'assessments')
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const [currentUserId,setCurrentUserId]=useState('')
- const [classes,setClasses]=useState<Row[]>([]),[streams,setStreams]=useState<{id:string;class_id:string;name:string}[]>([]),[years,setYears]=useState<Row[]>([]),[terms,setTerms]=useState<Term[]>([])
+ const [classes,setClasses]=useState<Row[]>([]),[streams,setStreams]=useState<{id:string;class_id:string;name:string;academic_year_id:string|null;active:boolean;sort_order:number}[]>([]),[years,setYears]=useState<Row[]>([]),[terms,setTerms]=useState<Term[]>([])
+ const [streamSettings,setStreamSettings]=useState<{class_id:string;academic_year_id:string;stream_count:number;stream_names:string[]}[]>([])
+ const [streamConfig,setStreamConfig]=useState({class_id:'',academic_year_id:'',stream_count:3,stream_names:['Sunshine','Rainbow','Blossom']})
+ const [streamAllocationResult,setStreamAllocationResult]=useState<{stream:string;count:number}[]>([])
  const [students,setStudents]=useState<Student[]>([]),[staff,setStaff]=useState<Staff[]>([]),[subjects,setSubjects]=useState<Subject[]>([])
  const [assignments,setAssignments]=useState<Assignment[]>([]),[assessments,setAssessments]=useState<Assessment[]>([])
  const [timetablePolicy,setTimetablePolicy]=useState({schoolStart:'08:30',periodMinutes:40,breaks:[{start:'10:30',end:'11:00'}]})
@@ -87,14 +91,11 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    const allClasses=data.classes as Row[]
    const matchedClasses=allClasses.filter(row=>configuredLevels.includes(String(row.level_code||'').toLowerCase())||configuredLevels.includes(String(row.name||'').toLowerCase()))
    const availableClasses=matchedClasses.length?matchedClasses:allClasses
-   const configuredStreams=Array.isArray(operationalConfig.school_profile?.streams)?operationalConfig.school_profile.streams.map((x:any)=>String(x).trim().toLowerCase()).filter(Boolean):[]
-   const allStreams=data.streams as {id:string;class_id:string;name:string}[]
-   const matchedStreams=allStreams.filter(row=>configuredStreams.includes(row.name.toLowerCase()))
-   const availableStreams=matchedStreams.length?matchedStreams:allStreams
+   const availableStreams=data.streams as {id:string;class_id:string;name:string;academic_year_id:string|null;active:boolean;sort_order:number}[]
    const configuredSubjectNames=Array.isArray(configuredAcademic.subjects)?configuredAcademic.subjects.map((x:any)=>String(x).trim().toLowerCase()).filter(Boolean):[]
    const availableSubjects=(data.subjects as Subject[]).filter(subject=>!configuredSubjectNames.length||configuredSubjectNames.includes(subject.name.toLowerCase())||configuredSubjectNames.includes(subject.code.toLowerCase()))
    setStudents(data.students as Student[]);setClasses(availableClasses)
-   setStreams(availableStreams)
+   setStreams(availableStreams);setStreamSettings((data.streamSettings||[]) as {class_id:string;academic_year_id:string;stream_count:number;stream_names:string[]}[])
    setYears(loadedYears);setTerms(loadedTerms)
    setStaff((data.staff as Staff[]).filter(x=>x.active&&['teacher','subject_teacher','class_teacher','general_teacher','director_of_studies','assistant_director_of_studies'].includes(x.role)))
    setSubjects(availableSubjects);setAssignments(data.assignments as Assignment[])
@@ -102,6 +103,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    setAssessments([]);setEnrolments([]);setMarks([]);setLessons([]);setReports([])
    setAttendanceRecords([]);setCompetencyRecords([])
    const initialYear=loadedYears[0]?.id||''
+   setStreamConfig(current=>({...current,academic_year_id:current.academic_year_id||initialYear,class_id:current.class_id||availableClasses[0]?.id||''}))
    const initialTerm=loadedTerms.find(term=>term.academic_year_id===initialYear)?.id||''
    setReportYear(current=>current||initialYear)
    setReportTerm(current=>current||initialTerm)

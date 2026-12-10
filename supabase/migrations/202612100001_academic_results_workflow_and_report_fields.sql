@@ -80,7 +80,13 @@ create policy "school staff read learner promotion decisions"
   ]) or private.is_platform_admin());
 drop policy if exists "headteachers record learner promotion decisions" on public.school_learner_promotion_decisions;
 create policy "headteachers record learner promotion decisions"
-  on public.school_learner_promotion_decisions for all to authenticated
+  on public.school_learner_promotion_decisions for insert to authenticated
+  with check (private.has_school_role(school_id,array[
+    'owner'::member_role,'admin'::member_role,'school_director'::member_role,'headteacher'::member_role
+  ]) or private.is_platform_admin());
+drop policy if exists "headteachers update learner promotion decisions" on public.school_learner_promotion_decisions;
+create policy "headteachers update learner promotion decisions"
+  on public.school_learner_promotion_decisions for update to authenticated
   using (private.has_school_role(school_id,array[
     'owner'::member_role,'admin'::member_role,'school_director'::member_role,'headteacher'::member_role
   ]) or private.is_platform_admin())

@@ -17,18 +17,19 @@ export async function fetchRecentSchoolFeePayments(schoolId:string,limit=20):Pro
 }
 
 export async function loadSchoolFeeTermData(schoolId:string,termId:string){
- if(!termId)return {assessments:[] as SchoolFeeAssessment[],termPayments:[] as SchoolFeePayment[]}
- const {data:assessmentRows,error:assessmentError}=await supabase.from('school_fee_assessments')
-  .select('id,student_id,fee_item_id,term_id,amount,currency_code,status,due_date')
-  .eq('school_id',schoolId).eq('term_id',termId).order('student_id').limit(500)
- if(assessmentError)throw assessmentError
- const ids=(assessmentRows||[]).map(row=>row.id)
- if(!ids.length)return {assessments:[] as SchoolFeeAssessment[],termPayments:[] as SchoolFeePayment[]}
- const {data:paymentRows,error:paymentError}=await supabase.from('school_fee_payments')
-  .select('id,student_id,fee_item_id,assessment_id,receipt_no,amount,currency_code,paid_on,payment_method,reference')
-  .eq('school_id',schoolId).in('assessment_id',ids).order('paid_on',{ascending:false}).limit(1000)
- if(paymentError)throw paymentError
- return {assessments:(assessmentRows||[]) as SchoolFeeAssessment[],termPayments:(paymentRows||[]) as SchoolFeePayment[]}
+ if(!termId)return {assessments:[] as SchoolFeeAssessment[],termPaymentTotals:[] as {assessment_id:string;paid_total:number}[]}
+ const [assessmentResult,paymentTotalsResult]=await Promise.all([
+  supabase.from('school_fee_assessments')
+   .select('id,student_id,fee_item_id,term_id,amount,currency_code,status,due_date')
+   .eq('school_id',schoolId).eq('term_id',termId).order('student_id').limit(500),
+  supabase.rpc('school_fee_term_payment_totals',{p_school_id:schoolId,p_term_id:termId})
+ ])
+ if(assessmentResult.error)throw assessmentResult.error
+ if(paymentTotalsResult.error)throw paymentTotalsResult.error
+ return {
+  assessments:(assessmentResult.data||[]) as SchoolFeeAssessment[],
+  termPaymentTotals:(paymentTotalsResult.data||[]) as {assessment_id:string;paid_total:number}[]
+ }
 }
 
 export async function loadSchoolFinanceData(schoolId:string){
@@ -53,7 +54,7 @@ export async function loadSchoolFinanceData(schoolId:string){
   classes:(classes.data||[]) as FeeClass[],
   terms,
   assessments:termData.assessments,
-  termPayments:termData.termPayments,
+  termPaymentTotals:termData.termPaymentTotals,
   payments
  }
 }

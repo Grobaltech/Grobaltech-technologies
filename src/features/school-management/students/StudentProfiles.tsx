@@ -50,22 +50,27 @@ export default function StudentProfiles({schoolId,primaryColor,canUpload}:Props)
    supabase.from('terms').select('id,number').eq('school_id',schoolId),
    supabase.from('classes').select('id,name').eq('school_id',schoolId),
    supabase.from('streams').select('id,name').eq('school_id',schoolId),
-   supabase.from('school_term_reports').select('term_id,status,overall_percentage,overall_grade,report_number,learner_snapshot').eq('school_id',schoolId).eq('student_id',selected.id)
-  ]).then(([enrolments,years,terms,classes,streams,reports])=>{
-   const failure=[enrolments,years,terms,classes,streams,reports].find(result=>result.error)?.error
+   supabase.from('school_term_reports').select('term_id,status,overall_percentage,overall_grade,report_number,learner_snapshot').eq('school_id',schoolId).eq('student_id',selected.id),
+   supabase.from('school_learner_promotion_decisions').select('from_academic_year_id,decision,annual_average,calculation_method,passmark,decision_note,to_class_id').eq('school_id',schoolId).eq('student_id',selected.id)
+  ]).then(([enrolments,years,terms,classes,streams,reports,promotionDecisions])=>{
+   const failure=[enrolments,years,terms,classes,streams,reports,promotionDecisions].find(result=>result.error)?.error
    if(failure)throw failure
    const yearMap=new Map((years.data||[]).map(item=>[item.id,item.name]))
    const termMap=new Map((terms.data||[]).map(item=>[item.id,Number(item.number)]))
    const classMap=new Map((classes.data||[]).map(item=>[item.id,item.name]))
    const streamMap=new Map((streams.data||[]).map(item=>[item.id,item.name]))
    const reportMap=new Map((reports.data||[]).map(item=>[item.term_id,item]))
+   const promotionMap=new Map((promotionDecisions.data||[]).map(item=>[item.from_academic_year_id,item]))
    const grouped=new Map<string,HistoryRow>()
    for(const placement of enrolments.data||[]){
+    if(!placement.term_id)continue
     const key=[placement.academic_year_id,placement.class_id,placement.stream_id||''].join(':')
     if(!grouped.has(key))grouped.set(key,{year:yearMap.get(placement.academic_year_id)||'Academic year',className:classMap.get(placement.class_id)||'Class not found',streamName:streamMap.get(placement.stream_id)||'Unassigned',terms:[]})
     const report=reportMap.get(placement.term_id)
     const termNumber=termMap.get(placement.term_id)||0
-    const term:HistoryTerm={number:termNumber,status:report?.status||placement.status,average:report?.overall_percentage===null||report?.overall_percentage===undefined?null:Number(report.overall_percentage),grade:report?.overall_grade||null,reportNumber:report?.report_number||null,promotion:termNumber===3?(report?.learner_snapshot as any)?.promotion_decision||null:null}
+    const historicalDecision=promotionMap.get(placement.academic_year_id)
+    const reconstructedPromotion=historicalDecision?{decision:historicalDecision.decision,recommendation:historicalDecision.decision==='promoted'?'Promoted based on the next-year demo class placement':historicalDecision.decision_note,annual_average:historicalDecision.annual_average,calculation_method:historicalDecision.calculation_method,passmark:historicalDecision.passmark,reconstructed:true}:null
+    const term:HistoryTerm={number:termNumber,status:report?.status||placement.status,average:report?.overall_percentage===null||report?.overall_percentage===undefined?null:Number(report.overall_percentage),grade:report?.overall_grade||null,reportNumber:report?.report_number||null,promotion:termNumber===3?(report?.learner_snapshot as any)?.promotion_decision||reconstructedPromotion:null}
     const row=grouped.get(key)!
     if(!row.terms.some(item=>item.number===term.number))row.terms.push(term)
    }

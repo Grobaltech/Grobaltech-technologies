@@ -376,8 +376,9 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  async function saveStreamConfiguration(){
   const names=streamConfig.stream_names.slice(0,streamConfig.stream_count)
   await saveClassStreams(schoolId,streamConfig.class_id,streamConfig.academic_year_id,names)
-  setNotice('Saved '+names.length+' streams for '+className(streamConfig.class_id)+' in '+yearName(streamConfig.academic_year_id)+'.')
-  setStreamAllocationResult([])
+  const counts=await autoAllocateClassStreams(schoolId,streamConfig.class_id,streamConfig.academic_year_id)
+  setStreamAllocationResult(counts)
+  setNotice('Saved '+names.length+' streams and automatically balanced enrolled learners for '+className(streamConfig.class_id)+' in '+yearName(streamConfig.academic_year_id)+'. Previous academic years were not changed.')
   await load()
  }
  async function autoBalanceStreams(){

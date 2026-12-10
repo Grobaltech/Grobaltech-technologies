@@ -242,6 +242,11 @@ create table if not exists public.school_assessment_workflow_events (
   created_at timestamptz not null default now(),
   note text
 );
+alter table public.school_assessments
+  add constraint school_assessments_id_school_id_key unique (id,school_id);
+alter table public.school_assessment_workflow_events
+  add constraint school_assessment_workflow_events_assessment_school_fk
+  foreign key (assessment_id,school_id) references public.school_assessments(id,school_id) on delete cascade;
 create index if not exists school_assessment_workflow_events_assessment_idx
   on public.school_assessment_workflow_events(school_id,assessment_id,created_at desc);
 alter table public.school_assessment_workflow_events enable row level security;
@@ -278,6 +283,13 @@ create table if not exists public.school_assessment_mark_history (
   changed_by uuid references auth.users(id),
   changed_at timestamptz not null default now()
 );
+alter table public.school_assessment_mark_history
+  drop constraint if exists school_assessment_mark_history_student_id_fkey;
+alter table public.school_assessment_mark_history
+  add constraint school_assessment_mark_history_student_school_fk
+  foreign key (student_id,school_id) references public.students(id,school_id) on delete cascade,
+  add constraint school_assessment_mark_history_assessment_school_fk
+  foreign key (assessment_id,school_id) references public.school_assessments(id,school_id) on delete cascade;
 create index if not exists school_assessment_mark_history_student_idx
   on public.school_assessment_mark_history(school_id,student_id,changed_at desc);
 alter table public.school_assessment_mark_history enable row level security;

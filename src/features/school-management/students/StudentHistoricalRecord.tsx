@@ -16,6 +16,7 @@ export default function StudentHistoricalRecord({ schoolId, studentId }: Props) 
   const [attendance, setAttendance] = useState<Row[]>([])
   const [assessments, setAssessments] = useState<Row[]>([])
   const [marks, setMarks] = useState<Row[]>([])
+  const [markChanges, setMarkChanges] = useState<Row[]>([])
   const [years, setYears] = useState<Row[]>([])
   const [terms, setTerms] = useState<Row[]>([])
   const [classes, setClasses] = useState<Row[]>([])
@@ -35,6 +36,7 @@ export default function StudentHistoricalRecord({ schoolId, studentId }: Props) 
           supabase.from('student_attendance_records').select('id,attendance_date,session_type,status,remarks,is_demo_data').eq('school_id', schoolId).eq('student_id', studentId).order('attendance_date'),
           supabase.from('school_assessment_marks').select('id,assessment_id,score,remarks,updated_at').eq('school_id', schoolId).eq('student_id', studentId),
           supabase.from('school_assessments').select('id,academic_year_id,term_id,class_id,subject_id,title,assessment_type,max_score,status').eq('school_id', schoolId),
+          supabase.from('school_assessment_mark_history').select('id,assessment_id,previous_score,new_score,previous_remarks,new_remarks,changed_at').eq('school_id', schoolId).eq('student_id', studentId).order('changed_at', { ascending: false }),
           supabase.from('academic_years').select('id,name').eq('school_id', schoolId),
           supabase.from('terms').select('id,number').eq('school_id', schoolId),
           supabase.from('classes').select('id,name,level_code').eq('school_id', schoolId),
@@ -50,11 +52,12 @@ export default function StudentHistoricalRecord({ schoolId, studentId }: Props) 
         setAttendance(results[3].data || [])
         setMarks(results[4].data || [])
         setAssessments(results[5].data || [])
-        setYears(results[6].data || [])
-        setTerms(results[7].data || [])
-        setClasses(results[8].data || [])
-        setStreams(results[9].data || [])
-        setSubjects(results[10].data || [])
+        setMarkChanges(results[6].data || [])
+        setYears(results[7].data || [])
+        setTerms(results[8].data || [])
+        setClasses(results[9].data || [])
+        setStreams(results[10].data || [])
+        setSubjects(results[11].data || [])
       } catch (cause) {
         if (active) setError(cause instanceof Error ? cause.message : 'Unable to load the learner historical record.')
       } finally {
@@ -142,6 +145,11 @@ export default function StudentHistoricalRecord({ schoolId, studentId }: Props) 
           {report?.headteacher_remarks ? <p className="mt-1 text-[11px] text-slate-600">Headteacher: {report.headteacher_remarks}</p> : null}
         </div>
       })) }
+    </section>
+
+    <section className={panel}>
+      <div className="flex items-center justify-between"><h4 className="text-sm font-extrabold">Mark correction history</h4><span className="text-xs text-slate-500">{markChanges.length} changes</span></div>
+      {markChanges.length ? <div className="mt-2 max-h-40 space-y-1 overflow-y-auto">{markChanges.map(change => <div key={change.id} className="border-t border-slate-100 py-2 text-[11px]"><p><b>{change.previous_score ?? '—'} → {change.new_score ?? '—'}</b> · {new Date(change.changed_at).toLocaleString()}</p>{change.previous_remarks || change.new_remarks ? <p className="text-slate-500">Remarks: {change.previous_remarks || '—'} → {change.new_remarks || '—'}</p> : null}</div>)}</div> : <p className="mt-2 text-xs text-slate-500">No mark corrections have been logged.</p>}
     </section>
 
     <section className={panel}>

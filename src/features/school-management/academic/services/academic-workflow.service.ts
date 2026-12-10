@@ -83,7 +83,7 @@ export async function loadAcademicPeriodData(schoolId:string,yearId:string,termI
  const [enrolments,assessments,lessons,reports,attendance,competencies]=await Promise.all([
   readPaged<any>((from,to)=>supabase.from('school_student_enrolments')
     .select('id,student_id,class_id,stream_id,academic_year_id,term_id,status')
-    .eq('school_id',schoolId).eq('academic_year_id',yearId).eq('status','active')
+    .eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId).eq('status','active')
     .order('id').range(from,to)),
   readPaged<any>((from,to)=>supabase.from('school_assessments')
     .select('id,class_id,subject_id,academic_year_id,term_id,title,assessment_type,max_score,weight,status')

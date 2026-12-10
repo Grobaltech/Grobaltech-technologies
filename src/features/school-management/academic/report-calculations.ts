@@ -54,6 +54,25 @@ export function buildTermReportRows(
   return subjectIds.map(id=>bySubject.get(id)!)
 }
 
+export type DisplayReportRow = {
+  subject_id?:string
+  subject_name:string
+  beginning_of_term:number|null
+  midterm:number|null
+  end_of_term:number|null
+}
+
+export function dedupeReportRows(rows:DisplayReportRow[]):DisplayReportRow[] {
+  const selected=new Map<string,{row:DisplayReportRow;completeness:number}>()
+  for(const row of rows) {
+    const key=(row.subject_id||row.subject_name).trim().toLowerCase()
+    const completeness=[row.beginning_of_term,row.midterm,row.end_of_term].filter(value=>value!==null&&Number.isFinite(value)).length
+    const current=selected.get(key)
+    if(!current||completeness>current.completeness)selected.set(key,{row,completeness})
+  }
+  return [...selected.values()].map(item=>item.row)
+}
+
 export function summarizeExamColumns(rows:ReportSubjectRow[]):Record<'beginning_of_term'|'midterm'|'end_of_term',ExamColumnSummary> {
   const keys=['beginning_of_term','midterm','end_of_term'] as const
   return Object.fromEntries(keys.map(key=>{

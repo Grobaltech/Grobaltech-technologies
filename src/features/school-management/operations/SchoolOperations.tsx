@@ -116,11 +116,12 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
     .select('id,person_id,admission_no,learner_id,status,boarding,passport_photo_path,person:persons!students_person_id_school_id_fkey(id,first_name,last_name,other_names,phone,email,date_of_birth,sex)')
     .eq('school_id',schoolId).order('admission_no',{ascending:true}).order('id').range(offset,offset+499)
    if(result.error)throw result.error
-   rows.push(...((result.data||[]) as Student[]))
+   const page=(result.data||[]) as unknown as Array<Omit<Student,'person'> & {person:Person|Person[]|null}>
+   rows.push(...page.map(row=>({...row,person:Array.isArray(row.person)?row.person[0]:row.person})))
    if((result.data||[]).length<500)break
   }
   // Fetch the related learner identity in the same PostgREST request through
-  // the school-scoped composite foreign key; avoid one request per 20 learners.
+  // the school-scoped composite foreign key; normalize its generated relation shape.
   const merged=rows.map(row=>({...row,passport_photo_url:null}))
   setStudents(merged)
   return merged

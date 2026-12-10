@@ -55,7 +55,7 @@ create policy "school members read marks"
         on ta.school_id=a.school_id and ta.class_id=a.class_id and ta.academic_year_id=a.academic_year_id
       where a.id=school_assessment_marks.assessment_id and a.school_id=school_assessment_marks.school_id
         and ta.teacher_user_id=(select auth.uid()) and ta.active=true
-        and private.has_school_role(school_id,array['class_teacher'::member_role])
+        and private.has_school_role(school_assessment_marks.school_id,array['class_teacher'::member_role])
         and ta.is_class_teacher=true
     )
     or exists(
@@ -64,7 +64,7 @@ create policy "school members read marks"
         on ta.school_id=a.school_id and ta.class_id=a.class_id and ta.subject_id=a.subject_id and ta.academic_year_id=a.academic_year_id
       where a.id=school_assessment_marks.assessment_id and a.school_id=school_assessment_marks.school_id
         and ta.teacher_user_id=(select auth.uid()) and ta.active=true
-        and private.has_school_role(school_id,array['subject_teacher'::member_role,'teacher'::member_role,'general_teacher'::member_role])
+        and private.has_school_role(school_assessment_marks.school_id,array['subject_teacher'::member_role,'teacher'::member_role,'general_teacher'::member_role])
     )
   );
 
@@ -83,7 +83,7 @@ create policy "school members read assessments"
         and ta.class_id=school_assessments.class_id
         and ta.academic_year_id=school_assessments.academic_year_id
         and ta.teacher_user_id=(select auth.uid()) and ta.active=true
-        and private.has_school_role(school_id,array['class_teacher'::member_role])
+        and private.has_school_role(school_assessment_marks.school_id,array['class_teacher'::member_role])
         and ta.is_class_teacher=true
     )
     or exists(
@@ -93,7 +93,7 @@ create policy "school members read assessments"
         and ta.subject_id=school_assessments.subject_id
         and ta.academic_year_id=school_assessments.academic_year_id
         and ta.teacher_user_id=(select auth.uid()) and ta.active=true
-        and private.has_school_role(school_id,array['subject_teacher'::member_role,'teacher'::member_role,'general_teacher'::member_role])
+        and private.has_school_role(school_assessment_marks.school_id,array['subject_teacher'::member_role,'teacher'::member_role,'general_teacher'::member_role])
     )
   );
 
@@ -112,7 +112,7 @@ create policy "school staff read assessment mark history"
         on ta.school_id=a.school_id and ta.class_id=a.class_id and ta.academic_year_id=a.academic_year_id
       where a.id=school_assessment_mark_history.assessment_id and a.school_id=school_assessment_mark_history.school_id
         and ta.teacher_user_id=(select auth.uid()) and ta.active=true
-        and private.has_school_role(school_id,array['class_teacher'::member_role]) and ta.is_class_teacher=true
+        and private.has_school_role(school_assessment_marks.school_id,array['class_teacher'::member_role]) and ta.is_class_teacher=true
     )
     or exists(
       select 1 from public.school_assessments a
@@ -120,7 +120,7 @@ create policy "school staff read assessment mark history"
         on ta.school_id=a.school_id and ta.class_id=a.class_id and ta.subject_id=a.subject_id and ta.academic_year_id=a.academic_year_id
       where a.id=school_assessment_mark_history.assessment_id and a.school_id=school_assessment_mark_history.school_id
         and ta.teacher_user_id=(select auth.uid()) and ta.active=true
-        and private.has_school_role(school_id,array['subject_teacher'::member_role,'teacher'::member_role,'general_teacher'::member_role])
+        and private.has_school_role(school_assessment_marks.school_id,array['subject_teacher'::member_role,'teacher'::member_role,'general_teacher'::member_role])
     )
   );
 
@@ -139,7 +139,7 @@ create policy "school staff read assessment workflow events"
         on ta.school_id=a.school_id and ta.class_id=a.class_id and ta.academic_year_id=a.academic_year_id
       where a.id=school_assessment_workflow_events.assessment_id and a.school_id=school_assessment_workflow_events.school_id
         and ta.teacher_user_id=(select auth.uid()) and ta.active=true
-        and private.has_school_role(school_id,array['class_teacher'::member_role]) and ta.is_class_teacher=true
+        and private.has_school_role(school_assessment_marks.school_id,array['class_teacher'::member_role]) and ta.is_class_teacher=true
     )
     or exists(
       select 1 from public.school_assessments a
@@ -147,7 +147,7 @@ create policy "school staff read assessment workflow events"
         on ta.school_id=a.school_id and ta.class_id=a.class_id and ta.subject_id=a.subject_id and ta.academic_year_id=a.academic_year_id
       where a.id=school_assessment_workflow_events.assessment_id and a.school_id=school_assessment_workflow_events.school_id
         and ta.teacher_user_id=(select auth.uid()) and ta.active=true
-        and private.has_school_role(school_id,array['subject_teacher'::member_role,'teacher'::member_role,'general_teacher'::member_role])
+        and private.has_school_role(school_assessment_marks.school_id,array['subject_teacher'::member_role,'teacher'::member_role,'general_teacher'::member_role])
     )
   );
 

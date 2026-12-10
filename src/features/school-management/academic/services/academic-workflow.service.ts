@@ -29,7 +29,7 @@ async function readPeople(schoolId:string,personIds:string[]) {
 export async function loadAcademicWorkflowData(schoolId:string){
  const [classes,streams,streamSettings,years,terms,students,staff,offerings,assignments,settings,school,levels]=await Promise.all([
   supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('name'),
-  supabase.from('streams').select('id,class_id,name,academic_year_id,active').eq('school_id',schoolId).order('name'),
+  supabase.from('streams').select('id,class_id,name,academic_year_id,active,sort_order').order('sort_order').eq('school_id',schoolId).order('name'),
   supabase.from('school_class_stream_settings').select('class_id,academic_year_id,stream_count,stream_names').eq('school_id',schoolId),
   supabase.from('academic_years').select('id,name,starts_on,ends_on').eq('school_id',schoolId).order('starts_on',{ascending:false}),
   supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on').eq('school_id',schoolId).order('number'),

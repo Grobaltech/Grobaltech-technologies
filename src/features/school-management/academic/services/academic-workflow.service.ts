@@ -135,13 +135,10 @@ export async function loadLearnerAnnualAssessmentData(schoolId:string,yearId:str
  if(terms.error)throw terms.error
  if(assessments.error)throw assessments.error
  const ids=(assessments.data||[]).map((item:any)=>item.id)
- const batches=Array.from({length:Math.ceil(ids.length/50)},(_,index)=>ids.slice(index*50,(index+1)*50))
- const results=await Promise.all(batches.map(batch=>readPaged<any>((from,to)=>
-  supabase.from('school_assessment_marks').select('id,assessment_id,student_id,score,remarks')
-   .eq('school_id',schoolId).eq('student_id',studentId).in('assessment_id',batch)
-   .order('id').range(from,to)
- )))
- return {terms:terms.data||[],assessments:assessments.data||[],marks:results.flat()}
+ const marks=ids.length?await supabase.from('school_assessment_marks').select('id,assessment_id,student_id,score,remarks')
+  .eq('school_id',schoolId).eq('student_id',studentId).in('assessment_id',ids):{data:[],error:null}
+ if(marks.error)throw marks.error
+ return {terms:terms.data||[],assessments:assessments.data||[],marks:marks.data||[]}
 }
 
 export async function getAcademicWorkflowUserId(){

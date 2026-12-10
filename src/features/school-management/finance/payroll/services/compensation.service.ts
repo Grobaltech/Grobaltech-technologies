@@ -11,26 +11,36 @@ type PayrollEntry = { school_id:string; payroll_run_id:string; appointment_id:st
 
 async function currentUserId(){const {data,error}=await supabase.auth.getUser();if(error)throw error;return data.user?.id||null}
 
+const PAGE_SIZE=500
+async function readPaged<T>(build:(from:number,to:number)=>any){
+ const rows:T[]=[]
+ for(let offset=0;;offset+=PAGE_SIZE){
+  const {data,error}=await build(offset,offset+PAGE_SIZE-1)
+  if(error)throw error
+  rows.push(...((data||[]) as T[]))
+  if((data||[]).length<PAGE_SIZE)break
+ }
+ return rows
+}
+
 export async function loadStaffCompensation(schoolId:string){
- const [a,r]=await Promise.all([
+ const [a,runRows]=await Promise.all([
   supabase.from('school_staff_appointments').select('id,staff_user_id,job_title,employment_type,start_date,end_date,base_salary,currency_code,base_frequency,status').eq('school_id',schoolId).order('created_at',{ascending:false}),
-  supabase.from('school_payroll_runs').select('id,period_start,period_end,status,created_at').eq('school_id',schoolId).order('period_start',{ascending:false}).limit(24)
+  readPaged<PayrollRun>((from,to)=>supabase.from('school_payroll_runs').select('id,period_start,period_end,status,created_at').eq('school_id',schoolId).order('period_start',{ascending:false}).order('id').range(from,to))
  ])
- if(a.error)throw a.error;if(r.error)throw r.error
+ if(a.error)throw a.error
  const appointmentRows=(a.data||[]) as Omit<Appointment,'addons'>[]
  const ids=appointmentRows.map(x=>x.id)
  const ad=ids.length?await supabase.from('school_salary_addons').select('id,appointment_id,name,amount,frequency,currency_code,starts_on,ends_on,active').eq('school_id',schoolId).in('appointment_id',ids).order('created_at'): {data:[],error:null}
  if(ad.error)throw ad.error
- const runRows=(r.data||[]) as PayrollRun[]
  const runIds=runRows.map(x=>x.id)
  let payrollItems:PayrollItem[]=[];let payrollPayments:PayrollPayment[]=[]
  if(runIds.length){
-  const [i,p]=await Promise.all([
-   supabase.from('school_payroll_items').select('id,payroll_run_id,appointment_id,staff_user_id,currency_code,base_amount,addon_breakdown,gross_due').eq('school_id',schoolId).in('payroll_run_id',runIds),
-   supabase.from('school_payroll_payments').select('id,payroll_item_id,amount,paid_on,payment_method,reference').eq('school_id',schoolId)
+  const [items,payments]=await Promise.all([
+   readPaged<PayrollItem>((from,to)=>supabase.from('school_payroll_items').select('id,payroll_run_id,appointment_id,staff_user_id,currency_code,base_amount,addon_breakdown,gross_due').eq('school_id',schoolId).in('payroll_run_id',runIds).order('payroll_run_id').order('id').range(from,to)),
+   readPaged<PayrollPayment>((from,to)=>supabase.from('school_payroll_payments').select('id,payroll_item_id,amount,paid_on,payment_method,reference').eq('school_id',schoolId).order('paid_on',{ascending:false}).order('id').range(from,to))
   ])
-  if(i.error)throw i.error;if(p.error)throw p.error
-  payrollItems=(i.data||[]) as PayrollItem[];payrollPayments=(p.data||[]) as PayrollPayment[]
+  payrollItems=items;payrollPayments=payments
  }
  const addonRows=(ad.data||[]) as Addon[]
  return {appointments:appointmentRows.map(row=>({...row,addons:addonRows.filter(x=>x.appointment_id===row.id)})),runs:runRows,items:payrollItems,payments:payrollPayments}

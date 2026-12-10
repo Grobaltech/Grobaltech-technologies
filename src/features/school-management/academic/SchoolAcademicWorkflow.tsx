@@ -5,7 +5,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { supabase } from '../../../lib/supabase'
 import Code39Barcode from '../reports/Code39Barcode'
 import { UGANDA_GRADING_PROFILES, gradingProfileForLevel } from './grading'
-import { buildTermReportRows, examColumn, ordinal, overallTermAverage, rankWithinCohort, summarizeExamColumns } from './report-calculations'
+import { buildTermReportRows, canonicalReportAssessments, examColumn, ordinal, overallTermAverage, rankWithinCohort, summarizeExamColumns } from './report-calculations'
 import { approveSchoolAssessment, insertSchoolAssessment, publishSchoolAssessment, returnSchoolAssessmentForCorrection, reviewSchoolAssessment, saveAcademicTermReport, saveSchoolAssessmentMarks, submitSchoolAssessment } from '../examinations/services/examinations.service'
 import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
 import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
@@ -174,7 +174,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const classLearners=currentAssessment?enrolments.filter(x=>x.class_id===currentAssessment.class_id&&x.academic_year_id===currentAssessment.academic_year_id&&x.term_id===currentAssessment.term_id):[]
  const reportEnrolment=enrolments.find(x=>x.student_id===reportStudent&&x.term_id===reportTerm&&x.class_id===reportClass&&x.stream_id===reportStream)
  const activeTerm=terms.find(x=>x.id===reportTerm)
- const reportAssessments=assessments.filter(x=>x.term_id===reportTerm&&!!reportEnrolment&&x.class_id===reportEnrolment.class_id)
+ const reportAssessments=canonicalReportAssessments(assessments.filter(x=>x.term_id===reportTerm&&!!reportEnrolment&&x.class_id===reportEnrolment.class_id),marks)
  const reportExisting=reports.find(x=>x.student_id===reportStudent&&x.term_id===reportTerm)
  const yearName=(id:string)=>years.find(x=>x.id===id)?.name||'Academic year'
  const reportSubjectIds=reportEnrolment?subjectsForClass(reportEnrolment.class_id).map(subject=>subject.id):[]
@@ -242,7 +242,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const yearTerms=terms.filter(x=>x.academic_year_id===reportYear).sort((a,b)=>a.number-b.number)
  const reportStreams=streamsForClassYear(reportClass,reportYear,true)
  const reportCohort=enrolments.filter(x=>x.class_id===reportClass&&x.stream_id===reportStream&&x.academic_year_id===reportYear&&x.term_id===reportTerm)
- const cohortAssessments=assessments.filter(x=>x.class_id===reportClass&&x.term_id===reportTerm)
+ const cohortAssessments=canonicalReportAssessments(assessments.filter(x=>x.class_id===reportClass&&x.term_id===reportTerm),marks)
  const classCohort=enrolments.filter(x=>x.class_id===reportClass&&x.academic_year_id===reportYear&&x.term_id===reportTerm)
  const classSubjectIds=subjectsForClass(reportClass).map(subject=>subject.id)
  const classCohortScores=useMemo(()=>classCohort.map(enrolment=>({student_id:enrolment.student_id,average:overallTermAverage(buildTermReportRows(classSubjectIds,cohortAssessments,marks,enrolment.student_id))})),[classCohort,classSubjectIds.join('|'),cohortAssessments,marks])

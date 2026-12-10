@@ -121,6 +121,9 @@ set search_path = ''
 as $function$
 declare selected_stream public.streams%rowtype;
 begin
+  if tg_op='INSERT' and new.stream_id is null then
+    return new;
+  end if;
   if tg_op='UPDATE'
      and new.stream_id is not distinct from old.stream_id
      and new.class_id is not distinct from old.class_id

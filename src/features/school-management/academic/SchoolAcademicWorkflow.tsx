@@ -185,6 +185,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    .catch(e=>{if(live){setAssessmentEnrolments([]);setError(e instanceof Error?e.message:'Unable to load learners enrolled in this assessment.') }})
   return()=>{live=false}
  },[schoolId,currentAssessment?.id,currentAssessment?.class_id,currentAssessment?.academic_year_id,currentAssessment?.term_id])
+ const reportCohort=reportCohortRows.filter(x=>!reportStream||x.stream_id===reportStream)
  const reportEnrolment=reportCohort.find(x=>x.student_id===reportStudent&&x.term_id===reportTerm&&x.academic_year_id===reportYear&&x.class_id===reportClass)
  const activeTerm=terms.find(x=>x.id===reportTerm)
  const reportMarkIndex=useMemo(()=>indexReportMarks(marks),[marks])
@@ -256,7 +257,6 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const displaySchool=reportExisting?.status==='published'?(reportExisting.school_snapshot||{}):null
  const yearTerms=terms.filter(x=>x.academic_year_id===reportYear).sort((a,b)=>a.number-b.number)
  const reportStreams=streamsForClassYear(reportClass,reportYear,true)
- const reportCohort=reportCohortRows.filter(x=>!reportStream||x.stream_id===reportStream)
  const cohortAssessments=canonicalReportAssessments(assessments.filter(x=>x.class_id===reportClass&&x.term_id===reportTerm),marks,reportMarkIndex)
  const classCohort=enrolments.filter(x=>x.class_id===reportClass&&x.academic_year_id===reportYear&&x.term_id===reportTerm)
  const classSubjectIds=subjectsForClass(reportClass).map(subject=>subject.id)

@@ -7,6 +7,20 @@ export type ReportSubjectRow = {
   end_of_term:number|null
 }
 export type ExamColumnSummary = { total:number; average:number|null; entered:number; expected:number }
+export type ReportMarkIndex = {
+  byAssessmentStudent:Map<string,number>
+  coverageByAssessment:Map<string,number>
+}
+
+export function indexReportMarks(marks:ReportMark[]):ReportMarkIndex {
+  const byAssessmentStudent=new Map<string,number>()
+  const coverageByAssessment=new Map<string,number>()
+  for(const mark of marks) {
+    byAssessmentStudent.set(mark.assessment_id+'|'+mark.student_id,Number(mark.score))
+    coverageByAssessment.set(mark.assessment_id,(coverageByAssessment.get(mark.assessment_id)||0)+1)
+  }
+  return {byAssessmentStudent,coverageByAssessment}
+}
 
 export function examColumn(type:string,title=''):'beginning_of_term'|'midterm'|'end_of_term'|null {
   const value=(type+' '+title).toLowerCase().replaceAll('-','_').replaceAll(' ','_')
@@ -18,14 +32,15 @@ export function examColumn(type:string,title=''):'beginning_of_term'|'midterm'|'
 
 export function canonicalReportAssessments(
   assessments:ReportAssessment[],
-  marks:ReportMark[]
+  marks:ReportMark[],
+  markIndex:ReportMarkIndex=indexReportMarks(marks)
 ):ReportAssessment[] {
   const selected=new Map<string,{assessment:ReportAssessment;coverage:number}>()
   for(const assessment of assessments) {
     const column=examColumn(assessment.assessment_type,assessment.title)
     if(!column)continue
     const key=assessment.subject_id+'|'+column
-    const coverage=marks.reduce((count,mark)=>count+(mark.assessment_id===assessment.id?1:0),0)
+    const coverage=markIndex.coverageByAssessment.get(assessment.id)||0
     const current=selected.get(key)
     if(!current||coverage>current.coverage||(coverage===current.coverage&&assessment.id.localeCompare(current.assessment.id)<0)) {
       selected.set(key,{assessment,coverage})
@@ -38,7 +53,8 @@ export function buildTermReportRows(
   subjectIds:string[],
   assessments:ReportAssessment[],
   marks:ReportMark[],
-  studentId:string
+  studentId:string,
+  markIndex:ReportMarkIndex=indexReportMarks(marks)
 ):ReportSubjectRow[] {
   const bySubject=new Map<string,ReportSubjectRow>()
   for(const subjectId of subjectIds) {
@@ -46,8 +62,8 @@ export function buildTermReportRows(
     for(const assessment of assessments.filter(item=>item.subject_id===subjectId)) {
       const column=examColumn(assessment.assessment_type,assessment.title)
       if(!column)continue
-      const mark=marks.find(item=>item.assessment_id===assessment.id&&item.student_id===studentId)
-      if(mark)row[column]=Number(mark.score)
+      const score=markIndex.byAssessmentStudent.get(assessment.id+'|'+studentId)
+      if(score!==undefined)row[column]=score
     }
     bySubject.set(subjectId,row)
   }

@@ -42,9 +42,13 @@ export async function autoAllocateClassStreams(schoolId:string,classId:string,ac
   .sort((a,b)=>a.sort_order-b.sort_order)
  if(streams.length!==setting.data.stream_count)throw new Error('Some configured streams are missing. Save the stream configuration again.')
 
- const enrolments=await supabase.from('school_student_enrolments')
+ const openTerms=await supabase.from('terms').select('id')
+  .eq('school_id',schoolId).eq('academic_year_id',academicYearId).eq('status','open')
+ if(openTerms.error)throw openTerms.error
+ const openTermIds=(openTerms.data||[]).map(term=>term.id)
+ const enrolments=openTermIds.length?await supabase.from('school_student_enrolments')
   .select('student_id').eq('school_id',schoolId).eq('class_id',classId)
-  .eq('academic_year_id',academicYearId).eq('status','active')
+  .eq('academic_year_id',academicYearId).eq('status','active').in('term_id',openTermIds):{data:[],error:null}
  if(enrolments.error)throw enrolments.error
  const studentIds=[...new Set((enrolments.data||[]).map(row=>row.student_id))]
  if(!studentIds.length){
@@ -71,7 +75,7 @@ export async function autoAllocateClassStreams(schoolId:string,classId:string,ac
    const result=await supabase.from('school_student_enrolments')
     .update({stream_id:bucket.stream.id})
     .eq('school_id',schoolId).eq('class_id',classId).eq('academic_year_id',academicYearId)
-    .in('student_id',batch)
+    .in('term_id',openTermIds).in('student_id',batch)
    if(result.error)throw result.error
   }
  }

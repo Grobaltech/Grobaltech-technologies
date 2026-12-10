@@ -1,0 +1,71 @@
+export type ReportAssessment = { id:string; subject_id:string; assessment_type:string; title:string; max_score:number }
+export type ReportMark = { assessment_id:string; student_id:string; score:number }
+export type ReportSubjectRow = {
+  subject_id:string
+  beginning_of_term:number|null
+  midterm:number|null
+  end_of_term:number|null
+}
+export type ExamColumnSummary = { total:number; average:number|null; entered:number; expected:number }
+
+export function examColumn(type:string,title=''):'beginning_of_term'|'midterm'|'end_of_term'|null {
+  const value=(type+' '+title).toLowerCase().replaceAll('-','_').replaceAll(' ','_')
+  if(value.includes('beginning_of_term')||value.includes('beginning'))return 'beginning_of_term'
+  if(value.includes('midterm')||value.includes('mid_term')||value.includes('mid_term'))return 'midterm'
+  if(value.includes('end_of_term')||value.includes('end_term'))return 'end_of_term'
+  return null
+}
+
+export function buildTermReportRows(
+  subjectIds:string[],
+  assessments:ReportAssessment[],
+  marks:ReportMark[],
+  studentId:string
+):ReportSubjectRow[] {
+  const bySubject=new Map<string,ReportSubjectRow>()
+  for(const subjectId of subjectIds) {
+    const row:ReportSubjectRow={subject_id:subjectId,beginning_of_term:null,midterm:null,end_of_term:null}
+    for(const assessment of assessments.filter(item=>item.subject_id===subjectId)) {
+      const column=examColumn(assessment.assessment_type,assessment.title)
+      if(!column)continue
+      const mark=marks.find(item=>item.assessment_id===assessment.id&&item.student_id===studentId)
+      if(mark)row[column]=Number(mark.score)
+    }
+    bySubject.set(subjectId,row)
+  }
+  return subjectIds.map(id=>bySubject.get(id)!)
+}
+
+export function summarizeExamColumns(rows:ReportSubjectRow[]):Record<'beginning_of_term'|'midterm'|'end_of_term',ExamColumnSummary> {
+  const keys=['beginning_of_term','midterm','end_of_term'] as const
+  return Object.fromEntries(keys.map(key=>{
+    const values=rows.map(row=>row[key]).filter((value):value is number=>value!==null&&Number.isFinite(value))
+    const total=values.reduce((sum,value)=>sum+value,0)
+    return [key,{total,average:values.length?total/values.length:null,entered:values.length,expected:rows.length}]
+  })) as Record<typeof keys[number],ExamColumnSummary>
+}
+
+export function overallTermAverage(rows:ReportSubjectRow[]):number|null {
+  if(!rows.length)return null
+  const summary=summarizeExamColumns(rows)
+  const columns=[summary.beginning_of_term,summary.midterm,summary.end_of_term]
+  if(columns.some(column=>column.entered!==rows.length||column.average===null))return null
+  return columns.reduce((sum,column)=>sum+(column.average||0),0)/3
+}
+
+export function rankWithinCohort(
+  studentId:string,
+  scores:Array<{student_id:string;average:number|null}>
+):{position:number;population:number}|null {
+  if(!scores.length||scores.some(item=>item.average===null||!Number.isFinite(item.average)))return null
+  const current=scores.find(item=>item.student_id===studentId)
+  if(!current||current.average===null)return null
+  return {position:1+scores.filter(item=>(item.average as number)>current.average!).length,population:scores.length}
+}
+
+export function ordinal(position:number):string {
+  const mod100=position%100
+  if(mod100>=11&&mod100<=13)return position+'th'
+  const suffix=position%10===1?'st':position%10===2?'nd':position%10===3?'rd':'th'
+  return position+suffix
+}

@@ -27,9 +27,10 @@ async function readPeople(schoolId:string,personIds:string[]) {
 }
 
 export async function loadAcademicWorkflowData(schoolId:string){
- const [classes,streams,years,terms,students,staff,offerings,assignments,settings,school,levels]=await Promise.all([
+ const [classes,streams,streamSettings,years,terms,students,staff,offerings,assignments,settings,school,levels]=await Promise.all([
   supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('name'),
-  supabase.from('streams').select('id,class_id,name').eq('school_id',schoolId).order('name'),
+  supabase.from('streams').select('id,class_id,name,academic_year_id,active,sort_order').order('sort_order').eq('school_id',schoolId).order('name'),
+  supabase.from('school_class_stream_settings').select('class_id,academic_year_id,stream_count,stream_names').eq('school_id',schoolId),
   supabase.from('academic_years').select('id,name,starts_on,ends_on').eq('school_id',schoolId).order('starts_on',{ascending:false}),
   supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on').eq('school_id',schoolId).order('number'),
   readPaged<any>((from,to)=>supabase.from('students').select('id,person_id,admission_no,passport_photo_path')
@@ -41,7 +42,7 @@ export async function loadAcademicWorkflowData(schoolId:string){
   supabase.from('schools').select('name,contact_phone,contact_email,address,district').eq('id',schoolId).maybeSingle(),
   supabase.from('levels').select('code,name,next_level_code,is_cycle_final,cycle_code').order('ordinal')
  ])
- for(const result of [classes,streams,years,terms,staff,offerings,assignments,settings,school,levels])if(result.error)throw result.error
+ for(const result of [classes,streams,streamSettings,years,terms,staff,offerings,assignments,settings,school,levels])if(result.error)throw result.error
 
  const studentRows=(students||[]) as any[]
  const people=await readPeople(schoolId,studentRows.map(x=>x.person_id))
@@ -62,7 +63,7 @@ export async function loadAcademicWorkflowData(schoolId:string){
   branding=result.data
  }
  return {
-  classes:classes.data||[],streams:streams.data||[],years:years.data||[],terms:terms.data||[],
+  classes:classes.data||[],streams:streams.data||[],streamSettings:streamSettings.data||[],years:years.data||[],terms:terms.data||[],
   students:learners,staff:staff.data||[],subjects,assignments:assignments.data||[],
   settings:settings.data||null,school:school.data||null,branding,
   levels:levels.data||[]
@@ -93,7 +94,7 @@ export async function loadAcademicPeriodData(schoolId:string,yearId:string,termI
     .eq('school_id',schoolId).eq('academic_year_id',yearId)
     .order('day_of_week').order('starts_at').range(from,to)),
   readPaged<any>((from,to)=>supabase.from('school_term_reports')
-    .select('id,student_id,stream_id,term_id,report_number,qr_token,status,class_teacher_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,results_snapshot,overall_percentage,overall_grade,published_at,learner_snapshot,school_snapshot,attendance_snapshot,competency_snapshot')
+    .select('id,student_id,stream_id,term_id,report_number,qr_token,status,class_teacher_remarks,director_of_studies_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,next_term_fees_note,stream_position,stream_population,class_position,class_population,exam_column_totals,results_snapshot,overall_percentage,overall_grade,published_at,learner_snapshot,school_snapshot,attendance_snapshot,competency_snapshot')
     .eq('school_id',schoolId).eq('academic_year_id',yearId).order('created_at',{ascending:false}).range(from,to)),
   term?readPaged<any>((from,to)=>supabase.from('student_attendance_records')
     .select('id,student_id,attendance_date,session_type,status,remarks,is_demo_data')
@@ -120,6 +121,24 @@ export async function loadAcademicAssessmentMarks(schoolId:string,assessmentId:s
  return readPaged<any>((from,to)=>supabase.from('school_assessment_marks')
   .select('id,assessment_id,student_id,score,remarks').eq('school_id',schoolId)
   .eq('assessment_id',assessmentId).order('id').range(from,to))
+}
+
+
+export async function loadLearnerAnnualAssessmentData(schoolId:string,yearId:string,classId:string,studentId:string){
+ const [terms,assessments]=await Promise.all([
+  supabase.from('terms').select('id,number').eq('school_id',schoolId).eq('academic_year_id',yearId).order('number'),
+  supabase.from('school_assessments')
+   .select('id,class_id,subject_id,academic_year_id,term_id,title,assessment_type,max_score,weight,status')
+   .eq('school_id',schoolId).eq('academic_year_id',yearId).eq('class_id',classId)
+   .order('term_id').order('subject_id')
+ ])
+ if(terms.error)throw terms.error
+ if(assessments.error)throw assessments.error
+ const ids=(assessments.data||[]).map((item:any)=>item.id)
+ const marks=ids.length?await supabase.from('school_assessment_marks').select('id,assessment_id,student_id,score,remarks')
+  .eq('school_id',schoolId).eq('student_id',studentId).in('assessment_id',ids):{data:[],error:null}
+ if(marks.error)throw marks.error
+ return {terms:terms.data||[],assessments:assessments.data||[],marks:marks.data||[]}
 }
 
 export async function getAcademicWorkflowUserId(){

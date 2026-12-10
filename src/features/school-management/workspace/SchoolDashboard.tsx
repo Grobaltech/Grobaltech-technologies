@@ -294,7 +294,7 @@ export default function SchoolDashboard({ portalType }: { portalType?: SchoolPor
         {section==='student-profiles'&&<StudentProfiles schoolId={schoolId} primaryColor={brand.primary_color} canUpload={platformAdminMode||['owner','admin','school_director','headteacher','registrar'].includes(selectedRole||'')}/>}
         {['staff','academics','finance'].includes(section)&&<SchoolOperations section={section as 'staff'|'academics'|'finance'} schoolId={schoolId} primaryColor={brand.primary_color} canManageTerms={platformAdminMode||['owner','admin','school_director'].includes(selectedRole||'')}/>} 
         {section==='subject-policy'&&<SchoolSubjectPolicy schoolId={schoolId} primaryColor={brand.primary_color} canManage={platformAdminMode||roles.some(role=>['owner','admin','school_director','headteacher'].includes(role))}/>}
-        {(section==='timetable'||section==='examinations')&&<SchoolAcademicWorkflow section={section} schoolId={schoolId} primaryColor={brand.primary_color}/>}
+        {(section==='timetable'||section==='examinations')&&<SchoolAcademicWorkflow section={section} schoolId={schoolId} primaryColor={brand.primary_color} role={selectedRole||'owner'}/>}
          {(section==='registers'||section==='prefects')&&<SchoolRegisters section={section} schoolId={schoolId} primaryColor={brand.primary_color}/>}
         {section==='attendance'&&<SchoolAttendance schoolId={schoolId} primaryColor={brand.primary_color}/>}
         {section==='library'&&<SchoolLibrary schoolId={schoolId} primaryColor={brand.primary_color}/>}

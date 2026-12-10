@@ -20,8 +20,12 @@ export async function insertSchoolAssessment(schoolId: string, exam: SchoolAsses
     throw new Error('Choose the school, class, subject, academic year and term.')
   }
   if (!title) throw new Error('Enter an assessment title.')
-  if (!Number.isFinite(maxScore) || maxScore <= 0) throw new Error('Maximum mark must be greater than zero.')
-  if (!Number.isFinite(weight) || weight <= 0) throw new Error('Assessment weight must be greater than zero.')
+  if (!['beginning_of_term','midterm','end_of_term'].includes(exam.assessment_type)) throw new Error('Choose beginning-of-term, midterm or end-of-term examination.')
+  if (maxScore !== 100) throw new Error('School term examinations must be marked out of 100.')
+  if (!Number.isFinite(weight) || weight !== 100) throw new Error('Each term examination uses a 100% weight.')
+  const duplicate = await supabase.from('school_assessments').select('id').eq('school_id',schoolId).eq('class_id',exam.class_id).eq('subject_id',exam.subject_id).eq('academic_year_id',exam.academic_year_id).eq('term_id',exam.term_id).eq('assessment_type',exam.assessment_type).limit(1)
+  if (duplicate.error) throw duplicate.error
+  if (duplicate.data?.length) throw new Error('This examination has already been created for the selected subject, class and term.')
   const auth = await supabase.auth.getUser()
   if (auth.error) throw auth.error
   const { error } = await supabase.from('school_assessments').insert({
@@ -89,13 +93,46 @@ export async function saveSchoolAssessmentMarks(input: {
   }
 }
 
+async function transitionSchoolAssessment(schoolId:string,assessmentId:string,status:string) {
+  if(!schoolId||!assessmentId)throw new Error('Select an examination.')
+  const {error}=await supabase.from('school_assessments')
+    .update({status})
+    .eq('id',assessmentId)
+    .eq('school_id',schoolId)
+  if(error)throw error
+}
+
+export async function submitSchoolAssessment(schoolId:string,assessmentId:string) {
+  const assessment=await supabase.from('school_assessments')
+    .select('id,class_id,academic_year_id,term_id')
+    .eq('school_id',schoolId).eq('id',assessmentId).single()
+  if(assessment.error)throw assessment.error
+  const [enrolments,marks]=await Promise.all([
+    supabase.from('school_student_enrolments').select('student_id')
+      .eq('school_id',schoolId).eq('class_id',assessment.data.class_id)
+      .eq('academic_year_id',assessment.data.academic_year_id).eq('term_id',assessment.data.term_id).eq('status','active'),
+    supabase.from('school_assessment_marks').select('student_id')
+      .eq('school_id',schoolId).eq('assessment_id',assessmentId)
+  ])
+  if(enrolments.error)throw enrolments.error
+  if(marks.error)throw marks.error
+  const entered=new Set((marks.data||[]).map(row=>row.student_id))
+  const missing=(enrolments.data||[]).filter(row=>!entered.has(row.student_id))
+  if(missing.length)throw new Error('Cannot submit yet. '+missing.length+' learner mark(s) are still missing.')
+  if(!enrolments.data?.length)throw new Error('There are no active learners enrolled in this examination class and term.')
+  await transitionSchoolAssessment(schoolId,assessmentId,'submitted')
+}
+export async function reviewSchoolAssessment(schoolId:string,assessmentId:string) {
+  await transitionSchoolAssessment(schoolId,assessmentId,'dos_reviewed')
+}
+export async function approveSchoolAssessment(schoolId:string,assessmentId:string) {
+  await transitionSchoolAssessment(schoolId,assessmentId,'approved')
+}
+export async function returnSchoolAssessmentForCorrection(schoolId:string,assessmentId:string) {
+  await transitionSchoolAssessment(schoolId,assessmentId,'marked')
+}
 export async function publishSchoolAssessment(schoolId: string, assessmentId: string) {
-  if (!schoolId || !assessmentId) throw new Error('Select an assessment to publish.')
-  const { error } = await supabase.from('school_assessments')
-    .update({ status: 'published' })
-    .eq('id', assessmentId)
-    .eq('school_id', schoolId)
-  if (error) throw error
+  await transitionSchoolAssessment(schoolId,assessmentId,'published')
 }
 
 export async function saveAcademicTermReport(payload: Record<string, any>) {
@@ -104,7 +141,7 @@ export async function saveAcademicTermReport(payload: Record<string, any>) {
   }
   const result = await supabase.from('school_term_reports')
     .upsert(payload, { onConflict: 'school_id,student_id,term_id' })
-    .select('id,student_id,term_id,report_number,qr_token,status,class_teacher_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,results_snapshot,overall_percentage,overall_grade,published_at,learner_snapshot,school_snapshot,attendance_snapshot,competency_snapshot')
+    .select('id,student_id,term_id,report_number,qr_token,status,class_teacher_remarks,director_of_studies_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,next_term_fees_note,stream_position,stream_population,class_position,class_population,exam_column_totals,results_snapshot,overall_percentage,overall_grade,published_at,learner_snapshot,school_snapshot,attendance_snapshot,competency_snapshot')
     .single()
   if (result.error) throw result.error
   return result.data

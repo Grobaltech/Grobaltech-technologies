@@ -12,7 +12,7 @@ const CODE39:Record<string,string>={
  '*':'nwnnwnwnn'
 }
 export default function Code39Barcode({value,className}:Props){
- const serial=value.toUpperCase().replace(/[^0-9A-Z. $/+%-]/g,'')
+ const serial=value.toUpperCase().replace(/[^0-9A-Z. $\/ +%-]/g,'')
  const encoded='*'+(serial||'REPORT')+'*'
  let cursor=8
  const bars:Array<{x:number;width:number}>=[]

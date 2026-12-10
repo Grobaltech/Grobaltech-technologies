@@ -646,9 +646,9 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
    </>}
    {financeTab==='expenses'&&<>
     <div className="grid gap-4 sm:grid-cols-3">
-     <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Recorded expenses</p><p className="mt-2 text-2xl font-black">{expenses.length}</p></div>
-     <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Total by currency</p><div className="mt-2 flex flex-wrap gap-2">{Object.entries(expenses.reduce<Record<string,number>>((totals,item)=>{totals[item.currency_code]=(totals[item.currency_code]||0)+Number(item.amount);return totals},{})).map(([currency,total])=><span key={currency} className="text-lg font-black">{money(total,currency)}</span>)}</div></div>
-     <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Recurring expenses</p><p className="mt-2 text-2xl font-black">{expenses.filter(item=>item.is_recurring).length}</p></div>
+     <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Expenses on this page</p><p className="mt-2 text-2xl font-black">{expenses.length}</p></div>
+     <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Recent expenses by currency</p><div className="mt-2 flex flex-wrap gap-2">{Object.entries(expenses.reduce<Record<string,number>>((totals,item)=>{totals[item.currency_code]=(totals[item.currency_code]||0)+Number(item.amount);return totals},{})).map(([currency,total])=><span key={currency} className="text-lg font-black">{money(total,currency)}</span>)}</div></div>
+     <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Recurring expenses on this page</p><p className="mt-2 text-2xl font-black">{expenses.filter(item=>item.is_recurring).length}</p></div>
     </div>
     <Panel title="Record an expense" detail="Record feeding, transport, utilities and other operating costs. Salary payments made through payroll are added automatically, so do not enter them twice.">
      <form onSubmit={recordExpense} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

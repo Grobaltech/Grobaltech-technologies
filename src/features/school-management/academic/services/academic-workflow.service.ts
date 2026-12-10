@@ -127,10 +127,10 @@ export async function loadAcademicAssessmentMarks(schoolId:string,assessmentId:s
 export async function loadLearnerAnnualAssessmentData(schoolId:string,yearId:string,classId:string,studentId:string){
  const [terms,assessments]=await Promise.all([
   supabase.from('terms').select('id,number').eq('school_id',schoolId).eq('academic_year_id',yearId).order('number'),
-  readPaged<any>((from,to)=>supabase.from('school_assessments')
+  supabase.from('school_assessments')
    .select('id,class_id,subject_id,academic_year_id,term_id,title,assessment_type,max_score,weight,status')
    .eq('school_id',schoolId).eq('academic_year_id',yearId).eq('class_id',classId)
-   .order('term_id').order('subject_id').range(from,to))
+   .order('term_id').order('subject_id')
  ])
  if(terms.error)throw terms.error
  if(assessments.error)throw assessments.error

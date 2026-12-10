@@ -39,6 +39,118 @@ alter table public.school_term_reports
   add column if not exists exam_column_totals jsonb not null default '{}'::jsonb;
 
 
+-- Restrict assessment and mark reads to the assigned class/subject, except for academic leaders.
+drop policy if exists "school members read marks" on public.school_assessment_marks;
+create policy "school members read marks"
+  on public.school_assessment_marks for select to authenticated
+  using (
+    private.has_school_role(school_id,array[
+      'owner'::member_role,'admin'::member_role,'school_director'::member_role,
+      'headteacher'::member_role,'deputy_headteacher'::member_role,
+      'director_of_studies'::member_role,'assistant_director_of_studies'::member_role,'registrar'::member_role
+    ])
+    or exists(
+      select 1 from public.school_assessments a
+      join public.school_teacher_assignments ta
+        on ta.school_id=a.school_id and ta.class_id=a.class_id and ta.academic_year_id=a.academic_year_id
+      where a.id=school_assessment_marks.assessment_id and a.school_id=school_assessment_marks.school_id
+        and ta.teacher_user_id=(select auth.uid()) and ta.active=true
+        and private.has_school_role(school_id,array['class_teacher'::member_role])
+        and ta.is_class_teacher=true
+    )
+    or exists(
+      select 1 from public.school_assessments a
+      join public.school_teacher_assignments ta
+        on ta.school_id=a.school_id and ta.class_id=a.class_id and ta.subject_id=a.subject_id and ta.academic_year_id=a.academic_year_id
+      where a.id=school_assessment_marks.assessment_id and a.school_id=school_assessment_marks.school_id
+        and ta.teacher_user_id=(select auth.uid()) and ta.active=true
+        and private.has_school_role(school_id,array['subject_teacher'::member_role,'teacher'::member_role,'general_teacher'::member_role])
+    )
+  );
+
+drop policy if exists "school members read assessments" on public.school_assessments;
+create policy "school members read assessments"
+  on public.school_assessments for select to authenticated
+  using (
+    private.has_school_role(school_id,array[
+      'owner'::member_role,'admin'::member_role,'school_director'::member_role,
+      'headteacher'::member_role,'deputy_headteacher'::member_role,
+      'director_of_studies'::member_role,'assistant_director_of_studies'::member_role,'registrar'::member_role
+    ])
+    or exists(
+      select 1 from public.school_teacher_assignments ta
+      where ta.school_id=school_assessments.school_id
+        and ta.class_id=school_assessments.class_id
+        and ta.academic_year_id=school_assessments.academic_year_id
+        and ta.teacher_user_id=(select auth.uid()) and ta.active=true
+        and private.has_school_role(school_id,array['class_teacher'::member_role])
+        and ta.is_class_teacher=true
+    )
+    or exists(
+      select 1 from public.school_teacher_assignments ta
+      where ta.school_id=school_assessments.school_id
+        and ta.class_id=school_assessments.class_id
+        and ta.subject_id=school_assessments.subject_id
+        and ta.academic_year_id=school_assessments.academic_year_id
+        and ta.teacher_user_id=(select auth.uid()) and ta.active=true
+        and private.has_school_role(school_id,array['subject_teacher'::member_role,'teacher'::member_role,'general_teacher'::member_role])
+    )
+  );
+
+drop policy if exists "school staff read assessment mark history" on public.school_assessment_mark_history;
+create policy "school staff read assessment mark history"
+  on public.school_assessment_mark_history for select to authenticated
+  using (
+    private.has_school_role(school_id,array[
+      'owner'::member_role,'admin'::member_role,'school_director'::member_role,
+      'headteacher'::member_role,'deputy_headteacher'::member_role,
+      'director_of_studies'::member_role,'assistant_director_of_studies'::member_role,'registrar'::member_role
+    ])
+    or exists(
+      select 1 from public.school_assessments a
+      join public.school_teacher_assignments ta
+        on ta.school_id=a.school_id and ta.class_id=a.class_id and ta.academic_year_id=a.academic_year_id
+      where a.id=school_assessment_mark_history.assessment_id and a.school_id=school_assessment_mark_history.school_id
+        and ta.teacher_user_id=(select auth.uid()) and ta.active=true
+        and private.has_school_role(school_id,array['class_teacher'::member_role]) and ta.is_class_teacher=true
+    )
+    or exists(
+      select 1 from public.school_assessments a
+      join public.school_teacher_assignments ta
+        on ta.school_id=a.school_id and ta.class_id=a.class_id and ta.subject_id=a.subject_id and ta.academic_year_id=a.academic_year_id
+      where a.id=school_assessment_mark_history.assessment_id and a.school_id=school_assessment_mark_history.school_id
+        and ta.teacher_user_id=(select auth.uid()) and ta.active=true
+        and private.has_school_role(school_id,array['subject_teacher'::member_role,'teacher'::member_role,'general_teacher'::member_role])
+    )
+  );
+
+drop policy if exists "school staff read assessment workflow events" on public.school_assessment_workflow_events;
+create policy "school staff read assessment workflow events"
+  on public.school_assessment_workflow_events for select to authenticated
+  using (
+    private.has_school_role(school_id,array[
+      'owner'::member_role,'admin'::member_role,'school_director'::member_role,
+      'headteacher'::member_role,'deputy_headteacher'::member_role,
+      'director_of_studies'::member_role,'assistant_director_of_studies'::member_role,'registrar'::member_role
+    ])
+    or exists(
+      select 1 from public.school_assessments a
+      join public.school_teacher_assignments ta
+        on ta.school_id=a.school_id and ta.class_id=a.class_id and ta.academic_year_id=a.academic_year_id
+      where a.id=school_assessment_workflow_events.assessment_id and a.school_id=school_assessment_workflow_events.school_id
+        and ta.teacher_user_id=(select auth.uid()) and ta.active=true
+        and private.has_school_role(school_id,array['class_teacher'::member_role]) and ta.is_class_teacher=true
+    )
+    or exists(
+      select 1 from public.school_assessments a
+      join public.school_teacher_assignments ta
+        on ta.school_id=a.school_id and ta.class_id=a.class_id and ta.subject_id=a.subject_id and ta.academic_year_id=a.academic_year_id
+      where a.id=school_assessment_workflow_events.assessment_id and a.school_id=school_assessment_workflow_events.school_id
+        and ta.teacher_user_id=(select auth.uid()) and ta.active=true
+        and private.has_school_role(school_id,array['subject_teacher'::member_role,'teacher'::member_role,'general_teacher'::member_role])
+    )
+  );
+
 -- Permanent annual promotion decisions linked to the learner's year-by-year enrolment history.
 create table if not exists public.school_learner_promotion_decisions (
   id uuid primary key default gen_random_uuid(),

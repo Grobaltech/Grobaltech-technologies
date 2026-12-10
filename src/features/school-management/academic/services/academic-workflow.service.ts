@@ -117,6 +117,13 @@ export async function loadAcademicPeriodData(schoolId:string,yearId:string,termI
  return {enrolments,assessments,marks,lessons,reports,attendance,competencies}
 }
 
+export async function loadAcademicAssessmentEnrolments(schoolId:string,classId:string,yearId:string,termId:string){
+ return readPaged<any>((from,to)=>supabase.from('school_student_enrolments')
+  .select('id,student_id,class_id,stream_id,academic_year_id,term_id,status')
+  .eq('school_id',schoolId).eq('class_id',classId).eq('academic_year_id',yearId)
+  .eq('term_id',termId).eq('status','active').order('student_id').range(from,to))
+}
+
 export async function loadAcademicAssessmentMarks(schoolId:string,assessmentId:string){
  return readPaged<any>((from,to)=>supabase.from('school_assessment_marks')
   .select('id,assessment_id,student_id,score,remarks').eq('school_id',schoolId)

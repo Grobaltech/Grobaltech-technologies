@@ -141,7 +141,7 @@ export async function saveAcademicTermReport(payload: Record<string, any>) {
   }
   const result = await supabase.from('school_term_reports')
     .upsert(payload, { onConflict: 'school_id,student_id,term_id' })
-    .select('id,student_id,term_id,report_number,qr_token,status,class_teacher_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,results_snapshot,overall_percentage,overall_grade,published_at,learner_snapshot,school_snapshot,attendance_snapshot,competency_snapshot')
+    .select('id,student_id,term_id,report_number,qr_token,status,class_teacher_remarks,director_of_studies_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,next_term_fees_note,stream_position,stream_population,class_position,class_population,exam_column_totals,results_snapshot,overall_percentage,overall_grade,published_at,learner_snapshot,school_snapshot,attendance_snapshot,competency_snapshot')
     .single()
   if (result.error) throw result.error
   return result.data

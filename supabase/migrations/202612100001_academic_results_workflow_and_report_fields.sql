@@ -49,7 +49,7 @@ create table if not exists public.school_learner_promotion_decisions (
   from_class_id uuid not null,
   to_class_id uuid,
   from_term_id uuid not null,
-  decision text not null check (decision in ('promoted','completed','pending_school_decision')),
+  decision text not null check (decision in ('promoted','completed','pending_school_decision','pending_setup')),
   annual_average numeric(5,2),
   calculation_method text not null,
   passmark numeric(5,2) not null,
@@ -61,9 +61,9 @@ create table if not exists public.school_learner_promotion_decisions (
   unique (school_id,student_id,from_academic_year_id),
   foreign key (student_id,school_id) references public.students(id,school_id) on delete cascade,
   foreign key (from_academic_year_id,school_id) references public.academic_years(id,school_id) on delete cascade,
-  foreign key (to_academic_year_id,school_id) references public.academic_years(id,school_id) on delete set null,
+  foreign key (to_academic_year_id,school_id) references public.academic_years(id,school_id),
   foreign key (from_class_id,school_id) references public.classes(id,school_id) on delete cascade,
-  foreign key (to_class_id,school_id) references public.classes(id,school_id) on delete set null,
+  foreign key (to_class_id,school_id) references public.classes(id,school_id),
   foreign key (from_term_id,school_id) references public.terms(id,school_id) on delete cascade
 );
 create index if not exists school_learner_promotion_history_idx

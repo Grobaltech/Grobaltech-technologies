@@ -154,6 +154,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   return()=>{live=false}
  },[schoolId,assessmentId,reportTerm])
 
+ const streamsForClassYear=(classId:string,yearId:string)=>{const rows=streams.filter(stream=>stream.class_id===classId&&stream.active!==false);const yearRows=rows.filter(stream=>stream.academic_year_id===yearId);return yearRows.length?yearRows:rows.filter(stream=>!stream.academic_year_id)}
  const learnerName=(id:string)=>{const s=students.find(x=>x.id===id);return s?.person?[s.person.first_name,s.person.other_names,s.person.last_name].filter(Boolean).join(' '):'Learner'}
  const className=(id:string)=>classes.find(x=>x.id===id)?.name||'Class'
  const subjectsForClass=(id:string)=>{const level=classes.find(x=>x.id===id)?.level_code||'';const codes=level==='P1'||level==='P2'||level==='P3'?primarySubjectPolicy.p1_p3:level==='P4'||level==='P5'||level==='P6'||level==='P7'?primarySubjectPolicy.p4_p7:null;return codes?subjects.filter(x=>codes.includes(x.code)).sort((a,b)=>codes.indexOf(a.code)-codes.indexOf(b.code)):subjects}
@@ -239,7 +240,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   const promotionRecommendation=finalTerm?(reportMissingMarks.length||promotionAverage===null?(annualPromotionLoading?'Calculating annual result…':'Awaiting complete marks'):currentLevel?.is_cycle_final?'Completed final level':promotionRulePass?'Meets the school passmark — eligible for promotion':belowPassmarkText):''
  const displaySchool=reportExisting?.status==='published'?(reportExisting.school_snapshot||{}):null
  const yearTerms=terms.filter(x=>x.academic_year_id===reportYear).sort((a,b)=>a.number-b.number)
- const reportStreams=streams.filter(x=>x.class_id===reportClass)
+ const reportStreams=streamsForClassYear(reportClass,reportYear)
  const reportCohort=enrolments.filter(x=>x.class_id===reportClass&&x.stream_id===reportStream&&x.academic_year_id===reportYear&&x.term_id===reportTerm)
  const cohortAssessments=assessments.filter(x=>x.class_id===reportClass&&x.term_id===reportTerm)
  const classCohort=enrolments.filter(x=>x.class_id===reportClass&&x.academic_year_id===reportYear&&x.term_id===reportTerm)
@@ -252,6 +253,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const displayClassPosition=reportExisting?.status==='published'&&reportExisting.class_position&&reportExisting.class_population?{position:reportExisting.class_position,population:reportExisting.class_population}:classPosition
  const nextTerm=activeTerm?terms.filter(x=>x.starts_on>activeTerm.ends_on).sort((a,b)=>a.starts_on.localeCompare(b.starts_on))[0]:undefined
  useEffect(()=>{if(!reportYear&&years.length)setReportYear(years[0].id);if(!reportClass&&classes.length)setReportClass(classes[0].id)},[reportYear,reportClass,years,classes])
+ useEffect(()=>{if(!streamConfig.class_id||!streamConfig.academic_year_id)return;const saved=streamSettings.find(item=>item.class_id===streamConfig.class_id&&item.academic_year_id===streamConfig.academic_year_id);if(saved)setStreamConfig(current=>({...current,stream_count:saved.stream_count,stream_names:[...saved.stream_names]}));else setStreamConfig(current=>({...current,stream_count:3,stream_names:[...DEFAULT_STREAM_NAMES.slice(0,3)]}))},[streamSettings,streamConfig.class_id,streamConfig.academic_year_id])
  useEffect(()=>{const available=streams.filter(x=>x.class_id===reportClass);if(!available.some(x=>x.id===reportStream))setReportStream(available[0]?.id||'')},[reportClass,reportStream,streams])
  useEffect(()=>{if(reportStudent&&!reportCohort.some(x=>x.student_id===reportStudent))setReportStudent('')},[reportStudent,reportCohort])
  useEffect(()=>{const available=terms.filter(x=>x.academic_year_id===reportYear).sort((a,b)=>a.number-b.number);if(available.length&&!available.some(x=>x.id===reportTerm))setReportTerm(available[0].id)},[reportYear,reportTerm,terms])
@@ -373,6 +375,19 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   setNotice('Headteacher-approved report card published and locked.')
  }
  async function perform(event:FormEvent,fn:()=>Promise<void>){event.preventDefault();setSaving(true);setError('');setNotice('');try{await fn()}catch(e){setError(e instanceof Error?e.message:'Unable to save record.')}finally{setSaving(false)}}
+ async function saveStreamConfiguration(){
+  const names=streamConfig.stream_names.slice(0,streamConfig.stream_count)
+  await saveClassStreams(schoolId,streamConfig.class_id,streamConfig.academic_year_id,names)
+  setNotice('Saved '+names.length+' streams for '+className(streamConfig.class_id)+' in '+yearName(streamConfig.academic_year_id)+'.')
+  setStreamAllocationResult([])
+  await load()
+ }
+ async function autoBalanceStreams(){
+  const counts=await autoAllocateClassStreams(schoolId,streamConfig.class_id,streamConfig.academic_year_id)
+  setStreamAllocationResult(counts)
+  setNotice('Learners have been distributed as evenly as possible across the configured streams. Previous academic years were not changed.')
+  await load()
+ }
  async function enrolLearner(){
   if(!enrol.stream_id)throw new Error('Choose a stream for this class.')
   await saveAcademicEnrolment(schoolId,enrol);setNotice('Learner enrolled in the selected class and term.');await load()

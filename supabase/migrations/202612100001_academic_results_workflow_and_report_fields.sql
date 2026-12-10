@@ -39,6 +39,55 @@ alter table public.school_term_reports
   add column if not exists exam_column_totals jsonb not null default '{}'::jsonb;
 
 
+-- Permanent annual promotion decisions linked to the learner's year-by-year enrolment history.
+create table if not exists public.school_learner_promotion_decisions (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.schools(id) on delete cascade,
+  student_id uuid not null,
+  from_academic_year_id uuid not null,
+  to_academic_year_id uuid,
+  from_class_id uuid not null,
+  to_class_id uuid,
+  from_term_id uuid not null,
+  decision text not null check (decision in ('promoted','completed','pending_school_decision')),
+  annual_average numeric(5,2),
+  calculation_method text not null,
+  passmark numeric(5,2) not null,
+  decision_note text,
+  created_by uuid references auth.users(id),
+  approved_by uuid references auth.users(id),
+  approved_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique (school_id,student_id,from_academic_year_id),
+  foreign key (student_id,school_id) references public.students(id,school_id) on delete cascade,
+  foreign key (from_academic_year_id,school_id) references public.academic_years(id,school_id) on delete cascade,
+  foreign key (to_academic_year_id,school_id) references public.academic_years(id,school_id) on delete set null,
+  foreign key (from_class_id,school_id) references public.classes(id,school_id) on delete cascade,
+  foreign key (to_class_id,school_id) references public.classes(id,school_id) on delete set null,
+  foreign key (from_term_id,school_id) references public.terms(id,school_id) on delete cascade
+);
+create index if not exists school_learner_promotion_history_idx
+  on public.school_learner_promotion_decisions(school_id,student_id,created_at desc);
+alter table public.school_learner_promotion_decisions enable row level security;
+drop policy if exists "school staff read learner promotion decisions" on public.school_learner_promotion_decisions;
+create policy "school staff read learner promotion decisions"
+  on public.school_learner_promotion_decisions for select to authenticated
+  using (private.has_school_role(school_id,array[
+    'owner'::member_role,'admin'::member_role,'school_director'::member_role,
+    'headteacher'::member_role,'deputy_headteacher'::member_role,
+    'director_of_studies'::member_role,'assistant_director_of_studies'::member_role,
+    'registrar'::member_role,'class_teacher'::member_role,'subject_teacher'::member_role,'teacher'::member_role,'general_teacher'::member_role
+  ]) or private.is_platform_admin());
+drop policy if exists "headteachers record learner promotion decisions" on public.school_learner_promotion_decisions;
+create policy "headteachers record learner promotion decisions"
+  on public.school_learner_promotion_decisions for all to authenticated
+  using (private.has_school_role(school_id,array[
+    'owner'::member_role,'admin'::member_role,'school_director'::member_role,'headteacher'::member_role
+  ]) or private.is_platform_admin())
+  with check (private.has_school_role(school_id,array[
+    'owner'::member_role,'admin'::member_role,'school_director'::member_role,'headteacher'::member_role
+  ]) or private.is_platform_admin());
+
 -- Year-specific streams preserve historic stream labels and placements.
 alter table public.streams
   add column if not exists academic_year_id uuid,

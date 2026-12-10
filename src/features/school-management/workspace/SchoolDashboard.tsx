@@ -93,6 +93,15 @@ const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; role
   { id:'settings', label:'School settings', icon:Settings2, roles:leadership },
 ]
 
+const navGroups: { id:string; label:string; items:Section[] }[] = [
+  { id:'dashboard', label:'Dashboard', items:['overview'] },
+  { id:'people', label:'People & administration', items:['students','student-profiles','staff','users'] },
+  { id:'learning', label:'Teaching & learning', items:['academics','subject-policy','timetable','examinations','registers','attendance','prefects'] },
+  { id:'services', label:'School services', items:['library','boarding','transport','inventory','finance'] },
+  { id:'insights', label:'Communication & insights', items:['communications','reports','ai'] },
+  { id:'website', label:'Website & settings', items:['themes','website','brand','settings'] },
+]
+
 export type SchoolPortalType = 'administrators' | 'teachers' | 'non-teaching'
 
 const portalRoleGroups: Record<SchoolPortalType, string[]> = {
@@ -132,6 +141,7 @@ export default function SchoolDashboard({ portalType }: { portalType?: SchoolPor
     if(item.id==='transport'&&!operationalModules.transportEnabled)return false
     return true
   })
+  const visibleNavGroups = navGroups.map(group => ({ ...group, items: visibleNav.filter(item => group.items.includes(item.id)) })).filter(group => group.items.length > 0)
   const themeStyle = { '--school-primary':brand.primary_color, '--school-secondary':brand.secondary_color, '--school-accent':brand.accent_color, fontFamily:brand.font_family } as CSSProperties
 
   const loadSchoolData = useCallback(async (id: string) => {
@@ -245,16 +255,16 @@ export default function SchoolDashboard({ portalType }: { portalType?: SchoolPor
 
   const panelClass='rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6'
   const headingClass='text-lg font-extrabold tracking-tight text-slate-900'
-  const navButton=(item:typeof navItems[number])=>{const Icon=item.icon;return <button key={item.id} onClick={()=>{setMobileMenu(false);if(item.id==='users'){navigate('/schools/users?schoolId='+encodeURIComponent(schoolId));return}setSection(item.id);setNotice('');setError('')}} className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left text-sm font-semibold transition ${section===item.id?'bg-[var(--school-primary)] text-white shadow-lg shadow-blue-950/10':'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`}><Icon size={18}/>{item.label}{section===item.id&&<ChevronRight className="ml-auto" size={16}/>}</button>}
+  const navButton=(item:typeof navItems[number])=>{const Icon=item.icon;return <button key={item.id} onClick={()=>{setMobileMenu(false);if(item.id==='users'){navigate('/schools/users?schoolId='+encodeURIComponent(schoolId));return}setSection(item.id);setNotice('');setError('')}} className={`flex w-full items-center gap-3 rounded-r-full border-l-[3px] px-3 py-2 text-left text-sm font-medium transition ${section===item.id?'border-[var(--school-primary)] bg-white text-[var(--school-primary)]':'border-transparent text-slate-600 hover:border-slate-300 hover:bg-white/70 hover:text-slate-900'}`}><Icon size={18}/>{item.label}{section===item.id&&<ChevronRight className="ml-auto" size={16}/>}</button>}
   return <div style={themeStyle} className="min-h-screen bg-[#f4f6fa] text-slate-900">
     {mobileMenu&&<button aria-label="Close menu" onClick={()=>setMobileMenu(false)} className="fixed inset-0 z-40 bg-slate-950/40 lg:hidden"/>}
-    <aside className={`fixed inset-y-0 left-0 z-50 flex w-[286px] flex-col border-r border-slate-200 bg-white p-4 transition-transform lg:translate-x-0 ${mobileMenu?'translate-x-0':'-translate-x-full'}`}>
+    <aside className={`fixed inset-y-0 left-0 z-50 flex w-[250px] flex-col border-r border-slate-200 bg-[#F3F6F9] p-4 transition-transform lg:translate-x-0 ${mobileMenu?'translate-x-0':'-translate-x-full'}`}>
       <div className="flex items-center gap-3 px-2 py-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--school-primary)] text-white"><GraduationCap size={23}/></div><div className="min-w-0"><p className="truncate text-sm font-extrabold">{activeSchool.name}</p><p className="text-[10px] font-bold uppercase tracking-[.17em] text-slate-400">School workspace</p></div><button onClick={()=>setMobileMenu(false)} className="ml-auto rounded-lg p-2 text-slate-400 lg:hidden"><X size={18}/></button></div>
       {memberships.length>1&&<div className="relative mt-3"><label className="mb-1 block px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Switch school</label><select value={schoolId} onChange={e=>void changeSchool(e.target.value)} className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 pr-8 text-sm font-semibold outline-none focus:border-[var(--school-primary)]">{memberships.map(m=><option key={m.school_id} value={m.school_id}>{m.school?.name||'School'}</option>)}</select><ChevronDown className="pointer-events-none absolute right-3 top-8 text-slate-400" size={15}/></div>}
-      <div className="mt-8"><p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[.2em] text-slate-400">Workspace</p><nav className="space-y-1">{visibleNav.map(navButton)}</nav></div>
+      <div className="mt-7 min-h-0 flex-1 space-y-5 overflow-y-auto pr-1">{visibleNavGroups.map(group=><section key={group.id}><p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[.16em] text-slate-400">{group.label}</p><nav className="space-y-1">{group.items.map(navButton)}</nav></section>)}</div>
       <div className="mt-auto space-y-2 border-t border-slate-100 pt-4"><div className="rounded-2xl bg-slate-50 p-3"><div className="flex items-center gap-2 text-xs font-bold text-slate-700"><ShieldCheck size={15} className="text-[var(--school-primary)]"/>{platformAdminMode?'Grobaltech Super Administrator':roles.map(r=>roleNames[r]||r).join(' · ')}</div><p className="mt-1 truncate text-[11px] text-slate-400">{userEmail}</p></div>{platformAdminMode?<Link to="/platform/schools" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[var(--school-primary)] hover:bg-slate-50"><ExternalLink size={17}/> Return to platform</Link>:<Link to="/" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50"><ExternalLink size={17}/> Grobaltech website</Link>}<button onClick={signOut} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-red-50 hover:text-red-600"><LogOut size={17}/> Sign out</button></div>
     </aside>
-    <main className="min-h-screen lg:pl-[286px]">
+    <main className="min-h-screen lg:pl-[250px]">
       <header className="sticky top-0 z-30 flex min-h-[76px] items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-xl sm:px-7">
         <div className="flex min-w-0 items-center gap-3"><button onClick={()=>setMobileMenu(true)} className="rounded-xl border border-slate-200 p-2.5 text-slate-600 lg:hidden"><Menu size={19}/></button><div className="min-w-0"><p className="truncate text-xs font-semibold text-slate-400">{activeSchool.name} <span className="px-1">/</span> {visibleNav.find(n=>n.id===section)?.label}</p><h1 className="truncate text-lg font-extrabold text-slate-900 sm:text-xl">{section==='overview'?'Good day':visibleNav.find(n=>n.id===section)?.label}</h1></div></div>
         <div className="flex items-center gap-2"><span className="hidden rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 sm:inline-flex"><span className="mr-2 h-1.5 w-1.5 self-center rounded-full bg-emerald-500"/>{activeSchool.status.replaceAll('_',' ')}</span>{!platformAdminMode&&<button type="button" onClick={()=>void switchRole()} className="rounded-full border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">Switch role</button>}<div className="grid h-9 w-9 place-items-center rounded-full bg-[var(--school-secondary)] text-xs font-extrabold text-white">{activeSchool.name.slice(0,1).toUpperCase()}</div><button type="button" onClick={() => void signOut()} className="inline-flex items-center gap-2 rounded-full bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100"><LogOut size={15}/><span className="hidden sm:inline">Sign out</span></button></div>

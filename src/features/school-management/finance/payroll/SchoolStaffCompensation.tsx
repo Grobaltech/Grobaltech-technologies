@@ -28,6 +28,7 @@ export default function SchoolStaffCompensation({schoolId,primaryColor,staff,mod
  const [runs,setRuns]=useState<PayrollRun[]>([])
  const [items,setItems]=useState<PayrollItem[]>([])
  const [payments,setPayments]=useState<PayrollPayment[]>([])
+ const [hasMoreRuns,setHasMoreRuns]=useState(false),[loadingOlder,setLoadingOlder]=useState(false)
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false)
  const [error,setError]=useState(''),[notice,setNotice]=useState('')
  const [addonDrafts,setAddonDrafts]=useState<{name:string;amount:string;frequency:string;starts_on:string;ends_on:string}[]>([])
@@ -46,10 +47,23 @@ export default function SchoolStaffCompensation({schoolId,primaryColor,staff,mod
    const configuredCurrency=String(operationalConfig.locale?.currency||'UGX').toUpperCase()
    setForm(current=>({...current,currency_code:current.currency_code==='UGX'?configuredCurrency:current.currency_code}))
    setAppointments(data.appointments);setRuns(data.runs);setItems(data.items);setPayments(data.payments)
+   setHasMoreRuns(data.hasMore)
   }catch(e){setError(e instanceof Error?e.message:'Unable to load staff compensation records.')}
   finally{setLoading(false)}
  },[schoolId])
  useEffect(()=>{void load()},[load])
+ async function loadOlderRuns(){
+  if(!hasMoreRuns||loadingOlder||!runs.length)return
+  setLoadingOlder(true);setError('')
+  try{
+   const page=await loadStaffCompensation(schoolId,runs[runs.length-1].period_start)
+   setRuns(current=>[...current,...page.runs])
+   setItems(current=>[...current,...page.items])
+   setPayments(current=>[...current,...page.payments])
+   setHasMoreRuns(page.hasMore)
+  }catch(e){setError(e instanceof Error?e.message:'Unable to load older payroll periods.')}
+  finally{setLoadingOlder(false)}
+ }
  const activeAppointments=useMemo(()=>appointments.filter(x=>x.status==='active'&&(!x.end_date||x.end_date>=today())),[appointments])
  const paymentTotals=useMemo(()=>payments.reduce<Record<string,number>>((m,p)=>{m[p.payroll_item_id]=(m[p.payroll_item_id]||0)+Number(p.amount);return m},{}),[payments])
  const payrollAppointments=useMemo(()=>appointments.filter(a=>a.start_date<=runForm.period_end&&(!a.end_date||a.end_date>=runForm.period_start)),[appointments,runForm.period_start,runForm.period_end])
@@ -158,6 +172,7 @@ export default function SchoolStaffCompensation({schoolId,primaryColor,staff,mod
    <Panel title="Payroll history" detail="Each payroll run shows gross earnings, payments made and remaining salary balances.">
     {runs.length?<div className="space-y-4">{runs.map(run=>{const rows=items.filter(x=>x.payroll_run_id===run.id);return <div key={run.id} className="overflow-hidden rounded-2xl border border-slate-200"><div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-4"><div><h4 className="font-extrabold">{run.period_start} to {run.period_end}</h4><p className="text-xs capitalize text-slate-500">{run.status} · {rows.length} staff</p></div><span className="text-xs font-bold text-slate-500">{rows.length} payroll lines</span></div><div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="p-3">Staff</th><th className="p-3">Basic</th><th className="p-3">Add-ons</th><th className="p-3">Gross due</th><th className="p-3">Paid</th><th className="p-3">Balance</th></tr></thead><tbody>{rows.map(item=>{const paid=paymentTotals[item.id]||0,addons=item.addon_breakdown.reduce((s,x)=>s+Number(x.amount||0),0);return <tr key={item.id} className="border-b border-slate-50"><td className="p-3 font-semibold">{nameOf(staff,item.staff_user_id)}</td><td className="p-3">{fmt(Number(item.base_amount),item.currency_code)}</td><td className="p-3"><div>{fmt(addons,item.currency_code)}</div>{item.addon_breakdown.map((x,i)=><p key={i} className="text-[10px] text-slate-500">{x.name}: {x.units} × {fmt(Number(x.rate),item.currency_code)}</p>)}</td><td className="p-3 font-bold">{fmt(Number(item.gross_due),item.currency_code)}</td><td className="p-3">{fmt(paid,item.currency_code)}</td><td className="p-3 font-extrabold" style={{color:primaryColor}}>{fmt(Math.max(0,Number(item.gross_due)-paid),item.currency_code)}</td></tr>})}</tbody></table></div></div>})}</div>:<p className="text-sm text-slate-500">No payroll runs prepared yet.</p>}
    </Panel>
+   {hasMoreRuns&&<div className="flex justify-center"><button type="button" disabled={loadingOlder} onClick={()=>void loadOlderRuns()} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-700 disabled:opacity-50">{loadingOlder?'Loading older payroll…':'Load older payroll periods'}</button></div>}
    <Panel title="Record a salary payment" detail="Record full or partial payments. The system prevents payments exceeding the staff member's outstanding balance.">
     <form onSubmit={recordPayrollPayment} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"><Field title="Payroll item / staff"><select required value={paymentForm.payroll_item_id} onChange={e=>setPaymentForm(v=>({...v,payroll_item_id:e.target.value,amount:''}))} className={input}><option value="">Select outstanding salary</option>{items.filter(x=>Number(x.gross_due)>(paymentTotals[x.id]||0)).map(x=><option key={x.id} value={x.id}>{nameOf(staff,x.staff_user_id)} · balance {fmt(Number(x.gross_due)-(paymentTotals[x.id]||0),x.currency_code)}</option>)}</select></Field><Field title="Amount paid"><input required type="number" min="0.01" step="0.01" value={paymentForm.amount} onChange={e=>setPaymentForm(v=>({...v,amount:e.target.value}))} className={input}/></Field><Field title="Payment date"><input required type="date" value={paymentForm.paid_on} onChange={e=>setPaymentForm(v=>({...v,paid_on:e.target.value}))} className={input}/></Field><Field title="Payment method"><select value={paymentForm.payment_method} onChange={e=>setPaymentForm(v=>({...v,payment_method:e.target.value}))} className={input}>{methods.map(m=><option key={m.value} value={m.value}>{m.label}</option>)}</select></Field><Field title="Reference / voucher"><input value={paymentForm.reference} onChange={e=>setPaymentForm(v=>({...v,reference:e.target.value}))} className={input}/></Field><div className="flex items-end"><button disabled={saving||!itemForPayment} className={btn}>Record salary payment</button></div></form>
    </Panel>

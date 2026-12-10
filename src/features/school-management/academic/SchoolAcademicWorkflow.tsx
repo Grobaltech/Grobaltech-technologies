@@ -5,7 +5,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { supabase } from '../../../lib/supabase'
 import Code39Barcode from '../reports/Code39Barcode'
 import { UGANDA_GRADING_PROFILES, gradingProfileForLevel } from './grading'
-import { buildTermReportRows, canonicalReportAssessments, dedupeReportRows, examColumn, ordinal, overallTermAverage, rankWithinCohort, summarizeExamColumns } from './report-calculations'
+import { buildTermReportRows, canonicalReportAssessments, dedupeReportRows, indexReportMarks, examColumn, ordinal, overallTermAverage, rankWithinCohort, summarizeExamColumns } from './report-calculations'
 import { approveSchoolAssessment, insertSchoolAssessment, publishSchoolAssessment, returnSchoolAssessmentForCorrection, reviewSchoolAssessment, saveAcademicTermReport, saveSchoolAssessmentMarks, submitSchoolAssessment } from '../examinations/services/examinations.service'
 import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
 import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
@@ -174,11 +174,13 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const classLearners=currentAssessment?enrolments.filter(x=>x.class_id===currentAssessment.class_id&&x.academic_year_id===currentAssessment.academic_year_id&&x.term_id===currentAssessment.term_id):[]
  const reportEnrolment=enrolments.find(x=>x.student_id===reportStudent&&x.term_id===reportTerm&&x.class_id===reportClass&&x.stream_id===reportStream)
  const activeTerm=terms.find(x=>x.id===reportTerm)
- const reportAssessments=canonicalReportAssessments(assessments.filter(x=>x.term_id===reportTerm&&!!reportEnrolment&&x.class_id===reportEnrolment.class_id),marks)
+ const reportMarkIndex=useMemo(()=>indexReportMarks(marks),[marks])
+ const annualMarkIndex=useMemo(()=>indexReportMarks(annualAssessmentData?.marks||[]),[annualAssessmentData?.marks])
+ const reportAssessments=canonicalReportAssessments(assessments.filter(x=>x.term_id===reportTerm&&!!reportEnrolment&&x.class_id===reportEnrolment.class_id),marks,reportMarkIndex)
  const reportExisting=reports.find(x=>x.student_id===reportStudent&&x.term_id===reportTerm)
  const yearName=(id:string)=>years.find(x=>x.id===id)?.name||'Academic year'
  const reportSubjectIds=reportEnrolment?subjectsForClass(reportEnrolment.class_id).map(subject=>subject.id):[]
- const reportRows=useMemo(()=>buildTermReportRows(reportSubjectIds,reportAssessments,marks,reportStudent),[reportSubjectIds.join('|'),reportAssessments,marks,reportStudent])
+ const reportRows=useMemo(()=>buildTermReportRows(reportSubjectIds,reportAssessments,marks,reportStudent,reportMarkIndex),[reportSubjectIds.join('|'),reportAssessments,marks,reportStudent])
  const reportColumnSummary=useMemo(()=>summarizeExamColumns(reportRows),[reportRows])
  const reportOverall=overallTermAverage(reportRows)
  const requiredExamColumns=['beginning_of_term','midterm','end_of_term'] as const
@@ -186,7 +188,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   subjectId,column,
   assessment:reportAssessments.find(item=>item.subject_id===subjectId&&examColumn(item.assessment_type,item.title)===column)
  })))
- const reportMissingMarks=reportRequiredAssessments.filter(item=>!item.assessment||!marks.some(mark=>mark.assessment_id===item.assessment!.id&&mark.student_id===reportStudent))
+ const reportMissingMarks=reportRequiredAssessments.filter(item=>!item.assessment||!reportMarkIndex.byAssessmentStudent.has(item.assessment!.id+'|'+reportStudent))
   .map(item=>subjectName(item.subjectId)+' · '+item.column.replaceAll('_',' '))
  const reportAllPublished=reportRequiredAssessments.length>0&&reportRequiredAssessments.every(item=>!!item.assessment&&item.assessment.status==='published')
  const reportAttendance=attendanceRecords.filter(x=>x.student_id===reportStudent&&!x.is_demo_data&&activeTerm&&x.attendance_date>=activeTerm.starts_on&&x.attendance_date<=activeTerm.ends_on)
@@ -215,7 +217,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   },[schoolId,reportYear,reportStudent,reportEnrolment?.class_id,finalTerm,promotionRules.calculation_method])
   const annualTermAverages=useMemo(()=>annualAssessmentData?.terms.map(term=>{
    const termAssessments=annualAssessmentData.assessments.filter(item=>item.term_id===term.id&&item.status==='published')
-   const rows=buildTermReportRows(reportSubjectIds,termAssessments,annualAssessmentData.marks,reportStudent)
+   const rows=buildTermReportRows(reportSubjectIds,termAssessments,annualAssessmentData.marks,reportStudent,annualMarkIndex)
    return {number:Number(term.number),rows,average:overallTermAverage(rows)}
   }).sort((a,b)=>a.number-b.number)||[],[annualAssessmentData,reportSubjectIds.join('|'),reportStudent])
   const promotionAverage=useMemo(()=>{
@@ -242,10 +244,10 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const yearTerms=terms.filter(x=>x.academic_year_id===reportYear).sort((a,b)=>a.number-b.number)
  const reportStreams=streamsForClassYear(reportClass,reportYear,true)
  const reportCohort=enrolments.filter(x=>x.class_id===reportClass&&x.stream_id===reportStream&&x.academic_year_id===reportYear&&x.term_id===reportTerm)
- const cohortAssessments=canonicalReportAssessments(assessments.filter(x=>x.class_id===reportClass&&x.term_id===reportTerm),marks)
+ const cohortAssessments=canonicalReportAssessments(assessments.filter(x=>x.class_id===reportClass&&x.term_id===reportTerm),marks,reportMarkIndex)
  const classCohort=enrolments.filter(x=>x.class_id===reportClass&&x.academic_year_id===reportYear&&x.term_id===reportTerm)
  const classSubjectIds=subjectsForClass(reportClass).map(subject=>subject.id)
- const classCohortScores=useMemo(()=>classCohort.map(enrolment=>({student_id:enrolment.student_id,average:overallTermAverage(buildTermReportRows(classSubjectIds,cohortAssessments,marks,enrolment.student_id))})),[classCohort,classSubjectIds.join('|'),cohortAssessments,marks])
+ const classCohortScores=useMemo(()=>classCohort.map(enrolment=>({student_id:enrolment.student_id,average:overallTermAverage(buildTermReportRows(classSubjectIds,cohortAssessments,marks,enrolment.student_id,reportMarkIndex))})),[classCohort,classSubjectIds.join('|'),cohortAssessments,marks])
  const streamCohortScores=classCohortScores.filter(score=>reportCohort.some(enrolment=>enrolment.student_id===score.student_id))
  const streamPosition=rankWithinCohort(reportStudent,streamCohortScores)
  const classPosition=rankWithinCohort(reportStudent,classCohortScores)
@@ -523,7 +525,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
     </div>
     <Panel title="Class and stream report register" detail="The report register shows the selected class as a group. Open an individual card only when you need to review, publish or print it.">
      <div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-xs"><thead><tr className="border-b text-slate-500"><th className="py-2">Learner</th><th>Admission No.</th><th>Assessments marked</th><th>Average</th><th>Grade</th><th>Report status</th><th></th></tr></thead><tbody>
-      {reportCohort.map(en=>{const learnerMarks=cohortAssessments.flatMap(a=>{const m=marks.find(z=>z.assessment_id===a.id&&z.student_id===en.student_id);return m?[{subject_id:a.subject_id,score:Number(m.score)/Number(a.max_score)*100,weight:Number(a.weight)}]:[]});const bySubject=new Map<string,{total:number;weight:number}>();learnerMarks.forEach(z=>{const v=bySubject.get(z.subject_id)||{total:0,weight:0};v.total+=z.score*z.weight;v.weight+=z.weight;bySubject.set(z.subject_id,v)});const average=bySubject.size?[...bySubject.values()].reduce((sum,v)=>sum+v.total/v.weight,0)/bySubject.size:0;const grade=activeGradeBands.find(g=>average>=g.min&&average<=g.max)?.grade||'—';const issued=reports.find(x=>x.student_id===en.student_id&&x.term_id===reportTerm&&x.status==='published');return <tr key={en.student_id} className="border-b"><td className="py-2 font-bold">{learnerName(en.student_id)}</td><td>{students.find(x=>x.id===en.student_id)?.admission_no||'—'}</td><td>{learnerMarks.length}/{cohortAssessments.length}</td><td>{learnerMarks.length?average.toFixed(1)+'%':'—'}</td><td>{learnerMarks.length?grade:'—'}</td><td>{issued?'Published':learnerMarks.length?'Draft / pending':'No marks'}</td><td><button type="button" className="font-bold text-blue-700 underline" onClick={()=>setReportStudent(en.student_id)}>Open report</button></td></tr>})}
+      {reportCohort.map(en=>{const learnerMarks=cohortAssessments.flatMap(a=>{const score=reportMarkIndex.byAssessmentStudent.get(a.id+'|'+en.student_id);return score!==undefined?[{subject_id:a.subject_id,score:Number(score)/Number(a.max_score)*100,weight:Number(a.weight)}]:[]});const bySubject=new Map<string,{total:number;weight:number}>();learnerMarks.forEach(z=>{const v=bySubject.get(z.subject_id)||{total:0,weight:0};v.total+=z.score*z.weight;v.weight+=z.weight;bySubject.set(z.subject_id,v)});const average=bySubject.size?[...bySubject.values()].reduce((sum,v)=>sum+v.total/v.weight,0)/bySubject.size:0;const grade=activeGradeBands.find(g=>average>=g.min&&average<=g.max)?.grade||'—';const issued=reports.find(x=>x.student_id===en.student_id&&x.term_id===reportTerm&&x.status==='published');return <tr key={en.student_id} className="border-b"><td className="py-2 font-bold">{learnerName(en.student_id)}</td><td>{students.find(x=>x.id===en.student_id)?.admission_no||'—'}</td><td>{learnerMarks.length}/{cohortAssessments.length}</td><td>{learnerMarks.length?average.toFixed(1)+'%':'—'}</td><td>{learnerMarks.length?grade:'—'}</td><td>{issued?'Published':learnerMarks.length?'Draft / pending':'No marks'}</td><td><button type="button" className="font-bold text-blue-700 underline" onClick={()=>setReportStudent(en.student_id)}>Open report</button></td></tr>})}
      </tbody></table>{!reportCohort.length&&<p className="py-8 text-center text-sm text-slate-500">No learners are enrolled in this class, stream, year and term.</p>}</div>
     </Panel>
     {reportStudent&&reportEnrolment&&<div className="mb-3 flex items-center justify-between print:hidden"><p className="text-sm font-bold text-slate-700">Individual report preview: {learnerName(reportStudent)}</p><button type="button" className="text-xs font-bold text-slate-500 underline" onClick={()=>setReportStudent('')}>Back to class register</button></div>}

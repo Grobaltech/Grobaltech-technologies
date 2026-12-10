@@ -20,10 +20,8 @@ export async function saveClassStreams(schoolId:string,classId:string,academicYe
  for(const name of clean){
   const found=existingByName.get(name.toLowerCase())
   if(found){
-   if(!found.active){
-    const result=await supabase.from('streams').update({active:true,sort_order:clean.indexOf(name)}).eq('id',found.id).eq('school_id',schoolId)
-    if(result.error)throw result.error
-   }
+   const result=await supabase.from('streams').update({active:true,sort_order:clean.indexOf(name)}).eq('id',found.id).eq('school_id',schoolId)
+   if(result.error)throw result.error
   }else{
    const result=await supabase.from('streams').insert({school_id:schoolId,class_id:classId,academic_year_id:academicYearId,name,active:true,sort_order:clean.indexOf(name)})
    if(result.error)throw result.error

@@ -1,0 +1,345 @@
+{
+  "title": "About Us",
+  "slug": "about",
+  "status": "published",
+  "sort_order": 1,
+  "page_content": {
+    "sections": [
+      {
+        "id": "topbar",
+        "body": "Call or email our friendly school team.",
+        "type": "topbar",
+        "items": [],
+        "title": "A happy place to learn, play and grow",
+        "layout": "grid",
+        "eyebrow": "WELCOME TO OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "header",
+        "body": "Home · Our story · Programmes · Our people · Admissions · Contact",
+        "type": "header",
+        "items": [],
+        "title": "A warm welcome to every family",
+        "layout": "grid",
+        "eyebrow": "SCHOOL IDENTITY",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "hero",
+        "body": "Discover the values, people and learning philosophy behind our school.",
+        "type": "hero",
+        "items": [
+          {
+            "id": "our-school-story",
+            "body": "A sample introduction to your school's journey and community.",
+            "meta": "",
+            "price": "",
+            "title": "Our school story",
+            "imageUrl": "https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=1200&q=85",
+            "subtitle": "WHO WE ARE",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "A caring community where every child belongs",
+        "layout": "grid",
+        "eyebrow": "OUR STORY",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "about",
+        "body": "We create welcoming experiences that nurture curiosity, confidence, kindness and independence.",
+        "type": "about",
+        "items": [
+          {
+            "id": "our-vision",
+            "body": "Describe the future your school wants to create.",
+            "meta": "",
+            "price": "",
+            "title": "Our vision",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "our-mission",
+            "body": "Explain how your educators and families work together.",
+            "meta": "",
+            "price": "",
+            "title": "Our mission",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "our-values",
+            "body": "Share the principles that guide everyday school life.",
+            "meta": "",
+            "price": "",
+            "title": "Our values",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Learning built around the whole child",
+        "layout": "grid",
+        "eyebrow": "OUR APPROACH",
+        "visible": true,
+        "imageUrl": "https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=900&q=85",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "features",
+        "body": "Our sample values can be adapted to your school's own identity.",
+        "type": "features",
+        "items": [
+          {
+            "id": "belonging",
+            "body": "Every child is welcomed and respected.",
+            "meta": "",
+            "price": "",
+            "title": "Belonging",
+            "imageUrl": "",
+            "subtitle": "01",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "discovery",
+            "body": "Children learn by asking, exploring and creating.",
+            "meta": "",
+            "price": "",
+            "title": "Discovery",
+            "imageUrl": "",
+            "subtitle": "02",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "partnership",
+            "body": "Families and educators grow together.",
+            "meta": "",
+            "price": "",
+            "title": "Partnership",
+            "imageUrl": "",
+            "subtitle": "03",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Care, curiosity and confidence",
+        "layout": "grid",
+        "eyebrow": "WHAT GUIDES US",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "footer",
+        "body": "A caring learning community where little minds and big dreams belong.",
+        "type": "footer",
+        "items": [],
+        "title": "Growing together, every day",
+        "layout": "grid",
+        "eyebrow": "STAY CONNECTED",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      }
+    ]
+  },
+  "published_title": "About Us",
+  "published_slug": "about",
+  "published_content": {
+    "sections": [
+      {
+        "id": "topbar",
+        "body": "Call or email our friendly school team.",
+        "type": "topbar",
+        "items": [],
+        "title": "A happy place to learn, play and grow",
+        "layout": "grid",
+        "eyebrow": "WELCOME TO OUR SCHOOL",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "header",
+        "body": "Home · Our story · Programmes · Our people · Admissions · Contact",
+        "type": "header",
+        "items": [],
+        "title": "A warm welcome to every family",
+        "layout": "grid",
+        "eyebrow": "SCHOOL IDENTITY",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "hero",
+        "body": "Discover the values, people and learning philosophy behind our school.",
+        "type": "hero",
+        "items": [
+          {
+            "id": "our-school-story",
+            "body": "A sample introduction to your school's journey and community.",
+            "meta": "",
+            "price": "",
+            "title": "Our school story",
+            "imageUrl": "https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=1200&q=85",
+            "subtitle": "WHO WE ARE",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "A caring community where every child belongs",
+        "layout": "grid",
+        "eyebrow": "OUR STORY",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "about",
+        "body": "We create welcoming experiences that nurture curiosity, confidence, kindness and independence.",
+        "type": "about",
+        "items": [
+          {
+            "id": "our-vision",
+            "body": "Describe the future your school wants to create.",
+            "meta": "",
+            "price": "",
+            "title": "Our vision",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "our-mission",
+            "body": "Explain how your educators and families work together.",
+            "meta": "",
+            "price": "",
+            "title": "Our mission",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "our-values",
+            "body": "Share the principles that guide everyday school life.",
+            "meta": "",
+            "price": "",
+            "title": "Our values",
+            "imageUrl": "",
+            "subtitle": "",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Learning built around the whole child",
+        "layout": "grid",
+        "eyebrow": "OUR APPROACH",
+        "visible": true,
+        "imageUrl": "https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=900&q=85",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "features",
+        "body": "Our sample values can be adapted to your school's own identity.",
+        "type": "features",
+        "items": [
+          {
+            "id": "belonging",
+            "body": "Every child is welcomed and respected.",
+            "meta": "",
+            "price": "",
+            "title": "Belonging",
+            "imageUrl": "",
+            "subtitle": "01",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "discovery",
+            "body": "Children learn by asking, exploring and creating.",
+            "meta": "",
+            "price": "",
+            "title": "Discovery",
+            "imageUrl": "",
+            "subtitle": "02",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          },
+          {
+            "id": "partnership",
+            "body": "Families and educators grow together.",
+            "meta": "",
+            "price": "",
+            "title": "Partnership",
+            "imageUrl": "",
+            "subtitle": "03",
+            "buttonUrl": "#contact",
+            "buttonText": ""
+          }
+        ],
+        "title": "Care, curiosity and confidence",
+        "layout": "grid",
+        "eyebrow": "WHAT GUIDES US",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      },
+      {
+        "id": "footer",
+        "body": "A caring learning community where little minds and big dreams belong.",
+        "type": "footer",
+        "items": [],
+        "title": "Growing together, every day",
+        "layout": "grid",
+        "eyebrow": "STAY CONNECTED",
+        "visible": true,
+        "imageUrl": "",
+        "buttonUrl": "#contact",
+        "background": "light",
+        "buttonText": ""
+      }
+    ]
+  },
+  "published_at": "2026-12-08T14:14:55.446324+00:00"
+}

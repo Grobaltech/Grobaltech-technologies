@@ -336,6 +336,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   if(!reportAllPublished)throw new Error('All three examinations for every subject must be approved and published before issuing this report.')
   if(reportMissingMarks.length)throw new Error('Missing marks for: '+reportMissingMarks.join(', '))
   if(reportOverall===null)throw new Error('The term average cannot be calculated until all examination marks are entered.')
+  if(finalTerm&&promotionAverage===null)throw new Error('The annual promotion average cannot be calculated until all required term results are available.')
   if(!streamPosition||!classPosition)throw new Error('Complete marks for every learner in this stream and class before publishing ranked report cards.')
   if(reportExisting?.status==='published')throw new Error('This report is already published.')
   if(!activeGradeBands.length)throw new Error('Configure the school grading scale before publishing official reports.')

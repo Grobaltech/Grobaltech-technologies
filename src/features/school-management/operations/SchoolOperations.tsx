@@ -112,28 +112,16 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
  const loadStudents=useCallback(async()=>{
   const rows:Student[]=[]
   for(let offset=0;;offset+=500){
-   const result=await supabase.from('students').select('id,person_id,admission_no,learner_id,status,boarding,passport_photo_path')
+   const result=await supabase.from('students')
+    .select('id,person_id,admission_no,learner_id,status,boarding,passport_photo_path,person:persons!students_person_id_school_id_fkey(id,first_name,last_name,other_names,phone,email,date_of_birth,sex)')
     .eq('school_id',schoolId).order('admission_no',{ascending:true}).order('id').range(offset,offset+499)
    if(result.error)throw result.error
    rows.push(...((result.data||[]) as Student[]))
    if((result.data||[]).length<500)break
   }
-  const ids=[...new Set(rows.map(row=>row.person_id).filter(Boolean))]
-  // Keep PostgREST URL/query payloads small: long IN lists can be rejected
-  // with HTTP 400 by the API gateway before the database sees the request.
-  const batches=Array.from({length:Math.ceil(ids.length/20)},(_,i)=>ids.slice(i*20,(i+1)*20))
-  const people:Person[]=[]
-  for(const batch of batches){
-   const result=await supabase.from('persons')
-    .select('id,first_name,last_name,other_names,phone,email,date_of_birth,sex')
-    .eq('school_id',schoolId).in('id',batch)
-   if(result.error)throw new Error(`Unable to load learner contact details (${result.error.code||'Supabase error'}): ${result.error.message}`)
-   people.push(...((result.data||[]) as Person[]))
-  }
-  const byId=new Map(people.map(person=>[person.id,person]))
-  // Passport photos are signed lazily when a learner profile is opened, not
-  // by issuing thousands of Storage requests while the directory loads.
-  const merged=rows.map(row=>({...row,passport_photo_url:null,person:byId.get(row.person_id)}))
+  // Fetch the related learner identity in the same PostgREST request through
+  // the school-scoped composite foreign key; avoid one request per 20 learners.
+  const merged=rows.map(row=>({...row,passport_photo_url:null}))
   setStudents(merged)
   return merged
  },[schoolId])

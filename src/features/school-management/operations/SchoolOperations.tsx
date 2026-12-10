@@ -58,7 +58,7 @@ function cleanAssessmentTitle(value:unknown){
  return String(value||'').replace(/^SIMULATED HISTORICAL:\s*/i,'').trim()
 }
 function visibleReference(value:string|null|undefined){
- return value&&!/^DEMO-PAYROLL-/i.test(value)?value:''
+ return value&&!/^(DEMO-PAYROLL-|SIM-DOTCOM-)/i.test(value)?value:''
 }
 function Panel({title,detail,children}:{title:string;detail?:string;children:ReactNode}) {
  return <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"><div className="mb-5"><h2 className="text-lg font-extrabold text-slate-900">{title}</h2>{detail&&<p className="mt-1 text-sm text-slate-500">{detail}</p>}</div>{children}</section>

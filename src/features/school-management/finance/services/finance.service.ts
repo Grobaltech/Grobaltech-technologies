@@ -1,5 +1,17 @@
 import { supabase } from '../../../../lib/supabase'
 
+const PAGE_SIZE=500
+async function readPaged<T>(build:(from:number,to:number)=>any){
+ const rows:T[]=[]
+ for(let offset=0;;offset+=PAGE_SIZE){
+  const {data,error}=await build(offset,offset+PAGE_SIZE-1)
+  if(error)throw error
+  rows.push(...((data||[]) as T[]))
+  if((data||[]).length<PAGE_SIZE)break
+ }
+ return {data:rows,error:null}
+}
+
 export type SchoolFeeItem = { id:string; name:string; amount:number; currency_code:string; due_date:string|null; active:boolean; academic_year_id:string|null; class_id:string|null; student_category:'all'|'boarder'|'day' }
 export type SchoolFeePayment = { id:string; student_id:string; fee_item_id:string; assessment_id:string; receipt_no:string; amount:number; currency_code:string; paid_on:string; payment_method:string; reference:string|null }
 export type SchoolFeeAssessment = { id:string; student_id:string; fee_item_id:string; term_id:string; amount:number; currency_code:string; status:string; due_date:string|null }
@@ -27,11 +39,11 @@ export async function fetchAllSchoolFeePayments(schoolId:string):Promise<SchoolF
 export async function loadSchoolFinanceData(schoolId:string){
  const [items,expenses,years,classes,terms,assessments,payments]=await Promise.all([
   supabase.from('school_fee_items').select('id,name,amount,currency_code,due_date,active,academic_year_id,class_id,student_category').eq('school_id',schoolId).order('created_at',{ascending:false}),
-  supabase.from('school_expenses').select('id,expense_date,category,description,amount,currency_code,payee,payment_method,reference,is_recurring,period_label,notes,is_demo_data').eq('school_id',schoolId).order('expense_date',{ascending:false}).limit(300),
+  readPaged<SchoolExpense>((from,to)=>supabase.from('school_expenses').select('id,expense_date,category,description,amount,currency_code,payee,payment_method,reference,is_recurring,period_label,notes,is_demo_data').eq('school_id',schoolId).order('expense_date',{ascending:false}).order('id').range(from,to)),
   supabase.from('academic_years').select('id,name,starts_on,ends_on').eq('school_id',schoolId).order('starts_on',{ascending:false}),
   supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('level_code'),
   supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on,status').eq('school_id',schoolId).order('starts_on',{ascending:false}),
-  supabase.from('school_fee_assessments').select('id,student_id,fee_item_id,term_id,amount,currency_code,status,due_date').eq('school_id',schoolId).order('created_at',{ascending:false}).limit(2000),
+  readPaged<SchoolFeeAssessment>((from,to)=>supabase.from('school_fee_assessments').select('id,student_id,fee_item_id,term_id,amount,currency_code,status,due_date').eq('school_id',schoolId).order('created_at',{ascending:false}).order('id').range(from,to)),
   fetchAllSchoolFeePayments(schoolId)
  ])
  for(const result of [items,expenses,years,classes,terms,assessments])if(result.error)throw result.error

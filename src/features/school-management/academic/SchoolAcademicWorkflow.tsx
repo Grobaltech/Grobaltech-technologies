@@ -137,7 +137,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    if(!live)return
    setEnrolments(periodData.enrolments as Enrolment[])
     // Default to a class with actual active learners in the selected term.
-    setReportClass(current=>periodData.enrolments.some((row:any)=>row.class_id===current)?current:(periodData.enrolments[0]?.class_id||current))
+    setReportClass(current=>periodData.enrolments.some((row:any)=>row.class_id===current)?current:(classes.find(item=>periodData.enrolments.some((row:any)=>row.class_id===item.id))?.id||current))
    setAssessments(periodData.assessments as Assessment[])
    setMarks(periodData.marks as Mark[])
    setLessons(periodData.lessons as Lesson[])

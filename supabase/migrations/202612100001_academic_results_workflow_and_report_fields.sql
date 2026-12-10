@@ -38,6 +38,121 @@ alter table public.school_term_reports
   add column if not exists class_population integer,
   add column if not exists exam_column_totals jsonb not null default '{}'::jsonb;
 
+
+-- Year-specific streams preserve historic stream labels and placements.
+alter table public.streams
+  add column if not exists academic_year_id uuid,
+  add column if not exists active boolean not null default true;
+
+alter table public.streams
+  drop constraint if exists streams_class_id_name_key;
+alter table public.streams
+  add constraint streams_academic_year_school_fk
+  foreign key (academic_year_id,school_id)
+  references public.academic_years(id,school_id) on delete cascade;
+
+create unique index if not exists streams_legacy_class_name_unique
+  on public.streams(class_id,name) where academic_year_id is null;
+create unique index if not exists streams_year_class_name_unique
+  on public.streams(class_id,academic_year_id,name) where academic_year_id is not null;
+create index if not exists streams_school_class_year_active_idx
+  on public.streams(school_id,class_id,academic_year_id,active);
+
+create table if not exists public.school_class_stream_settings (
+  school_id uuid not null references public.schools(id) on delete cascade,
+  class_id uuid not null,
+  academic_year_id uuid not null,
+  stream_count smallint not null check (stream_count between 1 and 4),
+  stream_names text[] not null,
+  updated_by uuid references auth.users(id),
+  updated_at timestamptz not null default now(),
+  primary key (school_id,class_id,academic_year_id),
+  foreign key (class_id,school_id) references public.classes(id,school_id) on delete cascade,
+  foreign key (academic_year_id,school_id) references public.academic_years(id,school_id) on delete cascade,
+  check (cardinality(stream_names)=stream_count)
+);
+alter table public.school_class_stream_settings enable row level security;
+drop policy if exists "school members read class stream settings" on public.school_class_stream_settings;
+create policy "school members read class stream settings"
+  on public.school_class_stream_settings for select to authenticated
+  using (private.has_school_role(school_id,array[
+    'owner'::member_role,'admin'::member_role,'school_director'::member_role,
+    'headteacher'::member_role,'deputy_headteacher'::member_role,
+    'director_of_studies'::member_role,'assistant_director_of_studies'::member_role,
+    'class_teacher'::member_role,'subject_teacher'::member_role,'teacher'::member_role,'general_teacher'::member_role
+  ]) or private.is_platform_admin());
+drop policy if exists "school leaders manage class stream settings" on public.school_class_stream_settings;
+create policy "school leaders manage class stream settings"
+  on public.school_class_stream_settings for all to authenticated
+  using (private.has_school_role(school_id,array[
+    'owner'::member_role,'admin'::member_role,'school_director'::member_role,'headteacher'::member_role
+  ]) or private.is_platform_admin())
+  with check (private.has_school_role(school_id,array[
+    'owner'::member_role,'admin'::member_role,'school_director'::member_role,'headteacher'::member_role
+  ]) or private.is_platform_admin());
+
+drop policy if exists "school admins insert" on public.streams;
+create policy "school admins insert"
+  on public.streams for insert to authenticated
+  with check (private.has_school_role(school_id,array[
+    'owner'::member_role,'admin'::member_role,'school_director'::member_role,'headteacher'::member_role
+  ]) or private.is_platform_admin());
+drop policy if exists "school admins update" on public.streams;
+create policy "school admins update"
+  on public.streams for update to authenticated
+  using (private.has_school_role(school_id,array[
+    'owner'::member_role,'admin'::member_role,'school_director'::member_role,'headteacher'::member_role
+  ]) or private.is_platform_admin())
+  with check (private.has_school_role(school_id,array[
+    'owner'::member_role,'admin'::member_role,'school_director'::member_role,'headteacher'::member_role
+  ]) or private.is_platform_admin());
+drop policy if exists "school admins delete" on public.streams;
+create policy "school admins delete"
+  on public.streams for delete to authenticated
+  using (private.has_school_role(school_id,array[
+    'owner'::member_role,'admin'::member_role,'school_director'::member_role,'headteacher'::member_role
+  ]) or private.is_platform_admin());
+
+create or replace function private.guard_school_student_stream_changes()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+declare selected_stream public.streams%rowtype;
+begin
+  if new.stream_id is not distinct from old.stream_id then
+    return new;
+  end if;
+  if not (
+    private.is_platform_admin() or private.has_school_role(new.school_id,array[
+      'owner'::member_role,'admin'::member_role,'school_director'::member_role,'headteacher'::member_role
+    ])
+  ) then
+    raise exception 'Only school leadership can allocate or change a learner stream.';
+  end if;
+  if new.stream_id is not null then
+    select * into selected_stream from public.streams
+    where id=new.stream_id and school_id=new.school_id;
+    if not found then raise exception 'The selected stream does not belong to this school.'; end if;
+    if selected_stream.class_id<>new.class_id then
+      raise exception 'The selected stream does not belong to this learner class.';
+    end if;
+    if selected_stream.academic_year_id is not null and selected_stream.academic_year_id<>new.academic_year_id then
+      raise exception 'The selected stream belongs to a different academic year.';
+    end if;
+    if not selected_stream.active then
+      raise exception 'The selected stream is inactive for new allocations.';
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists guard_school_student_stream_changes on public.school_student_enrolments;
+create trigger guard_school_student_stream_changes
+  before update of stream_id on public.school_student_enrolments
+  for each row execute function private.guard_school_student_stream_changes();
+
 create table if not exists public.school_assessment_workflow_events (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.schools(id) on delete cascade,

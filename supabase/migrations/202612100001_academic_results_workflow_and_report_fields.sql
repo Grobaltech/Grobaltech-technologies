@@ -121,7 +121,10 @@ set search_path = ''
 as $function$
 declare selected_stream public.streams%rowtype;
 begin
-  if new.stream_id is not distinct from old.stream_id then
+  if tg_op='UPDATE'
+     and new.stream_id is not distinct from old.stream_id
+     and new.class_id is not distinct from old.class_id
+     and new.academic_year_id is not distinct from old.academic_year_id then
     return new;
   end if;
   if not (
@@ -151,7 +154,7 @@ $function$;
 
 drop trigger if exists guard_school_student_stream_changes on public.school_student_enrolments;
 create trigger guard_school_student_stream_changes
-  before update of stream_id on public.school_student_enrolments
+  before insert or update of stream_id,class_id,academic_year_id on public.school_student_enrolments
   for each row execute function private.guard_school_student_stream_changes();
 
 create table if not exists public.school_assessment_workflow_events (

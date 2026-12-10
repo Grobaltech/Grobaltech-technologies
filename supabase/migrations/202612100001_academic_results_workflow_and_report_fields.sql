@@ -494,6 +494,12 @@ begin
     return new;
   end if;
 
+  if old.status='approved' and new.status='marked'
+     and private.has_school_role(old.school_id,array['headteacher'::member_role])
+     and (to_jsonb(new) - array['status','updated_at']) = (to_jsonb(old) - array['status','updated_at']) then
+    return new;
+  end if;
+
   if old.status in ('submitted','dos_reviewed') and new.status='marked'
      and private.has_school_role(old.school_id,array['headteacher'::member_role])
      and (to_jsonb(new) - array['status','updated_at']) = (to_jsonb(old) - array['status','updated_at']) then

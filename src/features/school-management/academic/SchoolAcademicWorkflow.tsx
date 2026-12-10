@@ -6,7 +6,7 @@ import Code39Barcode from '../reports/Code39Barcode'
 import { UGANDA_GRADING_PROFILES, gradingProfileForLevel } from './grading'
 import { buildTermReportRows, examColumn, overallTermAverage, rankWithinCohort, summarizeExamColumns } from './report-calculations'
 import { approveSchoolAssessment, insertSchoolAssessment, publishSchoolAssessment, returnSchoolAssessmentForCorrection, reviewSchoolAssessment, saveAcademicTermReport, saveSchoolAssessmentMarks, submitSchoolAssessment } from '../examinations/services/examinations.service'
-import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicWorkflowData } from './services/academic-workflow.service'
+import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
 import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
 import { insertAcademicTimetableLesson } from '../timetable/services/timetable.service'
 import { loadSchoolOperationalConfig } from '../settings/operationalSettings.service'
@@ -59,6 +59,8 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const [exam,setExam]=useState({class_id:'',subject_id:'',academic_year_id:'',term_id:'',title:'',assessment_type:'beginning_of_term',max_score:'100',weight:'100',scheduled_on:''})
  const [assessmentId,setAssessmentId]=useState(''),[scores,setScores]=useState<Record<string,{score:string;remarks:string}>>({})
  const [reportPhotoUrl,setReportPhotoUrl]=useState('')
+ const [annualAssessmentData,setAnnualAssessmentData]=useState<{terms:any[];assessments:Assessment[];marks:Mark[]}|null>(null)
+ const [annualPromotionLoading,setAnnualPromotionLoading]=useState(false)
  const [reportStudent,setReportStudent]=useState(''),[reportClass,setReportClass]=useState(''),[reportStream,setReportStream]=useState(''),[reportYear,setReportYear]=useState(''),[reportTerm,setReportTerm]=useState('')
 
  const load=useCallback(async()=>{
@@ -195,11 +197,43 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const displayCompetencies=reportExisting?.status==='published'?(reportExisting.competency_snapshot||[]):reportCompetencies
  const displayLearner=reportExisting?.status==='published'?(reportExisting.learner_snapshot||{}):null
   const finalTerm=activeTerm?.number===3
-  const promotionRulePass=reportOverall!==null&&reportOverall>=promotionRules.minimum_average
   const currentLevel=levelProgression.find(x=>x.code===selectedLevel)
   const nextLevel=currentLevel?.next_level_code?levelProgression.find(x=>x.code===currentLevel.next_level_code):undefined
   const nextClass=nextLevel?classes.find(x=>x.level_code===nextLevel.code):undefined
-  const promotionRecommendation=finalTerm?(reportMissingMarks.length?'Awaiting complete marks':currentLevel?.is_cycle_final?'Completed final level':promotionRulePass?'Meets the school passmark':'Below the school passmark — follow school promotion policy'):''
+  useEffect(()=>{
+   if(!finalTerm||promotionRules.calculation_method==='third_term'||!reportStudent||!reportEnrolment){setAnnualAssessmentData(null);setAnnualPromotionLoading(false);return}
+   let active=true
+   setAnnualPromotionLoading(true)
+   void loadLearnerAnnualAssessmentData(schoolId,reportYear,reportEnrolment.class_id,reportStudent)
+    .then(data=>{if(active)setAnnualAssessmentData(data as {terms:any[];assessments:Assessment[];marks:Mark[]})})
+    .catch(error=>{if(active){setAnnualAssessmentData(null);setError(error instanceof Error?error.message:'Unable to load annual promotion results.')}})
+    .finally(()=>{if(active)setAnnualPromotionLoading(false)})
+   return()=>{active=false}
+  },[schoolId,reportYear,reportStudent,reportEnrolment?.class_id,finalTerm,promotionRules.calculation_method])
+  const annualTermAverages=useMemo(()=>annualAssessmentData?.terms.map(term=>{
+   const termAssessments=annualAssessmentData.assessments.filter(item=>item.term_id===term.id)
+   const rows=buildTermReportRows(reportSubjectIds,termAssessments,annualAssessmentData.marks,reportStudent)
+   return {number:Number(term.number),rows,average:overallTermAverage(rows)}
+  }).sort((a,b)=>a.number-b.number)||[],[annualAssessmentData,reportSubjectIds.join('|'),reportStudent])
+  const promotionAverage=useMemo(()=>{
+   if(!finalTerm)return null
+   if(promotionRules.calculation_method==='third_term')return reportOverall
+   if(annualTermAverages.length!==3||annualTermAverages.some(item=>item.average===null))return null
+   if(promotionRules.calculation_method==='three_term_average')return annualTermAverages.reduce((sum,item)=>sum+(item.average||0),0)/3
+   if(promotionRules.calculation_method==='annual_total_marks'){
+    const scores=annualTermAverages.flatMap(item=>item.rows.flatMap(row=>[row.beginning_of_term,row.midterm,row.end_of_term])).filter((value):value is number=>value!==null&&Number.isFinite(value))
+    const expected=reportSubjectIds.length*9
+    return scores.length===expected? scores.reduce((sum,value)=>sum+value,0)/expected:null
+   }
+   if(promotionRules.calculation_method==='custom_weighted_average'){
+    const weights=[promotionRules.term_weights.term1,promotionRules.term_weights.term2,promotionRules.term_weights.term3]
+    return annualTermAverages.reduce((sum,item,index)=>sum+(item.average||0)*weights[index]/100,0)
+   }
+   return reportOverall
+  },[finalTerm,promotionRules,reportOverall,annualTermAverages,reportSubjectIds.join('|')])
+  const promotionRulePass=promotionAverage!==null&&promotionAverage>=promotionRules.minimum_average
+  const belowPassmarkText=promotionRules.below_passmark_action==='recommend_repeat'?'Below passmark — repetition recommended for school review':promotionRules.below_passmark_action==='recommend_promote'?'Below passmark — promotion recommended for school review':promotionRules.below_passmark_action==='hold_for_review'?'Below passmark — hold for special review':'Below passmark — school decision required'
+  const promotionRecommendation=finalTerm?(reportMissingMarks.length||promotionAverage===null?(annualPromotionLoading?'Calculating annual result…':'Awaiting complete marks'):currentLevel?.is_cycle_final?'Completed final level':promotionRulePass?'Meets the school passmark — eligible for promotion':belowPassmarkText):''
  const displaySchool=reportExisting?.status==='published'?(reportExisting.school_snapshot||{}):null
  const yearTerms=terms.filter(x=>x.academic_year_id===reportYear).sort((a,b)=>a.number-b.number)
  const reportStreams=streams.filter(x=>x.class_id===reportClass)
@@ -279,7 +313,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
     class_name:className(reportEnrolment.class_id)+' / '+(streams.find(x=>x.id===reportEnrolment.stream_id)?.name||''),
     passport_photo_path:students.find(x=>x.id===reportStudent)?.passport_photo_path||null,
     stream_position:streamPosition,class_position:classPosition,
-    promotion_decision:finalTerm?{recommendation:promotionRecommendation,average:reportOverall,minimum_average:promotionRules.minimum_average,next_class:nextClass?.name||null,confirmed:false}:null
+    promotion_decision:finalTerm?{recommendation:promotionRecommendation,average:promotionAverage,calculation_method:promotionRules.calculation_method,minimum_average:promotionRules.minimum_average,next_class:nextClass?.name||null,confirmed:false}:null
    },
    school_snapshot:{name:schoolInfo.name,address:schoolInfo.address,district:schoolInfo.district,contact_phone:schoolInfo.contact_phone,contact_email:schoolInfo.contact_email,logo_url:schoolInfo.logo_url||'/assets/grobaltech-logo.svg'},
    attendance_snapshot:attendanceSessions.map(session=>{const rows=reportAttendance.filter(x=>x.session_type===session);const counts=rows.reduce((acc,x)=>{acc[x.status]=(acc[x.status]||0)+1;return acc},{ } as Record<string,number>);return {session_type:session,total:rows.length,present:counts.present||0,absent:counts.absent||0,late:counts.late||0,sick:counts.sick||0}}),
@@ -322,7 +356,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
     class_name:className(reportEnrolment.class_id)+' / '+(streams.find(x=>x.id===reportEnrolment.stream_id)?.name||''),
     passport_photo_path:students.find(x=>x.id===reportStudent)?.passport_photo_path||null,
     stream_position:streamPosition,class_position:classPosition,
-    promotion_decision:finalTerm?{recommendation:promotionRecommendation,average:reportOverall,minimum_average:promotionRules.minimum_average,next_class:nextClass?.name||null,confirmed:false}:null
+    promotion_decision:finalTerm?{recommendation:promotionRecommendation,average:promotionAverage,calculation_method:promotionRules.calculation_method,minimum_average:promotionRules.minimum_average,next_class:nextClass?.name||null,confirmed:false}:null
    },
    school_snapshot:{name:schoolInfo.name,address:schoolInfo.address,district:schoolInfo.district,contact_phone:schoolInfo.contact_phone,contact_email:schoolInfo.contact_email,logo_url:schoolInfo.logo_url||'/assets/grobaltech-logo.svg'},
    attendance_snapshot:attendanceSessions.map(session=>{const rows=reportAttendance.filter(x=>x.session_type===session);const counts=rows.reduce((acc,x)=>{acc[x.status]=(acc[x.status]||0)+1;return acc},{ } as Record<string,number>);return {session_type:session,total:rows.length,present:counts.present||0,absent:counts.absent||0,late:counts.late||0,sick:counts.sick||0}}),

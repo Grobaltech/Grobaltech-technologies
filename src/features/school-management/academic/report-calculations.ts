@@ -1,4 +1,4 @@
-export type ReportAssessment = { id:string; subject_id:string; assessment_type:string; title:string; max_score:number }
+export type ReportAssessment = { id:string; subject_id:string; assessment_type:string; title:string; max_score:number; status?:string; weight?:number }
 export type ReportMark = { assessment_id:string; student_id:string; score:number }
 export type ReportSubjectRow = {
   subject_id:string

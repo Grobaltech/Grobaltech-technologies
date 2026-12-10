@@ -18,16 +18,23 @@ export async function fetchRecentSchoolFeePayments(schoolId:string,limit=20):Pro
 
 export async function loadSchoolFeeTermData(schoolId:string,termId:string){
  if(!termId)return {assessments:[] as SchoolFeeAssessment[],termPaymentTotals:[] as {assessment_id:string;paid_total:number}[]}
- const [assessmentResult,paymentTotalsResult]=await Promise.all([
-  supabase.from('school_fee_assessments')
-   .select('id,student_id,fee_item_id,term_id,amount,currency_code,status,due_date')
-   .eq('school_id',schoolId).eq('term_id',termId).order('student_id').limit(500),
+ const [paymentTotalsResult]=await Promise.all([
   supabase.rpc('school_fee_term_payment_totals',{p_school_id:schoolId,p_term_id:termId})
  ])
- if(assessmentResult.error)throw assessmentResult.error
  if(paymentTotalsResult.error)throw paymentTotalsResult.error
+ const assessments:SchoolFeeAssessment[]=[]
+ for(let offset=0;;offset+=500){
+  const result=await supabase.from('school_fee_assessments')
+   .select('id,student_id,fee_item_id,term_id,amount,currency_code,status,due_date')
+   .eq('school_id',schoolId).eq('term_id',termId).order('student_id').order('id')
+   .range(offset,offset+499)
+  if(result.error)throw result.error
+  const page=(result.data||[]) as SchoolFeeAssessment[]
+  assessments.push(...page)
+  if(page.length<500)break
+ }
  return {
-  assessments:(assessmentResult.data||[]) as SchoolFeeAssessment[],
+  assessments,
   termPaymentTotals:(paymentTotalsResult.data||[]) as {assessment_id:string;paid_total:number}[]
  }
 }

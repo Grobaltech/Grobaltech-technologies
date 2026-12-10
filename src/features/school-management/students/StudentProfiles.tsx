@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Search, Upload, RefreshCw, UserRound, ImagePlus } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
+import StudentHistoricalRecord from './StudentHistoricalRecord'
 
 type Learner={id:string;person_id:string;admission_no:string|null;learner_id:string|null;status:string;boarding:boolean;passport_photo_path:string|null;name:string}
 type Props={schoolId:string;primaryColor:string;canUpload:boolean}
-type HistoryTerm={number:number;status:string;average:number|null;grade:string|null;reportNumber:string|null;promotion:any|null}
-type HistoryRow={year:string;className:string;streamName:string;terms:HistoryTerm[]}
 const field='w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-400'
 const pageSize=40
 
@@ -13,7 +12,6 @@ export default function StudentProfiles({schoolId,primaryColor,canUpload}:Props)
  const [rows,setRows]=useState<Learner[]>([]),[photos,setPhotos]=useState<Record<string,string>>({})
  const [search,setSearch]=useState(''),[page,setPage]=useState(0),[selected,setSelected]=useState<Learner|null>(null)
  const [loading,setLoading]=useState(true),[uploading,setUploading]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
- const [academicHistory,setAcademicHistory]=useState<HistoryRow[]>([]),[historyLoading,setHistoryLoading]=useState(false),[historyError,setHistoryError]=useState('')
  async function load(){
   setLoading(true);setError('')
   try{
@@ -40,47 +38,6 @@ export default function StudentProfiles({schoolId,primaryColor,canUpload}:Props)
  const pageRows=filtered.slice(page*pageSize,(page+1)*pageSize)
  useEffect(()=>{setPage(0)},[search])
  useEffect(()=>{let live=true;void Promise.all(pageRows.filter(x=>x.passport_photo_path).map(async x=>{const {data}=await supabase.storage.from('learner-passport-photos').createSignedUrl(x.passport_photo_path!,3600);return [x.id,data?.signedUrl||''] as const})).then(items=>{if(live)setPhotos(old=>({...old,...Object.fromEntries(items)}))});return()=>{live=false}},[pageRows.map(x=>x.id+':'+x.passport_photo_path).join('|')])
- useEffect(()=>{
-  if(!selected){setAcademicHistory([]);setHistoryError('');return}
-  let active=true
-  setHistoryLoading(true);setHistoryError('')
-  void Promise.all([
-   supabase.from('school_student_enrolments').select('class_id,stream_id,academic_year_id,term_id,status').eq('school_id',schoolId).eq('student_id',selected.id).order('academic_year_id',{ascending:true}),
-   supabase.from('academic_years').select('id,name').eq('school_id',schoolId),
-   supabase.from('terms').select('id,number').eq('school_id',schoolId),
-   supabase.from('classes').select('id,name').eq('school_id',schoolId),
-   supabase.from('streams').select('id,name').eq('school_id',schoolId),
-   supabase.from('school_term_reports').select('term_id,status,overall_percentage,overall_grade,report_number,learner_snapshot').eq('school_id',schoolId).eq('student_id',selected.id),
-   supabase.from('school_learner_promotion_decisions').select('from_academic_year_id,decision,annual_average,calculation_method,passmark,decision_note,to_class_id').eq('school_id',schoolId).eq('student_id',selected.id)
-  ]).then(([enrolments,years,terms,classes,streams,reports,promotionDecisions])=>{
-   const failure=[enrolments,years,terms,classes,streams,reports,promotionDecisions].find(result=>result.error)?.error
-   if(failure)throw failure
-   const yearMap=new Map((years.data||[]).map(item=>[item.id,item.name]))
-   const termMap=new Map((terms.data||[]).map(item=>[item.id,Number(item.number)]))
-   const classMap=new Map((classes.data||[]).map(item=>[item.id,item.name]))
-   const streamMap=new Map((streams.data||[]).map(item=>[item.id,item.name]))
-   const reportMap=new Map((reports.data||[]).map(item=>[item.term_id,item]))
-   const promotionMap=new Map((promotionDecisions.data||[]).map(item=>[item.from_academic_year_id,item]))
-   const grouped=new Map<string,HistoryRow>()
-   for(const placement of enrolments.data||[]){
-    if(!placement.term_id)continue
-    const key=[placement.academic_year_id,placement.class_id,placement.stream_id||''].join(':')
-    if(!grouped.has(key))grouped.set(key,{year:yearMap.get(placement.academic_year_id)||'Academic year',className:classMap.get(placement.class_id)||'Class not found',streamName:streamMap.get(placement.stream_id)||'Unassigned',terms:[]})
-    const report=reportMap.get(placement.term_id)
-    const termNumber=termMap.get(placement.term_id)||0
-    const historicalDecision=promotionMap.get(placement.academic_year_id)
-    const reconstructedPromotion=historicalDecision?{decision:historicalDecision.decision,recommendation:historicalDecision.decision==='promoted'?'Promoted based on the next-year demo class placement':historicalDecision.decision_note,annual_average:historicalDecision.annual_average,calculation_method:historicalDecision.calculation_method,passmark:historicalDecision.passmark,reconstructed:true}:null
-    const term:HistoryTerm={number:termNumber,status:report?.status||placement.status,average:report?.overall_percentage===null||report?.overall_percentage===undefined?null:Number(report.overall_percentage),grade:report?.overall_grade||null,reportNumber:report?.report_number||null,promotion:termNumber===3?(report?.learner_snapshot as any)?.promotion_decision||reconstructedPromotion:null}
-    const row=grouped.get(key)!
-    if(!row.terms.some(item=>item.number===term.number))row.terms.push(term)
-   }
-   const result=[...grouped.values()].sort((a,b)=>b.year.localeCompare(a.year)||a.className.localeCompare(b.className))
-   result.forEach(row=>row.terms.sort((a,b)=>a.number-b.number))
-   if(active)setAcademicHistory(result)
-  }).catch(error=>{if(active)setHistoryError(error instanceof Error?error.message:'Unable to load this learner’s academic history.')})
-   .finally(()=>{if(active)setHistoryLoading(false)})
-  return()=>{active=false}
- },[schoolId,selected?.id])
  async function uploadPhoto(file:File){
   if(!selected||!canUpload)return
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)){setError('Choose a JPG, PNG or WebP image.');return}
@@ -118,7 +75,7 @@ export default function StudentProfiles({schoolId,primaryColor,canUpload}:Props)
      <div className="mx-auto grid h-36 w-32 place-items-center overflow-hidden rounded-xl border bg-slate-50">{photos[selected.id]?<img src={photos[selected.id]} alt={'Passport photo of '+selected.name} className="h-full w-full object-cover"/>:<div className="text-center text-xs text-slate-400"><ImagePlus size={28} className="mx-auto mb-2"/>No photo uploaded</div>}</div>
      <div className="text-center"><p className="font-bold text-slate-900">{selected.name}</p><p className="text-xs text-slate-500">{selected.admission_no||'No admission number'} · {selected.learner_id||'No learner ID'}</p></div>
      <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600"><p><b>Status:</b> <span className="capitalize">{selected.status.replaceAll('_',' ')}</span></p><p className="mt-1"><b>Boarding:</b> {selected.boarding?'Boarder':'Day scholar'}</p><p className="mt-2">This is the permanent learner record. Promotions and repeated term enrolments do not create a new profile.</p></div>
-     <section className="rounded-xl border border-slate-200 p-3"><div className="flex items-center justify-between gap-2"><h4 className="text-sm font-extrabold">Academic history</h4><span className="text-[10px] font-bold uppercase text-slate-400">{academicHistory.length} placements</span></div>{historyLoading?<p className="mt-3 text-xs text-slate-500">Loading year-by-year class history…</p>:historyError?<p className="mt-3 text-xs text-red-600">{historyError}</p>:academicHistory.length?<div className="mt-3 space-y-3">{academicHistory.map(row=><div key={row.year+'-'+row.className+'-'+row.streamName} className="border-l-2 border-slate-200 pl-3"><p className="text-xs font-extrabold">{row.year} · {row.className} {row.streamName!=='Unassigned'?row.streamName:''}</p><div className="mt-2 grid grid-cols-3 gap-1">{row.terms.map(term=><div key={term.number} className="rounded-lg bg-slate-50 p-2"><p className="text-[10px] font-bold text-slate-500">Term {term.number||'—'}</p><p className="mt-1 text-xs font-bold">{term.average===null?'No report':term.average.toFixed(1)+'%'}</p><p className="text-[9px] capitalize text-slate-500">{term.status.replaceAll('_',' ')}</p></div>)}</div>{row.terms.find(term=>term.promotion)?.promotion&&<p className="mt-2 text-[10px] font-semibold text-slate-600">Third Term: {row.terms.find(term=>term.promotion)?.promotion.recommendation||'Promotion decision recorded'}</p>}</div>)}</div>:<p className="mt-3 text-xs text-slate-500">No class placements have been recorded for this learner yet.</p>}</section>
+     <section className="rounded-xl border border-slate-200 p-3"><h4 className="text-sm font-extrabold">Historical school record</h4><StudentHistoricalRecord schoolId={schoolId} studentId={selected.id}/></section>
      {canUpload?<label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white" style={{background:primaryColor}}><Upload size={16}/>{uploading?'Uploading photo…':selected.passport_photo_path?'Replace passport photo':'Upload passport photo'}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={uploading} onChange={e=>{const file=e.target.files?.[0];if(file)void uploadPhoto(file);e.currentTarget.value=''}}/></label>:<p className="text-xs text-slate-500">Photo uploads are limited to the school director, head office administrator and registrar roles.</p>}
     </div>}
    </aside>

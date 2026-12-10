@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { CalendarDays, ClipboardList, GraduationCap, Printer, RefreshCw, Save, Users, Plus, Trash2 } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
+import { supabase } from '../../../lib/supabase'
 import Code39Barcode from '../reports/Code39Barcode'
 import { UGANDA_GRADING_PROFILES, gradingProfileForLevel } from './grading'
-import { buildTermReportRows, examColumn, overallTermAverage, rankWithinCohort, summarizeExamColumns } from './report-calculations'
+import { buildTermReportRows, examColumn, ordinal, overallTermAverage, rankWithinCohort, summarizeExamColumns } from './report-calculations'
 import { approveSchoolAssessment, insertSchoolAssessment, publishSchoolAssessment, returnSchoolAssessmentForCorrection, reviewSchoolAssessment, saveAcademicTermReport, saveSchoolAssessmentMarks, submitSchoolAssessment } from '../examinations/services/examinations.service'
 import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
 import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
@@ -173,8 +174,6 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const activeTerm=terms.find(x=>x.id===reportTerm)
  const reportAssessments=assessments.filter(x=>x.term_id===reportTerm&&!!reportEnrolment&&x.class_id===reportEnrolment.class_id)
  const reportExisting=reports.find(x=>x.student_id===reportStudent&&x.term_id===reportTerm)
- const reportMissingMarks=reportAssessments.filter(a=>!marks.some(m=>m.assessment_id===a.id&&m.student_id===reportStudent))
- const reportAllPublished=reportAssessments.length>0&&reportAssessments.every(x=>x.status==='published')
  const yearName=(id:string)=>years.find(x=>x.id===id)?.name||'Academic year'
  const reportSubjectIds=reportEnrolment?subjectsForClass(reportEnrolment.class_id).map(subject=>subject.id):[]
  const reportRows=useMemo(()=>buildTermReportRows(reportSubjectIds,reportAssessments,marks,reportStudent),[reportSubjectIds.join('|'),reportAssessments,marks,reportStudent])
@@ -195,7 +194,6 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const displayRows=reportExisting?.status==='published'?(reportExisting.results_snapshot||[]).map((x:any)=>{const legacyMarks=x.assessment_marks||[];const read=(column:'beginning_of_term'|'midterm'|'end_of_term')=>{if(x[column]!==undefined&&x[column]!==null)return Number(x[column]);const match=legacyMarks.find((m:any)=>examColumn('',m.title)===column);return match?Number(match.score):null};return {subject_name:x.subject_name||x.subject||'Subject',beginning_of_term:read('beginning_of_term'),midterm:read('midterm'),end_of_term:read('end_of_term')}}):reportRows.map(x=>({subject_name:subjectName(x.subject_id),beginning_of_term:x.beginning_of_term,midterm:x.midterm,end_of_term:x.end_of_term}))
  const displayColumnSummary=summarizeExamColumns(displayRows.map((x:any)=>({subject_id:x.subject_name,beginning_of_term:x.beginning_of_term,midterm:x.midterm,end_of_term:x.end_of_term})))
  const displayOverall=reportExisting?.status==='published'?Number(reportExisting.overall_percentage||0):(reportOverall??0)
- const displayGrade=reportExisting?.status==='published'?(reportExisting.overall_grade||''):reportGrade
  const displayAttendance=reportExisting?.status==='published'?(reportExisting.attendance_snapshot||[]):attendanceSessions.map(session=>{const rows=reportAttendance.filter(x=>x.session_type===session);const counts=rows.reduce((acc,x)=>{acc[x.status]=(acc[x.status]||0)+1;return acc},{ } as Record<string,number>);return {session_type:session,total:rows.length,present:counts.present||0,absent:counts.absent||0,late:counts.late||0,sick:counts.sick||0}})
  const displayCompetencies=reportExisting?.status==='published'?(reportExisting.competency_snapshot||[]):reportCompetencies
  const displayLearner=reportExisting?.status==='published'?(reportExisting.learner_snapshot||{}):null

@@ -114,6 +114,23 @@ create policy "school admins delete"
     'owner'::member_role,'admin'::member_role,'school_director'::member_role,'headteacher'::member_role
   ]) or private.is_platform_admin());
 
+create or replace function private.prevent_delete_used_school_stream()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  if exists(select 1 from public.school_student_enrolments where stream_id=old.id) then
+    raise exception 'This stream has learner history and cannot be deleted. Deactivate it instead.';
+  end if;
+  return old;
+end;
+$function$;
+drop trigger if exists prevent_delete_used_school_stream on public.streams;
+create trigger prevent_delete_used_school_stream
+  before delete on public.streams
+  for each row execute function private.prevent_delete_used_school_stream();
+
 create or replace function private.guard_school_student_stream_changes()
 returns trigger
 language plpgsql
@@ -184,6 +201,7 @@ create policy "school staff read assessment workflow events"
   ]) or private.is_platform_admin());
 
 drop policy if exists "school staff insert assessment workflow events" on public.school_assessment_workflow_events;
+revoke all on function private.audit_school_assessment_workflow_event() from public, anon, authenticated;
 create policy "school staff insert assessment workflow events"
   on public.school_assessment_workflow_events for insert to authenticated
   with check (private.has_school_role(school_id,array[
@@ -218,6 +236,7 @@ create policy "school staff read assessment mark history"
     'class_teacher'::member_role,'subject_teacher'::member_role,'teacher'::member_role,'general_teacher'::member_role
   ]) or private.is_platform_admin());
 drop policy if exists "assigned school staff record mark history" on public.school_assessment_mark_history;
+revoke all on function private.audit_school_assessment_mark() from public, anon, authenticated;
 create policy "assigned school staff record mark history"
   on public.school_assessment_mark_history for insert to authenticated
   with check (private.has_school_role(school_id,array[
@@ -230,6 +249,7 @@ create policy "assigned school staff record mark history"
 create or replace function private.audit_school_assessment_mark()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $function$
 begin
@@ -375,6 +395,7 @@ create trigger guard_school_assessment_workflow
 create or replace function private.audit_school_assessment_workflow_event()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $function$
 begin

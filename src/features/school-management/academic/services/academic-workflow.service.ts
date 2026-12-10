@@ -27,9 +27,10 @@ async function readPeople(schoolId:string,personIds:string[]) {
 }
 
 export async function loadAcademicWorkflowData(schoolId:string){
- const [classes,streams,years,terms,students,staff,offerings,assignments,settings,school,levels]=await Promise.all([
+ const [classes,streams,streamSettings,years,terms,students,staff,offerings,assignments,settings,school,levels]=await Promise.all([
   supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('name'),
-  supabase.from('streams').select('id,class_id,name').eq('school_id',schoolId).order('name'),
+  supabase.from('streams').select('id,class_id,name,academic_year_id,active').eq('school_id',schoolId).order('name'),
+  supabase.from('school_class_stream_settings').select('class_id,academic_year_id,stream_count,stream_names').eq('school_id',schoolId),
   supabase.from('academic_years').select('id,name,starts_on,ends_on').eq('school_id',schoolId).order('starts_on',{ascending:false}),
   supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on').eq('school_id',schoolId).order('number'),
   readPaged<any>((from,to)=>supabase.from('students').select('id,person_id,admission_no,passport_photo_path')
@@ -41,7 +42,7 @@ export async function loadAcademicWorkflowData(schoolId:string){
   supabase.from('schools').select('name,contact_phone,contact_email,address,district').eq('id',schoolId).maybeSingle(),
   supabase.from('levels').select('code,name,next_level_code,is_cycle_final,cycle_code').order('ordinal')
  ])
- for(const result of [classes,streams,years,terms,staff,offerings,assignments,settings,school,levels])if(result.error)throw result.error
+ for(const result of [classes,streams,streamSettings,years,terms,staff,offerings,assignments,settings,school,levels])if(result.error)throw result.error
 
  const studentRows=(students||[]) as any[]
  const people=await readPeople(schoolId,studentRows.map(x=>x.person_id))
@@ -62,7 +63,7 @@ export async function loadAcademicWorkflowData(schoolId:string){
   branding=result.data
  }
  return {
-  classes:classes.data||[],streams:streams.data||[],years:years.data||[],terms:terms.data||[],
+  classes:classes.data||[],streams:streams.data||[],streamSettings:streamSettings.data||[],years:years.data||[],terms:terms.data||[],
   students:learners,staff:staff.data||[],subjects,assignments:assignments.data||[],
   settings:settings.data||null,school:school.data||null,branding,
   levels:levels.data||[]

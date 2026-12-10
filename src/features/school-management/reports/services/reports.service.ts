@@ -17,11 +17,13 @@ export type ReportTerm={id:string;academic_year_id:string;number:number;starts_o
 export type ReportClass={id:string;name:string;level_code:string}
 export type LearnerResult={student_id:string;admission_no:string;learner_name:string;class_id:string;class_name:string;average:number;assessments:number;attendance_rate:number;present:number;absent:number}
 export type ClassPerformance={class_id:string;class_name:string;learners:number;average:number;pass_rate:number}
+export type ArchivedReportCard={id:string;student_id:string;class_id:string;report_number:string;status:string;overall_percentage:number|null;overall_grade:string|null;published_at:string|null;learner_name:string;admission_no:string;class_name:string;results_snapshot:any[];attendance_snapshot:any[]}
 export type SchoolReportsData={
  years:ReportYear[];terms:ReportTerm[];classes:ReportClass[];
  enrolment:{total:number;boarders:number;day:number;byClass:{name:string;count:number}[]};
  attendance:{total:number;present:number;absent:number;late:number;rate:number;byClass:{name:string;rate:number;total:number}[]};
  academic:{assessments:number;marked:number;average:number;passRate:number;byClass:ClassPerformance[];learners:LearnerResult[]};
+ reportCards:ArchivedReportCard[];
  finance:{assessed:number;collected:number;outstanding:number;expenses:number;currency:string;payments:number;expenseCount:number};
  staffing:{active:number;byRole:{role:string;count:number}[]};
  inventory:{items:number;assets:number;stockValue:number;assetValue:number;movements:number};
@@ -42,10 +44,11 @@ export async function loadSchoolReports(schoolId:string,yearId:string,termId:str
  const term=setup.terms.find(t=>t.id===termId)
  const fromDate=term?.starts_on||setup.years.find(y=>y.id===yearId)?.starts_on||'1900-01-01'
  const toDate=term?.ends_on||setup.years.find(y=>y.id===yearId)?.ends_on||'2999-12-31'
- const [enrolments,students,assessments,attendance,feeAssessments,payments,expenses,staff,items,assets,movements]=await Promise.all([
+ const [enrolments,students,assessments,reportCards,attendance,feeAssessments,payments,expenses,staff,items,assets,movements]=await Promise.all([
   reportPaged((from,to)=>supabase.from('school_student_enrolments').select('student_id,class_id,academic_year_id,term_id,status').eq('school_id',schoolId).eq('academic_year_id',yearId).eq('status','active').eq('term_id',termId).order('id').range(from,to)),
   reportPaged((from,to)=>supabase.from('students').select('id,person_id,admission_no,boarding').eq('school_id',schoolId).order('id').range(from,to)),
   reportPaged((from,to)=>supabase.from('school_assessments').select('id,class_id,subject_id,title,max_score,weight,status').eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId).order('id').range(from,to)),
+  reportPaged((from,to)=>supabase.from('school_term_reports').select('id,student_id,class_id,report_number,status,overall_percentage,overall_grade,published_at,learner_snapshot,results_snapshot,attendance_snapshot').eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId).order('created_at',{ascending:false}).range(from,to)),
   reportPaged((from,to)=>supabase.from('student_attendance_records').select('student_id,attendance_date,status').eq('school_id',schoolId).gte('attendance_date',fromDate).lte('attendance_date',toDate).order('id').range(from,to)),
   canViewFinance?reportPaged((from,to)=>supabase.from('school_fee_assessments').select('id,student_id,amount,currency_code,status').eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId).order('id').range(from,to)):Promise.resolve({data:[],error:null} as any),
   canViewFinance?reportPaged((from,to)=>supabase.from('school_fee_payments').select('assessment_id,amount,currency_code,paid_on').eq('school_id',schoolId).gte('paid_on',fromDate).lte('paid_on',toDate).order('id').range(from,to)):Promise.resolve({data:[],error:null} as any),
@@ -55,7 +58,7 @@ export async function loadSchoolReports(schoolId:string,yearId:string,termId:str
   supabase.from('school_inventory_assets').select('id,current_value,status').eq('school_id',schoolId),
   reportPaged((from,to)=>supabase.from('school_inventory_movements').select('id,quantity,unit_cost,movement_type,movement_date').eq('school_id',schoolId).gte('movement_date',fromDate).lte('movement_date',toDate).order('id').range(from,to))
  ])
- for(const r of [enrolments,students,assessments,attendance,feeAssessments,payments,expenses,staff,items,assets,movements])if(r.error)throw r.error
+ for(const r of [enrolments,students,assessments,reportCards,attendance,feeAssessments,payments,expenses,staff,items,assets,movements])if(r.error)throw r.error
  const enrollmentRows=(enrolments.data||[]).filter(x=>!classId||x.class_id===classId)
  const studentRows=students.data||[]
  const studentMap=new Map(studentRows.map(x=>[x.id,x]))
@@ -73,6 +76,7 @@ export async function loadSchoolReports(schoolId:string,yearId:string,termId:str
  if(marksResult.error)throw marksResult.error
  const personMap=new Map<string,any>((peopleResult.data||[]).map((p:any)=>[p.id,p]))
  const classMap=new Map(setup.classes.map(c=>[c.id,c.name]))
+ const archivedReportCards:ArchivedReportCard[]=(reportCards.data||[]).filter((row:any)=>!classId||row.class_id===classId).map((row:any)=>{const snapshot=row.learner_snapshot||{};return {id:row.id,student_id:row.student_id,class_id:row.class_id,report_number:row.report_number||'',status:row.status||'unknown',overall_percentage:row.overall_percentage===null?null:Number(row.overall_percentage),overall_grade:row.overall_grade||null,published_at:row.published_at||null,learner_name:snapshot.name||'Learner',admission_no:snapshot.admission_no||'',class_name:classMap.get(row.class_id)||'Class',results_snapshot:Array.isArray(row.results_snapshot)?row.results_snapshot:[],attendance_snapshot:Array.isArray(row.attendance_snapshot)?row.attendance_snapshot:[]}})
  const assessmentsRows=(assessments.data||[]).filter(a=>!classId||a.class_id===classId)
  const assessmentMap=new Map(assessmentsRows.map(a=>[a.id,a]))
  const markRows=(marksResult.data||[]).filter((m:any)=>assessmentMap.has(m.assessment_id))
@@ -100,6 +104,7 @@ export async function loadSchoolReports(schoolId:string,yearId:string,termId:str
   ...setup,
   enrolment:{total:enrollmentRows.length,boarders:enrollmentRows.filter(e=>studentMap.get(e.student_id)?.boarding).length,day:enrollmentRows.filter(e=>!studentMap.get(e.student_id)?.boarding).length,byClass:byClass.map(c=>({name:c.class_name,count:c.learners}))},
   attendance:{total:totalAttendance,present,absent,late,rate:totalAttendance?present/totalAttendance*100:0,byClass:byClass.map(c=>{const ids=new Set(enrollmentRows.filter(e=>e.class_id===c.class_id).map(e=>e.student_id));const rows=filteredAttendance.filter(a=>ids.has(a.student_id));const attended=rows.filter(a=>a.status==='present'||a.status==='late').length;return {name:c.class_name,rate:rows.length?attended/rows.length*100:0,total:rows.length}})},
+  reportCards:archivedReportCards,
   academic:{assessments:assessmentsRows.length,marked:markRows.length,average:learnerResults.filter(l=>l.assessments).length?learnerResults.filter(l=>l.assessments).reduce((s,l)=>s+l.average,0)/learnerResults.filter(l=>l.assessments).length:0,passRate:learnerResults.filter(l=>l.assessments).length?learnerResults.filter(l=>l.assessments&&l.average>=50).length/learnerResults.filter(l=>l.assessments).length*100:0,byClass,learners:learnerResults.sort((a,b)=>a.class_name.localeCompare(b.class_name)||a.learner_name.localeCompare(b.learner_name))},
   finance:{assessed,collected,outstanding:Math.max(0,assessed-collected),expenses:expenseRows.reduce((s,x)=>s+Number(x.amount),0),currency,payments:paymentRows.length,expenseCount:expenseRows.length},
   staffing:{active:activeStaff.length,byRole},

@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router-dom'
-import { Phone, Menu, X, Search, ChevronDown, GraduationCap, Share2, CircleDollarSign, HeartPulse, UserRound, LogOut, LayoutDashboard, UserPlus, ExternalLink } from 'lucide-react'
+import { Phone, Menu, X, Search, ChevronDown, GraduationCap, Share2, CircleDollarSign, HeartPulse, UserRound, LogOut, LayoutDashboard, UserPlus, ExternalLink, Sun, Moon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
@@ -26,6 +26,15 @@ export default function Header() {
   const [accountOpen, setAccountOpen] = useState(false)
   const [user, setUser] = useState<{ email?: string } | null>(null)
   const [signingOut, setSigningOut] = useState(false)
+  const [darkMode, setDarkMode] = useState(() => typeof window !== 'undefined' && window.localStorage.getItem('grobaltech-theme') === 'dark')
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode)
+    document.documentElement.style.colorScheme = darkMode ? 'dark' : 'light'
+    window.localStorage.setItem('grobaltech-theme', darkMode ? 'dark' : 'light')
+  }, [darkMode])
+
+  function toggleTheme() { setDarkMode(value => !value) }
 
   useEffect(() => {
     if (!open) return
@@ -131,6 +140,7 @@ export default function Header() {
 
           <div className="flex items-center gap-3">
             <button onClick={() => window.dispatchEvent(new Event('grobaltech:open-search'))} aria-label="Search products" title="Search (Ctrl+K)" className="w-10 h-10 rounded-full flex items-center justify-center text-slate-700 hover:bg-primary-50 hover:text-primary-600 transition"><Search className="w-5 h-5" /></button>
+            <button type="button" onClick={toggleTheme} aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} title={darkMode ? "Light mode" : "Dark mode"} className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:border-primary-200 hover:bg-primary-50 hover:text-primary-600">{darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}</button>
             <div className="relative account-menu-anchor">
               <button type="button" onClick={() => setAccountOpen(value => !value)} aria-label="User account" aria-expanded={accountOpen} className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:border-primary-200 hover:bg-primary-50 hover:text-primary-600">
                 <UserRound className="h-5 w-5" />
@@ -138,7 +148,7 @@ export default function Header() {
               {accountOpen && (
                 <div className="account-balloon-shell absolute right-0 top-full mt-3 w-72">
                   <svg className="account-balloon-outline" viewBox="0 0 288 220" preserveAspectRatio="none" aria-hidden="true">
-                    <path d="M260 0 L238 22 H16 Q8 22 8 30 V204 Q8 212 16 212 H272 Q280 212 280 204 V30 Q280 22 272 22 H282 Z" />
+                    <path d="M258 2 L274 22 H270 Q280 22 280 32 V202 Q280 212 270 212 H18 Q8 212 8 202 V32 Q8 22 18 22 H246 Z" />
                   </svg>
                   <div className="account-balloon-panel relative p-2">
                   {user ? (
@@ -181,11 +191,11 @@ export default function Header() {
             <aside id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Main navigation" className={`mobile-nav-drawer ${drawerClosing ? 'is-closing' : ''}`}>
               <div className="mobile-nav-header">
                 <Link to="/" onClick={closeMobileMenu} className="flex min-w-0 items-center gap-3"><img src="/assets/grobaltech-logo.svg" alt="" className="h-10 w-10 shrink-0 object-contain" /><span className="truncate text-base font-extrabold tracking-wide text-dark-900">GROBALTECH</span></Link>
-                <button type="button" onClick={() => setOpen(false)} aria-label="Close navigation menu" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-primary-50 hover:text-primary-700"><X className="h-5 w-5" /></button>
+                <button type="button" onClick={closeMobileMenu} aria-label="Close navigation menu" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-primary-50 hover:text-primary-700"><X className="h-5 w-5" /></button>
               </div>
               <nav className="mobile-nav-content" aria-label="Mobile navigation links">
                 <p className="mobile-nav-label">Explore</p>
-                {navItems.map((item) => <Link key={item.to} to={item.to} className="mobile-nav-link" onClick={() => setOpen(false)}><span>{item.label}</span><span aria-hidden="true" className="text-slate-300">→</span></Link>)}
+                {navItems.map((item) => <Link key={item.to} to={item.to} className="mobile-nav-link" onClick={closeMobileMenu}><span>{item.label}</span><span aria-hidden="true" className="text-slate-300">→</span></Link>)}
                 <div className="mobile-nav-section">
                   <button type="button" onClick={() => setFeaturesOpen(value => !value)} aria-expanded={featuresOpen} className="mobile-nav-feature"><span className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-100 text-primary-700"><GraduationCap className="h-5 w-5" /></span><span className="text-left"><span className="block text-sm font-bold">Features</span><span className="mt-0.5 block text-xs font-normal text-slate-500">Explore Grobaltech platforms</span></span></span><ChevronDown className={`h-5 w-5 text-slate-400 transition-transform duration-300 ${featuresOpen ? "rotate-180" : ""}`} /></button>
                   {featuresOpen && <div className="mobile-nav-submenu">
@@ -196,8 +206,9 @@ export default function Header() {
                     <Link to="/features/hospital-management-system/" onClick={() => setOpen(false)} className="mobile-nav-sub-link"><span className="flex items-center gap-2"><HeartPulse className="h-4 w-4 text-rose-600" />Hospital Management System</span><ExternalLink className="h-4 w-4 text-slate-400" /></Link>
                   </div>}
                 </div>
-                <Link to="/features/hospital-management-system/" onClick={() => setOpen(false)} className="mobile-nav-highlight"><HeartPulse className="h-5 w-5 text-rose-600" /><span>Hospital Management System</span><span className="ml-auto text-xs font-semibold">Explore →</span></Link>
+                <Link to="/features/hospital-management-system/" onClick={closeMobileMenu} className="mobile-nav-highlight"><HeartPulse className="h-5 w-5 text-rose-600" /><span>Hospital Management System</span><span className="ml-auto text-xs font-semibold">Explore →</span></Link>
                 <a href="/features/social-publisher/" onClick={() => setOpen(false)} className="mobile-nav-highlight"><Share2 className="h-5 w-5" /><span>Social Publisher</span><span className="ml-auto text-xs font-semibold">Explore →</span></a>
+                <button type="button" onClick={toggleTheme} className="mobile-nav-link mt-3 w-full" aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}><span className="flex items-center gap-3">{darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}{darkMode ? "Light mode" : "Dark mode"}</span><span aria-hidden="true">↔</span></button>
                 <div className="mobile-nav-account">
                   <button type="button" onClick={() => setAccountOpen(value => !value)} aria-expanded={accountOpen} className="mobile-nav-feature">
                     <span className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-100 text-primary-700"><UserRound className="h-5 w-5" /></span><span className="text-left"><span className="block text-sm font-bold">Your account</span><span className="mt-0.5 block text-xs font-normal text-slate-500">{user ? user.email : 'Sign in or create an account'}</span></span></span>

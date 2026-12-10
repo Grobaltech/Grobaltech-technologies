@@ -30,7 +30,7 @@ export async function saveClassStreams(schoolId:string,classId:string,academicYe
  return clean
 }
 
-export async function autoAllocateClassStreams(schoolId:string,classId:string,academicYearId:string){
+export async function autoAllocateClassStreams(schoolId:string,classId:string,academicYearId:string,termIdsOverride?:string[]){
  const setting=await supabase.from('school_class_stream_settings')
   .select('stream_count,stream_names').eq('school_id',schoolId).eq('class_id',classId).eq('academic_year_id',academicYearId).single()
  if(setting.error)throw setting.error
@@ -42,10 +42,10 @@ export async function autoAllocateClassStreams(schoolId:string,classId:string,ac
   .sort((a,b)=>a.sort_order-b.sort_order)
  if(streams.length!==setting.data.stream_count)throw new Error('Some configured streams are missing. Save the stream configuration again.')
 
- const openTerms=await supabase.from('terms').select('id')
+ const openTerms=termIdsOverride?.length?{data:termIdsOverride,error:null}:await supabase.from('terms').select('id')
   .eq('school_id',schoolId).eq('academic_year_id',academicYearId).eq('status','open')
  if(openTerms.error)throw openTerms.error
- const openTermIds=(openTerms.data||[]).map(term=>term.id)
+ const openTermIds=termIdsOverride?.length?termIdsOverride:(openTerms.data||[]).map(term=>term.id)
  const enrolments=openTermIds.length?await supabase.from('school_student_enrolments')
   .select('student_id').eq('school_id',schoolId).eq('class_id',classId)
   .eq('academic_year_id',academicYearId).eq('status','active').in('term_id',openTermIds):{data:[],error:null}

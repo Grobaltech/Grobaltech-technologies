@@ -68,9 +68,10 @@ export async function recordLearnerPromotion(input:PromotionInput):Promise<Promo
  const streamNames=(sourceSettings.data?.stream_names as string[]|undefined)||DEFAULT_STREAM_NAMES.slice(0,3)
  await saveClassStreams(schoolId,destinationClassId,nextYear.data.id,streamNames)
 
- const existingEnrolment=await supabase.from('school_student_enrolments').select('id,class_id')
+ const existingEnrolment=await supabase.from('school_student_enrolments').select('id,class_id,status')
   .eq('school_id',schoolId).eq('student_id',studentId).eq('academic_year_id',nextYear.data.id).eq('term_id',termOne.data.id).maybeSingle()
  if(existingEnrolment.error)throw existingEnrolment.error
+ if(existingEnrolment.data&&existingEnrolment.data.status!=='active')throw new Error('The learner already has a non-active placement in the next academic year. Review that record before promotion.')
  if(existingEnrolment.data&&existingEnrolment.data.class_id!==destinationClassId){
   throw new Error('This learner already has a different class placement in the next academic year. Review that placement before confirming the school promotion policy.')
  }

@@ -13,7 +13,7 @@ export async function saveClassStreams(schoolId:string,classId:string,academicYe
  },{onConflict:'school_id,class_id,academic_year_id'})
  if(setting.error)throw setting.error
 
- const existing=await supabase.from('streams').select('id,name,active')
+ const existing=await supabase.from('streams').select('id,name,active,sort_order')
   .eq('school_id',schoolId).eq('class_id',classId).eq('academic_year_id',academicYearId)
  if(existing.error)throw existing.error
  const existingByName=new Map((existing.data||[]).map(row=>[row.name.toLowerCase(),row]))
@@ -21,30 +21,25 @@ export async function saveClassStreams(schoolId:string,classId:string,academicYe
   const found=existingByName.get(name.toLowerCase())
   if(found){
    if(!found.active){
-    const result=await supabase.from('streams').update({active:true}).eq('id',found.id).eq('school_id',schoolId)
+    const result=await supabase.from('streams').update({active:true,sort_order:clean.indexOf(name)}).eq('id',found.id).eq('school_id',schoolId)
     if(result.error)throw result.error
    }
   }else{
-   const result=await supabase.from('streams').insert({school_id:schoolId,class_id:classId,academic_year_id:academicYearId,name,active:true})
+   const result=await supabase.from('streams').insert({school_id:schoolId,class_id:classId,academic_year_id:academicYearId,name,active:true,sort_order:clean.indexOf(name)})
    if(result.error)throw result.error
   }
  }
  const obsolete=(existing.data||[]).filter(row=>row.active&&!clean.some(name=>name.toLowerCase()===row.name.toLowerCase()))
  for(const row of obsolete){
-  const used=await supabase.from('school_student_enrolments').select('id',{count:'exact',head:true})
-   .eq('school_id',schoolId).eq('stream_id',row.id)
-  if(used.error)throw used.error
-  if((used.count||0)===0){
-   const result=await supabase.from('streams').update({active:false}).eq('id',row.id).eq('school_id',schoolId)
-   if(result.error)throw result.error
-  }
+  const result=await supabase.from('streams').update({active:false}).eq('id',row.id).eq('school_id',schoolId)
+  if(result.error)throw result.error
  }
  return clean
 }
 
 export async function autoAllocateClassStreams(schoolId:string,classId:string,academicYearId:string){
  const streamResult=await supabase.from('streams').select('id,name')
-  .eq('school_id',schoolId).eq('class_id',classId).eq('academic_year_id',academicYearId).eq('active',true).order('name')
+  .eq('school_id',schoolId).eq('class_id',classId).eq('academic_year_id',academicYearId).eq('active',true).order('sort_order').order('name')
  if(streamResult.error)throw streamResult.error
  const streams=streamResult.data||[]
  if(!streams.length)throw new Error('Configure this class’s streams before automatic allocation.')

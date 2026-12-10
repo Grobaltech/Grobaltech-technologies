@@ -7,7 +7,7 @@ alter table public.school_assessments disable trigger guard_school_assessment_wo
 alter table public.school_assessments disable trigger audit_school_assessment_workflow_event;
 
 update public.school_assessments
-set status='marked',updated_at=now()
+set status='marked'
 where school_id='241df673-7926-4229-863b-a2b0d7171860'::uuid
   and academic_year_id=(
     select id from public.academic_years

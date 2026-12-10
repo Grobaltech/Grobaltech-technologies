@@ -19,6 +19,50 @@ begin
   end if;
 end $$;
 
+-- Repair the existing stream-allocation trigger: its empty search_path requires
+-- schema-qualified enum types when the function is first executed.
+create or replace function private.guard_school_student_stream_changes()
+returns trigger
+language plpgsql
+set search_path to ''
+as $function$
+declare selected_stream public.streams%rowtype;
+begin
+  if tg_op='INSERT' and new.stream_id is null then
+    return new;
+  end if;
+  if tg_op='UPDATE'
+     and new.stream_id is not distinct from old.stream_id
+     and new.class_id is not distinct from old.class_id
+     and new.academic_year_id is not distinct from old.academic_year_id then
+    return new;
+  end if;
+  if not (
+    private.is_platform_admin() or private.has_school_role(new.school_id,array[
+      'owner'::public.member_role,'admin'::public.member_role,
+      'school_director'::public.member_role,'headteacher'::public.member_role
+    ])
+  ) then
+    raise exception 'Only school leadership can allocate or change a learner stream.';
+  end if;
+  if new.stream_id is not null then
+    select * into selected_stream from public.streams
+    where id=new.stream_id and school_id=new.school_id;
+    if not found then raise exception 'The selected stream does not belong to this school.'; end if;
+    if selected_stream.class_id<>new.class_id then
+      raise exception 'The selected stream does not belong to this learner class.';
+    end if;
+    if selected_stream.academic_year_id is not null and selected_stream.academic_year_id<>new.academic_year_id then
+      raise exception 'The selected stream belongs to a different academic year.';
+    end if;
+    if not selected_stream.active then
+      raise exception 'The selected stream is inactive for new allocations.';
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+
 -- Configure three streams for the current 2026 school year only.
 -- Older A/B stream records remain untouched for historical reports.
 insert into public.school_class_stream_settings

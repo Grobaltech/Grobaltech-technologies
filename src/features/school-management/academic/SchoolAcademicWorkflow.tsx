@@ -213,7 +213,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    return()=>{active=false}
   },[schoolId,reportYear,reportStudent,reportEnrolment?.class_id,finalTerm,promotionRules.calculation_method])
   const annualTermAverages=useMemo(()=>annualAssessmentData?.terms.map(term=>{
-   const termAssessments=annualAssessmentData.assessments.filter(item=>item.term_id===term.id)
+   const termAssessments=annualAssessmentData.assessments.filter(item=>item.term_id===term.id&&item.status==='published')
    const rows=buildTermReportRows(reportSubjectIds,termAssessments,annualAssessmentData.marks,reportStudent)
    return {number:Number(term.number),rows,average:overallTermAverage(rows)}
   }).sort((a,b)=>a.number-b.number)||[],[annualAssessmentData,reportSubjectIds.join('|'),reportStudent])

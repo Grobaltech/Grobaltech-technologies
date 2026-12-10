@@ -27,27 +27,33 @@ export async function saveClassStreams(schoolId:string,classId:string,academicYe
    if(result.error)throw result.error
   }
  }
- const obsolete=(existing.data||[]).filter(row=>row.active&&!clean.some(name=>name.toLowerCase()===row.name.toLowerCase()))
- for(const row of obsolete){
-  const result=await supabase.from('streams').update({active:false}).eq('id',row.id).eq('school_id',schoolId)
-  if(result.error)throw result.error
- }
  return clean
 }
 
 export async function autoAllocateClassStreams(schoolId:string,classId:string,academicYearId:string){
- const streamResult=await supabase.from('streams').select('id,name')
-  .eq('school_id',schoolId).eq('class_id',classId).eq('academic_year_id',academicYearId).eq('active',true).order('sort_order').order('name')
- if(streamResult.error)throw streamResult.error
- const streams=streamResult.data||[]
- if(!streams.length)throw new Error('Configure this class’s streams before automatic allocation.')
+ const setting=await supabase.from('school_class_stream_settings')
+  .select('stream_count,stream_names').eq('school_id',schoolId).eq('class_id',classId).eq('academic_year_id',academicYearId).single()
+ if(setting.error)throw setting.error
+ const allStreams=await supabase.from('streams').select('id,name,sort_order,active')
+  .eq('school_id',schoolId).eq('class_id',classId).eq('academic_year_id',academicYearId).eq('active',true)
+ if(allStreams.error)throw allStreams.error
+ const configuredNames=setting.data.stream_names as string[]
+ const streams=(allStreams.data||[]).filter(row=>configuredNames.some(name=>name.toLowerCase()===row.name.toLowerCase()))
+  .sort((a,b)=>a.sort_order-b.sort_order)
+ if(streams.length!==setting.data.stream_count)throw new Error('Some configured streams are missing. Save the stream configuration again.')
 
  const enrolments=await supabase.from('school_student_enrolments')
   .select('student_id').eq('school_id',schoolId).eq('class_id',classId)
   .eq('academic_year_id',academicYearId).eq('status','active')
  if(enrolments.error)throw enrolments.error
  const studentIds=[...new Set((enrolments.data||[]).map(row=>row.student_id))]
- if(!studentIds.length)throw new Error('There are no active learners enrolled in this class and academic year.')
+ if(!studentIds.length){
+  for(const old of (allStreams.data||[]).filter(row=>!configuredNames.some(name=>name.toLowerCase()===row.name.toLowerCase()))){
+   const inactive=await supabase.from('streams').update({active:false}).eq('id',old.id).eq('school_id',schoolId)
+   if(inactive.error)throw inactive.error
+  }
+  return streams.map(stream=>({stream:stream.name,count:0}))
+ }
 
  const people=await Promise.all(Array.from({length:Math.ceil(studentIds.length/100)},(_,index)=>
   supabase.from('students').select('id,admission_no').eq('school_id',schoolId).in('id',studentIds.slice(index*100,(index+1)*100))
@@ -68,6 +74,10 @@ export async function autoAllocateClassStreams(schoolId:string,classId:string,ac
     .in('student_id',batch)
    if(result.error)throw result.error
   }
+ }
+ for(const old of (allStreams.data||[]).filter(row=>!configuredNames.some(name=>name.toLowerCase()===row.name.toLowerCase()))){
+  const inactive=await supabase.from('streams').update({active:false}).eq('id',old.id).eq('school_id',schoolId)
+  if(inactive.error)throw inactive.error
  }
  return buckets.map(bucket=>({stream:bucket.stream.name,count:bucket.students.length}))
 }

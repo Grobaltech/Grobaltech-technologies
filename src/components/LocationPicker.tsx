@@ -26,7 +26,7 @@ async function readUnits(url: string): Promise<Unit[]> {
   if (!response.ok) throw new Error('Unable to load Uganda administrative locations.')
   const body = await response.json()
   const rows = Array.isArray(body) ? body : body.items || body.data || body.results || body.units || []
-  return rows.map((row: any) => ({ id: String(row.id), name: String(row.name), slug: row.slug, parent_id: row.parent_id, level: row.level }))
+  return rows.map((row: any) => ({ id: String(row.id ?? row.village_id ?? row.name ?? row.village), name: String(row.name ?? row.village), slug: row.slug, parent_id: row.parent_id, level: row.level }))
 }
 
 function SearchSelect({ label, value, options, disabled, loading, onChange, placeholder = 'Search or select…' }: {
@@ -126,7 +126,7 @@ export default function LocationPicker({ title, value, onChange }: Props) {
     if (!value.parish_id) { setVillages([]); return }
     let active = true
     setLoading(s => ({ ...s, villages: true }))
-    readUnits(API + '/units?level=village&parishId=' + encodeURIComponent(value.parish_id) + '&pageSize=2000')
+    readUnits(API + '/units?level=village&parishId=' + encodeURIComponent(value.parish_id) + '&pageSize=500')
       .then(rows => { if (active) setVillages(rows) }).catch(e => { if (active) setError(e.message) }).finally(() => { if (active) setLoading(s => ({ ...s, villages: false })) })
     return () => { active = false }
   }, [value.parish_id])

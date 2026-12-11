@@ -93,7 +93,15 @@ export default function LocationPicker({ title, value, onChange }: Props) {
   }, [value.district_id, districts])
 
   useEffect(() => {
-    if (!value.county_id) { setSubCounties([]); return }
+    if (loading.counties) return
+    if (!value.county_id) {
+      if (!value.district_id || counties.length > 0) { setSubCounties([]); return }
+      let active = true
+      setLoading(s => ({ ...s, subCounties: true }))
+      readUnits(API + '/units?level=subcounty&districtId=' + encodeURIComponent(value.district_id) + '&pageSize=500')
+        .then(rows => { if (active) setSubCounties(rows) }).catch(e => { if (active) setError(e.message) }).finally(() => { if (active) setLoading(s => ({ ...s, subCounties: false })) })
+      return () => { active = false }
+    }
     let active = true
     const county = counties.find(x => x.id === value.county_id)
     if (!county) return
@@ -101,7 +109,7 @@ export default function LocationPicker({ title, value, onChange }: Props) {
     readUnits(API + '/counties/' + encodeURIComponent(county.slug || county.id.split(':').pop() || '') + '/subcounties')
       .then(rows => { if (active) setSubCounties(rows) }).catch(e => { if (active) setError(e.message) }).finally(() => { if (active) setLoading(s => ({ ...s, subCounties: false })) })
     return () => { active = false }
-  }, [value.county_id, counties])
+  }, [value.county_id, value.district_id, counties, loading.counties])
 
   useEffect(() => {
     if (!value.sub_county_id) { setParishes([]); return }

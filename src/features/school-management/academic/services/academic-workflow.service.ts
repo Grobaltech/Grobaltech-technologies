@@ -14,18 +14,6 @@ async function readPaged<T>(buildQuery:(from:number,to:number)=>any):Promise<T[]
   return rows
 }
 
-async function readPeople(schoolId:string,personIds:string[]) {
-  const unique=[...new Set(personIds.filter(Boolean))]
-  const batches=Array.from({length:Math.ceil(unique.length/ID_BATCH_SIZE)},(_,i)=>unique.slice(i*ID_BATCH_SIZE,(i+1)*ID_BATCH_SIZE))
-  const results=await Promise.all(batches.map(ids=>
-    supabase.from('persons').select('id,first_name,last_name,other_names,date_of_birth,sex')
-      .eq('school_id',schoolId).in('id',ids)
-  ))
-  const failed=results.find(result=>result.error)?.error
-  if(failed)throw failed
-  return results.flatMap(result=>result.data||[])
-}
-
 export async function loadAcademicWorkflowData(schoolId:string){
  const [classes,streams,streamSettings,years,terms,students,staff,offerings,assignments,settings,school,levels]=await Promise.all([
   supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('name'),
@@ -33,7 +21,8 @@ export async function loadAcademicWorkflowData(schoolId:string){
   supabase.from('school_class_stream_settings').select('class_id,academic_year_id,stream_count,stream_names').eq('school_id',schoolId),
   supabase.from('academic_years').select('id,name,starts_on,ends_on').eq('school_id',schoolId).order('starts_on',{ascending:false}),
   supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on').eq('school_id',schoolId).order('number'),
-  readPaged<any>((from,to)=>supabase.from('students').select('id,person_id,admission_no,passport_photo_path')
+  readPaged<any>((from,to)=>supabase.from('students')
+    .select('id,person_id,admission_no,passport_photo_path,person:persons!students_person_id_school_id_fkey(id,first_name,last_name,other_names,date_of_birth,sex)')
     .eq('school_id',schoolId).order('id').range(from,to)),
   supabase.rpc('platform_list_school_members',{p_school_id:schoolId}),
   supabase.from('school_subject_offerings').select('subject_id,cycle_code').eq('school_id',schoolId).eq('enabled',true),
@@ -45,9 +34,7 @@ export async function loadAcademicWorkflowData(schoolId:string){
  for(const result of [classes,streams,streamSettings,years,terms,staff,offerings,assignments,settings,school,levels])if(result.error)throw result.error
 
  const studentRows=(students||[]) as any[]
- const people=await readPeople(schoolId,studentRows.map(x=>x.person_id))
- const personById=new Map(people.map(person=>[person.id,person]))
- const learners=studentRows.map(student=>({...student,passport_photo_url:null,person:personById.get(student.person_id)}))
+ const learners=studentRows.map(student=>({...student,passport_photo_url:null}))
  const subjectIds=[...new Set((offerings.data||[]).map((row:any)=>row.subject_id).filter(Boolean))]
  const subjectBatches=Array.from({length:Math.ceil(subjectIds.length/ID_BATCH_SIZE)},(_,i)=>subjectIds.slice(i*ID_BATCH_SIZE,(i+1)*ID_BATCH_SIZE))
  const subjectResults=await Promise.all(subjectBatches.map(ids=>
@@ -87,15 +74,15 @@ export async function loadAcademicPeriodData(schoolId:string,yearId:string,termI
     .order('id').range(from,to)),
   readPaged<any>((from,to)=>supabase.from('school_assessments')
     .select('id,class_id,subject_id,academic_year_id,term_id,title,assessment_type,max_score,weight,status')
-    .eq('school_id',schoolId).eq('academic_year_id',yearId)
+    .eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId)
     .order('created_at',{ascending:false}).range(from,to)),
   readPaged<any>((from,to)=>supabase.from('school_timetable_entries')
     .select('id,class_id,subject_id,teacher_user_id,term_id,day_of_week,starts_at,ends_at,room,is_demo_data')
-    .eq('school_id',schoolId).eq('academic_year_id',yearId)
+    .eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId)
     .order('day_of_week').order('starts_at').range(from,to)),
   readPaged<any>((from,to)=>supabase.from('school_term_reports')
-    .select('id,student_id,stream_id,term_id,report_number,qr_token,status,class_teacher_remarks,director_of_studies_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,next_term_fees_note,stream_position,stream_population,class_position,class_population,exam_column_totals,results_snapshot,overall_percentage,overall_grade,published_at,learner_snapshot,school_snapshot,attendance_snapshot,competency_snapshot')
-    .eq('school_id',schoolId).eq('academic_year_id',yearId).order('created_at',{ascending:false}).range(from,to)),
+    .select('id,student_id,stream_id,term_id,report_number,qr_token,status,class_teacher_remarks,director_of_studies_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,next_term_fees_note,stream_position,stream_population,class_position,class_population,exam_column_totals,results_snapshot,overall_percentage,overall_grade,published_at,published_by,learner_snapshot,school_snapshot,attendance_snapshot,competency_snapshot')
+    .eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId).order('created_at',{ascending:false}).range(from,to)),
   term?readPaged<any>((from,to)=>supabase.from('student_attendance_records')
     .select('id,student_id,attendance_date,session_type,status,remarks,is_demo_data')
     .eq('school_id',schoolId).gte('attendance_date',term.starts_on).lte('attendance_date',term.ends_on)

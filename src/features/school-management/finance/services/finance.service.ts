@@ -8,40 +8,60 @@ export type FeeTerm = { id:string; academic_year_id:string; number:number; start
 export type FeeAcademicYear = { id:string; name:string; starts_on:string; ends_on:string }
 export type FeeClass = { id:string; name:string; level_code:string }
 
-export async function fetchAllSchoolFeePayments(schoolId:string):Promise<SchoolFeePayment[]> {
- const rows:SchoolFeePayment[]=[]
- const pageSize=1000
- for(let from=0;;from+=pageSize){
-  const {data,error}=await supabase.from('school_fee_payments')
-   .select('id,student_id,fee_item_id,assessment_id,receipt_no,amount,currency_code,paid_on,payment_method,reference,created_at')
-   .eq('school_id',schoolId).order('paid_on',{ascending:false}).order('created_at',{ascending:false})
-   .range(from,from+pageSize-1)
-  if(error)throw error
-  const page=(data||[]) as SchoolFeePayment[]
-  rows.push(...page)
-  if(page.length<pageSize)break
+export async function fetchRecentSchoolFeePayments(schoolId:string,limit=20):Promise<SchoolFeePayment[]> {
+ const {data,error}=await supabase.from('school_fee_payments')
+  .select('id,student_id,fee_item_id,assessment_id,receipt_no,amount,currency_code,paid_on,payment_method,reference')
+  .eq('school_id',schoolId).order('paid_on',{ascending:false}).order('id',{ascending:false}).limit(limit)
+ if(error)throw error
+ return (data||[]) as SchoolFeePayment[]
+}
+
+export async function loadSchoolFeeTermData(schoolId:string,termId:string){
+ if(!termId)return {assessments:[] as SchoolFeeAssessment[],termPaymentTotals:[] as {assessment_id:string;paid_total:number}[]}
+ const [paymentTotalsResult]=await Promise.all([
+  supabase.rpc('school_fee_term_payment_totals',{p_school_id:schoolId,p_term_id:termId})
+ ])
+ if(paymentTotalsResult.error)throw paymentTotalsResult.error
+ const assessments:SchoolFeeAssessment[]=[]
+ for(let offset=0;;offset+=500){
+  const result=await supabase.from('school_fee_assessments')
+   .select('id,student_id,fee_item_id,term_id,amount,currency_code,status,due_date')
+   .eq('school_id',schoolId).eq('term_id',termId).order('student_id').order('id')
+   .range(offset,offset+499)
+  if(result.error)throw result.error
+  const page=(result.data||[]) as SchoolFeeAssessment[]
+  assessments.push(...page)
+  if(page.length<500)break
  }
- return rows
+ return {
+  assessments,
+  termPaymentTotals:(paymentTotalsResult.data||[]) as {assessment_id:string;paid_total:number}[]
+ }
 }
 
 export async function loadSchoolFinanceData(schoolId:string){
- const [items,expenses,years,classes,terms,assessments,payments]=await Promise.all([
+ const termsResult=await supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on,status')
+  .eq('school_id',schoolId).order('starts_on',{ascending:false})
+ if(termsResult.error)throw termsResult.error
+ const terms=(termsResult.data||[]) as FeeTerm[]
+ const defaultTermId=terms[0]?.id||''
+ const [items,expenses,years,classes,termData,payments]=await Promise.all([
   supabase.from('school_fee_items').select('id,name,amount,currency_code,due_date,active,academic_year_id,class_id,student_category').eq('school_id',schoolId).order('created_at',{ascending:false}),
-  supabase.from('school_expenses').select('id,expense_date,category,description,amount,currency_code,payee,payment_method,reference,is_recurring,period_label,notes,is_demo_data').eq('school_id',schoolId).order('expense_date',{ascending:false}).limit(300),
+  supabase.from('school_expenses').select('id,expense_date,category,description,amount,currency_code,payee,payment_method,reference,is_recurring,period_label,notes,is_demo_data').eq('school_id',schoolId).order('expense_date',{ascending:false}).order('id',{ascending:false}).limit(50),
   supabase.from('academic_years').select('id,name,starts_on,ends_on').eq('school_id',schoolId).order('starts_on',{ascending:false}),
   supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('level_code'),
-  supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on,status').eq('school_id',schoolId).order('starts_on',{ascending:false}),
-  supabase.from('school_fee_assessments').select('id,student_id,fee_item_id,term_id,amount,currency_code,status,due_date').eq('school_id',schoolId).order('created_at',{ascending:false}).limit(2000),
-  fetchAllSchoolFeePayments(schoolId)
+  loadSchoolFeeTermData(schoolId,defaultTermId),
+  fetchRecentSchoolFeePayments(schoolId,20)
  ])
- for(const result of [items,expenses,years,classes,terms,assessments])if(result.error)throw result.error
+ for(const result of [items,expenses,years,classes])if(result.error)throw result.error
  return {
   feeItems:(items.data||[]) as SchoolFeeItem[],
   expenses:(expenses.data||[]) as SchoolExpense[],
   years:(years.data||[]) as FeeAcademicYear[],
   classes:(classes.data||[]) as FeeClass[],
-  terms:(terms.data||[]) as FeeTerm[],
-  assessments:(assessments.data||[]) as SchoolFeeAssessment[],
+  terms,
+  assessments:termData.assessments,
+  termPaymentTotals:termData.termPaymentTotals,
   payments
  }
 }

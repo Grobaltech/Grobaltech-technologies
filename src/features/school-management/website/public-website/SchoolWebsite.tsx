@@ -13,6 +13,7 @@ import Footer from './footer/Footer'
 import { resolveWebsiteRouting } from './routing-data/websiteRouting'
 import SchoolWebsiteShell from './site-shell/SchoolWebsiteShell'
 import SchoolQuickActions from './admissions-contact/SchoolQuickActions'
+import LearnerAdmissions from '../../admissions/LearnerAdmissions'
 import { buildSchoolNameStyle, buildSchoolThemeStyle, resolveDisplayedSchoolName, resolveHeaderIdentity } from '../website-studio/theme-branding/themeBranding'
 
 type School={id:string;name:string;slug:string;country:string;district:string|null;address:string|null;contact_phone:string|null;contact_email:string|null}
@@ -69,7 +70,7 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
  const footer=sections.find(section=>section.type==='footer')
  const bodySections=sections.filter(section=>!['hero','header','topbar','footer'].includes(section.type))
  const navPages=pages.filter(page=>(page.published_slug||page.slug)!=='home')
- const currentTitle=current?.published_title||current?.title||school?.name||'School'
+ const currentTitle=activeSlug==='admissions'?'Admissions':(current?.published_title||current?.title||school?.name||'School')
  if(loading)return <main className="grid min-h-screen place-items-center bg-orange-50 text-slate-500"><div className="text-center"><div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-orange-200 border-t-orange-500"/><p className="text-sm font-bold">Preparing a little world of discovery…</p></div></main>
  if(!school||(!previewMode&&!publicEnabled))return <main className="grid min-h-screen place-items-center p-6 text-center"><div><h1 className="text-2xl font-extrabold">School website unavailable</h1><p className="mt-2 text-sm text-slate-500">This school website is not published, has been disabled by the school, or is currently unavailable.</p><Link to="/" className="mt-5 inline-block font-bold text-blue-600">Visit Grobaltech Technologies</Link></div></main>
  const heroSlides:WebsiteItem[]=hero?.items?.length?hero.items:hero?[{id:hero.id,title:hero.title,subtitle:hero.eyebrow,body:hero.body,imageUrl:hero.imageUrl,meta:'',price:'',buttonText:hero.buttonText,buttonUrl:hero.buttonUrl}]:[]
@@ -85,8 +86,8 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
   {topbar&&<div className="px-5 py-2.5 text-xs font-bold text-white sm:px-8" style={{background:brand.secondary_color}}><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2"><span>{topbar.title}</span><div className="flex flex-wrap gap-4"><span>{school.contact_phone}</span><span>{school.contact_email}</span><span>{topbar.body}</span></div></div></div>}
   <HeaderNavigation school={school} brand={brand} navPages={navPages} activeSlug={activeSlug} homePath={homePath} admissionPath={admissionPath} loginPath={loginPath} pagePath={pagePath} headerSection={headerSection} headerButton={headerButton} headerIdentity={headerIdentity} displayedSchoolName={displayedSchoolName} schoolTagline={schoolTagline} nameStyle={nameStyle} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} currentTitle={currentTitle}/>
   <WebsiteMotionRoot>
-   <Hero hero={hero} activeSlug={activeSlug} currentTitle={currentTitle} school={school} brand={brand} heroSlides={heroSlides}/>
-   <main>{bodySections.map((section,index)=><div key={section.id} className="wow animate__fadeInUp" data-wow-delay={Math.min(index*.08,.4)+'s'}><SectionContent section={section} brand={brand} school={school}/></div>)}</main>
+   {activeSlug!=='admissions'&&<Hero hero={hero} activeSlug={activeSlug} currentTitle={currentTitle} school={school} brand={brand} heroSlides={heroSlides}/>}
+   <main>{activeSlug==='admissions'?<section className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 lg:py-14"><div className="mb-7 text-center"><p className="text-xs font-black uppercase tracking-[.2em]" style={{color:brand.secondary_color}}>Join our school community</p><h1 className="mt-2 text-3xl font-black text-slate-900 sm:text-4xl">Apply for admission</h1><p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-slate-600">Complete the application below. Our admissions team will review your details and contact your family.</p></div><LearnerAdmissions schoolId={school.id} schoolSlug={school.slug} primaryColor={brand.primary_color} mode="apply"/></section>:bodySections.map((section,index)=><div key={section.id} className="wow animate__fadeInUp" data-wow-delay={Math.min(index*.08,.4)+'s'}><SectionContent section={section} brand={brand} school={school}/></div>)}</main>
   </WebsiteMotionRoot>
   <Footer school={school} brand={brand} footer={footer} navPages={navPages} pagePath={pagePath}/>
   <SchoolQuickActions schoolPhone={school.contact_phone} navPages={navPages} pagePath={pagePath}/>

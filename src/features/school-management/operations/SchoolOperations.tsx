@@ -490,7 +490,7 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
  const registeredDayScholars=enrolledLearners.length-registeredBoarders
  const unassignedTermLearners=Math.max(0,enrolledLearners.length-termEnrolments.length)
  const date=(value:string|null)=>value?new Date(value+'T00:00:00').toLocaleDateString():'—'
- const cleanMarkRemark=(value:unknown)=>String(value||'').replace(/SIMULATED HISTORICAL MARK\s*[—-]\s*not an actual examination result\\.?/ig,'').replace(/\s{2,}/g,' ').trim()
+ const cleanMarkRemark=(value:unknown)=>String(value||'').replaceAll('SIMULATED HISTORICAL MARK — not an actual examination result.','').trim()
 const money=(value:number,currency:string)=>new Intl.NumberFormat(undefined,{style:'currency',currency,maximumFractionDigits:0}).format(value)
 
  return <div className="space-y-5">

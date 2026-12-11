@@ -4,6 +4,7 @@ export { default as SchoolManagementFeature } from './overview/SchoolManagementF
 export { default as SchoolAdmin } from './administration/SchoolAdmin'
 export { default as SchoolPortal } from './portal/SchoolPortal'
 export { default as SchoolRegister } from './admissions/SchoolRegister'
+export { default as LearnerAdmissions } from './admissions/LearnerAdmissions'
 export { default as SchoolStatus } from './admissions/SchoolStatus'
 export { default as SchoolWebsite } from './website/public-website/SchoolWebsite'
 export { default as WebsiteStudio } from './website/website-studio/WebsiteStudio'

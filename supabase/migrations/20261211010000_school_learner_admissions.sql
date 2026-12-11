@@ -325,11 +325,11 @@ begin
     order by gd.id limit 1;
     if v_guardian is null then
       insert into public.guardians(school_id,person_id,auth_user_id)
-      values(a.school_id,v_guardian_person,case when a.applicant_type in ('parent','guardian') and (select email_confirmed_at from auth.users where id=a.applicant_user_id) is not null then a.applicant_user_id else null end)
+      values(a.school_id,v_guardian_person,case when a.applicant_type in ('parent','guardian') and (select email_confirmed_at from auth.users where id=a.applicant_user_id) is not null and coalesce(nullif(lower(trim(g->>'email')),''),(select lower(email) from auth.users where id=a.applicant_user_id))=(select lower(email) from auth.users where id=a.applicant_user_id) then a.applicant_user_id else null end)
       returning id into v_guardian;
     elsif a.applicant_type in ('parent','guardian') then
       update public.guardians set auth_user_id=coalesce(auth_user_id,a.applicant_user_id)
-      where id=v_guardian and (select email_confirmed_at from auth.users where id=a.applicant_user_id) is not null;
+      where id=v_guardian and (select email_confirmed_at from auth.users where id=a.applicant_user_id) is not null and coalesce(nullif(lower(trim(g->>'email')),''),(select lower(email) from auth.users where id=a.applicant_user_id))=(select lower(email) from auth.users where id=a.applicant_user_id);
     end if;
     insert into public.student_guardians(school_id,student_id,guardian_id,relationship,pays_fees,primary_sms)
     values(a.school_id,v_student,v_guardian,coalesce(nullif(trim(g->>'relationship'),''),'Guardian'),coalesce((g->>'pays_fees')::boolean,false),coalesce((g->>'primary_sms')::boolean,false))

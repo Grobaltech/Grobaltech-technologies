@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../../lib/supabase'
 import StudentAIChat from '../ai/StudentAIChat'
+import LearnerAdmissions from '../admissions/LearnerAdmissions'
 import { ArrowLeft, BookOpen, CalendarDays, GraduationCap, LogOut, ShieldCheck, Users } from 'lucide-react'
 
 type Student={id:string;school_id:string;person_id:string;admission_no:string|null;learner_id:string|null;boarding:boolean;isOwnAccount:boolean;name:string;schoolName:string;schoolSlug:string}
@@ -147,6 +148,7 @@ export default function SchoolPortal({ audience = 'auto' }: { audience?: Learner
     {studentObs.length>0&&<div><h4 className="font-extrabold">Learning progress</h4><div className="mt-3 grid gap-3 sm:grid-cols-2">{studentObs.map(o=><article key={o.id} className="rounded-2xl border border-slate-100 p-4"><div className="flex items-center justify-between gap-2"><strong className="text-sm">{o.competency}</strong><span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700">{o.progress_level}</span></div><p className="mt-2 text-sm leading-6 text-slate-500">{o.observation}</p><p className="mt-2 text-[11px] text-slate-400">{o.observed_on}</p></article>)}</div></div>}
     <StudentAIChat schoolId={student.school_id} schoolName={student.schoolName} studentName={student.name} primaryColor="#4338ca"/>
    </section>})}
+   <LearnerAdmissions mode="tracking" />
    <button onClick={()=>navigate('/')} className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-slate-900"><ArrowLeft size={16}/> Return to Grobaltech</button>
   </div>
  </main>

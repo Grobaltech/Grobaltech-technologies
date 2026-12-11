@@ -55,7 +55,6 @@ export async function saveSchoolAssessmentMarks(input: {
     .eq('school_id', input.schoolId)
     .single()
   if (assessmentResult.error) throw assessmentResult.error
-  if (assessmentResult.data.status === 'published') throw new Error('Published assessment marks are locked.')
   const maxScore = Number(assessmentResult.data.max_score)
   if (!Number.isFinite(maxScore) || maxScore <= 0) throw new Error('The assessment maximum mark is invalid.')
 
@@ -84,13 +83,8 @@ export async function saveSchoolAssessmentMarks(input: {
     onConflict: 'school_id,assessment_id,student_id',
   })
   if (result.error) throw result.error
-  const statusUpdate = await supabase.from('school_assessments')
-    .update({ status: 'marked' })
-    .eq('id', input.assessmentId)
-    .eq('school_id', input.schoolId)
-  if (statusUpdate.error) {
-    throw new Error('Marks were saved, but the assessment status could not be updated: ' + statusUpdate.error.message)
-  }
+  // Preserve the assessment's existing workflow stage. Mark entry remains editable
+  // after submission, review, approval and publication; the mark audit trigger records changes.
 }
 
 async function transitionSchoolAssessment(schoolId:string,assessmentId:string,status:string) {

@@ -127,7 +127,7 @@ export default function LocationPicker({ title, value, onChange }: Props) {
     if (!value.parish_id) { setVillages([]); return }
     let active = true
     setLoading(s => ({ ...s, villages: true }))
-    readUnits(API + '/units?level=village&parishId=' + encodeURIComponent(value.parish_id) + '&pageSize=500')
+    readUnits(API + '/api/units?level=village&parishId=' + encodeURIComponent(value.parish_id) + '&pageSize=500')
       .then(rows => { if (active) setVillages(rows) }).catch(e => { if (active) setError(e.message) }).finally(() => { if (active) setLoading(s => ({ ...s, villages: false })) })
     return () => { active = false }
   }, [value.parish_id])
@@ -146,8 +146,8 @@ export default function LocationPicker({ title, value, onChange }: Props) {
         <input readOnly value="Uganda" className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-normal text-slate-700" />
       </label>
       <SearchSelect label="District / City" value={value.district} options={districts} loading={loading.districts} onChange={chooseDistrict} />
-      <SearchSelect label="County / Municipality" value={value.county} options={counties} disabled={!value.district_id} loading={loading.counties} onChange={chooseCounty} />
-      <SearchSelect label="Sub-county / Division" value={value.sub_county} options={subCounties} disabled={!value.county_id} loading={loading.subCounties} onChange={chooseSubCounty} />
+      <SearchSelect label="County / Municipality (where applicable)" value={value.county} options={counties} disabled={!value.district_id || (!loading.counties && counties.length === 0)} loading={loading.counties} onChange={chooseCounty} placeholder={counties.length === 0 && value.district_id ? "No county tier — select division below" : "Search or select…"} />
+      <SearchSelect label="Sub-county / Division" value={value.sub_county} options={subCounties} disabled={!value.district_id || (!value.county_id && (loading.counties || counties.length > 0))} loading={loading.subCounties} onChange={chooseSubCounty} />
       <SearchSelect label="Parish / Ward" value={value.parish} options={parishes} disabled={!value.sub_county_id} loading={loading.parishes} onChange={chooseParish} />
       <SearchSelect label="Village / Cell" value={value.village} options={villages} disabled={!value.parish_id} loading={loading.villages} onChange={chooseVillage} />
       <label className="block text-xs font-bold text-slate-600 sm:col-span-2 lg:col-span-3">Plot, street, landmark or physical address

@@ -75,6 +75,7 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
  const heroSlides:WebsiteItem[]=hero?.items?.length?hero.items:hero?[{id:hero.id,title:hero.title,subtitle:hero.eyebrow,body:hero.body,imageUrl:hero.imageUrl,meta:'',price:'',buttonText:hero.buttonText,buttonUrl:hero.buttonUrl}]:[]
  const schoolStyle=buildSchoolThemeStyle(brand)
  const headerButton=headerSection?.buttonText||'Apply today'
+ const admissionPath=slugOverride?'/admissions':(homePath.replace(/\/$/,'')+'/admissions')
  const headerIdentity=resolveHeaderIdentity(websiteSettings.theme_settings)
  const displayedSchoolName=resolveDisplayedSchoolName(headerIdentity,school.name)
  const schoolTagline=headerIdentity.tagline||'Learning • Growing • Thriving'
@@ -82,7 +83,7 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
  return <SchoolWebsiteShell themeId={websiteSettings.theme_id} style={schoolStyle}>
   {previewMode&&<div className="sticky top-0 z-[60] flex flex-wrap items-center justify-between gap-3 bg-slate-950 px-4 py-2.5 text-xs text-white shadow-lg sm:px-6"><span><strong className="mr-2 rounded-full bg-amber-300 px-2 py-1 text-[9px] font-black uppercase tracking-wider text-slate-950">Private preview</strong>Showing the latest saved website content. Only authorised school users can view this preview.</span><Link to={`/schools/dashboard?schoolId=${school.id}`} className="font-extrabold text-amber-300 hover:text-white">Back to website editor →</Link></div>}
   {topbar&&<div className="px-5 py-2.5 text-xs font-bold text-white sm:px-8" style={{background:brand.secondary_color}}><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2"><span>{topbar.title}</span><div className="flex flex-wrap gap-4"><span>{school.contact_phone}</span><span>{school.contact_email}</span><span>{topbar.body}</span></div></div></div>}
-  <HeaderNavigation school={school} brand={brand} navPages={navPages} activeSlug={activeSlug} homePath={homePath} loginPath={loginPath} pagePath={pagePath} headerSection={headerSection} headerButton={headerButton} headerIdentity={headerIdentity} displayedSchoolName={displayedSchoolName} schoolTagline={schoolTagline} nameStyle={nameStyle} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} currentTitle={currentTitle}/>
+  <HeaderNavigation school={school} brand={brand} navPages={navPages} activeSlug={activeSlug} homePath={homePath} admissionPath={admissionPath} loginPath={loginPath} pagePath={pagePath} headerSection={headerSection} headerButton={headerButton} headerIdentity={headerIdentity} displayedSchoolName={displayedSchoolName} schoolTagline={schoolTagline} nameStyle={nameStyle} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} currentTitle={currentTitle}/>
   <WebsiteMotionRoot>
    <Hero hero={hero} activeSlug={activeSlug} currentTitle={currentTitle} school={school} brand={brand} heroSlides={heroSlides}/>
    <main>{bodySections.map((section,index)=><div key={section.id} className="wow animate__fadeInUp" data-wow-delay={Math.min(index*.08,.4)+'s'}><SectionContent section={section} brand={brand} school={school}/></div>)}</main>

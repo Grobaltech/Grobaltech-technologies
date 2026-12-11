@@ -78,7 +78,7 @@ export default function LocationPicker({ title, value, onChange }: Props) {
   useEffect(() => {
     let active = true
     setLoading(s => ({ ...s, districts: true }))
-    readUnits(API + '/api/districts').then(rows => { if (active) setDistricts(rows) }).catch(e => { if (active) setError(e.message) }).finally(() => { if (active) setLoading(s => ({ ...s, districts: false })) })
+    Promise.all([readUnits(API + '/api/districts'), readUnits(API + '/api/cities')]).then(([districtRows, cityRows]) => { if (active) setDistricts([...districtRows, ...cityRows].sort((a, b) => a.name.localeCompare(b.name))) }).catch(e => { if (active) setError(e.message) }).finally(() => { if (active) setLoading(s => ({ ...s, districts: false })) })
     return () => { active = false }
   }, [])
 
@@ -87,6 +87,7 @@ export default function LocationPicker({ title, value, onChange }: Props) {
     let active = true
     const district = districts.find(x => x.id === value.district_id)
     if (!district) return
+    if (district.id.startsWith('city:')) { setCounties([]); setLoading(s => ({ ...s, counties: false })); return }
     setLoading(s => ({ ...s, counties: true }))
     readUnits(API + '/api/districts/' + encodeURIComponent(district.slug || district.id.split(':').pop() || '') + '/counties')
       .then(rows => { if (active) setCounties(rows) }).catch(e => { if (active) setError(e.message) }).finally(() => { if (active) setLoading(s => ({ ...s, counties: false })) })
@@ -155,6 +156,6 @@ export default function LocationPicker({ title, value, onChange }: Props) {
       </label>
     </div>
     {error && <p role="alert" className="text-xs text-red-600">{error} Please retry after checking your connection.</p>}
-    <p className="flex items-center gap-1 text-[11px] text-slate-400"><MapPin size={12}/> Uganda administrative location data · CC BY 4.0 · uganda-locale project</p>
+    <p className="flex items-center gap-1 text-[11px] text-slate-400"><MapPin size={12}/> Uganda administrative data from the uganda-locale project, compiling UBOS and Electoral Commission records · CC BY 4.0</p>
   </fieldset>
 }

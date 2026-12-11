@@ -106,3 +106,57 @@ begin
   raise exception 'This examination cannot move from % to % under your school role.',old.status,new.status;
 end;
 $function$;
+
+-- Match the workflow trigger with row-level permissions: authorised school
+-- leaders can submit populated assessments, while teachers remain assignment-scoped.
+drop policy if exists "assigned teachers submit their examinations" on public.school_assessments;
+create policy "assigned teachers submit their examinations"
+  on public.school_assessments for update to authenticated
+  using (
+    private.is_platform_admin()
+    or private.has_school_role(school_id,array[
+      'owner'::public.member_role,'admin'::public.member_role,
+      'school_director'::public.member_role,'headteacher'::public.member_role,
+      'deputy_headteacher'::public.member_role,'director_of_studies'::public.member_role,
+      'assistant_director_of_studies'::public.member_role
+    ])
+    or (
+      private.has_school_role(school_id,array[
+        'class_teacher'::public.member_role,'subject_teacher'::public.member_role,
+        'teacher'::public.member_role,'general_teacher'::public.member_role
+      ])
+      and exists(
+        select 1 from public.school_teacher_assignments ta
+        where ta.school_id=school_assessments.school_id
+          and ta.class_id=school_assessments.class_id
+          and ta.subject_id=school_assessments.subject_id
+          and ta.academic_year_id=school_assessments.academic_year_id
+          and ta.teacher_user_id=(select auth.uid())
+          and ta.active=true
+      )
+    )
+  )
+  with check (
+    private.is_platform_admin()
+    or private.has_school_role(school_id,array[
+      'owner'::public.member_role,'admin'::public.member_role,
+      'school_director'::public.member_role,'headteacher'::public.member_role,
+      'deputy_headteacher'::public.member_role,'director_of_studies'::public.member_role,
+      'assistant_director_of_studies'::public.member_role
+    ])
+    or (
+      private.has_school_role(school_id,array[
+        'class_teacher'::public.member_role,'subject_teacher'::public.member_role,
+        'teacher'::public.member_role,'general_teacher'::public.member_role
+      ])
+      and exists(
+        select 1 from public.school_teacher_assignments ta
+        where ta.school_id=school_assessments.school_id
+          and ta.class_id=school_assessments.class_id
+          and ta.subject_id=school_assessments.subject_id
+          and ta.academic_year_id=school_assessments.academic_year_id
+          and ta.teacher_user_id=(select auth.uid())
+          and ta.active=true
+      )
+    )
+  );

@@ -208,7 +208,7 @@ begin
   v_ref := 'ADM-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,10));
   insert into public.school_admission_applications(
     school_id,application_reference,capture_source,applicant_type,captured_by,applicant_user_id,
-    learner_first_name,learner_last_name,learner_other_names,learner_date_of_birth,learner_sex,
+    learner_first_name,learner_last_name,learner_other_names,learner_phone,learner_email,learner_date_of_birth,learner_sex,
     requested_class_id,requested_academic_year_id,boarding,guardian_details,application_note
   ) values (
     p_school_id,v_ref,'school_based','staff',v_user,v_applicant_user,
@@ -362,7 +362,7 @@ begin
     order by gd.id limit 1;
     if v_guardian is null then
       insert into public.guardians(school_id,person_id,auth_user_id)
-      values(a.school_id,v_guardian_person,case when a.applicant_type in ('parent','guardian') and (select email_confirmed_at from auth.users where id=a.applicant_user_id) is not null and coalesce(nullif(lower(trim(g->>'email')),''),(select lower(email) from auth.users where id=a.applicant_user_id))=(select lower(email) from auth.users where id=a.applicant_user_id) then a.applicant_user_id else null end)
+      values(a.school_id,v_guardian_person,case when a.applicant_user_id is not null and (select email_confirmed_at from auth.users where id=a.applicant_user_id) is not null and coalesce(nullif(lower(trim(g->>'email')),''),(select lower(email) from auth.users where id=a.applicant_user_id))=(select lower(email) from auth.users where id=a.applicant_user_id) then a.applicant_user_id else null end)
       returning id into v_guardian;
     elsif a.applicant_user_id is not null then
       update public.guardians set auth_user_id=coalesce(auth_user_id,a.applicant_user_id)

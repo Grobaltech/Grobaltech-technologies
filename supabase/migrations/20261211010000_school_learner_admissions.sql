@@ -284,15 +284,24 @@ begin
   if not exists(select 1 from public.terms t where t.id=p_term_id and t.school_id=a.school_id and t.academic_year_id=p_academic_year_id) then raise exception 'Choose a term belonging to the selected academic year'; end if;
   if p_stream_id is not null and not exists(select 1 from public.streams st where st.id=p_stream_id and st.school_id=a.school_id and st.class_id=p_class_id) then raise exception 'Choose a stream belonging to the selected class'; end if;
 
-  if a.person_id is not null then v_person:=a.person_id;
-  else
+  if a.student_id is not null then
+    v_student:=a.student_id;
+  elsif a.applicant_type='student' and a.applicant_user_id is not null then
+    select s.id,s.person_id into v_student,v_person
+    from public.students s
+    where s.school_id=a.school_id and s.auth_user_id=a.applicant_user_id
+    order by s.id limit 1;
+  end if;
+
+  if a.person_id is not null then
+    v_person:=a.person_id;
+  elsif v_person is null then
     insert into public.persons(school_id,first_name,last_name,other_names,date_of_birth,sex)
     values(a.school_id,a.learner_first_name,a.learner_last_name,a.learner_other_names,a.learner_date_of_birth,a.learner_sex)
     returning id into v_person;
   end if;
 
-  if a.student_id is not null then v_student:=a.student_id;
-  else
+  if v_student is null then
     v_admission_no := 'ADM-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,8));
     insert into public.students(school_id,person_id,admission_no,status,boarding,auth_user_id)
     values(a.school_id,v_person,v_admission_no,'enrolled',a.boarding,
@@ -302,12 +311,26 @@ begin
 
   for g in select value from jsonb_array_elements(coalesce(a.guardian_details,'[]'::jsonb)) loop
     if nullif(trim(g->>'first_name'),'') is null or nullif(trim(g->>'last_name'),'') is null then continue; end if;
-    insert into public.persons(school_id,first_name,last_name,other_names,phone,email)
-    values(a.school_id,trim(g->>'first_name'),trim(g->>'last_name'),nullif(trim(g->>'other_names'),''),nullif(trim(g->>'phone'),''),coalesce(nullif(lower(trim(g->>'email')),''),(select lower(email) from auth.users where id=a.applicant_user_id and a.applicant_type in ('parent','guardian'))))
-    returning id into v_guardian_person;
-    insert into public.guardians(school_id,person_id,auth_user_id)
-    values(a.school_id,v_guardian_person,case when a.applicant_type in ('parent','guardian') and coalesce(nullif(lower(trim(g->>'email')),''),(select lower(email) from auth.users where id=a.applicant_user_id and a.applicant_type in ('parent','guardian'))))=(select lower(email) from auth.users where id=a.applicant_user_id and email_confirmed_at is not null) then a.applicant_user_id else null end)
-    returning id into v_guardian;
+    select p.id into v_guardian_person from public.persons p
+    where p.school_id=a.school_id
+      and lower(coalesce(p.email,''))=coalesce(nullif(lower(trim(g->>'email')),''),(select lower(email) from auth.users where id=a.applicant_user_id and a.applicant_type in ('parent','guardian')))
+    order by p.created_at limit 1;
+    if v_guardian_person is null then
+      insert into public.persons(school_id,first_name,last_name,other_names,phone,email)
+      values(a.school_id,trim(g->>'first_name'),trim(g->>'last_name'),nullif(trim(g->>'other_names'),''),nullif(trim(g->>'phone'),''),coalesce(nullif(lower(trim(g->>'email')),''),(select lower(email) from auth.users where id=a.applicant_user_id and a.applicant_type in ('parent','guardian'))))
+      returning id into v_guardian_person;
+    end if;
+    select gd.id into v_guardian from public.guardians gd
+    where gd.school_id=a.school_id and gd.person_id=v_guardian_person
+    order by gd.id limit 1;
+    if v_guardian is null then
+      insert into public.guardians(school_id,person_id,auth_user_id)
+      values(a.school_id,v_guardian_person,case when a.applicant_type in ('parent','guardian') and (select email_confirmed_at from auth.users where id=a.applicant_user_id) is not null then a.applicant_user_id else null end)
+      returning id into v_guardian;
+    elsif a.applicant_type in ('parent','guardian') then
+      update public.guardians set auth_user_id=coalesce(auth_user_id,a.applicant_user_id)
+      where id=v_guardian and (select email_confirmed_at from auth.users where id=a.applicant_user_id) is not null;
+    end if;
     insert into public.student_guardians(school_id,student_id,guardian_id,relationship,pays_fees,primary_sms)
     values(a.school_id,v_student,v_guardian,coalesce(nullif(trim(g->>'relationship'),''),'Guardian'),coalesce((g->>'pays_fees')::boolean,false),coalesce((g->>'primary_sms')::boolean,false))
     on conflict(student_id,guardian_id) do nothing;

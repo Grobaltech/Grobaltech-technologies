@@ -4,7 +4,7 @@ import { CheckCircle2, FilePlus2, Loader2, Search, ShieldCheck } from 'lucide-re
 import { supabase } from '../../../lib/supabase'
 import { useNavigate, useParams } from 'react-router-dom'
 
-type Props = { schoolId?: string; schoolSlug?: string; role?: string; primaryColor?: string; mode?: 'staff'|'apply'|'tracking' }
+type Props = { schoolId?: string; schoolSlug?: string; loginPath?: string; role?: string; primaryColor?: string; mode?: 'staff'|'apply'|'tracking' }
 type Application = { id:string; school_id:string; application_reference:string; capture_source:string; applicant_type:string; applicant_location?:any; learner_location?:any; learner_first_name:string; learner_last_name:string; learner_other_names:string|null; learner_phone:string|null; learner_email:string|null; learner_date_of_birth:string|null; learner_sex:string|null; requested_class_id:string|null; requested_academic_year_id:string|null; boarding:boolean; guardian_details:any[]; status:string; decision_note:string|null; application_note:string|null; submitted_at:string; student_id:string|null }
 type Option = {id:string;name:string}
 const statuses:Record<string,string>={submitted:'Submitted',under_review:'Under review',assessment:'Assessment / interview',offered:'Admission offered',waitlisted:'Waitlisted',rejected:'Not admitted',accepted:'Offer accepted',enrolled:'Enrolled',withdrawn:'Withdrawn'}
@@ -14,7 +14,7 @@ const emptyLearner={first_name:'',last_name:'',other_names:'',date_of_birth:'',s
 const emptyLocation={country:'Uganda',district:'',county:'',sub_county:'',parish:'',village:'',address_line:''}
 const emptyGuardian={first_name:'',last_name:'',other_names:'',relationship:'Parent',phone:'',email:'',pays_fees:true,primary_sms:true}
 
-export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role='',primaryColor='#2563eb',mode='staff'}:Props){
+export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,loginPath,role='',primaryColor='#2563eb',mode='staff'}:Props){
  const navigate=useNavigate()
  const routeParams=useParams<{slug:string}>()
  const resolvedSchoolSlug=schoolSlug||routeParams.slug
@@ -58,7 +58,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role
     activeSchoolId=data.id;setSchoolId(data.id);setSchoolName(data.name)
    }
    const {data:auth}=await supabase.auth.getUser()
-   if(String(mode)==='apply'&&!auth.user){navigate(schoolSlug?'/login':resolvedSchoolSlug?'/school/'+resolvedSchoolSlug+'/login':'/schools/login',{replace:true});return}
+   if(String(mode)==='apply'&&!auth.user){navigate(loginPath||(resolvedSchoolSlug?'/school/'+resolvedSchoolSlug+'/login':'/schools/login'),{replace:true});return}
    if(String(mode)==='tracking'){
     if(!auth.user){setApplications([]);setError('Sign in to view your admission applications.');return}
     const {error:linkError}=await supabase.rpc('link_school_admission_applications')
@@ -86,7 +86,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role
    setStreams((streamRows.data||[]) as Array<Option & {class_id:string}>)
   }catch(e){setError(e instanceof Error?e.message:'Unable to load admission records.')}
   finally{setLoading(false)}
- },[schoolId,resolvedSchoolSlug,mode,navigate])
+ },[schoolId,resolvedSchoolSlug,mode,navigate,loginPath])
  useEffect(()=>{void load()},[load])
 
  const filtered=useMemo(()=>{const q=search.trim().toLowerCase();return applications.filter(a=>!q||[a.application_reference,a.learner_first_name,a.learner_last_name,a.learner_other_names].some(v=>v?.toLowerCase().includes(q)))},[applications,search])

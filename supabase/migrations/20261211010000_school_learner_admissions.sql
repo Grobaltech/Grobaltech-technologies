@@ -363,6 +363,11 @@ grant execute on function public.capture_school_admission_application(uuid,jsonb
 grant execute on function public.update_school_admission_status(uuid,text,text) to authenticated;
 grant execute on function public.confirm_school_admission_enrolment(uuid,uuid,uuid,uuid,uuid) to authenticated;
 
+-- Explicit Data API grants: RLS remains the row-level authority.
+revoke all on public.school_admission_applications,public.school_admission_status_history,public.school_admission_enrolment_confirmations from anon;
+grant select on public.school_admission_applications,public.school_admission_status_history,public.school_admission_enrolment_confirmations to authenticated;
+grant select on public.classes,public.academic_years,public.terms to anon,authenticated;
+
 -- Public school structure is safe to display on the admission form; private learner data remains protected.
 drop policy if exists "public active schools for admissions" on public.schools;
 create policy "public active schools for admissions" on public.schools

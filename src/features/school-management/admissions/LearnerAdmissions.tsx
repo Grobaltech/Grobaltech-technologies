@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CheckCircle2, ClipboardList, FilePlus2, GraduationCap, Loader2, Search, ShieldCheck } from 'lucide-react'
+import { CheckCircle2, FilePlus2, Loader2, Search, ShieldCheck } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 
 type Props = { schoolId?: string; schoolSlug?: string; role?: string; primaryColor?: string; mode?: 'staff'|'apply'|'tracking' }
@@ -49,6 +49,12 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role
     setSchoolId(data.id);setSchoolName(data.name);setLoading(false);return
    }
    const {data:auth}=await supabase.auth.getUser();setUserId(auth.user?.id||'')
+   if(mode==='tracking'){
+    if(!auth.user){setApplications([]);setError('Sign in to view your admission applications.');return}
+    const {data,error}=await supabase.from('school_admission_applications').select('*').eq('applicant_user_id',auth.user.id).order('submitted_at',{ascending:false})
+    if(error)throw error
+    setApplications((data||[]) as Application[]);return
+   }
    if(!schoolId){setApplications([]);return}
    const [school,appRows,classRows,yearRows,termRows,streamRows]=await Promise.all([
     supabase.from('schools').select('name').eq('id',schoolId).maybeSingle(),
@@ -74,7 +80,6 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role
  const filtered=useMemo(()=>{const q=search.trim().toLowerCase();return applications.filter(a=>!q||[a.application_reference,a.learner_first_name,a.learner_last_name,a.learner_other_names].some(v=>v?.toLowerCase().includes(q)))},[applications,search])
  const visibleTerms=terms.filter(t=>t.academic_year_id===yearId)
  const visibleStreams=streams.filter(s=>s.class_id===classId)
- const selectedLabel=(id:string,options:Option[])=>options.find(o=>o.id===id)?.name||'Not assigned'
 
  async function submit(event:React.FormEvent){
   event.preventDefault();setSaving(true);setError('');setNotice('')
@@ -86,7 +91,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role
    const {data,error}=await supabase.rpc(rpc,args as any)
    if(error)throw error
    setLearner(emptyLearner);setGuardian(emptyGuardian);setNote('');setNotice('Application received. Reference: '+String(data||'submitted'))
-   await load()
+   if(mode==='staff')await load()
   }catch(e){setError(e instanceof Error?e.message:'Unable to submit this application.')}
   finally{setSaving(false)}
  }
@@ -126,7 +131,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role
   </form>}
   {(mode==='staff'||mode==='tracking')&&<section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
    <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-extrabold">{mode==='tracking'?'My admission applications':'All applications'}</h3><p className="text-xs text-slate-500">{mode==='tracking'?'Applications submitted from your account.':'Shared register for online and school-captured applications.'}</p></div><label className="relative"><Search className="absolute left-3 top-3 text-slate-400" size={15}/><input className={field+' pl-9'} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search applicant or reference"/></label></div>
-   <div className="mt-4 space-y-3">{filtered.map(app=><article key={app.id} className="rounded-2xl border border-slate-200 p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold" style={{color:primaryColor}}>{app.application_reference}</p><h4 className="mt-1 font-extrabold">{[app.learner_first_name,app.learner_other_names,app.learner_last_name].filter(Boolean).join(' ')}</h4><p className="mt-1 text-xs text-slate-500">{app.capture_source==='online'?'Online · '+app.applicant_type:'Captured at school'} · {new Date(app.submitted_at).toLocaleDateString()}</p></div><span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold">{statuses[app.status]||app.status}</span></div>{app.decision_note&&<p className="mt-2 text-sm text-slate-600">{app.decision_note}</p>}{mode==='staff'&&<button className="mt-3 text-xs font-bold" style={{color:primaryColor}} onClick={()=>{setSelected(app);setClassId(app.requested_class_id||'');setYearId(app.requested_academic_year_id||'')}}>Review application →</button>}</article>)}{!filtered.length&&<div className="py-8 text-center text-sm text-slate-500">No admission applications found.</div>}</div>
+   <div className="mt-4 space-y-3">{filtered.map(app=><article key={app.id} className="rounded-2xl border border-slate-200 p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold" style={{color:primaryColor}}>{app.application_reference}</p><h4 className="mt-1 font-extrabold">{[app.learner_first_name,app.learner_other_names,app.learner_last_name].filter(Boolean).join(' ')}</h4><p className="mt-1 text-xs text-slate-500">{app.capture_source==='online'?'Online · '+app.applicant_type:'Captured at school'} · {new Date(app.submitted_at).toLocaleDateString()}</p></div><span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold">{statuses[app.status]||app.status}</span></div>{app.decision_note&&<p className="mt-2 text-sm text-slate-600">{app.decision_note}</p>}{mode==='staff'&&<button className="mt-3 text-xs font-bold" style={{color:primaryColor}} onClick={()=>{setSelected(app);setClassId(app.requested_class_id||'');setYearId(app.requested_academic_year_id||'')}}>Review application →</button>}{mode==='tracking'&&app.status==='offered'&&<button className="mt-3 rounded-xl px-3 py-2 text-xs font-bold text-white" style={{background:primaryColor}} onClick={()=>void updateStatus(app,'accepted')}>Accept admission offer</button>}</article>)}{!filtered.length&&<div className="py-8 text-center text-sm text-slate-500">No admission applications found.</div>}</div>
   </section>}
   {mode==='staff'&&selected&&<section className="space-y-4 rounded-3xl border border-blue-200 bg-blue-50/50 p-5"><div className="flex items-center justify-between"><div><h3 className="font-extrabold">Review {selected.application_reference}</h3><p className="text-xs text-slate-500">{statuses[selected.status]}</p></div><button className="text-sm font-bold text-slate-500" onClick={()=>setSelected(null)}>Close</button></div>
    <label className="block text-xs font-bold text-slate-500">Review note<textarea className={field+' mt-1'} rows={2} value={note} onChange={e=>setNote(e.target.value)} placeholder="Reason, assessment notes or instructions"/></label>

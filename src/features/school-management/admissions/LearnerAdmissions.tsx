@@ -50,11 +50,12 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role
  const load=useCallback(async()=>{
   setLoading(true);setError('')
   try{
-   if(!schoolId&&resolvedSchoolSlug){
+   let activeSchoolId=schoolId
+   if(!activeSchoolId&&resolvedSchoolSlug){
     const {data,error}=await supabase.from('schools').select('id,name,status').eq('slug',resolvedSchoolSlug).maybeSingle()
     if(error)throw error
     if(!data||data.status!=='active')throw new Error('This school is not currently accepting admission applications.')
-    setSchoolId(data.id);setSchoolName(data.name);setLoading(false);return
+    activeSchoolId=data.id;setSchoolId(data.id);setSchoolName(data.name)
    }
    const {data:auth}=await supabase.auth.getUser()
    if(String(mode)==='apply'&&!auth.user){navigate(schoolSlug?'/login':resolvedSchoolSlug?'/school/'+resolvedSchoolSlug+'/login':'/schools/login',{replace:true});return}
@@ -66,14 +67,14 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role
     if(error)throw error
     setApplications((data||[]) as Application[]);return
    }
-   if(!schoolId){setApplications([]);return}
+   if(!activeSchoolId){setApplications([]);return}
    const [school,appRows,classRows,yearRows,termRows,streamRows]=await Promise.all([
-    supabase.from('schools').select('name').eq('id',schoolId).maybeSingle(),
-    supabase.from('school_admission_applications').select('*').eq('school_id',schoolId).order('submitted_at',{ascending:false}),
-    supabase.from('classes').select('id,name').eq('school_id',schoolId).order('name'),
-    supabase.from('academic_years').select('id,name').eq('school_id',schoolId).order('starts_on',{ascending:false}),
-    supabase.from('terms').select('id,academic_year_id,number').eq('school_id',schoolId).order('number'),
-    supabase.from('streams').select('id,name,class_id').eq('school_id',schoolId).order('name')
+    supabase.from('schools').select('name').eq('id',activeSchoolId).maybeSingle(),
+    supabase.from('school_admission_applications').select('*').eq('school_id',activeSchoolId).order('submitted_at',{ascending:false}),
+    supabase.from('classes').select('id,name').eq('school_id',activeSchoolId).order('name'),
+    supabase.from('academic_years').select('id,name').eq('school_id',activeSchoolId).order('starts_on',{ascending:false}),
+    supabase.from('terms').select('id,academic_year_id,number').eq('school_id',activeSchoolId).order('number'),
+    supabase.from('streams').select('id,name,class_id').eq('school_id',activeSchoolId).order('name')
    ])
    const failure=[school,appRows,classRows,yearRows,termRows,streamRows].find(x=>x.error)?.error
    if(failure)throw failure

@@ -66,7 +66,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role
    if(!schoolId){setApplications([]);return}
    const [school,appRows,classRows,yearRows,termRows,streamRows]=await Promise.all([
     supabase.from('schools').select('name').eq('id',schoolId).maybeSingle(),
-    mode==='tracking'?supabase.from('school_admission_applications').select('*').eq('applicant_user_id',auth.user?.id||'').order('submitted_at',{ascending:false}):supabase.from('school_admission_applications').select('*').eq('school_id',schoolId).order('submitted_at',{ascending:false}),
+    supabase.from('school_admission_applications').select('*').eq('school_id',schoolId).order('submitted_at',{ascending:false}),
     supabase.from('classes').select('id,name').eq('school_id',schoolId).order('name'),
     supabase.from('academic_years').select('id,name').eq('school_id',schoolId).order('starts_on',{ascending:false}),
     supabase.from('terms').select('id,academic_year_id,number').eq('school_id',schoolId).order('number'),

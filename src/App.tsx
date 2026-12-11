@@ -84,7 +84,10 @@ function HostDomainRouter() {
   if (!checked) return <main className="grid min-h-screen place-items-center bg-slate-50 text-sm font-semibold text-slate-500">Loading your website…</main>
   if (window.location.pathname.startsWith('/reports/verify/')) return <ApplicationRoutes />
   if (tenantSlug) return <TenantEntry slugOverride={tenantSlug} />
-  if (schoolSlug) return (window.location.pathname === '/login' || window.location.pathname === '/login/') ? <SchoolLogin schoolSlug={schoolSlug} /> : <SchoolWebsite slugOverride={schoolSlug} />
+  if (schoolSlug) {
+    if (window.location.pathname.replace(/\\/+$/, '') === '/admissions') return <LearnerAdmissions schoolSlug={schoolSlug} mode="apply" />
+    return (window.location.pathname === '/login' || window.location.pathname === '/login/') ? <SchoolLogin schoolSlug={schoolSlug} /> : <SchoolWebsite slugOverride={schoolSlug} />
+  }
   return <ApplicationRoutes />
 }
 
@@ -152,6 +155,8 @@ function ApplicationRoutes() {
       <Route path="/schools/students/*" element={<SchoolStudentPortal />} />
       <Route path="/schools/parents/*" element={<SchoolParentPortal />} />
       <Route path="/schools/:slug/admissions" element={<LearnerAdmissions mode="apply" />} />
+      <Route path="/school/:slug/admissions" element={<LearnerAdmissions mode="apply" />} />
+      <Route path="/:slug/admissions" element={<LearnerAdmissions mode="apply" />} />
       <Route path="/school/:slug/login" element={<SchoolLogin />} />
       <Route path="/schools/:slug/login" element={<SchoolLogin />} />
       <Route path="/:slug/login" element={<SchoolLogin />} />

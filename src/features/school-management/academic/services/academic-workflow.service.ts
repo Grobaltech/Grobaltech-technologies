@@ -81,7 +81,7 @@ export async function loadAcademicPeriodData(schoolId:string,yearId:string,termI
     .eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId)
     .order('day_of_week').order('starts_at').range(from,to)),
   readPaged<any>((from,to)=>supabase.from('school_term_reports')
-    .select('id,student_id,stream_id,term_id,report_number,qr_token,status,class_teacher_remarks,director_of_studies_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,next_term_fees_note,stream_position,stream_population,class_position,class_population,exam_column_totals,results_snapshot,overall_percentage,overall_grade,published_at,learner_snapshot,school_snapshot,attendance_snapshot,competency_snapshot')
+    .select('id,student_id,stream_id,term_id,report_number,qr_token,status,class_teacher_remarks,director_of_studies_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,next_term_fees_note,stream_position,stream_population,class_position,class_population,exam_column_totals,results_snapshot,overall_percentage,overall_grade,published_at,published_by,learner_snapshot,school_snapshot,attendance_snapshot,competency_snapshot')
     .eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId).order('created_at',{ascending:false}).range(from,to)),
   term?readPaged<any>((from,to)=>supabase.from('student_attendance_records')
     .select('id,student_id,attendance_date,session_type,status,remarks,is_demo_data')

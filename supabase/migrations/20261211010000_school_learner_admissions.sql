@@ -123,7 +123,7 @@ create or replace function public.submit_school_admission_application(
   p_note text default null
 ) returns text
 language plpgsql security definer set search_path = ''
-as $
+as $$
 declare
   v_user uuid := (select auth.uid());
   v_id uuid;
@@ -409,7 +409,7 @@ $$;
 create or replace function public.link_school_admission_applications()
 returns integer
 language plpgsql security definer set search_path = ''
-as $
+as $$
 declare
   v_user uuid := (select auth.uid());
   v_email text;
@@ -435,7 +435,7 @@ begin
   get diagnostics v_count = row_count;
   return v_count;
 end;
-$;
+$$;
 
 revoke all on function public.submit_school_admission_application(uuid,text,jsonb,jsonb,uuid,uuid,boolean,text) from public,anon;
 revoke all on function public.capture_school_admission_application(uuid,text,jsonb,jsonb,uuid,uuid,boolean,text) from public,anon;

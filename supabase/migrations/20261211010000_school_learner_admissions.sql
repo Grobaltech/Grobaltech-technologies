@@ -6,7 +6,7 @@ create table if not exists public.school_admission_applications (
   school_id uuid not null references public.schools(id) on delete cascade,
   application_reference text not null,
   capture_source text not null check (capture_source in ('online','school_based')),
-  applicant_type text not null check (applicant_type in ('parent','guardian','student','staff')),
+  applicant_type text not null check (applicant_type in ('parent','guardian','student')),
   applicant_user_id uuid references auth.users(id) on delete set null,
   captured_by uuid references auth.users(id) on delete set null,
   learner_first_name text not null,
@@ -128,7 +128,6 @@ declare
   v_user uuid := (select auth.uid());
   v_id uuid;
   v_ref text;
-  v_role text;
   v_first text := nullif(trim(p_learner->>'first_name'),'');
   v_last text := nullif(trim(p_learner->>'last_name'),'');
 begin
@@ -263,7 +262,7 @@ begin
   if a.status='waitlisted' and p_status not in ('under_review','offered','rejected','withdrawn') then raise exception 'Invalid waitlist transition'; end if;
   if a.status='accepted' and p_status <> 'withdrawn' then raise exception 'Accepted applications await enrolment confirmation'; end if;
   if p_status='accepted' and a.status<>'offered' then raise exception 'Only an offered application can be accepted'; end if;
-  update public.school_admission_applications set status=p_status,decision_note=nullif(trim(p_note),''),updated_at=now() where id=p_application_id;
+  update public.school_admission_applications set status=p_status,decision_note=coalesce(nullif(trim(p_note),''),decision_note),updated_at=now() where id=p_application_id;
   insert into public.school_admission_status_history(school_id,application_id,from_status,to_status,note,actor_user_id,actor_role)
   values(a.school_id,p_application_id,a.status,p_status,nullif(trim(p_note),''),(select auth.uid()),coalesce(v_role,a.applicant_type));
 end;

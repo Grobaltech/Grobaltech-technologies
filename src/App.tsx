@@ -17,7 +17,6 @@ const SchoolTeachersPortal = lazy(() => import('./features/school-management/por
 const SchoolNonTeachingPortal = lazy(() => import('./features/school-management/portal/SchoolNonTeachingPortal'))
 const SchoolStudentPortal = lazy(() => import('./features/school-management/portal/SchoolStudentPortal'))
 const SchoolParentPortal = lazy(() => import('./features/school-management/portal/SchoolParentPortal'))
-const LearnerAdmissions = lazy(() => import('./features/school-management/admissions/LearnerAdmissions'))
 const SchoolStatus = lazy(() => import('./pages/SchoolStatus'))
 const SchoolAdmin = lazy(() => import('./pages/SchoolAdmin'))
 const PlatformDashboard = lazy(() => import('./pages/PlatformDashboard'))

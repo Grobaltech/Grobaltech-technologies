@@ -366,7 +366,7 @@ grant execute on function public.confirm_school_admission_enrolment(uuid,uuid,uu
 -- Explicit Data API grants: RLS remains the row-level authority.
 revoke all on public.school_admission_applications,public.school_admission_status_history,public.school_admission_enrolment_confirmations from anon;
 grant select on public.school_admission_applications,public.school_admission_status_history,public.school_admission_enrolment_confirmations to authenticated;
-grant select on public.classes,public.academic_years,public.terms to anon,authenticated;
+grant select on public.schools,public.classes,public.academic_years,public.terms,public.streams to anon,authenticated;
 
 -- Public school structure is safe to display on the admission form; private learner data remains protected.
 drop policy if exists "public active schools for admissions" on public.schools;
@@ -381,6 +381,12 @@ for select to anon, authenticated using (
 
 drop policy if exists "public active school years for admissions" on public.academic_years;
 create policy "public active school years for admissions" on public.academic_years
+for select to anon, authenticated using (
+  exists(select 1 from public.schools s where s.id=school_id and s.status='active' and s.deleted_at is null)
+);
+
+drop policy if exists "public active school streams for admissions" on public.streams;
+create policy "public active school streams for admissions" on public.streams
 for select to anon, authenticated using (
   exists(select 1 from public.schools s where s.id=school_id and s.status='active' and s.deleted_at is null)
 );

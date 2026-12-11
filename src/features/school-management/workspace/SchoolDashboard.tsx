@@ -121,8 +121,8 @@ const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; role
 
 const navGroups: { id:string; label:string; items:Section[] }[] = [
   { id:'dashboard', label:'Dashboard', items:['overview'] },
-  { id:'people', label:'People & administration', items:['students','admissions','student-profiles','staff','users'] },
-  { id:'learning', label:'Teaching & learning', items:['academics','subject-policy','timetable','examinations','registers','attendance','prefects'] },
+  { id:'people', label:'People & administration', items:['students','admissions','student-profiles','staff','users','subject-policy'] },
+  { id:'learning', label:'Teaching & learning', items:['academics','timetable','examinations','registers','attendance','prefects'] },
   { id:'services', label:'School services', items:['library','boarding','transport','inventory','finance'] },
   { id:'insights', label:'Communication & insights', items:['communications','reports','ai'] },
   { id:'website', label:'Website & settings', items:['themes','website','brand','settings'] },

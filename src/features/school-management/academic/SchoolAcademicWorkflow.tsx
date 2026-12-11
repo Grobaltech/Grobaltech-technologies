@@ -252,8 +252,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    if(promotionRules.calculation_method==='three_term_average')return annualTermAverages.reduce((sum,item)=>sum+(item.average||0),0)/3
    if(promotionRules.calculation_method==='annual_total_marks'){
     const scores=annualTermAverages.flatMap(item=>item.rows.flatMap(row=>[row.beginning_of_term,row.midterm,row.end_of_term])).filter((value):value is number=>value!==null&&Number.isFinite(value))
-    const expected=reportSubjectIds.length*9
-    return scores.length? scores.reduce((sum,value)=>sum+value,0)/scores.length:null
+     return scores.length? scores.reduce((sum,value)=>sum+value,0)/scores.length:null
    }
    if(promotionRules.calculation_method==='custom_weighted_average'){
     const weights=[promotionRules.term_weights.term1,promotionRules.term_weights.term2,promotionRules.term_weights.term3]

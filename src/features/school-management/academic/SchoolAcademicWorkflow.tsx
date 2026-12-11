@@ -216,13 +216,6 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   const reportMissingMarks=reportRequiredAssessments.filter(item=>!reportMarkIndex.byAssessmentStudent.has(item.assessment.id+'|'+reportStudent))
    .map(item=>subjectName(item.subjectId)+' · '+item.column.replaceAll('_',' '))
   const reportAssessmentsComplete=reportRequiredAssessments.length>0&&reportMissingMarks.length===0
- const reportRequiredAssessments=reportSubjectIds.flatMap(subjectId=>requiredExamColumns.map(column=>({
-  subjectId,column,
-  assessment:reportAssessments.find(item=>item.subject_id===subjectId&&examColumn(item.assessment_type,item.title)===column)
- })))
- const reportMissingMarks=reportRequiredAssessments.filter(item=>!item.assessment||!reportMarkIndex.byAssessmentStudent.has(item.assessment!.id+'|'+reportStudent))
-  .map(item=>subjectName(item.subjectId)+' · '+item.column.replaceAll('_',' '))
-  const reportAssessmentsComplete=reportRequiredAssessments.length>0&&reportMissingMarks.length===0
   const reportAttendance=attendanceRecords.filter(x=>x.student_id===reportStudent&&activeTerm&&x.attendance_date>=activeTerm.starts_on&&x.attendance_date<=activeTerm.ends_on)
  const attendanceSessions=[...new Set(reportAttendance.map(x=>x.session_type))]
  const reportCompetencies=competencyRecords.filter(x=>x.student_id===reportStudent&&activeTerm&&x.observed_on>=activeTerm.starts_on&&x.observed_on<=activeTerm.ends_on)

@@ -57,6 +57,8 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role
    if(mode==='apply'&&!auth.user){navigate(schoolSlug?'/login':resolvedSchoolSlug?'/school/'+resolvedSchoolSlug+'/login':'/schools/login',{replace:true});return}
    if(mode==='tracking'){
     if(!auth.user){setApplications([]);setError('Sign in to view your admission applications.');return}
+    const {error:linkError}=await supabase.rpc('link_school_admission_applications')
+    if(linkError)throw linkError
     const {data,error}=await supabase.from('school_admission_applications').select('*').eq('applicant_user_id',auth.user.id).order('submitted_at',{ascending:false})
     if(error)throw error
     setApplications((data||[]) as Application[]);return

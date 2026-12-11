@@ -8,7 +8,7 @@ The School Management application is a feature within the existing Grobaltech Te
 - `workspace/`: authenticated school workspace composition
 - `dashboard/`: role-aware dashboard presentation
 - `administration/`: Grobaltech-side school administration and oversight
-- `admissions/`: school applications, onboarding and application status
+- `admissions/`: separate Grobaltech school-tenant onboarding from school-level learner applications, review, applicant tracking and DOS/Headteacher enrolment confirmation
 - `authentication/`: school login experience
 - `portal/`: learner/guardian-facing portal
 - `academic/`: levels, grading, subject policy, academic workflows and report verification

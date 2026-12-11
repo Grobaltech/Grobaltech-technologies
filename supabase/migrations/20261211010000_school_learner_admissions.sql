@@ -138,6 +138,10 @@ begin
   if jsonb_typeof(coalesce(p_guardians,'[]'::jsonb)) <> 'array' then raise exception 'Guardian details must be a list'; end if;
   if p_applicant_type in ('parent','guardian') and jsonb_array_length(coalesce(p_guardians,'[]'::jsonb))=0 then raise exception 'Add at least one parent or guardian contact'; end if;
   if not exists(select 1 from auth.users u where u.id=v_user and u.email_confirmed_at is not null) then raise exception 'Verify your email address before applying'; end if;
+  if p_applicant_type in ('parent','guardian') and not exists(
+    select 1 from jsonb_array_elements(coalesce(p_guardians,'[]'::jsonb)) gd
+    where coalesce(nullif(lower(trim(gd->>'email')),''),(select lower(email) from auth.users where id=v_user))=(select lower(email) from auth.users where id=v_user)
+  ) then raise exception 'Add your own verified email to the parent or guardian contact details'; end if;
   if not exists(select 1 from public.schools s where s.id=p_school_id and s.status='active' and s.deleted_at is null) then
     raise exception 'This school is not currently accepting applications';
   end if;

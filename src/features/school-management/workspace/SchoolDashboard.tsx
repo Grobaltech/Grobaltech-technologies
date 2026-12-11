@@ -45,6 +45,8 @@ const websiteThemes: WebsiteTheme[] = [
 const defaultBrand: Branding = { logo_url: null, primary_color: '#E91E63', secondary_color: '#4B176E', accent_color: '#FFD600', font_family: 'Nunito', corner_style: 'rounded' }
 function BrandColorControl({label,value,onChange}:{label:string;value:string;onChange:(value:string)=>void}){
   const safe=value.match(/^#[0-9a-f]{6}$/i)?value.toUpperCase():'#000000'
+  const [hexDraft,setHexDraft]=useState(safe)
+  useEffect(()=>setHexDraft(safe),[safe])
   const rgb=[1,3,5].map(index=>parseInt(safe.slice(index,index+2),16))
   const updateRgb=(index:number,next:number)=>{
     if(!Number.isFinite(next)||next<0||next>255)return
@@ -56,7 +58,7 @@ function BrandColorControl({label,value,onChange}:{label:string;value:string;onC
     <div className="mt-2 flex items-center gap-3">
       <input aria-label={label+' colour picker'} type="color" value={safe} onChange={e=>onChange(e.target.value.toUpperCase())} className="h-11 w-14 cursor-pointer rounded-lg border-0 bg-transparent p-0"/>
       <label className="min-w-0 flex-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">HEX
-        <input aria-label={label+' HEX colour'} value={safe} maxLength={7} onChange={e=>{const next=e.target.value.trim();if(/^#[0-9a-f]{6}$/i.test(next))onChange(next.toUpperCase())}} className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-2 font-mono text-sm font-bold text-slate-800 outline-none focus:border-[var(--school-primary)]"/>
+        <input aria-label={label+' HEX colour'} value={hexDraft} maxLength={7} onChange={e=>{const next=e.target.value.trim();setHexDraft(next);if(/^#[0-9a-f]{6}$/i.test(next))onChange(next.toUpperCase())}} onBlur={()=>{if(!/^#[0-9a-f]{6}$/i.test(hexDraft))setHexDraft(safe)}} className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-2 font-mono text-sm font-bold text-slate-800 outline-none focus:border-[var(--school-primary)]"/>
       </label>
     </div>
     <div className="mt-3 grid grid-cols-3 gap-2">{['R','G','B'].map((channel,index)=><label key={channel} className="text-[10px] font-bold uppercase text-slate-400">{channel}

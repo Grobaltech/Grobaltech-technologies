@@ -100,10 +100,13 @@ export function summarizeExamColumns(rows:ReportSubjectRow[]):Record<'beginning_
 
 export function overallTermAverage(rows:ReportSubjectRow[]):number|null {
   if(!rows.length)return null
-  const summary=summarizeExamColumns(rows)
-  const columns=[summary.beginning_of_term,summary.midterm,summary.end_of_term]
-  if(columns.some(column=>column.entered!==rows.length||column.average===null))return null
-  return columns.reduce((sum,column)=>sum+(column.average||0),0)/3
+  const subjectAverages=rows.map(row=>{
+    const entered=[row.beginning_of_term,row.midterm,row.end_of_term]
+      .filter((value):value is number=>value!==null&&Number.isFinite(value))
+    return entered.length?entered.reduce((sum,value)=>sum+value,0)/entered.length:null
+  }).filter((value):value is number=>value!==null)
+  if(!subjectAverages.length)return null
+  return subjectAverages.reduce((sum,value)=>sum+value,0)/subjectAverages.length
 }
 
 export function rankWithinCohort(

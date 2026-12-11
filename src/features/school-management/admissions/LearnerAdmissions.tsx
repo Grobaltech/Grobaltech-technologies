@@ -96,7 +96,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role
    const guardians=guardian.first_name.trim()&&guardian.last_name.trim()?[guardian]:[]
    const result=mode==='apply'
     ?await supabase.rpc('submit_school_admission_application',{p_school_id:schoolId,p_applicant_type:applicantType,p_learner:learnerPayload,p_guardians:guardians,p_requested_class_id:classId||null,p_requested_academic_year_id:yearId||null,p_boarding:boarding,p_note:note||null})
-    :await supabase.rpc('capture_school_admission_application',{p_school_id:schoolId,p_learner:learnerPayload,p_guardians:guardians,p_requested_class_id:classId||null,p_requested_academic_year_id:yearId||null,p_boarding:boarding,p_note:note||null})
+    :await supabase.rpc('capture_school_admission_application',{p_school_id:schoolId,p_applicant_type:applicantType,p_learner:learnerPayload,p_guardians:guardians,p_requested_class_id:classId||null,p_requested_academic_year_id:yearId||null,p_boarding:boarding,p_note:note||null})
    if(result.error)throw result.error
    const data=result.data
    setLearner(emptyLearner);setGuardian(emptyGuardian);setNote('');setNotice('Application received. Reference: '+String(data||'submitted'))
@@ -132,8 +132,9 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role
   </form>}
   {mode==='staff'&&canCapture&&<form onSubmit={submit} className="space-y-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
    <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-blue-700"><FilePlus2/></span><div><h3 className="font-extrabold">Capture a new application</h3><p className="text-xs text-slate-500">This records the application; it does not approve or enrol the learner.</p></div></div>
+   <label className="block text-xs font-bold text-slate-500">Application received from<select className={field+' mt-1'} value={applicantType} onChange={e=>setApplicantType(e.target.value as any)}><option value="parent">Parent</option><option value="guardian">Guardian</option><option value="student">Student</option></select></label>
    <LearnerFields learner={learner} setLearner={setLearner}/>
-   <GuardianFields guardian={guardian} setGuardian={setGuardian}/>
+   <GuardianFields guardian={guardian} setGuardian={setGuardian} required={applicantType!=='student'}/>
    <PlacementFields classes={classes} years={years} classId={classId} setClassId={setClassId} yearId={yearId} setYearId={setYearId} boarding={boarding} setBoarding={setBoarding}/>
    <label className="block text-xs font-bold text-slate-500">Notes<textarea className={field+' mt-1'} rows={2} value={note} onChange={e=>setNote(e.target.value)}/></label>
    <button disabled={saving} className={button} style={{background:primaryColor}}>{saving?<Loader2 className="animate-spin" size={16}/>:<FilePlus2 size={16}/>} Save application</button>

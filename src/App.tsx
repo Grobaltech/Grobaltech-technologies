@@ -85,7 +85,7 @@ function HostDomainRouter() {
   if (window.location.pathname.startsWith('/reports/verify/')) return <ApplicationRoutes />
   if (tenantSlug) return <TenantEntry slugOverride={tenantSlug} />
   if (schoolSlug) {
-    if (window.location.pathname.replace(/\\/+$/, '') === '/admissions') return <LearnerAdmissions schoolSlug={schoolSlug} mode="apply" />
+    if (window.location.pathname.replace(/\/+$/, '') === '/admissions') return <LearnerAdmissions schoolSlug={schoolSlug} mode="apply" />
     return (window.location.pathname === '/login' || window.location.pathname === '/login/') ? <SchoolLogin schoolSlug={schoolSlug} /> : <SchoolWebsite slugOverride={schoolSlug} />
   }
   return <ApplicationRoutes />

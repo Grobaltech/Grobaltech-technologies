@@ -286,6 +286,7 @@ declare
   v_guardian uuid;
   v_guardian_person uuid;
   v_enrolment uuid;
+  v_existing_class uuid;
   v_admission_no text;
   g jsonb;
 begin
@@ -389,10 +390,22 @@ begin
   end loop;
 
   update public.students set status='enrolled',boarding=a.boarding where id=v_student and school_id=a.school_id;
-  insert into public.school_student_enrolments(school_id,student_id,class_id,academic_year_id,term_id,roll_number,status,enrolled_on)
-  values(a.school_id,v_student,p_class_id,p_academic_year_id,p_term_id,null,'active',current_date)
-  on conflict(school_id,student_id,academic_year_id,term_id) do update set class_id=excluded.class_id,status='active'
+  insert into public.school_student_enrolments(school_id,student_id,class_id,academic_year_id,term_id,roll_number,status,enrolled_on,stream_id)
+  values(a.school_id,v_student,p_class_id,p_academic_year_id,p_term_id,null,'active',current_date,p_stream_id)
+  on conflict(school_id,student_id,academic_year_id,term_id) do nothing
   returning id into v_enrolment;
+  if v_enrolment is null then
+    select e.id,e.class_id into v_enrolment,v_existing_class
+    from public.school_student_enrolments e
+    where e.school_id=a.school_id and e.student_id=v_student
+      and e.academic_year_id=p_academic_year_id and e.term_id=p_term_id
+    for update;
+    if v_existing_class is distinct from p_class_id then
+      raise exception 'This learner already has an enrolment in a different class for the selected term';
+    end if;
+    update public.school_student_enrolments set status='active'
+    where id=v_enrolment and school_id=a.school_id;
+  end if;
 
   insert into public.school_admission_enrolment_confirmations(school_id,application_id,student_id,enrolment_id,confirmed_by,confirmed_role)
   values(a.school_id,p_application_id,v_student,v_enrolment,(select auth.uid()),v_role);

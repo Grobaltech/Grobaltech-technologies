@@ -212,7 +212,6 @@ as $$
 declare
   a public.school_admission_applications%rowtype;
   v_role text;
-  v_allowed boolean := false;
 begin
   select * into a from public.school_admission_applications where id=p_application_id for update;
   if not found then raise exception 'Admission application not found'; end if;
@@ -240,7 +239,7 @@ begin
   if a.status='offered' and p_status not in ('accepted','withdrawn') then raise exception 'Only an offered place can be accepted or withdrawn'; end if;
   if a.status='waitlisted' and p_status not in ('under_review','offered','rejected','withdrawn') then raise exception 'Invalid waitlist transition'; end if;
   if a.status='accepted' and p_status <> 'withdrawn' then raise exception 'Accepted applications await enrolment confirmation'; end if;
-  if p_status='accepted' and a.status<>'offered' then raise exception 'Only an offered application can be accepted';
+  if p_status='accepted' and a.status<>'offered' then raise exception 'Only an offered application can be accepted'; end if;
   update public.school_admission_applications set status=p_status,decision_note=nullif(trim(p_note),''),updated_at=now() where id=p_application_id;
   insert into public.school_admission_status_history(school_id,application_id,from_status,to_status,note,actor_user_id,actor_role)
   values(a.school_id,p_application_id,a.status,p_status,nullif(trim(p_note),''),(select auth.uid()),coalesce(v_role,a.applicant_type));

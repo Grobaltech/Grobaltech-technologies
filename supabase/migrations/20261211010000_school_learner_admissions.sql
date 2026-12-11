@@ -119,9 +119,9 @@ create or replace function public.submit_school_admission_application(
   p_requested_academic_year_id uuid default null,
   p_boarding boolean default false,
   p_note text default null
-) returns uuid
+) returns text
 language plpgsql security definer set search_path = ''
-as $$
+as $
 declare
   v_user uuid := (select auth.uid());
   v_id uuid;
@@ -157,9 +157,9 @@ begin
   ) returning id into v_id;
   insert into public.school_admission_status_history(school_id,application_id,to_status,actor_user_id,actor_role,note)
   values(p_school_id,v_id,'submitted',v_user,p_applicant_type,'Online application submitted');
-  return v_id;
+  return v_ref;
 end;
-$$;
+$;
 
 create or replace function public.capture_school_admission_application(
   p_school_id uuid,
@@ -169,7 +169,7 @@ create or replace function public.capture_school_admission_application(
   p_requested_academic_year_id uuid default null,
   p_boarding boolean default false,
   p_note text default null
-) returns uuid
+) returns text
 language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -204,9 +204,9 @@ begin
   ) returning id into v_id;
   insert into public.school_admission_status_history(school_id,application_id,to_status,actor_user_id,actor_role,note)
   values(p_school_id,v_id,'submitted',v_user,v_role,'Application captured at school');
-  return v_id;
+  return v_ref;
 end;
-$$;
+$;
 
 create or replace function public.update_school_admission_status(
   p_application_id uuid,p_status text,p_note text default null

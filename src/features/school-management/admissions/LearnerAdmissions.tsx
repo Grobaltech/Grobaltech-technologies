@@ -37,7 +37,6 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role
  const [saving,setSaving]=useState(false)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
- const [userId,setUserId]=useState('')
  const staffRoles=['school_director','owner','admin','headteacher','deputy_headteacher','director_of_studies','assistant_director_of_studies','bursar','assistant_bursar','secretary','assistant_secretary','registrar','class_teacher','subject_teacher','general_teacher','teacher']
  const canCapture=staffRoles.includes(role)
  const canConfirm=['headteacher','director_of_studies'].includes(role)
@@ -51,7 +50,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role
     if(!data||data.status!=='active')throw new Error('This school is not currently accepting admission applications.')
     setSchoolId(data.id);setSchoolName(data.name);setLoading(false);return
    }
-   const {data:auth}=await supabase.auth.getUser();setUserId(auth.user?.id||'')
+   const {data:auth}=await supabase.auth.getUser()
    if(mode==='tracking'){
     if(!auth.user){setApplications([]);setError('Sign in to view your admission applications.');return}
     const {data,error}=await supabase.from('school_admission_applications').select('*').eq('applicant_user_id',auth.user.id).order('submitted_at',{ascending:false})
@@ -89,10 +88,11 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role
   try{
    const learnerPayload={first_name:learner.first_name,last_name:learner.last_name,other_names:learner.other_names,date_of_birth:learner.date_of_birth,sex:learner.sex,phone:learner.phone,email:learner.email}
    const guardians=guardian.first_name.trim()&&guardian.last_name.trim()?[guardian]:[]
-   const rpc=mode==='apply'?'submit_school_admission_application':'capture_school_admission_application'
-   const args=mode==='apply'?{p_school_id:schoolId,p_applicant_type:applicantType,p_learner:learnerPayload,p_guardians:guardians,p_requested_class_id:classId||null,p_requested_academic_year_id:yearId||null,p_boarding:boarding,p_note:note||null}:{p_school_id:schoolId,p_learner:learnerPayload,p_guardians:guardians,p_requested_class_id:classId||null,p_requested_academic_year_id:yearId||null,p_boarding:boarding,p_note:note||null}
-   const {data,error}=await supabase.rpc(rpc,args as any)
-   if(error)throw error
+   const result=mode==='apply'
+    ?await supabase.rpc('submit_school_admission_application',{p_school_id:schoolId,p_applicant_type:applicantType,p_learner:learnerPayload,p_guardians:guardians,p_requested_class_id:classId||null,p_requested_academic_year_id:yearId||null,p_boarding:boarding,p_note:note||null})
+    :await supabase.rpc('capture_school_admission_application',{p_school_id:schoolId,p_learner:learnerPayload,p_guardians:guardians,p_requested_class_id:classId||null,p_requested_academic_year_id:yearId||null,p_boarding:boarding,p_note:note||null})
+   if(result.error)throw result.error
+   const data=result.data
    setLearner(emptyLearner);setGuardian(emptyGuardian);setNote('');setNotice('Application received. Reference: '+String(data||'submitted'))
    if(mode==='staff')await load()
   }catch(e){setError(e instanceof Error?e.message:'Unable to submit this application.')}

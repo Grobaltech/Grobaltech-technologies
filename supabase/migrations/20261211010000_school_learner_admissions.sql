@@ -463,7 +463,7 @@ grant execute on function public.confirm_school_admission_enrolment(uuid,uuid,uu
 grant execute on function public.link_school_admission_applications() to authenticated;
 
 -- Explicit Data API grants: RLS remains the row-level authority.
-revoke all on public.school_admission_applications,public.school_admission_status_history,public.school_admission_enrolment_confirmations from anon;
+revoke all on public.school_admission_applications,public.school_admission_status_history,public.school_admission_enrolment_confirmations from public,anon,authenticated;
 grant select on public.school_admission_applications,public.school_admission_status_history,public.school_admission_enrolment_confirmations to authenticated;
 grant select on public.schools,public.classes,public.academic_years,public.terms,public.streams to anon,authenticated;
 

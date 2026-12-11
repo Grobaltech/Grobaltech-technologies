@@ -29,7 +29,7 @@ type Term={id:string;academic_year_id:string;number:number;starts_on:string;ends
 type GradeBand={grade:string;min:number;max:number;remark?:string;profile_id?:string}
 type Attendance={id:string;student_id:string;attendance_date:string;session_type:string;status:string;remarks:string|null;is_demo_data?:boolean}
 type Competency={id:string;student_id:string;observed_on:string;competency:string;observation:string|null;progress_level:string}
-type TermReport={id:string;student_id:string;stream_id:string|null;term_id:string;report_number:string;qr_token:string;status:'draft'|'published'|'withdrawn';class_teacher_remarks:string|null;director_of_studies_remarks:string|null;headteacher_remarks:string|null;next_term_starts_on:string|null;next_term_ends_on:string|null;next_term_fees_note:string|null;stream_position:number|null;stream_population:number|null;class_position:number|null;class_population:number|null;exam_column_totals:any;results_snapshot:any[];overall_percentage:number|null;overall_grade:string|null;published_at:string|null;learner_snapshot:any;school_snapshot:any;attendance_snapshot:any[];competency_snapshot:any[]}
+type TermReport={id:string;student_id:string;stream_id:string|null;term_id:string;report_number:string;qr_token:string;status:'draft'|'published'|'withdrawn';class_teacher_remarks:string|null;director_of_studies_remarks:string|null;headteacher_remarks:string|null;next_term_starts_on:string|null;next_term_ends_on:string|null;next_term_fees_note:string|null;stream_position:number|null;stream_population:number|null;class_position:number|null;class_population:number|null;exam_column_totals:any;results_snapshot:any[];overall_percentage:number|null;overall_grade:string|null;published_at:string|null;published_by:string|null;learner_snapshot:any;school_snapshot:any;attendance_snapshot:any[];competency_snapshot:any[]}
 const input='w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-400'
 const btn='inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50'
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
@@ -336,8 +336,10 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   if(!['owner','school_director','headteacher','director_of_studies'].includes(role))throw new Error('Your school role cannot create reports.')
   const userId=await getAcademicWorkflowUserId()
   const payload={
-   school_id:schoolId,student_id:reportStudent,class_id:reportEnrolment.class_id,stream_id:reportEnrolment.stream_id,
+   id:reportExisting?.id,school_id:schoolId,student_id:reportStudent,class_id:reportEnrolment.class_id,stream_id:reportEnrolment.stream_id,
    academic_year_id:reportEnrolment.academic_year_id,term_id:reportTerm,status:reportExisting?.status||'draft',
+   report_number:reportExisting?.report_number,qr_token:reportExisting?.qr_token,
+   published_by:reportExisting?.published_by,published_at:reportExisting?.published_at,
    class_teacher_remarks:classTeacherRemarks||null,director_of_studies_remarks:directorOfStudiesRemarks||null,
    headteacher_remarks:headteacherRemarks||null,next_term_starts_on:nextTermStarts||null,next_term_ends_on:nextTermEnds||null,
    next_term_fees_note:nextTermFeesNote||null,
@@ -392,8 +394,9 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    finalPromotion={decision:promotionResult.decision,recommendation,average:promotionAverage,calculation_method:promotionRules.calculation_method,minimum_average:promotionRules.minimum_average,next_class:nextClass?.name||null,next_academic_year:promotionResult.toYearName,confirmed:promotionResult.decision==='promoted'||promotionResult.decision==='repeated'||promotionResult.decision==='completed'}
   }
   const payload={
-   school_id:schoolId,student_id:reportStudent,class_id:reportEnrolment.class_id,stream_id:reportEnrolment.stream_id,
+   id:reportExisting?.id,school_id:schoolId,student_id:reportStudent,class_id:reportEnrolment.class_id,stream_id:reportEnrolment.stream_id,
    academic_year_id:reportEnrolment.academic_year_id,term_id:reportTerm,status:'published',
+   report_number:reportExisting?.report_number,qr_token:reportExisting?.qr_token,
    class_teacher_remarks:classTeacherRemarks||null,director_of_studies_remarks:directorOfStudiesRemarks||null,
    headteacher_remarks:headteacherRemarks||null,next_term_starts_on:nextTermStarts||null,next_term_ends_on:nextTermEnds||null,
    next_term_fees_note:nextTermFeesNote||null,

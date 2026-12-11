@@ -46,7 +46,7 @@ const defaultBrand: Branding = { logo_url: null, primary_color: '#E91E63', secon
 function BrandColorControl({label,value,onChange}:{label:string;value:string;onChange:(value:string)=>void}){
   const safe=value.match(/^#[0-9a-f]{6}$/i)?value.toUpperCase():'#000000'
   const rgb=[1,3,5].map(index=>parseInt(safe.slice(index,index+2),16))
-  const updateRgb=(index:number,next:number){
+  const updateRgb=(index:number,next:number)=>{
     if(!Number.isFinite(next)||next<0||next>255)return
     const channels=[...rgb];channels[index]=next
     onChange('#'+channels.map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase())

@@ -39,7 +39,7 @@ create table if not exists public.school_admission_applications (
   check (
     (capture_source = 'online' and applicant_user_id is not null and captured_by is null and applicant_type in ('parent','guardian','student'))
     or
-    (capture_source = 'school_based' and captured_by is not null and applicant_type = 'staff')
+    (capture_source = 'school_based' and captured_by is not null and applicant_type in ('parent','guardian','student'))
   )
 );
 
@@ -165,6 +165,7 @@ $$;
 
 create or replace function public.capture_school_admission_application(
   p_school_id uuid,
+  p_applicant_type text,
   p_learner jsonb,
   p_guardians jsonb default '[]'::jsonb,
   p_requested_class_id uuid default null,
@@ -188,6 +189,7 @@ begin
     and sm.role::text in ('bursar','assistant_bursar','secretary','assistant_secretary','director_of_studies','assistant_director_of_studies','headteacher','deputy_headteacher','class_teacher','subject_teacher','general_teacher','teacher','registrar','school_director','owner','admin')
   limit 1;
   if v_role is null then raise exception 'Your active school role cannot capture admission applications'; end if;
+  if p_applicant_type not in ('parent','guardian','student') then raise exception 'Choose whether the application is from a parent, guardian or student'; end if;
   if v_first is null or v_last is null then raise exception 'Learner first and last names are required'; end if;
   if jsonb_typeof(coalesce(p_guardians,'[]'::jsonb)) <> 'array' then raise exception 'Guardian details must be a list'; end if;
   if not exists(select 1 from public.schools s where s.id=p_school_id and s.status='active' and s.deleted_at is null) then
@@ -197,13 +199,13 @@ begin
   from auth.users u
   where u.email_confirmed_at is not null
     and (
-      lower(u.email)=lower(nullif(trim(p_learner->>'email'),''))
-      or exists(
+      (p_applicant_type='student' and lower(u.email)=lower(nullif(trim(p_learner->>'email'),'')))
+      or
+      (p_applicant_type in ('parent','guardian') and exists(
         select 1 from jsonb_array_elements(coalesce(p_guardians,'[]'::jsonb)) as gd(value)
         where lower(u.email)=lower(nullif(trim(gd.value->>'email'),''))
-      )
+      ))
     )
-  order by case when lower(u.email)=lower(nullif(trim(p_learner->>'email'),'')) then 1 else 0 end
   limit 1;
   v_ref := 'ADM-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,10));
   insert into public.school_admission_applications(
@@ -211,7 +213,7 @@ begin
     learner_first_name,learner_last_name,learner_other_names,learner_phone,learner_email,learner_date_of_birth,learner_sex,
     requested_class_id,requested_academic_year_id,boarding,guardian_details,application_note
   ) values (
-    p_school_id,v_ref,'school_based','staff',v_user,v_applicant_user,
+    p_school_id,v_ref,'school_based',p_applicant_type,v_user,v_applicant_user,
     v_first,v_last,nullif(trim(p_learner->>'other_names'),''),nullif(trim(p_learner->>'phone'),''),nullif(lower(trim(p_learner->>'email')),''),
     nullif(p_learner->>'date_of_birth','')::date,nullif(p_learner->>'sex',''),
     p_requested_class_id,p_requested_academic_year_id,coalesce(p_boarding,false),
@@ -434,12 +436,12 @@ end;
 $;
 
 revoke all on function public.submit_school_admission_application(uuid,text,jsonb,jsonb,uuid,uuid,boolean,text) from public,anon;
-revoke all on function public.capture_school_admission_application(uuid,jsonb,jsonb,uuid,uuid,boolean,text) from public,anon;
+revoke all on function public.capture_school_admission_application(uuid,text,jsonb,jsonb,uuid,uuid,boolean,text) from public,anon;
 revoke all on function public.update_school_admission_status(uuid,text,text) from public,anon;
 revoke all on function public.confirm_school_admission_enrolment(uuid,uuid,uuid,uuid,uuid) from public,anon;
 revoke all on function public.link_school_admission_applications() from public,anon;
 grant execute on function public.submit_school_admission_application(uuid,text,jsonb,jsonb,uuid,uuid,boolean,text) to authenticated;
-grant execute on function public.capture_school_admission_application(uuid,jsonb,jsonb,uuid,uuid,boolean,text) to authenticated;
+grant execute on function public.capture_school_admission_application(uuid,text,jsonb,jsonb,uuid,uuid,boolean,text) to authenticated;
 grant execute on function public.update_school_admission_status(uuid,text,text) to authenticated;
 grant execute on function public.confirm_school_admission_enrolment(uuid,uuid,uuid,uuid,uuid) to authenticated;
 grant execute on function public.link_school_admission_applications() to authenticated;

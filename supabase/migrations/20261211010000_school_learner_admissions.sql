@@ -143,7 +143,7 @@ begin
     requested_class_id,requested_academic_year_id,boarding,guardian_details,application_note
   ) values (
     p_school_id,v_ref,'online',p_applicant_type,v_user,
-    v_first,v_last,nullif(trim(p_learner->>'other_names'),'),
+    v_first,v_last,nullif(trim(p_learner->>'other_names'),'') ,
     nullif(p_learner->>'date_of_birth','')::date,nullif(p_learner->>'sex',''),
     p_requested_class_id,p_requested_academic_year_id,coalesce(p_boarding,false),
     coalesce(p_guardians,'[]'::jsonb),nullif(trim(p_note),'')
@@ -213,12 +213,19 @@ declare
 begin
   select * into a from public.school_admission_applications where id=p_application_id for update;
   if not found then raise exception 'Admission application not found'; end if;
-  select sm.role::text into v_role from public.school_members sm
-  where sm.school_id=a.school_id and sm.user_id=(select auth.uid()) and sm.active=true
-  limit 1;
-  if v_role is null then raise exception 'Active school membership required'; end if;
-  if v_role not in ('school_director','owner','admin','headteacher','deputy_headteacher','director_of_studies','assistant_director_of_studies','registrar','secretary','assistant_secretary','bursar','assistant_bursar','class_teacher','subject_teacher','general_teacher','teacher') then
-    raise exception 'Your role cannot review admission applications';
+  if a.capture_source='online' and a.applicant_user_id=(select auth.uid()) then
+    if p_status not in ('accepted','withdrawn') then
+      raise exception 'Applicants may only accept or withdraw their own offer';
+    end if;
+    v_role := a.applicant_type;
+  else
+    select sm.role::text into v_role from public.school_members sm
+    where sm.school_id=a.school_id and sm.user_id=(select auth.uid()) and sm.active=true
+    limit 1;
+    if v_role is null then raise exception 'Active school membership required'; end if;
+    if v_role not in ('school_director','owner','admin','headteacher','deputy_headteacher','director_of_studies','assistant_director_of_studies','registrar','secretary','assistant_secretary','bursar','assistant_bursar','class_teacher','subject_teacher','general_teacher','teacher') then
+      raise exception 'Your role cannot review admission applications';
+    end if;
   end if;
   if p_status not in ('under_review','assessment','offered','waitlisted','rejected','accepted','withdrawn') then
     raise exception 'Invalid admission status transition';
@@ -230,9 +237,6 @@ begin
   if a.status='offered' and p_status not in ('accepted','withdrawn') then raise exception 'Only an offered place can be accepted or withdrawn'; end if;
   if a.status='waitlisted' and p_status not in ('under_review','offered','rejected','withdrawn') then raise exception 'Invalid waitlist transition'; end if;
   if a.status='accepted' and p_status <> 'withdrawn' then raise exception 'Accepted applications await enrolment confirmation'; end if;
-  if a.capture_source='online' and a.applicant_user_id=(select auth.uid()) and p_status not in ('accepted','withdrawn') then
-    raise exception 'Applicants may only accept or withdraw their own offer';
-  end if;
   if p_status='accepted' and a.status<>'offered' then raise exception 'Only an offered application can be accepted';
   update public.school_admission_applications set status=p_status,decision_note=nullif(trim(p_note),''),updated_at=now() where id=p_application_id;
   insert into public.school_admission_status_history(school_id,application_id,from_status,to_status,note,actor_user_id,actor_role)
@@ -255,6 +259,7 @@ declare
   v_person uuid;
   v_student uuid;
   v_guardian uuid;
+  v_guardian_person uuid;
   v_enrolment uuid;
   v_admission_no text;
   g jsonb;
@@ -295,9 +300,9 @@ begin
     if nullif(trim(g->>'first_name'),'') is null or nullif(trim(g->>'last_name'),'') is null then continue; end if;
     insert into public.persons(school_id,first_name,last_name,other_names,phone,email)
     values(a.school_id,trim(g->>'first_name'),trim(g->>'last_name'),nullif(trim(g->>'other_names'),''),nullif(trim(g->>'phone'),''),nullif(lower(trim(g->>'email')),''))
-    returning id into v_person;
+    returning id into v_guardian_person;
     insert into public.guardians(school_id,person_id,auth_user_id)
-    values(a.school_id,v_person,case when lower(trim(coalesce(g->>'email','')))=(select lower(email) from auth.users where id=a.applicant_user_id) then a.applicant_user_id else null end)
+    values(a.school_id,v_guardian_person,case when a.applicant_type in ('parent','guardian') and lower(trim(coalesce(g->>'email','')))=(select lower(email) from auth.users where id=a.applicant_user_id) then a.applicant_user_id else null end)
     returning id into v_guardian;
     insert into public.student_guardians(school_id,student_id,guardian_id,relationship,pays_fees,primary_sms)
     values(a.school_id,v_student,v_guardian,coalesce(nullif(trim(g->>'relationship'),''),'Guardian'),coalesce((g->>'pays_fees')::boolean,false),coalesce((g->>'primary_sms')::boolean,false))

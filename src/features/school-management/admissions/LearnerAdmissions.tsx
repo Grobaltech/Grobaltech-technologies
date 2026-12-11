@@ -16,6 +16,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role
  const routeParams=useParams<{slug:string}>()
  const resolvedSchoolSlug=schoolSlug||routeParams.slug
  const [schoolId,setSchoolId]=useState(schoolIdProp||'')
+ useEffect(()=>{if(schoolIdProp)setSchoolId(schoolIdProp)},[schoolIdProp])
  const [schoolName,setSchoolName]=useState('')
  const [applications,setApplications]=useState<Application[]>([])
  const [classes,setClasses]=useState<Option[]>([])

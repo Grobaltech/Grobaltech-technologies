@@ -192,6 +192,8 @@ begin
   if p_applicant_type not in ('parent','guardian','student') then raise exception 'Choose whether the application is from a parent, guardian or student'; end if;
   if v_first is null or v_last is null then raise exception 'Learner first and last names are required'; end if;
   if jsonb_typeof(coalesce(p_guardians,'[]'::jsonb)) <> 'array' then raise exception 'Guardian details must be a list'; end if;
+  if p_applicant_type in ('parent','guardian') and not exists(select 1 from jsonb_array_elements(coalesce(p_guardians,'[]'::jsonb)) as gd(value) where nullif(trim(gd.value->>'first_name'),'') is not null and nullif(trim(gd.value->>'last_name'),'') is not null and nullif(trim(gd.value->>'email'),'') is not null) then raise exception 'Enter a parent or guardian name and email so the family can access the application'; end if;
+  if p_applicant_type='student' and nullif(trim(p_learner->>'email'),'') is null then raise exception 'Enter the student email address so the learner can access the application'; end if;
   if not exists(select 1 from public.schools s where s.id=p_school_id and s.status='active' and s.deleted_at is null) then
     raise exception 'This school is not currently accepting applications';
   end if;

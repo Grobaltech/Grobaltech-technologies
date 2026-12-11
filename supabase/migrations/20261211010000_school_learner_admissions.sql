@@ -335,3 +335,26 @@ grant execute on function public.submit_school_admission_application(uuid,text,j
 grant execute on function public.capture_school_admission_application(uuid,jsonb,jsonb,uuid,uuid,boolean,text) to authenticated;
 grant execute on function public.update_school_admission_status(uuid,text,text) to authenticated;
 grant execute on function public.confirm_school_admission_enrolment(uuid,uuid,uuid,uuid,uuid) to authenticated;
+
+-- Public school structure is safe to display on the admission form; private learner data remains protected.
+drop policy if exists "public active schools for admissions" on public.schools;
+create policy "public active schools for admissions" on public.schools
+for select to anon, authenticated using (status='active' and deleted_at is null);
+
+drop policy if exists "public active school classes for admissions" on public.classes;
+create policy "public active school classes for admissions" on public.classes
+for select to anon, authenticated using (
+  exists(select 1 from public.schools s where s.id=school_id and s.status='active' and s.deleted_at is null)
+);
+
+drop policy if exists "public active school years for admissions" on public.academic_years;
+create policy "public active school years for admissions" on public.academic_years
+for select to anon, authenticated using (
+  exists(select 1 from public.schools s where s.id=school_id and s.status='active' and s.deleted_at is null)
+);
+
+drop policy if exists "public active school terms for admissions" on public.terms;
+create policy "public active school terms for admissions" on public.terms
+for select to anon, authenticated using (
+  exists(select 1 from public.schools s where s.id=school_id and s.status='active' and s.deleted_at is null)
+);

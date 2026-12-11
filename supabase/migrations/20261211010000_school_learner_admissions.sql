@@ -327,8 +327,8 @@ begin
           and px.date_of_birth is not distinct from a.learner_date_of_birth)=1
     limit 1;
     if v_person is null then
-      insert into public.persons(school_id,first_name,last_name,other_names,date_of_birth,sex)
-      values(a.school_id,a.learner_first_name,a.learner_last_name,a.learner_other_names,a.learner_date_of_birth,a.learner_sex)
+      insert into public.persons(school_id,first_name,last_name,other_names,date_of_birth,sex,phone,email)
+      values(a.school_id,a.learner_first_name,a.learner_last_name,a.learner_other_names,a.learner_date_of_birth,a.learner_sex,a.learner_phone,a.learner_email)
       returning id into v_person;
     end if;
   end if;
@@ -338,12 +338,23 @@ begin
     where st.school_id=a.school_id and st.person_id=v_person
     order by st.id limit 1;
   end if;
+  update public.persons set phone=coalesce(phone,a.learner_phone),email=coalesce(email,a.learner_email)
+  where id=v_person and school_id=a.school_id;
+
   if v_student is null then
     v_admission_no := 'ADM-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,8));
     insert into public.students(school_id,person_id,admission_no,status,boarding,auth_user_id)
     values(a.school_id,v_person,v_admission_no,'enrolled',a.boarding,
       case when a.applicant_type='student' or (a.capture_source='school_based' and lower(coalesce(a.learner_email,''))=(select lower(email) from auth.users where id=a.applicant_user_id and email_confirmed_at is not null)) then a.applicant_user_id else null end)
     returning id into v_student;
+  end if;
+
+  if a.applicant_user_id is not null and (
+    a.applicant_type='student'
+    or (a.capture_source='school_based' and lower(coalesce(a.learner_email,''))=(select lower(email) from auth.users where id=a.applicant_user_id and email_confirmed_at is not null))
+  ) then
+    update public.students set auth_user_id=coalesce(auth_user_id,a.applicant_user_id)
+    where id=v_student and school_id=a.school_id;
   end if;
 
   for g in select value from jsonb_array_elements(coalesce(a.guardian_details,'[]'::jsonb)) loop

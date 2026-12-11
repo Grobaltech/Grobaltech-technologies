@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { CheckCircle2, FilePlus2, Loader2, Search, ShieldCheck } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 import { useParams } from 'react-router-dom'
@@ -84,7 +85,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role
  const visibleTerms=terms.filter(t=>t.academic_year_id===yearId)
  const visibleStreams=streams.filter(s=>s.class_id===classId)
 
- async function submit(event:React.FormEvent){
+ async function submit(event:FormEvent){
   event.preventDefault();setSaving(true);setError('');setNotice('')
   try{
    const learnerPayload={first_name:learner.first_name,last_name:learner.last_name,other_names:learner.other_names,date_of_birth:learner.date_of_birth,sex:learner.sex,phone:learner.phone,email:learner.email}

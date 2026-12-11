@@ -204,7 +204,6 @@ export default function LocationPicker({ title, value = EMPTY, onChange, disable
                 )}
               </div>
             </label>
-            <p className="sm:col-span-2 lg:col-span-3 text-[11px] leading-5 text-slate-500">{(uganda as any).note} Location data attribution: {(uganda as any).attribution}</p>
           </>
         ) : (
           manualLevels.map(([key, label]) => (

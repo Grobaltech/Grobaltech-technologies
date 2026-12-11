@@ -64,6 +64,9 @@ create table if not exists public.school_admission_status_history (
 create index if not exists school_admission_status_history_app_idx
   on public.school_admission_status_history(school_id,application_id,created_at);
 
+create unique index if not exists school_student_enrolments_id_school_uidx
+  on public.school_student_enrolments(id,school_id);
+
 create table if not exists public.school_admission_enrolment_confirmations (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.schools(id) on delete cascade,

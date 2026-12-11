@@ -212,7 +212,10 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const reportRows=useMemo(()=>buildTermReportRows(reportSubjectIds,reportAssessments,marks,reportStudent,reportMarkIndex),[reportSubjectIds.join('|'),reportAssessments,marks,reportStudent])
  const reportColumnSummary=useMemo(()=>summarizeExamColumns(reportRows),[reportRows])
  const reportOverall=overallTermAverage(reportRows)
- const requiredExamColumns=['beginning_of_term','midterm','end_of_term'] as const
+  const reportRequiredAssessments=reportAssessments.map(assessment=>({subjectId:assessment.subject_id,column:examColumn(assessment.assessment_type,assessment.title)||'assessment',assessment}))
+  const reportMissingMarks=reportRequiredAssessments.filter(item=>!reportMarkIndex.byAssessmentStudent.has(item.assessment.id+'|'+reportStudent))
+   .map(item=>subjectName(item.subjectId)+' · '+item.column.replaceAll('_',' '))
+  const reportAssessmentsComplete=reportRequiredAssessments.length>0&&reportMissingMarks.length===0
  const reportRequiredAssessments=reportSubjectIds.flatMap(subjectId=>requiredExamColumns.map(column=>({
   subjectId,column,
   assessment:reportAssessments.find(item=>item.subject_id===subjectId&&examColumn(item.assessment_type,item.title)===column)
@@ -220,16 +223,16 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const reportMissingMarks=reportRequiredAssessments.filter(item=>!item.assessment||!reportMarkIndex.byAssessmentStudent.has(item.assessment!.id+'|'+reportStudent))
   .map(item=>subjectName(item.subjectId)+' · '+item.column.replaceAll('_',' '))
  const reportAllPublished=reportRequiredAssessments.length>0&&reportRequiredAssessments.every(item=>!!item.assessment&&item.assessment.status==='published')
- const reportAttendance=attendanceRecords.filter(x=>x.student_id===reportStudent&&!x.is_demo_data&&activeTerm&&x.attendance_date>=activeTerm.starts_on&&x.attendance_date<=activeTerm.ends_on)
+  const reportAttendance=attendanceRecords.filter(x=>x.student_id===reportStudent&&activeTerm&&x.attendance_date>=activeTerm.starts_on&&x.attendance_date<=activeTerm.ends_on)
  const attendanceSessions=[...new Set(reportAttendance.map(x=>x.session_type))]
  const reportCompetencies=competencyRecords.filter(x=>x.student_id===reportStudent&&activeTerm&&x.observed_on>=activeTerm.starts_on&&x.observed_on<=activeTerm.ends_on)
  const selectedLevel=classes.find(x=>x.id===reportClass)?.level_code||'';const activeProfile=gradingProfileForLevel(selectedLevel);const activeGradeBands=gradeBands.filter(x=>x.profile_id===activeProfile.id);const reportGrade=reportOverall===null?'':activeGradeBands.find(x=>reportOverall>=Number(x.min)&&reportOverall<=Number(x.max))?.grade||''
- const displayRows=dedupeReportRows(reportExisting?.status==='published'?(reportExisting.results_snapshot||[]).map((x:any)=>{const legacyMarks=x.assessment_marks||[];const read=(column:'beginning_of_term'|'midterm'|'end_of_term')=>{if(x[column]!==undefined&&x[column]!==null)return Number(x[column]);const match=legacyMarks.find((m:any)=>examColumn('',m.title)===column);if(match)return Number(match.score);if(column==='end_of_term'&&legacyMarks.length===1)return Number(legacyMarks[0].score);if(column==='end_of_term'&&!legacyMarks.length&&x.score!==undefined&&x.score!==null)return Number(x.score);return null};return {subject_id:x.subject_id,subject_name:cleanReportText(x.subject_name||x.subject||'Subject'),beginning_of_term:read('beginning_of_term'),midterm:read('midterm'),end_of_term:read('end_of_term')}}):reportRows.map(x=>({subject_id:x.subject_id,subject_name:subjectName(x.subject_id),beginning_of_term:x.beginning_of_term,midterm:x.midterm,end_of_term:x.end_of_term})))
+  const displayRows=reportRows.map(x=>({subject_id:x.subject_id,subject_name:subjectName(x.subject_id),beginning_of_term:x.beginning_of_term,midterm:x.midterm,end_of_term:x.end_of_term}))
  const displayColumnSummary=summarizeExamColumns(displayRows.map((x:any)=>({subject_id:x.subject_name,beginning_of_term:x.beginning_of_term,midterm:x.midterm,end_of_term:x.end_of_term})))
- const displayOverall=reportExisting?.status==='published'?Number(reportExisting.overall_percentage||0):(reportOverall??0)
- const displayAttendance=reportExisting?.status==='published'?(reportExisting.attendance_snapshot||[]):attendanceSessions.map(session=>{const rows=reportAttendance.filter(x=>x.session_type===session);const counts=rows.reduce((acc,x)=>{acc[x.status]=(acc[x.status]||0)+1;return acc},{ } as Record<string,number>);return {session_type:session,total:rows.length,present:counts.present||0,absent:counts.absent||0,late:counts.late||0,sick:counts.sick||0}})
- const displayCompetencies=(reportExisting?.status==='published'?(reportExisting.competency_snapshot||[]):reportCompetencies).map((x:any)=>({...x,learning_area:cleanReportText(x.learning_area),competency:cleanReportText(x.competency),observation:cleanReportObservation(x.observation)}))
- const displayLearner=reportExisting?.status==='published'?(reportExisting.learner_snapshot||{}):null
+  const displayOverall=reportOverall??0
+  const displayAttendance=attendanceSessions.map(session=>{const rows=reportAttendance.filter(x=>x.session_type===session);const counts=rows.reduce((acc,x)=>{acc[x.status]=(acc[x.status]||0)+1;return acc},{ } as Record<string,number>);return {session_type:session,total:rows.length,present:counts.present||0,absent:counts.absent||0,late:counts.late||0,sick:counts.sick||0}})
+  const displayCompetencies=reportCompetencies.map((x:any)=>({...x,learning_area:cleanReportText(x.learning_area),competency:cleanReportText(x.competency),observation:cleanReportObservation(x.observation)}))
+  const displayLearner=null
   const finalTerm=activeTerm?.number===3
   const currentLevel=levelProgression.find(x=>x.code===selectedLevel)
   const nextLevel=currentLevel?.next_level_code?levelProgression.find(x=>x.code===currentLevel.next_level_code):undefined
@@ -245,7 +248,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    return()=>{active=false}
   },[schoolId,reportYear,reportStudent,reportEnrolment?.class_id,finalTerm,promotionRules.calculation_method])
   const annualTermAverages=useMemo(()=>annualAssessmentData?.terms.map(term=>{
-   const termAssessments=annualAssessmentData.assessments.filter(item=>item.term_id===term.id)
+    const termAssessments=annualAssessmentData.assessments.filter(item=>item.term_id===term.id)
    const rows=buildTermReportRows(reportSubjectIds,termAssessments,annualAssessmentData.marks,reportStudent,annualMarkIndex)
    return {number:Number(term.number),rows,average:overallTermAverage(rows)}
   }).sort((a,b)=>a.number-b.number)||[],[annualAssessmentData,reportSubjectIds.join('|'),reportStudent])
@@ -265,7 +268,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    }
    return reportOverall
   },[finalTerm,promotionRules,reportOverall,annualTermAverages,reportSubjectIds.join('|')])
-  const everySubjectPass=promotionRules.calculation_method==='third_term'?reportRows.every(row=>{const values=[row.beginning_of_term,row.midterm,row.end_of_term].filter((value):value is number=>value!==null);return values.length>0&&values.reduce((sum,value)=>sum+value,0)/values.length>=promotionRules.minimum_average}):annualTermAverages.length===3&&reportSubjectIds.every(subjectId=>{const values=annualTermAverages.flatMap(term=>{const row=term.rows.find(item=>item.subject_id===subjectId);return row?[row.beginning_of_term,row.midterm,row.end_of_term]:[]}).filter((value):value is number=>value!==null);return values.length>0&&values.reduce((sum,value)=>sum+value,0)/values.length>=promotionRules.minimum_average})
+   const everySubjectPass=promotionRules.calculation_method==='third_term'?reportRows.every(row=>{const values=[row.beginning_of_term,row.midterm,row.end_of_term].filter((value):value is number=>value!==null);return values.length>0&&values.reduce((sum,value)=>sum+value,0)/values.length>=promotionRules.minimum_average}):annualTermAverages.length===3&&reportSubjectIds.every(subjectId=>{const values=annualTermAverages.flatMap(term=>{const row=term.rows.find(item=>item.subject_id===subjectId);return row?[row.beginning_of_term,row.midterm,row.end_of_term]:[]}).filter((value):value is number=>value!==null);return values.length>0&&values.reduce((sum,value)=>sum+value,0)/values.length>=promotionRules.minimum_average})
   const promotionRulePass=promotionAverage!==null&&promotionAverage>=promotionRules.minimum_average&&(!promotionRules.require_all_subjects||everySubjectPass)
   const belowPassmarkText=promotionRules.below_passmark_action==='auto_repeat'?'Below passmark — repeat under school policy':promotionRules.below_passmark_action==='auto_promote'?'Below passmark — promote under school policy':promotionRules.below_passmark_action==='hold_for_review'?'Below passmark — hold for special review':'Below passmark — school decision required'
   const promotionRecommendation=finalTerm?(reportMissingMarks.length||promotionAverage===null?(annualPromotionLoading?'Calculating annual result…':'Awaiting complete marks'):currentLevel?.is_cycle_final?'Completed final level':promotionRulePass?'Meets the school passmark — eligible for promotion':belowPassmarkText):''

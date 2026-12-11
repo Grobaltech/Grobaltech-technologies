@@ -159,7 +159,7 @@ begin
   values(p_school_id,v_id,'submitted',v_user,p_applicant_type,'Online application submitted');
   return v_ref;
 end;
-$;
+$$;
 
 create or replace function public.capture_school_admission_application(
   p_school_id uuid,
@@ -206,7 +206,7 @@ begin
   values(p_school_id,v_id,'submitted',v_user,v_role,'Application captured at school');
   return v_ref;
 end;
-$;
+$$;
 
 create or replace function public.update_school_admission_status(
   p_application_id uuid,p_status text,p_note text default null

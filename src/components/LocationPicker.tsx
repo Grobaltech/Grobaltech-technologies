@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Loader2, MapPin } from 'lucide-react'
+import { supabase } from '../lib/supabase'
 
 type Unit = { id: string; name: string; slug?: string; parent_id?: string; level?: string }
 export type UgandaLocationValue = {
@@ -18,14 +19,14 @@ export type UgandaLocationValue = {
 }
 type Props = { title: string; value: UgandaLocationValue; onChange: (value: UgandaLocationValue) => void }
 
-const API = 'https://data.mnwll.tech/api'
+const API = ''
 const EMPTY: UgandaLocationValue = { country: 'Uganda', district: '', county: '', sub_county: '', parish: '', village: '', address_line: '' }
 
 async function readUnits(url: string): Promise<Unit[]> {
-  const response = await fetch(url, { headers: { Accept: 'application/json' } })
-  if (!response.ok) throw new Error('Unable to load Uganda administrative locations.')
-  const body = await response.json()
-  const rows = Array.isArray(body) ? body : body.items || body.data || body.results || body.units || []
+  const { data, error } = await supabase.functions.invoke('uganda-location-data', { body: { path: url } })
+  if (error) throw new Error('Unable to load Uganda administrative locations. ' + error.message)
+  const body = data
+  const rows = Array.isArray(body) ? body : body?.items || body?.data || body?.results || body?.units || []
   return rows.map((row: any) => ({ id: String(row.id ?? row.village_id ?? row.name ?? row.village), name: String(row.name ?? row.village), slug: row.slug, parent_id: row.parent_id, level: row.level }))
 }
 
@@ -77,7 +78,7 @@ export default function LocationPicker({ title, value, onChange }: Props) {
   useEffect(() => {
     let active = true
     setLoading(s => ({ ...s, districts: true }))
-    readUnits(API + '/districts').then(rows => { if (active) setDistricts(rows) }).catch(e => { if (active) setError(e.message) }).finally(() => { if (active) setLoading(s => ({ ...s, districts: false })) })
+    readUnits(API + '/api/districts').then(rows => { if (active) setDistricts(rows) }).catch(e => { if (active) setError(e.message) }).finally(() => { if (active) setLoading(s => ({ ...s, districts: false })) })
     return () => { active = false }
   }, [])
 
@@ -87,7 +88,7 @@ export default function LocationPicker({ title, value, onChange }: Props) {
     const district = districts.find(x => x.id === value.district_id)
     if (!district) return
     setLoading(s => ({ ...s, counties: true }))
-    readUnits(API + '/districts/' + encodeURIComponent(district.slug || district.id.split(':').pop() || '') + '/counties')
+    readUnits(API + '/api/districts/' + encodeURIComponent(district.slug || district.id.split(':').pop() || '') + '/counties')
       .then(rows => { if (active) setCounties(rows) }).catch(e => { if (active) setError(e.message) }).finally(() => { if (active) setLoading(s => ({ ...s, counties: false })) })
     return () => { active = false }
   }, [value.district_id, districts])
@@ -98,7 +99,7 @@ export default function LocationPicker({ title, value, onChange }: Props) {
       if (!value.district_id || counties.length > 0) { setSubCounties([]); return }
       let active = true
       setLoading(s => ({ ...s, subCounties: true }))
-      readUnits(API + '/units?level=subcounty&districtId=' + encodeURIComponent(value.district_id) + '&pageSize=500')
+      readUnits(API + '/api/units?level=subcounty&districtId=' + encodeURIComponent(value.district_id) + '&pageSize=500')
         .then(rows => { if (active) setSubCounties(rows) }).catch(e => { if (active) setError(e.message) }).finally(() => { if (active) setLoading(s => ({ ...s, subCounties: false })) })
       return () => { active = false }
     }
@@ -106,7 +107,7 @@ export default function LocationPicker({ title, value, onChange }: Props) {
     const county = counties.find(x => x.id === value.county_id)
     if (!county) return
     setLoading(s => ({ ...s, subCounties: true }))
-    readUnits(API + '/counties/' + encodeURIComponent(county.slug || county.id.split(':').pop() || '') + '/subcounties')
+    readUnits(API + '/api/counties/' + encodeURIComponent(county.slug || county.id.split(':').pop() || '') + '/subcounties')
       .then(rows => { if (active) setSubCounties(rows) }).catch(e => { if (active) setError(e.message) }).finally(() => { if (active) setLoading(s => ({ ...s, subCounties: false })) })
     return () => { active = false }
   }, [value.county_id, value.district_id, counties, loading.counties])
@@ -117,7 +118,7 @@ export default function LocationPicker({ title, value, onChange }: Props) {
     const subcounty = subCounties.find(x => x.id === value.sub_county_id)
     if (!subcounty) return
     setLoading(s => ({ ...s, parishes: true }))
-    readUnits(API + '/subcounties/' + encodeURIComponent(subcounty.slug || subcounty.id.split(':').pop() || '') + '/parishes')
+    readUnits(API + '/api/subcounties/' + encodeURIComponent(subcounty.slug || subcounty.id.split(':').pop() || '') + '/parishes')
       .then(rows => { if (active) setParishes(rows) }).catch(e => { if (active) setError(e.message) }).finally(() => { if (active) setLoading(s => ({ ...s, parishes: false })) })
     return () => { active = false }
   }, [value.sub_county_id, subCounties])

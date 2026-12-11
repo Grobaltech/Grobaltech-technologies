@@ -5,7 +5,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { supabase } from '../../../lib/supabase'
 import Code39Barcode from '../reports/Code39Barcode'
 import { UGANDA_GRADING_PROFILES, gradingProfileForLevel } from './grading'
-import { buildTermReportRows, canonicalReportAssessments, dedupeReportRows, indexReportMarks, examColumn, ordinal, overallTermAverage, rankWithinCohort, summarizeExamColumns } from './report-calculations'
+import { buildTermReportRows, canonicalReportAssessments, indexReportMarks, examColumn, ordinal, overallTermAverage, rankWithinCohort, summarizeExamColumns } from './report-calculations'
 import { approveSchoolAssessment, insertSchoolAssessment, publishSchoolAssessment, returnSchoolAssessmentForCorrection, reviewSchoolAssessment, saveAcademicTermReport, saveSchoolAssessmentMarks, submitSchoolAssessment } from '../examinations/services/examinations.service'
 import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentEnrolments, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicReportCohort, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
 import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
@@ -225,7 +225,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   const displayOverall=reportOverall??0
   const displayAttendance=attendanceSessions.map(session=>{const rows=reportAttendance.filter(x=>x.session_type===session);const counts=rows.reduce((acc,x)=>{acc[x.status]=(acc[x.status]||0)+1;return acc},{ } as Record<string,number>);return {session_type:session,total:rows.length,present:counts.present||0,absent:counts.absent||0,late:counts.late||0,sick:counts.sick||0}})
   const displayCompetencies=reportCompetencies.map((x:any)=>({...x,learning_area:cleanReportText(x.learning_area),competency:cleanReportText(x.competency),observation:cleanReportObservation(x.observation)}))
-  const displayLearner=null
+  const displayLearner:any=null
   const finalTerm=activeTerm?.number===3
   const currentLevel=levelProgression.find(x=>x.code===selectedLevel)
   const nextLevel=currentLevel?.next_level_code?levelProgression.find(x=>x.code===currentLevel.next_level_code):undefined
@@ -264,7 +264,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   const promotionRulePass=promotionAverage!==null&&promotionAverage>=promotionRules.minimum_average&&(!promotionRules.require_all_subjects||everySubjectPass)
   const belowPassmarkText=promotionRules.below_passmark_action==='auto_repeat'?'Below passmark — repeat under school policy':promotionRules.below_passmark_action==='auto_promote'?'Below passmark — promote under school policy':promotionRules.below_passmark_action==='hold_for_review'?'Below passmark — hold for special review':'Below passmark — school decision required'
   const promotionRecommendation=finalTerm?(reportMissingMarks.length||promotionAverage===null?(annualPromotionLoading?'Calculating annual result…':'Awaiting complete marks'):currentLevel?.is_cycle_final?'Completed final level':promotionRulePass?'Meets the school passmark — eligible for promotion':belowPassmarkText):''
-  const displaySchool=null
+  const displaySchool:any=null
  const yearTerms=terms.filter(x=>x.academic_year_id===reportYear).sort((a,b)=>a.number-b.number)
  const reportStreams=streamsForClassYear(reportClass,reportYear,true)
  const cohortAssessments=canonicalReportAssessments(assessments.filter(x=>x.class_id===reportClass&&x.term_id===reportTerm),marks,reportMarkIndex)

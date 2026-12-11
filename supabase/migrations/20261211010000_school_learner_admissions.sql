@@ -255,12 +255,14 @@ begin
     raise exception 'Invalid admission status transition';
   end if;
   if a.status in ('enrolled','rejected','withdrawn') then raise exception 'This application is closed'; end if;
+  if not (p_status='withdrawn' and a.applicant_user_id=(select auth.uid())) then
   if a.status='submitted' and p_status not in ('under_review','rejected','waitlisted') then raise exception 'Move the application under review first'; end if;
   if a.status='under_review' and p_status not in ('assessment','offered','waitlisted','rejected') then raise exception 'Invalid review transition'; end if;
   if a.status='assessment' and p_status not in ('offered','waitlisted','rejected') then raise exception 'Invalid assessment transition'; end if;
   if a.status='offered' and p_status not in ('accepted','withdrawn') then raise exception 'Only an offered place can be accepted or withdrawn'; end if;
   if a.status='waitlisted' and p_status not in ('under_review','offered','rejected','withdrawn') then raise exception 'Invalid waitlist transition'; end if;
   if a.status='accepted' and p_status <> 'withdrawn' then raise exception 'Accepted applications await enrolment confirmation'; end if;
+  end if;
   if p_status='accepted' and a.status<>'offered' then raise exception 'Only an offered application can be accepted'; end if;
   update public.school_admission_applications set status=p_status,decision_note=coalesce(nullif(trim(p_note),''),decision_note),updated_at=now() where id=p_application_id;
   insert into public.school_admission_status_history(school_id,application_id,from_status,to_status,note,actor_user_id,actor_role)

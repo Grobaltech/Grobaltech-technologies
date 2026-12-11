@@ -154,9 +154,9 @@ function ApplicationRoutes() {
       <Route path="/schools/non-teaching/*" element={<SchoolNonTeachingPortal />} />
       <Route path="/schools/students/*" element={<SchoolStudentPortal />} />
       <Route path="/schools/parents/*" element={<SchoolParentPortal />} />
-      <Route path="/schools/:slug/admissions" element={<LearnerAdmissions mode="apply" />} />
-      <Route path="/school/:slug/admissions" element={<LearnerAdmissions mode="apply" />} />
-      <Route path="/:slug/admissions" element={<LearnerAdmissions mode="apply" />} />
+      <Route path="/schools/:slug/admissions" element={<SchoolWebsite />} />
+      <Route path="/school/:slug/admissions" element={<SchoolWebsite />} />
+      <Route path="/:slug/admissions" element={<SchoolWebsite />} />
       <Route path="/school/:slug/login" element={<SchoolLogin />} />
       <Route path="/schools/:slug/login" element={<SchoolLogin />} />
       <Route path="/:slug/login" element={<SchoolLogin />} />

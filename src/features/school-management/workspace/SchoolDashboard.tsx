@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { CSSProperties, FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  BookOpen, Building2, Boxes, Bus, CalendarDays, FileBarChart, MessageSquare, CalendarCheck, Check, ChevronDown, ChevronRight, ClipboardList, BrainCircuit,
+  BookOpen, Building2, Boxes, Bus, CalendarDays, FileBarChart, MessageSquare, CalendarCheck, Check, ChevronDown, ChevronRight, ClipboardList, BrainCircuit, FilePlus2,
   ExternalLink, Globe2, GraduationCap, LayoutDashboard, LogOut,
   Menu, Palette, Save, Settings2, ShieldCheck, Sparkles, Users, UserRoundCheck, Wallet, X
 } from 'lucide-react'
@@ -16,6 +16,7 @@ import SchoolSubjectPolicy from '../academic/SchoolSubjectPolicy'
 import SchoolRoleHome from '../dashboard/SchoolRoleHome'
 import SchoolRegisters from '../students/SchoolRegisters'
 import StudentProfiles from '../students/StudentProfiles'
+import LearnerAdmissions from '../admissions/LearnerAdmissions'
 import SchoolAttendance from '../attendance/SchoolAttendance'
 import SchoolLibrary from '../library/SchoolLibrary'
 import SchoolBoarding from '../boarding/SchoolBoarding'
@@ -31,7 +32,7 @@ type School = { id: string; name: string; slug: string; status: string }
 type Membership = { school_id: string; role: string; school: School | null }
 type Branding = { logo_url: string | null; primary_color: string; secondary_color: string; accent_color: string; font_family: string; corner_style: 'rounded'|'soft'|'square' }
 type Metrics = { students: number; staff: number; classes: number; academicYears: number }
-type Section = 'overview'|'themes'|'website'|'brand'|'students'|'student-profiles'|'staff'|'academics'|'subject-policy'|'timetable'|'examinations'|'registers'|'prefects'|'attendance'|'library'|'boarding'|'transport'|'inventory'|'communications'|'reports'|'ai'|'finance'|'settings'|'users'
+type Section = 'overview'|'themes'|'website'|'brand'|'students'|'student-profiles'|'admissions'|'staff'|'academics'|'subject-policy'|'timetable'|'examinations'|'registers'|'prefects'|'attendance'|'library'|'boarding'|'transport'|'inventory'|'communications'|'reports'|'ai'|'finance'|'settings'|'users'
 type WebsiteTheme = { id: string; name: string; category: string; description: string; colors: [string,string,string]; tag: string }
 type HeaderIdentity = { mode:'full'|'custom'|'logo'; displayName:string; tagline:string; fontSize:number; maxWidth:number }
 const defaultHeaderIdentity:HeaderIdentity={mode:'custom',displayName:'',tagline:'Learning • Growing • Thriving',fontSize:19,maxWidth:190}
@@ -93,6 +94,7 @@ const staffDirectory = leadership
 const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; roles: string[] }[] = [
   { id:'overview', label:'Overview', icon:LayoutDashboard, roles:['*'] },
   { id:'students', label:'Students & guardians', icon:GraduationCap, roles:[...academics,'assistant_secretary','staff'] },
+  { id:'admissions', label:'Learner admissions', icon:FilePlus2, roles:[...academics,'bursar','assistant_bursar','secretary','assistant_secretary','staff'] },
   { id:'student-profiles', label:'Student profiles & photos', icon:UserRoundCheck, roles:[...academics,'assistant_secretary'] },
   { id:'staff', label:'Staff management', icon:Users, roles:staffDirectory },
   { id:'users', label:'User & role management', icon:ShieldCheck, roles:['owner','school_director','admin','headteacher'] },
@@ -119,7 +121,7 @@ const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; role
 
 const navGroups: { id:string; label:string; items:Section[] }[] = [
   { id:'dashboard', label:'Dashboard', items:['overview'] },
-  { id:'people', label:'People & administration', items:['students','student-profiles','staff','users'] },
+  { id:'people', label:'People & administration', items:['students','admissions','student-profiles','staff','users'] },
   { id:'learning', label:'Teaching & learning', items:['academics','subject-policy','timetable','examinations','registers','attendance','prefects'] },
   { id:'services', label:'School services', items:['library','boarding','transport','inventory','finance'] },
   { id:'insights', label:'Communication & insights', items:['communications','reports','ai'] },
@@ -325,6 +327,7 @@ export default function SchoolDashboard({ portalType }: { portalType?: SchoolPor
         </div>}
         {section==='website'&&<WebsiteStudio schoolId={schoolId} schoolName={activeSchool.name} schoolSlug={activeSchool.slug} primaryColor={brand.primary_color}/>}
         {section==='students'&&<SchoolOperations section='students' schoolId={schoolId} primaryColor={brand.primary_color} canManageTerms={platformAdminMode||['owner','admin','school_director'].includes(selectedRole||'')}/>}
+        {section==='admissions'&&<LearnerAdmissions schoolId={schoolId} role={selectedRole||''} primaryColor={brand.primary_color} mode='staff'/>}
         {section==='student-profiles'&&<StudentProfiles schoolId={schoolId} primaryColor={brand.primary_color} canUpload={platformAdminMode||['owner','admin','school_director','headteacher','registrar'].includes(selectedRole||'')}/>}
         {['staff','academics','finance'].includes(section)&&<SchoolOperations section={section as 'staff'|'academics'|'finance'} schoolId={schoolId} primaryColor={brand.primary_color} canManageTerms={platformAdminMode||['owner','admin','school_director'].includes(selectedRole||'')}/>} 
         {section==='subject-policy'&&<SchoolSubjectPolicy schoolId={schoolId} primaryColor={brand.primary_color} canManage={platformAdminMode||roles.some(role=>['owner','admin','school_director','headteacher'].includes(role))}/>}

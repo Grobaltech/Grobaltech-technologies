@@ -46,9 +46,7 @@ create index if not exists school_admission_applications_school_status_idx
 create index if not exists school_admission_applications_applicant_idx
   on public.school_admission_applications(applicant_user_id,submitted_at desc)
   where applicant_user_id is not null;
-create unique index if not exists school_admission_applications_student_once_idx
-  on public.school_admission_applications(student_id)
-  where student_id is not null;
+drop index if exists public.school_admission_applications_student_once_idx;
 
 create table if not exists public.school_admission_status_history (
   id uuid primary key default gen_random_uuid(),
@@ -300,11 +298,31 @@ begin
   if a.person_id is not null then
     v_person:=a.person_id;
   elsif v_person is null then
-    insert into public.persons(school_id,first_name,last_name,other_names,date_of_birth,sex)
-    values(a.school_id,a.learner_first_name,a.learner_last_name,a.learner_other_names,a.learner_date_of_birth,a.learner_sex)
-    returning id into v_person;
+    select p.id into v_person from public.persons p
+    where p.school_id=a.school_id
+      and lower(p.first_name)=lower(a.learner_first_name)
+      and lower(p.last_name)=lower(a.learner_last_name)
+      and lower(coalesce(p.other_names,''))=lower(coalesce(a.learner_other_names,''))
+      and p.date_of_birth is not distinct from a.learner_date_of_birth
+      and (select count(*) from public.persons px
+        where px.school_id=a.school_id
+          and lower(px.first_name)=lower(a.learner_first_name)
+          and lower(px.last_name)=lower(a.learner_last_name)
+          and lower(coalesce(px.other_names,''))=lower(coalesce(a.learner_other_names,''))
+          and px.date_of_birth is not distinct from a.learner_date_of_birth)=1
+    limit 1;
+    if v_person is null then
+      insert into public.persons(school_id,first_name,last_name,other_names,date_of_birth,sex)
+      values(a.school_id,a.learner_first_name,a.learner_last_name,a.learner_other_names,a.learner_date_of_birth,a.learner_sex)
+      returning id into v_person;
+    end if;
   end if;
 
+  if v_student is null then
+    select st.id into v_student from public.students st
+    where st.school_id=a.school_id and st.person_id=v_person
+    order by st.id limit 1;
+  end if;
   if v_student is null then
     v_admission_no := 'ADM-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,8));
     insert into public.students(school_id,person_id,admission_no,status,boarding,auth_user_id)

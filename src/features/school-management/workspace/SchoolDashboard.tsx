@@ -28,7 +28,7 @@ import SchoolAIHub from '../ai/SchoolAIHub'
 import SchoolEmblemUpload from './SchoolEmblemUpload'
 import SchoolOperationalSettings from '../settings/SchoolOperationalSettings'
 
-type School = { id: string; name: string; slug: string; status: string }
+type School = { id: string; name: string; slug: string; status: string; school_category?: 'nursery_primary'|'secondary'|'combined'|null }
 type Membership = { school_id: string; role: string; school: School | null }
 type Branding = { logo_url: string | null; primary_color: string; secondary_color: string; accent_color: string; font_family: string; corner_style: 'rounded'|'soft'|'square' }
 type Metrics = { students: number; staff: number; classes: number; academicYears: number }
@@ -162,6 +162,7 @@ export default function SchoolDashboard({ portalType }: { portalType?: SchoolPor
   const roles = useMemo(()=>selectedRole ? [selectedRole] : [],[selectedRole])
   const visibleNav = navItems.filter(item=>{
     if(!(item.roles.includes('*')||item.roles.some(role=>roles.includes(role))))return false
+    if(item.id==='subject-policy'&&!['secondary','combined'].includes(activeSchool?.school_category||''))return false
     if(item.id!=='settings'&&operationalModules.disabled.includes(item.id))return false
     if(item.id==='boarding'&&!operationalModules.boardingEnabled)return false
     if(item.id==='transport'&&!operationalModules.transportEnabled)return false
@@ -210,7 +211,7 @@ export default function SchoolDashboard({ portalType }: { portalType?: SchoolPor
         if(platformAdmin?.active && platformAdmin.role === 'super_admin'){
           const requestedSchoolId=new URLSearchParams(window.location.search).get('schoolId')
           if(!requestedSchoolId){navigate('/platform/schools',{replace:true});return}
-          const {data:school,error:schoolError}=await supabase.from('schools').select('id,name,slug,status').eq('id',requestedSchoolId).is('deleted_at',null).maybeSingle()
+          const {data:school,error:schoolError}=await supabase.from('schools').select('id,name,slug,status,school_category').eq('id',requestedSchoolId).is('deleted_at',null).maybeSingle()
           if(schoolError)throw schoolError
           if(!school)throw new Error('The selected school tenant could not be found.')
           if(!active)return
@@ -223,7 +224,7 @@ export default function SchoolDashboard({ portalType }: { portalType?: SchoolPor
         }else{
           const destination=await resolveDashboardDestination(auth.user.id)
           if(destination.kind!=='school'){navigate(destination.path,{replace:true});return}
-          const {data,error:memberError}=await supabase.from('school_members').select('school_id,role,schools(id,name,slug,status)').eq('user_id',auth.user.id).eq('active',true)
+          const {data,error:memberError}=await supabase.from('school_members').select('school_id,role,schools(id,name,slug,status,school_category)').eq('user_id',auth.user.id).eq('active',true)
           if(memberError)throw memberError
           const allItems=(data||[]).map((item:any)=>({school_id:item.school_id,role:item.role,school:Array.isArray(item.schools)?item.schools[0]||null:item.schools||null})) as Membership[]
           const items=portalType ? allItems.filter(item=>portalRoleGroups[portalType].includes(item.role)) : allItems
@@ -330,7 +331,7 @@ export default function SchoolDashboard({ portalType }: { portalType?: SchoolPor
         {section==='admissions'&&<LearnerAdmissions schoolId={schoolId} role={selectedRole||''} primaryColor={brand.primary_color} mode='staff'/>}
         {section==='student-profiles'&&<StudentProfiles schoolId={schoolId} primaryColor={brand.primary_color} canUpload={platformAdminMode||['owner','admin','school_director','headteacher','registrar'].includes(selectedRole||'')}/>}
         {['staff','academics','finance'].includes(section)&&<SchoolOperations section={section as 'staff'|'academics'|'finance'} schoolId={schoolId} primaryColor={brand.primary_color} canManageTerms={platformAdminMode||['owner','admin','school_director'].includes(selectedRole||'')}/>} 
-        {section==='subject-policy'&&<SchoolSubjectPolicy schoolId={schoolId} primaryColor={brand.primary_color} canManage={platformAdminMode||roles.some(role=>['owner','admin','school_director','headteacher'].includes(role))}/>}
+        {section==='subject-policy'&&['secondary','combined'].includes(activeSchool.school_category||'')&&<SchoolSubjectPolicy schoolId={schoolId} primaryColor={brand.primary_color} canManage={platformAdminMode||roles.some(role=>['owner','admin','school_director','headteacher'].includes(role))}/>}
         {(section==='timetable'||section==='examinations')&&<SchoolAcademicWorkflow section={section} schoolId={schoolId} primaryColor={brand.primary_color} role={selectedRole||'owner'}/>}
          {(section==='registers'||section==='prefects')&&<SchoolRegisters section={section} schoolId={schoolId} primaryColor={brand.primary_color}/>}
         {section==='attendance'&&<SchoolAttendance schoolId={schoolId} primaryColor={brand.primary_color}/>}

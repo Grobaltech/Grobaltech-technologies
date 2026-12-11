@@ -12,6 +12,8 @@ create table if not exists public.school_admission_applications (
   learner_first_name text not null,
   learner_last_name text not null,
   learner_other_names text,
+  learner_phone text,
+  learner_email text,
   learner_date_of_birth date,
   learner_sex text check (learner_sex in ('female','male')),
   requested_class_id uuid,
@@ -146,11 +148,11 @@ begin
   v_ref := 'ADM-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,10));
   insert into public.school_admission_applications(
     school_id,application_reference,capture_source,applicant_type,applicant_user_id,
-    learner_first_name,learner_last_name,learner_other_names,learner_date_of_birth,learner_sex,
+    learner_first_name,learner_last_name,learner_other_names,learner_phone,learner_email,learner_date_of_birth,learner_sex,
     requested_class_id,requested_academic_year_id,boarding,guardian_details,application_note
   ) values (
     p_school_id,v_ref,'online',p_applicant_type,v_user,
-    v_first,v_last,nullif(trim(p_learner->>'other_names'),'') ,
+    v_first,v_last,nullif(trim(p_learner->>'other_names'),''),nullif(trim(p_learner->>'phone'),''),nullif(lower(trim(p_learner->>'email')),''),
     nullif(p_learner->>'date_of_birth','')::date,nullif(p_learner->>'sex',''),
     p_requested_class_id,p_requested_academic_year_id,coalesce(p_boarding,false),
     coalesce(p_guardians,'[]'::jsonb),nullif(trim(p_note),'')
@@ -177,6 +179,7 @@ declare
   v_id uuid;
   v_ref text;
   v_role text;
+  v_applicant_user uuid;
   v_first text := nullif(trim(p_learner->>'first_name'),'');
   v_last text := nullif(trim(p_learner->>'last_name'),'');
 begin
@@ -190,14 +193,26 @@ begin
   if not exists(select 1 from public.schools s where s.id=p_school_id and s.status='active' and s.deleted_at is null) then
     raise exception 'This school is not currently accepting applications';
   end if;
+  select u.id into v_applicant_user
+  from auth.users u
+  where u.email_confirmed_at is not null
+    and (
+      lower(u.email)=lower(nullif(trim(p_learner->>'email'),''))
+      or exists(
+        select 1 from jsonb_array_elements(coalesce(p_guardians,'[]'::jsonb)) as gd(value)
+        where lower(u.email)=lower(nullif(trim(gd.value->>'email'),''))
+      )
+    )
+  order by case when lower(u.email)=lower(nullif(trim(p_learner->>'email'),'')) then 1 else 0 end
+  limit 1;
   v_ref := 'ADM-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,10));
   insert into public.school_admission_applications(
-    school_id,application_reference,capture_source,applicant_type,captured_by,
+    school_id,application_reference,capture_source,applicant_type,captured_by,applicant_user_id,
     learner_first_name,learner_last_name,learner_other_names,learner_date_of_birth,learner_sex,
     requested_class_id,requested_academic_year_id,boarding,guardian_details,application_note
   ) values (
-    p_school_id,v_ref,'school_based','staff',v_user,
-    v_first,v_last,nullif(trim(p_learner->>'other_names'),''),
+    p_school_id,v_ref,'school_based','staff',v_user,v_applicant_user,
+    v_first,v_last,nullif(trim(p_learner->>'other_names'),''),nullif(trim(p_learner->>'phone'),''),nullif(lower(trim(p_learner->>'email')),''),
     nullif(p_learner->>'date_of_birth','')::date,nullif(p_learner->>'sex',''),
     p_requested_class_id,p_requested_academic_year_id,coalesce(p_boarding,false),
     coalesce(p_guardians,'[]'::jsonb),nullif(trim(p_note),'')
@@ -219,11 +234,11 @@ declare
 begin
   select * into a from public.school_admission_applications where id=p_application_id for update;
   if not found then raise exception 'Admission application not found'; end if;
-  if a.capture_source='online' and a.applicant_user_id=(select auth.uid()) then
+  if a.applicant_user_id=(select auth.uid()) then
     if p_status not in ('accepted','withdrawn') then
       raise exception 'Applicants may only accept or withdraw their own offer';
     end if;
-    v_role := a.applicant_type;
+    v_role := case when a.capture_source='online' then a.applicant_type else 'applicant' end;
   else
     select sm.role::text into v_role from public.school_members sm
     where sm.school_id=a.school_id and sm.user_id=(select auth.uid()) and sm.active=true
@@ -327,7 +342,7 @@ begin
     v_admission_no := 'ADM-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,8));
     insert into public.students(school_id,person_id,admission_no,status,boarding,auth_user_id)
     values(a.school_id,v_person,v_admission_no,'enrolled',a.boarding,
-      case when a.applicant_type='student' then a.applicant_user_id else null end)
+      case when a.applicant_type='student' or (a.capture_source='school_based' and lower(coalesce(a.learner_email,''))=(select lower(email) from auth.users where id=a.applicant_user_id and email_confirmed_at is not null)) then a.applicant_user_id else null end)
     returning id into v_student;
   end if;
 
@@ -335,7 +350,7 @@ begin
     if nullif(trim(g->>'first_name'),'') is null or nullif(trim(g->>'last_name'),'') is null then continue; end if;
     select p.id into v_guardian_person from public.persons p
     where p.school_id=a.school_id
-      and lower(coalesce(p.email,''))=coalesce(nullif(lower(trim(g->>'email')),''),(select lower(email) from auth.users where id=a.applicant_user_id and a.applicant_type in ('parent','guardian')))
+      and lower(coalesce(p.email,''))=coalesce(nullif(lower(trim(g->>'email')),''),(select lower(email) from auth.users where id=a.applicant_user_id and a.capture_source='online' and a.applicant_type in ('parent','guardian')))
     order by p.created_at limit 1;
     if v_guardian_person is null then
       insert into public.persons(school_id,first_name,last_name,other_names,phone,email)
@@ -349,9 +364,9 @@ begin
       insert into public.guardians(school_id,person_id,auth_user_id)
       values(a.school_id,v_guardian_person,case when a.applicant_type in ('parent','guardian') and (select email_confirmed_at from auth.users where id=a.applicant_user_id) is not null and coalesce(nullif(lower(trim(g->>'email')),''),(select lower(email) from auth.users where id=a.applicant_user_id))=(select lower(email) from auth.users where id=a.applicant_user_id) then a.applicant_user_id else null end)
       returning id into v_guardian;
-    elsif a.applicant_type in ('parent','guardian') then
+    elsif a.applicant_user_id is not null then
       update public.guardians set auth_user_id=coalesce(auth_user_id,a.applicant_user_id)
-      where id=v_guardian and (select email_confirmed_at from auth.users where id=a.applicant_user_id) is not null and coalesce(nullif(lower(trim(g->>'email')),''),(select lower(email) from auth.users where id=a.applicant_user_id))=(select lower(email) from auth.users where id=a.applicant_user_id);
+      where id=v_guardian and (select email_confirmed_at from auth.users where id=a.applicant_user_id) is not null and coalesce(nullif(lower(trim(g->>'email')),''),(select lower(email) from auth.users where id=a.applicant_user_id and a.capture_source='online' and a.applicant_type in ('parent','guardian')) )=(select lower(email) from auth.users where id=a.applicant_user_id);
     end if;
     insert into public.student_guardians(school_id,student_id,guardian_id,relationship,pays_fees,primary_sms)
     values(a.school_id,v_student,v_guardian,coalesce(nullif(trim(g->>'relationship'),''),'Guardian'),coalesce((g->>'pays_fees')::boolean,false),coalesce((g->>'primary_sms')::boolean,false))

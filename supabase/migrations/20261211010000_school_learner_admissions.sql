@@ -136,6 +136,8 @@ begin
   if p_applicant_type not in ('parent','guardian','student') then raise exception 'Choose parent, guardian or student'; end if;
   if v_first is null or v_last is null then raise exception 'Learner first and last names are required'; end if;
   if jsonb_typeof(coalesce(p_guardians,'[]'::jsonb)) <> 'array' then raise exception 'Guardian details must be a list'; end if;
+  if p_applicant_type in ('parent','guardian') and jsonb_array_length(coalesce(p_guardians,'[]'::jsonb))=0 then raise exception 'Add at least one parent or guardian contact'; end if;
+  if not exists(select 1 from auth.users u where u.id=v_user and u.email_confirmed_at is not null) then raise exception 'Verify your email address before applying'; end if;
   if not exists(select 1 from public.schools s where s.id=p_school_id and s.status='active' and s.deleted_at is null) then
     raise exception 'This school is not currently accepting applications';
   end if;
@@ -301,10 +303,10 @@ begin
   for g in select value from jsonb_array_elements(coalesce(a.guardian_details,'[]'::jsonb)) loop
     if nullif(trim(g->>'first_name'),'') is null or nullif(trim(g->>'last_name'),'') is null then continue; end if;
     insert into public.persons(school_id,first_name,last_name,other_names,phone,email)
-    values(a.school_id,trim(g->>'first_name'),trim(g->>'last_name'),nullif(trim(g->>'other_names'),''),nullif(trim(g->>'phone'),''),nullif(lower(trim(g->>'email')),''))
+    values(a.school_id,trim(g->>'first_name'),trim(g->>'last_name'),nullif(trim(g->>'other_names'),''),nullif(trim(g->>'phone'),''),coalesce(nullif(lower(trim(g->>'email')),''),(select lower(email) from auth.users where id=a.applicant_user_id and a.applicant_type in ('parent','guardian'))))
     returning id into v_guardian_person;
     insert into public.guardians(school_id,person_id,auth_user_id)
-    values(a.school_id,v_guardian_person,case when a.applicant_type in ('parent','guardian') and lower(trim(coalesce(g->>'email','')))=(select lower(email) from auth.users where id=a.applicant_user_id) then a.applicant_user_id else null end)
+    values(a.school_id,v_guardian_person,case when a.applicant_type in ('parent','guardian') and coalesce(nullif(lower(trim(g->>'email')),''),(select lower(email) from auth.users where id=a.applicant_user_id and a.applicant_type in ('parent','guardian'))))=(select lower(email) from auth.users where id=a.applicant_user_id and email_confirmed_at is not null) then a.applicant_user_id else null end)
     returning id into v_guardian;
     insert into public.student_guardians(school_id,student_id,guardian_id,relationship,pays_fees,primary_sms)
     values(a.school_id,v_student,v_guardian,coalesce(nullif(trim(g->>'relationship'),''),'Guardian'),coalesce((g->>'pays_fees')::boolean,false),coalesce((g->>'primary_sms')::boolean,false))

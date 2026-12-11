@@ -19,8 +19,8 @@ begin
     raise exception 'Assessment not found in this school' using errcode = '23503';
   end if;
 
-  if new.score > a.max_score then
-    raise exception 'The mark cannot exceed the assessment maximum score' using errcode = '23514';
+  if new.score < 0 or new.score > a.max_score then
+    raise exception 'The mark must be between zero and the assessment maximum score' using errcode = '23514';
   end if;
 
   if not exists (

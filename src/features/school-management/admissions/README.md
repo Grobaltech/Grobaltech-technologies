@@ -4,7 +4,7 @@ This feature area contains two distinct admission processes. Keep them separate:
 
 ## Grobaltech school onboarding
 
-- `SchoolRegister.tsx`, `SchoolStatus.tsx` and `application.ts` manage an institution applying to join Grobaltech.
+- `SchoolRegister.tsx` and the existing school application/status services and routes manage an institution applying to join Grobaltech.
 - This is the school-tenant onboarding process. It is not a learner application.
 
 ## Learner admissions

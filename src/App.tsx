@@ -17,6 +17,7 @@ const SchoolTeachersPortal = lazy(() => import('./features/school-management/por
 const SchoolNonTeachingPortal = lazy(() => import('./features/school-management/portal/SchoolNonTeachingPortal'))
 const SchoolStudentPortal = lazy(() => import('./features/school-management/portal/SchoolStudentPortal'))
 const SchoolParentPortal = lazy(() => import('./features/school-management/portal/SchoolParentPortal'))
+const LearnerAdmissions = lazy(() => import('./features/school-management/admissions/LearnerAdmissions'))
 const SchoolStatus = lazy(() => import('./pages/SchoolStatus'))
 const SchoolAdmin = lazy(() => import('./pages/SchoolAdmin'))
 const PlatformDashboard = lazy(() => import('./pages/PlatformDashboard'))
@@ -150,6 +151,7 @@ function ApplicationRoutes() {
       <Route path="/schools/non-teaching/*" element={<SchoolNonTeachingPortal />} />
       <Route path="/schools/students/*" element={<SchoolStudentPortal />} />
       <Route path="/schools/parents/*" element={<SchoolParentPortal />} />
+      <Route path="/schools/:slug/admissions" element={<LearnerAdmissions mode="apply" />} />
       <Route path="/school/:slug/login" element={<SchoolLogin />} />
       <Route path="/schools/:slug/login" element={<SchoolLogin />} />
       <Route path="/:slug/login" element={<SchoolLogin />} />

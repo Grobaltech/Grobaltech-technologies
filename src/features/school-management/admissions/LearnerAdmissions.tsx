@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, FilePlus2, Loader2, Search, ShieldCheck } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
+import { useParams } from 'react-router-dom'
 
 type Props = { schoolId?: string; schoolSlug?: string; role?: string; primaryColor?: string; mode?: 'staff'|'apply'|'tracking' }
 type Application = { id:string; school_id:string; application_reference:string; capture_source:string; applicant_type:string; learner_first_name:string; learner_last_name:string; learner_other_names:string|null; learner_date_of_birth:string|null; learner_sex:string|null; requested_class_id:string|null; requested_academic_year_id:string|null; boarding:boolean; guardian_details:any[]; status:string; decision_note:string|null; submitted_at:string; student_id:string|null }
@@ -12,6 +13,8 @@ const emptyLearner={first_name:'',last_name:'',other_names:'',date_of_birth:'',s
 const emptyGuardian={first_name:'',last_name:'',other_names:'',relationship:'Parent',phone:'',email:'',pays_fees:true,primary_sms:true}
 
 export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role='',primaryColor='#2563eb',mode='staff'}:Props){
+ const routeParams=useParams<{slug:string}>()
+ const resolvedSchoolSlug=schoolSlug||routeParams.slug
  const [schoolId,setSchoolId]=useState(schoolIdProp||'')
  const [schoolName,setSchoolName]=useState('')
  const [applications,setApplications]=useState<Application[]>([])
@@ -42,8 +45,8 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role
  const load=useCallback(async()=>{
   setLoading(true);setError('')
   try{
-   if(!schoolId&&schoolSlug){
-    const {data,error}=await supabase.from('schools').select('id,name,status').eq('slug',schoolSlug).maybeSingle()
+   if(!schoolId&&resolvedSchoolSlug){
+    const {data,error}=await supabase.from('schools').select('id,name,status').eq('slug',resolvedSchoolSlug).maybeSingle()
     if(error)throw error
     if(!data||data.status!=='active')throw new Error('This school is not currently accepting admission applications.')
     setSchoolId(data.id);setSchoolName(data.name);setLoading(false);return
@@ -74,7 +77,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,role
    setStreams((streamRows.data||[]) as Array<Option & {class_id:string}>)
   }catch(e){setError(e instanceof Error?e.message:'Unable to load admission records.')}
   finally{setLoading(false)}
- },[schoolId,schoolSlug,mode])
+ },[schoolId,resolvedSchoolSlug,mode])
  useEffect(()=>{void load()},[load])
 
  const filtered=useMemo(()=>{const q=search.trim().toLowerCase();return applications.filter(a=>!q||[a.application_reference,a.learner_first_name,a.learner_last_name,a.learner_other_names].some(v=>v?.toLowerCase().includes(q)))},[applications,search])

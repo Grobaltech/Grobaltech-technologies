@@ -402,14 +402,47 @@ begin
 end;
 $$;
 
+create or replace function public.link_school_admission_applications()
+returns integer
+language plpgsql security definer set search_path = ''
+as $
+declare
+  v_user uuid := (select auth.uid());
+  v_email text;
+  v_count integer := 0;
+begin
+  if v_user is null then raise exception 'Sign in to link your admission applications'; end if;
+  select lower(u.email) into v_email from auth.users u
+  where u.id=v_user and u.email_confirmed_at is not null;
+  if v_email is null then raise exception 'Verify your email address before linking applications'; end if;
+
+  update public.school_admission_applications a
+  set applicant_user_id=v_user,updated_at=now()
+  where a.applicant_user_id is null
+    and a.capture_source='school_based'
+    and exists(select 1 from public.schools s where s.id=a.school_id and s.status='active' and s.deleted_at is null)
+    and (
+      lower(coalesce(a.learner_email,''))=v_email
+      or exists(
+        select 1 from jsonb_array_elements(coalesce(a.guardian_details,'[]'::jsonb)) as gd(value)
+        where lower(coalesce(gd.value->>'email',''))=v_email
+      )
+    );
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$;
+
 revoke all on function public.submit_school_admission_application(uuid,text,jsonb,jsonb,uuid,uuid,boolean,text) from public,anon;
 revoke all on function public.capture_school_admission_application(uuid,jsonb,jsonb,uuid,uuid,boolean,text) from public,anon;
 revoke all on function public.update_school_admission_status(uuid,text,text) from public,anon;
 revoke all on function public.confirm_school_admission_enrolment(uuid,uuid,uuid,uuid,uuid) from public,anon;
+revoke all on function public.link_school_admission_applications() from public,anon;
 grant execute on function public.submit_school_admission_application(uuid,text,jsonb,jsonb,uuid,uuid,boolean,text) to authenticated;
 grant execute on function public.capture_school_admission_application(uuid,jsonb,jsonb,uuid,uuid,boolean,text) to authenticated;
 grant execute on function public.update_school_admission_status(uuid,text,text) to authenticated;
 grant execute on function public.confirm_school_admission_enrolment(uuid,uuid,uuid,uuid,uuid) to authenticated;
+grant execute on function public.link_school_admission_applications() to authenticated;
 
 -- Explicit Data API grants: RLS remains the row-level authority.
 revoke all on public.school_admission_applications,public.school_admission_status_history,public.school_admission_enrolment_confirmations from anon;

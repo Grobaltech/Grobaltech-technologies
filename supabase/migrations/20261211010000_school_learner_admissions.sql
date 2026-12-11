@@ -92,12 +92,12 @@ using (applicant_user_id = (select auth.uid()));
 drop policy if exists "school members read admission register" on public.school_admission_applications;
 create policy "school members read admission register"
 on public.school_admission_applications for select to authenticated
-using (school_id in (select private.my_school_ids()));
+using (exists(select 1 from public.school_members sm where sm.school_id=school_admission_applications.school_id and sm.user_id=(select auth.uid()) and sm.active=true and sm.role::text in ('school_director','owner','admin','headteacher','deputy_headteacher','director_of_studies','assistant_director_of_studies','bursar','assistant_bursar','secretary','assistant_secretary','registrar','class_teacher','subject_teacher','general_teacher','teacher')));
 
 drop policy if exists "school members read admission history" on public.school_admission_status_history;
 create policy "school members read admission history"
 on public.school_admission_status_history for select to authenticated
-using (school_id in (select private.my_school_ids()));
+using (exists(select 1 from public.school_members sm where sm.school_id=school_admission_status_history.school_id and sm.user_id=(select auth.uid()) and sm.active=true and sm.role::text in ('school_director','owner','admin','headteacher','deputy_headteacher','director_of_studies','assistant_director_of_studies','bursar','assistant_bursar','secretary','assistant_secretary','registrar','class_teacher','subject_teacher','general_teacher','teacher')));
 
 drop policy if exists "applicants read own admission history" on public.school_admission_status_history;
 create policy "applicants read own admission history"
@@ -110,7 +110,7 @@ using (exists (
 drop policy if exists "school members read admission confirmations" on public.school_admission_enrolment_confirmations;
 create policy "school members read admission confirmations"
 on public.school_admission_enrolment_confirmations for select to authenticated
-using (school_id in (select private.my_school_ids()));
+using (exists(select 1 from public.school_members sm where sm.school_id=school_admission_enrolment_confirmations.school_id and sm.user_id=(select auth.uid()) and sm.active=true and sm.role::text in ('school_director','owner','admin','headteacher','director_of_studies')));
 
 create or replace function public.submit_school_admission_application(
   p_school_id uuid,

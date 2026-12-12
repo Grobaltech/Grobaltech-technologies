@@ -66,6 +66,24 @@ Deno.serve(async (req: Request) => {
       return response({ success: true, schools: results, total_eligible: results.reduce((n, x) => n + x.eligible, 0) });
     }
 
+
+    if (action === "list_eligible") {
+      const schoolId = String(body.school_id || "");
+      const offset = Math.max(0, Number(body.offset || 0));
+      const limit = Math.min(250, Math.max(1, Number(body.limit || 100)));
+      if (!SCHOOL_IDS.has(schoolId) || !Number.isInteger(offset) || !Number.isInteger(limit)) {
+        return response({ error: "Invalid school or page parameters." }, 400);
+      }
+      const { data, error } = await db.from("students")
+        .select("id")
+        .eq("school_id", schoolId)
+        .or("passport_photo_path.is.null,passport_photo_path.eq.")
+        .order("id", { ascending: true })
+        .range(offset, offset + limit - 1);
+      if (error) throw error;
+      return response({ success: true, school_id: schoolId, offset, limit, students: data || [] });
+    }
+
     const schoolId = String(body.school_id || "");
     const studentId = String(body.student_id || "");
     if (!SCHOOL_IDS.has(schoolId) || !isUuid(studentId)) {

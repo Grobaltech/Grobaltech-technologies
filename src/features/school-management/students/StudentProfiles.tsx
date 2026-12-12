@@ -37,7 +37,8 @@ export default function StudentProfiles({schoolId,primaryColor,canUpload}:Props)
   const timer=window.setTimeout(()=>{void load(query,page)},250)
   return()=>window.clearTimeout(timer)
  },[schoolId,search,page])
- const pageRows=rows\n useEffect(()=>{let live=true;void Promise.all(pageRows.filter(x=>x.passport_photo_path).map(async x=>{const {data}=await supabase.storage.from('learner-passport-photos').createSignedUrl(x.passport_photo_path!,3600);return [x.id,data?.signedUrl||''] as const})).then(items=>{if(live)setPhotos(old=>({...old,...Object.fromEntries(items)}))});return()=>{live=false}},[pageRows.map(x=>x.id+':'+x.passport_photo_path).join('|')])
+ const pageRows=rows
+ useEffect(()=>{let live=true;void Promise.all(pageRows.filter(x=>x.passport_photo_path).map(async x=>{const {data}=await supabase.storage.from('learner-passport-photos').createSignedUrl(x.passport_photo_path!,3600);return [x.id,data?.signedUrl||''] as const})).then(items=>{if(live)setPhotos(old=>({...old,...Object.fromEntries(items)}))});return()=>{live=false}},[pageRows.map(x=>x.id+':'+x.passport_photo_path).join('|')])
  useEffect(()=>{
   if(!selected){setAcademicHistory([]);setHistoryError('');return}
   let active=true

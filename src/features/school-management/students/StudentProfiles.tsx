@@ -1,44 +1,47 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Search, Upload, RefreshCw, UserRound, ImagePlus } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 
-type Learner={id:string;person_id:string;admission_no:string|null;learner_id:string|null;status:string;boarding:boolean;passport_photo_path:string|null;name:string}
+type Learner={id:string;person_id:string;admission_no:string|null;learner_id:string|null;status:string;boarding:boolean;passport_photo_path:string|null;first_name:string;last_name:string;other_names:string|null;date_of_birth:string|null;sex:string|null;phone:string|null;email:string|null;latest_academic_year:string|null;latest_class:string|null;latest_stream:string|null;total_count:number;name:string}
 type Props={schoolId:string;primaryColor:string;canUpload:boolean}
 type HistoryTerm={number:number;status:string;average:number|null;grade:string|null;reportNumber:string|null;promotion:any|null}
 type HistoryRow={year:string;className:string;streamName:string;terms:HistoryTerm[]}
 const field='w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-400'
-const pageSize=40
+const pageSize=25
 
 export default function StudentProfiles({schoolId,primaryColor,canUpload}:Props){
  const [rows,setRows]=useState<Learner[]>([]),[photos,setPhotos]=useState<Record<string,string>>({})
  const [search,setSearch]=useState(''),[page,setPage]=useState(0),[selected,setSelected]=useState<Learner|null>(null)
  const [loading,setLoading]=useState(true),[uploading,setUploading]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const [academicHistory,setAcademicHistory]=useState<HistoryRow[]>([]),[historyLoading,setHistoryLoading]=useState(false),[historyError,setHistoryError]=useState('')
- async function load(){
+export default function StudentProfiles({schoolId,primaryColor,canUpload}:Props){
+ const [rows,setRows]=useState<Learner[]>([]),[photos,setPhotos]=useState<Record<string,string>>({})
+ const [search,setSearch]=useState(''),[page,setPage]=useState(0),[total,setTotal]=useState(0),[selected,setSelected]=useState<Learner|null>(null)
+ const [loading,setLoading]=useState(false),[uploading,setUploading]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
+ const [academicHistory,setAcademicHistory]=useState<HistoryRow[]>([]),[historyLoading,setHistoryLoading]=useState(false),[historyError,setHistoryError]=useState('')
+ async function load(query=search,currentPage=page){
+  const normalized=query.trim()
+  if(normalized.length<2){setRows([]);setTotal(0);setLoading(false);return}
   setLoading(true);setError('')
   try{
-   const students: Array<{id:string;person_id:string;admission_no:string|null;learner_id:string|null;status:string;boarding:boolean;passport_photo_path:string|null}> = []
-   for(let offset=0;;offset+=250){
-    const result=await supabase.from('students').select('id,person_id,admission_no,learner_id,status,boarding,passport_photo_path')
-     .eq('school_id',schoolId).order('admission_no').range(offset,offset+249)
-    if(result.error)throw result.error
-    students.push(...(result.data||[]))
-    if((result.data||[]).length<250)break
-   }
-   const personIds=[...new Set(students.map(x=>x.person_id).filter(Boolean))]
-   const peopleResults=await Promise.all(Array.from({length:Math.ceil(personIds.length/100)},(_,i)=>supabase.from('persons').select('id,first_name,last_name,other_names').eq('school_id',schoolId).in('id',personIds.slice(i*100,(i+1)*100))))
-   const peopleError=peopleResults.find(x=>x.error)?.error;if(peopleError)throw peopleError
-   const names=new Map(peopleResults.flatMap(x=>x.data||[]).map(p=>[p.id,[p.first_name,p.other_names,p.last_name].filter(Boolean).join(' ')]))
-   const mapped=students.map(s=>({...s,name:names.get(s.person_id)||'Learner'})) as Learner[]
+   const {data,error:searchError}=await supabase.rpc('student360_search_students',{
+    p_school_id:schoolId,p_query:normalized,p_limit:pageSize,p_offset:currentPage*pageSize
+   })
+   if(searchError)throw searchError
+   const mapped=((data||[]) as Omit<Learner,'name'>[]).map(student=>({...student,name:[student.first_name,student.other_names,student.last_name].filter(Boolean).join(' ')}))
    setRows(mapped)
-   setSelected(current=>current?mapped.find(x=>x.id===current.id)||null:null)
-  }catch(e){setError(e instanceof Error?e.message:'Unable to load student profiles.')}
+   setTotal(Number(mapped[0]?.total_count||0))
+   setSelected(current=>current?mapped.find(x=>x.id===current.id)||current:null:null)
+  }catch(e){setError(e instanceof Error?e.message:'Unable to search student records.');setRows([]);setTotal(0)}
   finally{setLoading(false)}
  }
- useEffect(()=>{void load()},[schoolId])
- const filtered=useMemo(()=>{const q=search.trim().toLowerCase();if(!q)return rows;return rows.filter(x=>[x.name,x.admission_no,x.learner_id].some(v=>v?.toLowerCase().includes(q)))},[rows,search])
- const pageRows=filtered.slice(page*pageSize,(page+1)*pageSize)
- useEffect(()=>{setPage(0)},[search])
+ useEffect(()=>{setRows([]);setTotal(0);setSelected(null);setPage(0);setAcademicHistory([]);setSearch('')},[schoolId])
+ useEffect(()=>{
+  const query=search.trim()
+  if(query.length<2){setRows([]);setTotal(0);setLoading(false);return}
+  const timer=window.setTimeout(()=>{void load(query,page)},250)
+  return()=>window.clearTimeout(timer)
+ },[schoolId,search,page])
  useEffect(()=>{let live=true;void Promise.all(pageRows.filter(x=>x.passport_photo_path).map(async x=>{const {data}=await supabase.storage.from('learner-passport-photos').createSignedUrl(x.passport_photo_path!,3600);return [x.id,data?.signedUrl||''] as const})).then(items=>{if(live)setPhotos(old=>({...old,...Object.fromEntries(items)}))});return()=>{live=false}},[pageRows.map(x=>x.id+':'+x.passport_photo_path).join('|')])
  useEffect(()=>{
   if(!selected){setAcademicHistory([]);setHistoryError('');return}
@@ -103,18 +106,18 @@ export default function StudentProfiles({schoolId,primaryColor,canUpload}:Props)
   finally{setUploading(false)}
  }
  return <div className="space-y-5">
-  <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-black" style={{color:primaryColor}}>Student profiles</h2><p className="mt-1 text-sm text-slate-500">One permanent profile per learner. Class and term enrolments remain linked to this record.</p></div><button onClick={()=>void load()} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"><RefreshCw size={15}/> Refresh</button></div>
+  <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-black" style={{color:primaryColor}}>Student 360</h2><p className="mt-1 text-sm text-slate-500">Search every learner ever enrolled at this school. One permanent identity follows the learner across years, classes and streams.</p></div><button onClick={()=>void load(search, page)} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"><RefreshCw size={15}/> Refresh</button></div>
   {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
   {notice&&<p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
   <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4">
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div className="relative min-w-[220px] flex-1"><Search size={16} className="absolute left-3 top-3 text-slate-400"/><input className={field+' pl-9'} placeholder="Search name, admission number or learner ID" value={search} onChange={e=>setSearch(e.target.value)}/></div><span className="text-xs font-bold text-slate-500">{filtered.length.toLocaleString()} learners</span></div>
-    {loading?<div className="grid min-h-40 place-items-center text-sm text-slate-500"><RefreshCw className="animate-spin"/>Loading permanent student records…</div>:<div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm"><thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="p-3">Learner</th><th className="p-3">Admission no.</th><th className="p-3">Learner ID</th><th className="p-3">Status</th></tr></thead><tbody>{pageRows.map(x=><tr key={x.id} onClick={()=>setSelected(x)} className={'cursor-pointer border-t hover:bg-slate-50 '+(selected?.id===x.id?'bg-blue-50':'')}><td className="p-3 font-semibold">{x.name}</td><td className="p-3">{x.admission_no||'—'}</td><td className="p-3">{x.learner_id||'—'}</td><td className="p-3 capitalize">{x.status.replaceAll('_',' ')}</td></tr>)}</tbody></table>{!pageRows.length&&<p className="p-8 text-center text-sm text-slate-500">No matching student profiles.</p>}</div>}
-    <div className="mt-4 flex items-center justify-between text-xs"><span className="text-slate-500">Page {filtered.length? page+1:0} of {Math.max(1,Math.ceil(filtered.length/pageSize))}</span><div className="flex gap-2"><button disabled={page===0} onClick={()=>setPage(x=>Math.max(0,x-1))} className="rounded-lg border px-3 py-2 disabled:opacity-40">Previous</button><button disabled={(page+1)*pageSize>=filtered.length} onClick={()=>setPage(x=>x+1)} className="rounded-lg border px-3 py-2 disabled:opacity-40">Next</button></div></div>
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div className="relative min-w-[220px] flex-1"><Search size={16} className="absolute left-3 top-3 text-slate-400"/><input className={field+' pl-9'} placeholder="Search student name, admission number, learner ID, phone or email (2+ characters)" value={search} onChange={e=>setSearch(e.target.value)}/></div><span className="text-xs font-bold text-slate-500">{total.toLocaleString()} matching learners</span></div>
+    {loading?<div className="grid min-h-40 place-items-center text-sm text-slate-500"><RefreshCw className="animate-spin"/>Loading permanent student records…</div>:<div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm"><thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="p-3">Learner</th><th className="p-3">Admission no.</th><th className="p-3">Learner ID</th><th className="p-3">Status</th></tr></thead><tbody>{pageRows.map(x=><tr key={x.id} onClick={()=>setSelected(x)} className={'cursor-pointer border-t hover:bg-slate-50 '+(selected?.id===x.id?'bg-blue-50':'')}><td className="p-3 font-semibold">{x.name}</td><td className="p-3">{x.admission_no||'—'}</td><td className="p-3">{x.learner_id||'—'}</td><td className="p-3 capitalize">{x.status.replaceAll('_',' ')}</td></tr>)}</tbody></table>{!pageRows.length&&<p className="p-8 text-center text-sm text-slate-500">Enter at least two characters to search all current and former learners.</p>}</div>}
+    <div className="mt-4 flex items-center justify-between text-xs"><span className="text-slate-500">Page {total? page+1:0} of {Math.max(1,Math.ceil(total/pageSize))}</span><div className="flex gap-2"><button disabled={page===0} onClick={()=>setPage(x=>Math.max(0,x-1))} className="rounded-lg border px-3 py-2 disabled:opacity-40">Previous</button><button disabled={(page+1)*pageSize>=total} onClick={()=>setPage(x=>x+1)} className="rounded-lg border px-3 py-2 disabled:opacity-40">Next</button></div></div>
    </section>
    <aside className="rounded-2xl border border-slate-200 bg-white p-4">
     <h3 className="font-extrabold">Learner profile</h3>
-    {!selected?<div className="grid min-h-48 place-items-center text-center text-sm text-slate-500"><div><UserRound size={32} className="mx-auto mb-2 text-slate-300"/>Select a learner to view their profile and manage their passport photo.</div></div>:<div className="mt-4 space-y-3">
+    {!selected?<div className="grid min-h-48 place-items-center text-center text-sm text-slate-500"><div><UserRound size={32} className="mx-auto mb-2 text-slate-300"/>Search for a learner, then select a result to open their complete profile.</div></div>:<div className="mt-4 space-y-3">
      <div className="mx-auto grid h-36 w-32 place-items-center overflow-hidden rounded-xl border bg-slate-50">{photos[selected.id]?<img src={photos[selected.id]} alt={'Passport photo of '+selected.name} className="h-full w-full object-cover"/>:<div className="text-center text-xs text-slate-400"><ImagePlus size={28} className="mx-auto mb-2"/>No photo uploaded</div>}</div>
      <div className="text-center"><p className="font-bold text-slate-900">{selected.name}</p><p className="text-xs text-slate-500">{selected.admission_no||'No admission number'} · {selected.learner_id||'No learner ID'}</p></div>
      <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600"><p><b>Status:</b> <span className="capitalize">{selected.status.replaceAll('_',' ')}</span></p><p className="mt-1"><b>Boarding:</b> {selected.boarding?'Boarder':'Day scholar'}</p><p className="mt-2">This is the permanent learner record. Promotions and repeated term enrolments do not create a new profile.</p></div>

@@ -1,6 +1,6 @@
 -- Student 360: tenant-scoped, paginated global learner search.
 -- Search covers current and former learners without loading the whole school register.
-create or replace function public.student360_search_students(
+drop function if exists public.student360_search_students(uuid, text, integer, integer);\n\ncreate function public.student360_search_students(
   p_school_id uuid,
   p_query text,
   p_limit integer default 25,
@@ -81,7 +81,7 @@ as $$
         or coalesce(s.admission_no, '') ilike q.q || '%'
         or coalesce(s.learner_id, '') ilike q.q || '%'
         or coalesce(p.phone, '') ilike q.q || '%'
-        or coalesce(p.email, '') ilike q.q || '%'
+        or coalesce(p.email, '') ilike q.q || '%'\n        or coalesce(guardian.guardian_name, '') ilike q.q || '%'\n        or coalesce(guardian.guardian_phone, '') ilike q.q || '%'\n        or coalesce(guardian.guardian_email, '') ilike q.q || '%'
       )
   )
   select

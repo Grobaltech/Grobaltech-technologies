@@ -117,7 +117,6 @@ export default function PublicSchoolClasses({ school, activeSlug, pagePath }: {
     return () => { alive = false }
   }, [school.id, selected?.class_id, yearId])
 
-  const title = selected?.class_name || 'Our Classes'
   const isDetail = activeSlug.startsWith('class-')
 
   return <div className="min-h-[70vh] overflow-hidden bg-[#fffaf5] text-[#39234c]" style={{ fontFamily: 'Nunito, sans-serif' }}>

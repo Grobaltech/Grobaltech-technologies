@@ -138,10 +138,10 @@ Deno.serve(async (req: Request) => {
           }
         }
       }
+      if (!actorRole && capability === "a-level-combination-assistant" && !isSuperAdmin) actorRole = "applicant";
       if (!isSuperAdmin && (!actorRole || !roleAccess[capability].includes(actorRole))) {
         return json({ error: "Your active school role or learner/guardian link is not permitted to use this AI capability." }, 403);
       }
-      if (!actorRole && capability === "a-level-combination-assistant") actorRole = "applicant";
       schoolName = school.name;
 
       if (capability === "school-analyst") {

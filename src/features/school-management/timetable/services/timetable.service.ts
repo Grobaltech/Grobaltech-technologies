@@ -3,6 +3,7 @@ import { supabase } from '../../../../lib/supabase'
 export type TimetableLessonInput = {
   schoolId: string
   classId: string
+  streamId: string
   subjectId: string
   teacherUserId: string
   academicYearId: string
@@ -14,7 +15,7 @@ export type TimetableLessonInput = {
 }
 
 export async function insertAcademicTimetableLesson(input: TimetableLessonInput) {
-  if (!input.schoolId || !input.classId || !input.subjectId || !input.teacherUserId || !input.academicYearId || !input.termId) {
+  if (!input.schoolId || !input.classId || !input.streamId || !input.subjectId || !input.teacherUserId || !input.academicYearId || !input.termId) {
     throw new Error('Choose the school, class, subject, teacher, academic year and term.')
   }
   if (!Number.isInteger(input.dayOfWeek) || input.dayOfWeek < 1 || input.dayOfWeek > 6) {
@@ -27,6 +28,7 @@ export async function insertAcademicTimetableLesson(input: TimetableLessonInput)
   const { error } = await supabase.from('school_timetable_entries').insert({
     school_id: input.schoolId,
     class_id: input.classId,
+    stream_id: input.streamId,
     subject_id: input.subjectId,
     teacher_user_id: input.teacherUserId,
     academic_year_id: input.academicYearId,

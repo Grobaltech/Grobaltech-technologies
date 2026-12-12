@@ -16,7 +16,7 @@ export type TimetableLessonInput = {
 
 export async function insertAcademicTimetableLesson(input: TimetableLessonInput) {
   if (!input.schoolId || !input.classId || !input.streamId || !input.subjectId || !input.teacherUserId || !input.academicYearId || !input.termId) {
-    throw new Error('Choose the school, class, subject, teacher, academic year and term.')
+    throw new Error('Choose the school, class, stream, subject, teacher, academic year and term.')
   }
   if (!Number.isInteger(input.dayOfWeek) || input.dayOfWeek < 1 || input.dayOfWeek > 6) {
     throw new Error('Choose a valid school day from Monday to Saturday.')

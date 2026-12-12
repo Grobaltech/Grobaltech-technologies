@@ -281,7 +281,7 @@ Deno.serve(async (req: Request) => {
         const embeddingPayload = await embeddingResponse.json();
         const queryEmbedding = embeddingPayload?.data?.[0]?.embedding;
         if (Array.isArray(queryEmbedding) && queryEmbedding.length === 1536) {
-          const audience = isPublic ? "public" :
+          const audience = isPublic || actorRole === "applicant" ? "public" :
             ["student"].includes(actorRole) ? "learners" :
             actorRole === "guardian" ? "guardians" :
             ["teacher", "general_teacher", "subject_teacher", "class_teacher", "deputy_headteacher", "director_of_studies", "assistant_director_of_studies"].includes(actorRole) ? "teachers" :

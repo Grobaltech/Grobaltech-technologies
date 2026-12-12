@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Check, RotateCcw, X, ZoomIn } from 'lucide-react'
 
 type Props={file:File;onCancel:()=>void;onCrop:(file:File)=>void}
-const OUTPUT_WIDTH=1600
-const OUTPUT_HEIGHT=2000
+const OUTPUT_WIDTH=1100
+const OUTPUT_HEIGHT=1375
 const VIEW_WIDTH=320
 const VIEW_HEIGHT=400
 

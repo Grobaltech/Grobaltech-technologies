@@ -40,7 +40,7 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
 
  const isAttendanceDateLocked=(day:string)=>terms.some(term=>term.status==='closed'&&day>=term.starts_on&&day<=term.ends_on)
  const classStudents=useMemo(()=>{const unique=new Map<string,Student&{roll_number:string|null}>();for(const e of enrolments.filter(x=>x.class_id===classId&&x.academic_year_id===yearId)){if(unique.has(e.student_id))continue;const student=students.find(s=>s.id===e.student_id);if(student)unique.set(e.student_id,{...student,roll_number:e.roll_number})}return [...unique.values()].sort((a,b)=>(a.roll_number||'').localeCompare(b.roll_number||'')||a.name.localeCompare(b.name))},[enrolments,students,classId,yearId])
- useEffect(()=>{if(section!=='registers'||!schoolId||!range.from||!range.to||!classStudents.length){setAttendance({});return}let live=true;void loadAttendanceRange(schoolId,range.from,range.to,session,classStudents.map(x=>x.id)).then(data=>{if(live)setAttendance(data)}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load attendance.')});return()=>{live=false}},[schoolId,section,range.from,range.to,session,classStudents.map(x=>x.id).join('|')])
+ useEffect(()=>{if(section!=='registers'||!schoolId||!range.from||!range.to||!classStudents.length){setAttendance({});return}let live=true;void loadAttendanceRange(schoolId,yearId,classId,range.from,range.to,session,classStudents.map(x=>x.id)).then(data=>{if(live)setAttendance(data)}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load attendance.')});return()=>{live=false}},[schoolId,section,range.from,range.to,session,classStudents.map(x=>x.id).join('|')])
  const name=(id:string)=>students.find(x=>x.id===id)?.name||'Learner'
  const className=(id:string)=>classes.find(x=>x.id===id)?.name||'Class'
  const yearName=(id:string)=>years.find(x=>x.id===id)?.name||'Academic year'
@@ -48,7 +48,7 @@ export default function SchoolRegisters({section,schoolId,primaryColor}:Props){
   setSaving(true);setError('');setNotice('')
   try{
    const editableDates=dates.filter(day=>!isAttendanceDateLocked(day))
-   const rows=classStudents.flatMap(s=>editableDates.map(day=>({school_id:schoolId,student_id:s.id,attendance_date:day,session_type:session,status:(attendance[s.id+':'+day]?'present':'absent') as 'present'|'absent'})))
+   const rows=classStudents.flatMap(s=>editableDates.flatMap(day=>{const term=terms.find(t=>t.academic_year_id===yearId&&day>=t.starts_on&&day<=t.ends_on);const enrolment=term?enrolments.find(e=>e.student_id===s.id&&e.term_id===term.id):undefined;if(!term||!enrolment)return [];return [{school_id:schoolId,student_id:s.id,academic_year_id:yearId,term_id:term.id,class_id:classId,stream_id:enrolment.stream_id,attendance_date:day,session_type:session,status:(attendance[s.id+':'+day]?'present':'absent') as 'present'|'absent'}]}))
    if(!rows.length)throw new Error('All dates in this register belong to closed terms. Attendance history is locked.')
    await saveClassAttendance(rows)
    setNotice('Class attendance saved for '+editableDates.length+' open days.'+(editableDates.length<dates.length?' Closed-term dates were skipped.':''))

@@ -149,7 +149,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
    {isALevelApplication&&<ALevelApplicationFields uceResults={uceResults} setUceResults={setUceResults}/>}
    {isALevelApplication&&<ALevelApplicationFields uceResults={uceResults} setUceResults={setUceResults} manualPreferences={manualPreferences} setManualPreferences={setManualPreferences} onAssessManual={reassessManualPreferences}/>}
    <label className="block text-xs font-bold text-slate-500">Additional information<textarea className={field+' mt-1'} rows={3} value={note} onChange={e=>setNote(e.target.value)} placeholder="Anything the school should know?"/></label>
-   <button disabled={saving} className={button} style={{background:primaryColor}}>{saving?<Loader2 className="animate-spin" size={16}/>:<FilePlus2 size={16}/>} Submit application</button>
+   <button disabled={saving} className={button} style={{background:primaryColor}}>{saving?<Loader2 className="animate-spin" size={16}/>:<FilePlus2 size={16}/>} Preview application</button>
   </form>}
   {mode==='staff'&&canCapture&&!preview&&<form onSubmit={reviewForm} className="space-y-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
    <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-blue-700"><FilePlus2/></span><div><h3 className="font-extrabold">Capture a new application</h3><p className="text-xs text-slate-500">This records the application; it does not approve or enrol the learner.</p></div></div>
@@ -160,10 +160,10 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
    <LocationPicker title="Applicant's current location" value={applicantLocation} onChange={setApplicantLocation}/>
    <PlacementFields classes={classes} years={years} classId={classId} setClassId={setClassId} yearId={yearId} setYearId={setYearId} boarding={boarding} setBoarding={setBoarding}/>
    <label className="block text-xs font-bold text-slate-500">Notes<textarea className={field+' mt-1'} rows={2} value={note} onChange={e=>setNote(e.target.value)}/></label>
-   <button disabled={saving} className={button} style={{background:primaryColor}}>{saving?<Loader2 className="animate-spin" size={16}/>:<FilePlus2 size={16}/>} Save application</button>
+   <button disabled={saving} className={button} style={{background:primaryColor}}>{saving?<Loader2 className="animate-spin" size={16}/>:<FilePlus2 size={16}/>} Preview application</button>
   </form>}
   {preview&&(mode==='apply'||(mode==='staff'&&canCapture))&&<section className="space-y-5 rounded-3xl border border-blue-200 bg-blue-50/50 p-5 shadow-sm">
-   <div className="flex items-start gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-100 text-blue-700"><ShieldCheck size={20}/></span><div><h3 className="text-lg font-black text-slate-900">Review application details</h3><p className="mt-1 text-sm text-slate-600">Please check every detail below. Nothing has been submitted yet. Go back to edit any incorrect information.</p></div></div>
+   <div className="flex items-start gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-100 text-blue-700"><ShieldCheck size={20}/></span><div><h3 className="text-lg font-black text-slate-900">Application preview · Page 1 of 2</h3><p className="mt-1 text-sm text-slate-600">Please check every detail below. Nothing has been submitted yet. Go back to edit any incorrect information.</p></div></div>
    <div className="grid gap-4 md:grid-cols-2">
     <PreviewGroup title="Applicant" rows={[['Applying as',applicantType],['Applicant location',formatLocation(applicantLocation)]]}/>
     <PreviewGroup title="Learner details" rows={ [['Full name',[learner.first_name,learner.other_names,learner.last_name].filter(Boolean).join(' ')],['Date of birth',learner.date_of_birth||'Not provided'],['Sex',learner.sex||'Not specified'],['Phone',learner.phone||'Not provided'],['Email',learner.email||'Not provided'],['Residence',formatLocation(learnerLocation)]] }/>

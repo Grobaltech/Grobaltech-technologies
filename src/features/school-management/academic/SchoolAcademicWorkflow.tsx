@@ -494,15 +494,17 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  }
  async function addLesson(){
   const a=assignments.find(x=>x.id===lesson.assignment_id)
-  if(!a)throw new Error('Choose a teacher allocation.')
+  if(!timetableYear||!timetableStream)throw new Error('Choose an academic year and stream before adding a lesson.')
+  if(!a||a.academic_year_id!==timetableYear)throw new Error('Choose a teacher allocation from the selected academic year.')
+  if(streams.find(x=>x.id===timetableStream)?.class_id!==a.class_id)throw new Error('The selected stream must belong to the allocated class.')
   const startMinutes=Number(lesson.starts_at.slice(0,2))*60+Number(lesson.starts_at.slice(3,5))
   const endMinutes=Number(lesson.ends_at.slice(0,2))*60+Number(lesson.ends_at.slice(3,5))
   const duration=endMinutes-startMinutes
   if(duration!==timetablePolicy.periodMinutes&&duration!==timetablePolicy.periodMinutes*2)throw new Error('A lesson must be '+timetablePolicy.periodMinutes+' minutes or a double lesson of '+(timetablePolicy.periodMinutes*2)+' minutes, according to this school timetable.')
   const [startHour,startMinute]=timetablePolicy.schoolStart.split(':').map(Number);if(startMinutes<startHour*60+startMinute)throw new Error('Lessons cannot start before '+timetablePolicy.schoolStart+'.')
   if(timetablePolicy.breaks.some(period=>startMinutes<Number(period.end.slice(0,2))*60+Number(period.end.slice(3,5))&&endMinutes>Number(period.start.slice(0,2))*60+Number(period.start.slice(3,5))))throw new Error('This lesson overlaps a configured school break.')
-  await insertAcademicTimetableLesson({schoolId,classId:a.class_id,subjectId:a.subject_id,teacherUserId:a.teacher_user_id,academicYearId:a.academic_year_id,termId:lesson.term_id,dayOfWeek:Number(lesson.day_of_week),startsAt:lesson.starts_at,endsAt:lesson.ends_at,room:lesson.room})
-  setNotice('Lesson added to the timetable.');await load()
+  await insertAcademicTimetableLesson({schoolId,classId:a.class_id,streamId:timetableStream,subjectId:a.subject_id,teacherUserId:a.teacher_user_id,academicYearId:a.academic_year_id,termId:lesson.term_id,dayOfWeek:Number(lesson.day_of_week),startsAt:lesson.starts_at,endsAt:lesson.ends_at,room:lesson.room})
+  setNotice('Lesson added to the selected academic year and term.');setLessons(await loadTimetableTermLessons(schoolId,timetableYear,lesson.term_id))
  }
  async function createAssessment(){
   if(!schoolWideAcademicEditor)throw new Error('Only the Director of Studies, Headteacher or school leadership can create examinations.')

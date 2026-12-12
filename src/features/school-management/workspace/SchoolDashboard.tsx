@@ -95,7 +95,7 @@ const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; role
   { id:'overview', label:'Overview', icon:LayoutDashboard, roles:['*'] },
   { id:'students', label:'Students & guardians', icon:GraduationCap, roles:[...academics,'assistant_secretary','staff'] },
   { id:'admissions', label:'Learner admissions', icon:FilePlus2, roles:[...academics,'bursar','assistant_bursar','secretary','assistant_secretary'] },
-  { id:'student-profiles', label:'Student profiles & photos', icon:UserRoundCheck, roles:[...academics,'assistant_secretary'] },
+  { id:'student-profiles', label:'Student 360 – Student search', icon:UserRoundCheck, roles:[...academics,'assistant_secretary'] },
   { id:'staff', label:'Staff management', icon:Users, roles:staffDirectory },
   { id:'users', label:'User & role management', icon:ShieldCheck, roles:['owner','school_director','admin','headteacher'] },
   { id:'academics', label:'Academics', icon:BookOpen, roles:academicLeaders },

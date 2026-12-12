@@ -338,7 +338,11 @@ Deno.serve(async (req: Request) => {
     const result = await response.json();
     const reply = result?.choices?.[0]?.message?.content;
     if (typeof reply !== "string" || !reply.trim()) return json({ error: "The AI provider returned no answer." }, 502);
-    return json({ reply: reply.trim(), capability, model });
+    let academicOptionsPayload: any[] = [];
+    if (capability === "a-level-combination-assistant" && academicOptions.startsWith("[")) {
+      try { academicOptionsPayload = JSON.parse(academicOptions); } catch { academicOptionsPayload = []; }
+    }
+    return json({ reply: reply.trim(), capability, model, ...(capability === "a-level-combination-assistant" ? { academic_options: academicOptionsPayload } : {}) });
   } catch (error) {
     console.error("School AI request failed", error);
     return json({ error: "Unable to process this AI request right now." }, 500);

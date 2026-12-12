@@ -147,7 +147,6 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
    <LocationPicker title="Applicant's current location" value={applicantLocation} onChange={setApplicantLocation}/>
    <PlacementFields classes={classes} years={years} classId={classId} setClassId={setClassId} yearId={yearId} setYearId={setYearId} boarding={boarding} setBoarding={setBoarding}/>
    {isALevelApplication&&<ALevelApplicationFields uceResults={uceResults} setUceResults={setUceResults}/>}
-   {isALevelApplication&&<ALevelApplicationFields uceResults={uceResults} setUceResults={setUceResults} manualPreferences={manualPreferences} setManualPreferences={setManualPreferences} onAssessManual={reassessManualPreferences} aiLoading={aiLoading}/>}
    <label className="block text-xs font-bold text-slate-500">Additional information<textarea className={field+' mt-1'} rows={3} value={note} onChange={e=>setNote(e.target.value)} placeholder="Anything the school should know?"/></label>
    <button disabled={saving} className={button} style={{background:primaryColor}}>{saving?<Loader2 className="animate-spin" size={16}/>:<FilePlus2 size={16}/>} Preview application</button>
   </form>}
@@ -159,6 +158,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
    <GuardianFields guardian={guardian} setGuardian={setGuardian} required={applicantType!=='student'} requireEmail={applicantType!=='student'}/>
    <LocationPicker title="Applicant's current location" value={applicantLocation} onChange={setApplicantLocation}/>
    <PlacementFields classes={classes} years={years} classId={classId} setClassId={setClassId} yearId={yearId} setYearId={setYearId} boarding={boarding} setBoarding={setBoarding}/>
+   {isALevelApplication&&<ALevelApplicationFields uceResults={uceResults} setUceResults={setUceResults}/>}
    <label className="block text-xs font-bold text-slate-500">Notes<textarea className={field+' mt-1'} rows={2} value={note} onChange={e=>setNote(e.target.value)}/></label>
    <button disabled={saving} className={button} style={{background:primaryColor}}>{saving?<Loader2 className="animate-spin" size={16}/>:<FilePlus2 size={16}/>} Preview application</button>
   </form>}
@@ -170,7 +170,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
     <PreviewGroup title="Parent / guardian" rows={ [['Full name',[guardian.first_name,guardian.other_names,guardian.last_name].filter(Boolean).join(' ')||'Not provided'],['Relationship',guardian.relationship||'Not provided'],['Phone',guardian.phone||'Not provided'],['Email',guardian.email||'Not provided'],['Responsible for fees',guardian.pays_fees?'Yes':'No']] }/>
     <PreviewGroup title="Requested placement" rows={ [['Class',classes.find(x=>x.id===classId)?.name||'Not selected'],['Academic year',years.find(x=>x.id===yearId)?.name||'Not selected'],['Accommodation',boarding?'Boarding':'Day']] }/>
    </div>
-   {isALevelApplication&&<ALevelPreview schoolName={schoolName} uceResults={uceResults} guidance={aiGuidance} raw={aiRaw} manualPreferences={manualPreferences} setManualPreferences={setManualPreferences}/>}
+   {isALevelApplication&&<ALevelPreview schoolName={schoolName} uceResults={uceResults} guidance={aiGuidance} raw={aiRaw} manualPreferences={manualPreferences} setManualPreferences={setManualPreferences} onAssessManual={reassessManualPreferences} aiLoading={aiLoading}/>}
    <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Additional information</p><p className="mt-2 whitespace-pre-wrap text-sm text-slate-800">{note.trim()||'None provided'}</p></div>
    {aiLoading&&<p className="rounded-xl bg-indigo-50 p-3 text-sm font-semibold text-indigo-700"><Loader2 className="mr-2 inline animate-spin" size={16}/>AI is comparing Senior Four results with this school's configured A-Level combinations…</p>}
    <div className="flex flex-wrap gap-3 border-t border-blue-100 pt-4"><button type="button" onClick={()=>setPreview(false)} disabled={saving||aiLoading} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700">Back to edit</button><button type="button" onClick={()=>void submit()} disabled={saving||(isALevelApplication&&!aiGuidance)} className={button} style={{background:primaryColor}}>{saving?<Loader2 className="animate-spin" size={16}/>:<CheckCircle2 size={16}/>} Confirm details & submit</button></div>

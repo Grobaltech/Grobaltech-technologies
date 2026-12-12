@@ -61,6 +61,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const [students,setStudents]=useState<Student[]>([]),[staff,setStaff]=useState<Staff[]>([]),[subjects,setSubjects]=useState<Subject[]>([]),[configuredSubjectNames,setConfiguredSubjectNames]=useState<string[]>([])
  const [assignments,setAssignments]=useState<Assignment[]>([]),[assessments,setAssessments]=useState<Assessment[]>([])
  const [timetablePolicy,setTimetablePolicy]=useState({schoolStart:'08:30',periodMinutes:40,breaks:[{start:'10:30',end:'11:00'}]})
+ const [timetableYear,setTimetableYear]=useState('')
  const [timetableTerm,setTimetableTerm]=useState('')
  const [timetableClass,setTimetableClass]=useState('')
  const [enrolments,setEnrolments]=useState<Enrolment[]>([]),[marks,setMarks]=useState<Mark[]>([]),[lessons,setLessons]=useState<Lesson[]>([])
@@ -128,7 +129,8 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    setReportTerm(current=>current||initialTerm)
    setReportClass(current=>current||availableClasses[0]?.id||'')
    setTimetableClass(current=>current||availableClasses[0]?.id||'')
-   setTimetableTerm(current=>current&&loadedTerms.some(term=>term.id===current)?current:initialTerm)
+   setTimetableYear(initialYear)
+   setTimetableTerm(initialTerm)
    const savedGrades=(configuredAcademic.grading?.bands||configuredAcademic.grading?.report_grade_scale||data.settings?.report_grade_scale||[]) as GradeBand[]
    const migratedGrades=savedGrades.map(g=>({...g,profile_id:g.profile_id||'upper_primary'}))
    const configuredProfiles=new Set(migratedGrades.map(g=>g.profile_id))
@@ -145,8 +147,8 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  },[schoolId])
  useEffect(()=>{void load()},[load])
 
- const timetableSelectedTerm=terms.find(term=>term.id===timetableTerm)
- const resourcesYearId=tab==='timetable'?(timetableSelectedTerm?.academic_year_id||''):reportYear
+ const timetableSelectedTerm=terms.find(term=>term.id===timetableTerm&&term.academic_year_id===timetableYear)
+ const resourcesYearId=tab==='timetable'?timetableYear:reportYear
  useEffect(()=>{
   if(!schoolId||!resourcesYearId){setStudents([]);setAssignments([]);setSubjects([]);return}
   let live=true
@@ -163,7 +165,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   let live=true
   void loadAcademicTimetableLessons(schoolId,timetableSelectedTerm.academic_year_id,timetableTerm).then(rows=>{if(live)setLessons(rows as Lesson[])}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load the selected timetable.')})
   return()=>{live=false}
- },[schoolId,tab,timetableTerm,timetableSelectedTerm?.academic_year_id])
+ },[schoolId,tab,timetableYear,timetableTerm,timetableSelectedTerm?.academic_year_id])
 
  const selectedReportTerm=terms.find(term=>term.id===reportTerm)
  useEffect(()=>{
@@ -532,8 +534,9 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
     </Panel>
     <Panel title="Weekly timetable" detail="A class-by-class Monday to Friday timetable. Each lesson displays the subject and the assigned teacher’s initials.">
      <div className="mb-4 grid gap-3 sm:grid-cols-2">
+      <Field label="Academic year"><select className={input} value={timetableYear} onChange={e=>{const nextYear=e.target.value;setTimetableYear(nextYear);setTimetableTerm(terms.find(term=>term.academic_year_id===nextYear)?.id||'')}}><option value="">Choose academic year</option>{years.map(year=><option key={year.id} value={year.id}>{year.name}</option>)}</select></Field>
+      <Field label="Term"><select className={input} value={timetableTerm} onChange={e=>setTimetableTerm(e.target.value)} disabled={!timetableYear}><option value="">Choose term</option>{terms.filter(term=>term.academic_year_id===timetableYear).map(term=><option key={term.id} value={term.id}>Term {term.number}</option>)}</select></Field>
       <Field label="Class"><select className={input} value={timetableClass} onChange={e=>setTimetableClass(e.target.value)}><option value="">Choose class</option>{classes.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
-      <Field label="Academic term"><select className={input} value={timetableTerm} onChange={e=>setTimetableTerm(e.target.value)}><option value="">All terms</option>{terms.map(term=><option key={term.id} value={term.id}>{years.find(year=>year.id===term.academic_year_id)?.name||'Academic year'} · Term {term.number}</option>)}</select></Field>
      </div>
      {timetableClass ? <div className="overflow-x-auto rounded-2xl border border-slate-200">
       <div className="min-w-[760px]">

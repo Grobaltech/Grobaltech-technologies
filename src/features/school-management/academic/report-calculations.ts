@@ -26,6 +26,7 @@ export function examColumn(type:string,title=''):'beginning_of_term'|'midterm'|'
   const value=(type+' '+title).toLowerCase().replaceAll('-','_').replaceAll(' ','_')
   if(value.includes('beginning_of_term')||value.includes('beginning'))return 'beginning_of_term'
   if(value.includes('midterm')||value.includes('mid_term')||value.includes('mid_term'))return 'midterm'
+  if(value.includes('mock'))return 'end_of_term'
   if(value.includes('end_of_term')||value.includes('end_term'))return 'end_of_term'
   return null
 }

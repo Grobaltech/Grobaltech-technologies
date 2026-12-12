@@ -90,7 +90,7 @@ export async function loadAcademicPeriodData(schoolId:string,yearId:string,termI
   : {data:null,error:null}
  if(termResult.error)throw termResult.error
  const term=termResult.data
- const [enrolments,assessments,reports,attendance,competencies]=await Promise.all([
+ const [enrolments,assessments,reports]=await Promise.all([
   readPaged<any>((from,to)=>supabase.from('school_student_enrolments')
     .select('id,student_id,class_id,stream_id,academic_year_id,term_id,status')
     .eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId).eq('status','active')
@@ -101,16 +101,21 @@ export async function loadAcademicPeriodData(schoolId:string,yearId:string,termI
     .order('created_at',{ascending:false}).range(from,to)),
   readPaged<any>((from,to)=>supabase.from('school_term_reports')
     .select('id,student_id,stream_id,term_id,report_number,qr_token,status,class_teacher_remarks,director_of_studies_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,next_term_fees_note,stream_position,stream_population,class_position,class_population,exam_column_totals,results_snapshot,overall_percentage,overall_grade,published_at,published_by,learner_snapshot,school_snapshot,attendance_snapshot,competency_snapshot')
-    .eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId).order('created_at',{ascending:false}).range(from,to)),
-  term?readPaged<any>((from,to)=>supabase.from('student_attendance_records')
-    .select('id,student_id,attendance_date,session_type,status,remarks,is_demo_data')
-    .eq('school_id',schoolId).gte('attendance_date',term.starts_on).lte('attendance_date',term.ends_on)
-    .order('id').range(from,to)):Promise.resolve([]),
-  term?readPaged<any>((from,to)=>supabase.from('student_competency_observations')
-    .select('id,student_id,observed_on,competency,observation,progress_level')
-    .eq('school_id',schoolId).gte('observed_on',term.starts_on).lte('observed_on',term.ends_on)
-    .order('id').range(from,to)):Promise.resolve([])
+    .eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId).order('created_at',{ascending:false}).range(from,to))
  ])
+ const studentIds=[...new Set((enrolments||[]).map((row:any)=>row.student_id).filter(Boolean))]
+ const studentBatches=Array.from({length:Math.ceil(studentIds.length/ID_BATCH_SIZE)},(_,i)=>studentIds.slice(i*ID_BATCH_SIZE,(i+1)*ID_BATCH_SIZE))
+ const [attendanceResults,competencyResults]=await Promise.all([
+  Promise.all(studentBatches.map(ids=>term?readPaged<any>((from,to)=>supabase.from('student_attendance_records')
+   .select('id,student_id,attendance_date,session_type,status,remarks,is_demo_data')
+   .eq('school_id',schoolId).in('student_id',ids).gte('attendance_date',term.starts_on).lte('attendance_date',term.ends_on)
+   .order('id').range(from,to)):Promise.resolve([]))),
+  Promise.all(studentBatches.map(ids=>term?readPaged<any>((from,to)=>supabase.from('student_competency_observations')
+   .select('id,student_id,observed_on,competency,observation,progress_level')
+   .eq('school_id',schoolId).in('student_id',ids).gte('observed_on',term.starts_on).lte('observed_on',term.ends_on)
+   .order('id').range(from,to)):Promise.resolve([])))
+ ])
+ const attendance=attendanceResults.flat(),competencies=competencyResults.flat()
  const assessmentRows=assessments as any[]
  const assessmentIds=assessmentRows.filter(a=>!termId||a.term_id===termId).map(a=>a.id)
  const assessmentBatches=Array.from({length:Math.ceil(assessmentIds.length/50)},(_,i)=>assessmentIds.slice(i*50,(i+1)*50))

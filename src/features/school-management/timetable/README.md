@@ -5,6 +5,8 @@ This module owns school timetable lesson scheduling. The combined academic workf
 ## Current implementation
 
 - `services/timetable.service.ts`: tenant-scoped timetable lesson creation and input validation.
+- Opening the academic workflow loads only school setup metadata (classes, streams, years, terms and staff). Learners, subject offerings and teacher assignments are loaded only for the selected academic year.
+- The timetable screen requires an academic year first, then a term, then a class. Lesson retrieval is filtered by school, academic year and term; changing the year or term reloads only that timetable period.
 - `index.ts`: public timetable service exports.
 - Timetable reads and the shared class/teacher/term selectors remain in the academic workflow data loader until the screen is separated without breaking existing routes.
 

@@ -24,13 +24,12 @@ export default function Student360Records({schoolId,studentId,personId}:Props){
  const [active,setActive]=useState<Section>('attendance')
  const [yearId,setYearId]=useState('all'),[classId,setClassId]=useState('all'),[streamId,setStreamId]=useState('all')
  const [rows,setRows]=useState<RecordRow[]>([]),[loading,setLoading]=useState(false),[error,setError]=useState('')
- const [loaded,setLoaded]=useState<Partial<Record<Section,string>>>({})
  const [notice,setNotice]=useState('')
- const [details,setDetails]=useState<RecordRow[]>([])
+ const [reload,setReload]=useState(0)
 
  useEffect(()=>{
   let live=true
-  setPlacements([]);setRows([]);setLoaded({});setYearId('all');setClassId('all');setStreamId('all')
+  setPlacements([]);setRows([]);setYearId('all');setClassId('all');setStreamId('all')
   void (async()=>{
    const enrolments=await supabase.from('school_student_enrolments').select('id,academic_year_id,class_id,stream_id,term_id').eq('school_id',schoolId).eq('student_id',studentId).order('created_at',{ascending:false})
    if(enrolments.error)throw enrolments.error
@@ -57,14 +56,10 @@ export default function Student360Records({schoolId,studentId,personId}:Props){
  const classes=useMemo(()=>{const m=new Map<string,string>();placements.filter(x=>yearId==='all'||x.academic_year_id===yearId).forEach(x=>m.set(x.class_id,x.class_name));return [...m].map(([id,name])=>({id,name}))},[placements,yearId])
  const streams=useMemo(()=>{const m=new Map<string,string>();placements.filter(x=>(yearId==='all'||x.academic_year_id===yearId)&&(classId==='all'||x.class_id===classId)).forEach(x=>{if(x.stream_id)m.set(x.stream_id,x.stream_name)});return [...m].map(([id,name])=>({id,name}))},[placements,yearId,classId])
  const matchingPlacements=placements.filter(x=>(yearId==='all'||x.academic_year_id===yearId)&&(classId==='all'||x.class_id===classId)&&(streamId==='all'||x.stream_id===streamId))
- const activeKey=[yearId,classId,streamId].join(':')
- const keyFor=(section:Section)=>section+':'+activeKey
-
+ 
  useEffect(()=>{
   let live=true
-  setRows([]);setDetails([]);setError('');setNotice('')
-  const key=keyFor(active)
-  if(loaded[active]===key)return
+  setRows([]);setError('');setNotice('')
   setLoading(true)
   void (async()=>{
    let data:RecordRow[]=[]
@@ -114,6 +109,7 @@ export default function Student360Records({schoolId,studentId,personId}:Props){
     let q=supabase.from('school_fee_assessments').select('id,academic_year_id,term_id,fee_item_id,amount,currency_code,assessed_on,due_date,status').eq('school_id',schoolId).eq('student_id',studentId).order('assessed_on',{ascending:false}).limit(250)
     if(yearId!=='all')q=q.eq('academic_year_id',yearId)
     const r=await q;if(r.error)throw r.error
+    if((classId!=='all'||streamId!=='all')&&!matchingPlacements.some(p=>p.academic_year_id===(yearId==='all'?p.academic_year_id:yearId))){data=[]} else {
     const assessmentIds=(r.data||[]).map(x=>x.id),itemIds=[...new Set((r.data||[]).map(x=>x.fee_item_id))]
     const [payments,items,terms]=await Promise.all([
      assessmentIds.length?supabase.from('school_fee_payments').select('assessment_id,amount,paid_on,payment_method,reference,receipt_no,currency_code').eq('school_id',schoolId).eq('student_id',studentId).in('assessment_id',assessmentIds):Promise.resolve({data:[],error:null}),
@@ -124,6 +120,7 @@ export default function Student360Records({schoolId,studentId,personId}:Props){
     const paid=new Map<string,number>();(payments.data||[]).forEach(p=>paid.set(p.assessment_id,(paid.get(p.assessment_id)||0)+Number(p.amount)))
     const im=new Map((items.data||[]).map(x=>[x.id,x.name])),tm=new Map((terms.data||[]).map(x=>[x.id,x.number]))
     data=(r.data||[]).map(x=>({...x,item_name:im.get(x.fee_item_id)||'Fee item',term_number:tm.get(x.term_id)||'—',year_name:years.find(y=>y.id===x.academic_year_id)?.name||'Academic year',paid:paid.get(x.id)||0,balance:Math.max(0,Number(x.amount)-(paid.get(x.id)||0)),payments:(payments.data||[]).filter(p=>p.assessment_id===x.id)}))
+    }
    } else if(active==='admissions'){
     const r=await supabase.from('school_admission_applications').select('id,application_reference,capture_source,applicant_type,learner_first_name,learner_last_name,learner_other_names,learner_date_of_birth,learner_sex,requested_class_id,requested_academic_year_id,boarding,guardian_details,documents,application_note,status,decision_note,submitted_at,updated_at').eq('school_id',schoolId).or('student_id.eq.'+studentId+',person_id.eq.'+personId).order('submitted_at',{ascending:false}).limit(100)
     if(r.error)throw r.error
@@ -152,15 +149,15 @@ export default function Student360Records({schoolId,studentId,personId}:Props){
     data=[...(prefects.data||[]).filter(x=>(yearId==='all'||x.academic_year_id===yearId)&&(classId==='all'||x.class_id===classId)).map(x=>({...x,record_type:'Prefect appointment',year_name:years.find(y=>y.id===x.academic_year_id)?.name||'Academic year',class_name:classes.find(c=>c.id===x.class_id)?.name||'Class'})),...(boarding.data||[]).map(x=>({...x,record_type:'Boarding allocation'})),...(loans.data||[]).map(x=>({...x,record_type:'Library loan'})),...(transport.data||[]).filter(x=>yearId==='all'||x.academic_year_id===yearId).map(x=>({...x,record_type:'Transport allocation'})),...(competencies.data||[]).map(x=>({...x,record_type:'Competency observation'}))]
     setNotice('Discipline incident records are not yet a separate module in the current school database. Existing learner welfare-adjacent records (competencies, boarding, prefects, library and transport) are shown here without inventing disciplinary history.')
    }
-   if(live){setRows(data);setLoaded(old=>({...old,[active]:key}))}
+   if(live)setRows(data)
   })().catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load this learner record section.')})
    .finally(()=>{if(live)setLoading(false)})
   return()=>{live=false}
- },[active,schoolId,studentId,personId,yearId,classId,streamId,placements,loaded[active],years,classes,streams])
+ },[active,schoolId,studentId,personId,yearId,classId,streamId,placements,years,classes,streams,reload])
 
  const title=sections.find(x=>x.id===active)?.label||'Records'
  return <section className="rounded-xl border border-slate-200 p-3">
-  <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="text-sm font-extrabold">Complete school records</h4><p className="text-[10px] text-slate-500">Sections load only when opened; records stay scoped to this learner.</p></div><button type="button" className="rounded-lg border px-2.5 py-1.5 text-xs font-bold" onClick={()=>setLoaded(old=>({...old,[active]:undefined}))}>Refresh section</button></div>
+  <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="text-sm font-extrabold">Complete school records</h4><p className="text-[10px] text-slate-500">Sections load only when opened; records stay scoped to this learner.</p></div><button type="button" className="rounded-lg border px-2.5 py-1.5 text-xs font-bold" onClick={()=>setReload(x=>x+1)}>Refresh section</button></div>
   <div className="mt-3 flex flex-wrap gap-1.5">{sections.map(s=><button type="button" key={s.id} onClick={()=>setActive(s.id)} className={'rounded-lg px-2.5 py-2 text-[11px] font-bold '+(active===s.id?'bg-slate-900 text-white':'bg-slate-100 text-slate-600')}>{s.label}</button>)}</div>
   <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
    <label className="text-[10px] font-bold text-slate-500">Academic year<select className={selectClass} value={yearId} onChange={e=>{setYearId(e.target.value);setClassId('all');setStreamId('all')}}><option value="all">All years</option>{years.map(y=><option key={y.id} value={y.id}>{y.name}</option>)}</select></label>

@@ -136,7 +136,7 @@ export default function SchoolOperationalSettings({ schoolId, schoolName, school
       supabase.from('school_operational_settings').select('schema_version,settings,updated_at').eq('school_id', schoolId).maybeSingle(),
       supabase.from('school_domains').select('id,domain_type,hostname,is_primary,status,verified_at').eq('school_id', schoolId).order('is_primary', { ascending: false }),
     ])
-    if (s.error) setError(s.error.message); else setSettings({ ...defaults, ...(s.data?.settings || {}) })
+    if (s.error) setError(s.error.message); else { const saved=s.data?.settings||{}; setSettings({ ...defaults, ...saved, academics: { ...defaults.academics, ...(saved.academics||{}), candidate_assessment_policy: { ...defaults.academics.candidate_assessment_policy, ...(saved.academics?.candidate_assessment_policy||{}) } } }) }
     if (d.error) setError(v => v ? v + ' · ' + d.error.message : d.error.message); else setDomains((d.data || []) as DomainRecord[])
     setLoading(false)
   }, [schoolId])

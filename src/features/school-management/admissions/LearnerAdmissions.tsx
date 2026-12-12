@@ -68,7 +68,6 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
     activeSchoolId=data.id;setSchoolId(data.id);setSchoolName(data.name)
    }
    const {data:auth}=await supabase.auth.getUser()
-   if(String(mode)==='apply'&&!auth.user){navigate(loginPath||(resolvedSchoolSlug?'/school/'+resolvedSchoolSlug+'/login':'/schools/login'),{replace:true});return}
    if(String(mode)==='tracking'){
     if(!auth.user){setApplications([]);setError('Sign in to view your admission applications.');return}
     const {error:linkError}=await supabase.rpc('link_school_admission_applications')
@@ -139,7 +138,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
   {notice&&<div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
   {mode!=='tracking'&&<header className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-widest" style={{color:primaryColor}}>Learner admissions</p><h2 className="mt-1 text-xl font-black text-slate-900">{mode==='apply'?'Apply for admission':'Admission register'}</h2><p className="mt-1 text-sm text-slate-500">{schoolName} · Online and school-based applications in one register</p></div>{mode==='staff'&&<span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600">{applications.length} applications</span>}</header>}
   {mode==='apply'&&!preview&&<form onSubmit={reviewForm} className="space-y-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-   <div><h3 className="font-extrabold">Applicant details</h3><p className="text-xs text-slate-500">Submit as the learner, parent or guardian. Sign in is required so you can track the application.</p></div>
+   <div><h3 className="font-extrabold">Applicant details</h3><p className="text-xs text-slate-500">You can complete and preview this form before signing in. Sign in will be requested when you submit the application.</p></div>
    <label className="block text-xs font-bold text-slate-500">I am applying as<select className={field+' mt-1'} value={applicantType} onChange={e=>setApplicantType(e.target.value as any)}><option value="parent">Parent</option><option value="guardian">Guardian</option><option value="student">Student</option></select></label>
    <LearnerFields learner={learner} setLearner={setLearner}/>
    <LocationPicker title="Learner's place of residence" value={learnerLocation} onChange={setLearnerLocation}/>

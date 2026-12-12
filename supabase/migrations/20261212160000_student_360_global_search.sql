@@ -96,17 +96,30 @@ as $$
       and p.deleted_at is null
       and q.q <> ''
       and (
-        p.first_name ilike q.q || '%'
-        or p.last_name ilike q.q || '%'
-        or coalesce(p.other_names, '') ilike q.q || '%'
-        or concat_ws(' ', p.first_name, p.other_names, p.last_name) ilike q.q || '%'
-        or coalesce(s.admission_no, '') ilike q.q || '%'
-        or coalesce(s.learner_id, '') ilike q.q || '%'
-        or coalesce(p.phone, '') ilike q.q || '%'
-        or coalesce(p.email, '') ilike q.q || '%'
-        or coalesce(guardian.guardian_name, '') ilike q.q || '%'
-        or coalesce(guardian.guardian_phone, '') ilike q.q || '%'
-        or coalesce(guardian.guardian_email, '') ilike q.q || '%'
+        lower(p.first_name) like lower(q.q) || '%'
+        or lower(p.last_name) like lower(q.q) || '%'
+        or lower(coalesce(p.other_names, '')) like lower(q.q) || '%'
+        or lower(concat_ws(' ', p.first_name, p.other_names, p.last_name)) like lower(q.q) || '%'
+        or lower(coalesce(s.admission_no, '')) like lower(q.q) || '%'
+        or lower(coalesce(s.learner_id, '')) like lower(q.q) || '%'
+        or lower(coalesce(p.phone, '')) like lower(q.q) || '%'
+        or lower(coalesce(p.email, '')) like lower(q.q) || '%'
+        or exists (
+          select 1
+          from public.student_guardians sg_search
+          join public.guardians g_search
+            on g_search.id = sg_search.guardian_id and g_search.school_id = sg_search.school_id
+          join public.persons gp_search
+            on gp_search.id = g_search.person_id and gp_search.school_id = g_search.school_id
+          where sg_search.school_id = s.school_id
+            and sg_search.student_id = s.id
+            and gp_search.deleted_at is null
+            and (
+              lower(concat_ws(' ', gp_search.first_name, gp_search.other_names, gp_search.last_name)) like lower(q.q) || '%'
+              or lower(coalesce(gp_search.phone, '')) like lower(q.q) || '%'
+              or lower(coalesce(gp_search.email, '')) like lower(q.q) || '%'
+            )
+        )
       )
   )
   select
@@ -127,10 +140,44 @@ grant execute on function public.student360_search_students(uuid, text, integer,
 create index if not exists students_school_status_idx
   on public.students(school_id, status, id);
 create index if not exists persons_school_first_name_idx
-  on public.persons(school_id, lower(first_name));
+  on public.persons(school_id, lower(first_name) text_pattern_ops);
 create index if not exists persons_school_last_name_idx
-  on public.persons(school_id, lower(last_name));
+  on public.persons(school_id, lower(last_name) text_pattern_ops);
+create index if not exists persons_school_other_names_idx
+  on public.persons(school_id, lower(other_names) text_pattern_ops);
+create index if not exists persons_school_phone_idx
+  on public.persons(school_id, lower(phone) text_pattern_ops);
+create index if not exists persons_school_email_idx
+  on public.persons(school_id, lower(email) text_pattern_ops);
 create index if not exists students_school_admission_no_lower_idx
-  on public.students(school_id, lower(admission_no));
+  on public.students(school_id, lower(admission_no) text_pattern_ops);
 create index if not exists students_school_learner_id_lower_idx
-  on public.students(school_id, lower(learner_id));
+  on public.students(school_id, lower(learner_id) text_pattern_ops);
+
+-- Learner profile sections use narrow tenant + student + academic scope filters.
+create index if not exists student360_enrolments_student_year_class_stream_idx
+  on public.school_student_enrolments(school_id, student_id, academic_year_id, class_id, stream_id);
+create index if not exists student360_attendance_student_date_idx
+  on public.student_attendance_records(school_id, student_id, attendance_date desc);
+create index if not exists student360_marks_student_assessment_idx
+  on public.school_assessment_marks(school_id, student_id, assessment_id);
+create index if not exists student360_reports_student_year_class_stream_idx
+  on public.school_term_reports(school_id, student_id, academic_year_id, class_id, stream_id);
+create index if not exists student360_fee_assessments_student_year_idx
+  on public.school_fee_assessments(school_id, student_id, academic_year_id);
+create index if not exists student360_fee_payments_student_paid_date_idx
+  on public.school_fee_payments(school_id, student_id, paid_on desc);
+create index if not exists student360_promotions_student_year_idx
+  on public.school_learner_promotion_decisions(school_id, student_id, from_academic_year_id);
+create index if not exists student360_admissions_student_person_idx
+  on public.school_admission_applications(school_id, student_id, person_id);
+create index if not exists student360_competencies_student_date_idx
+  on public.student_competency_observations(school_id, student_id, observed_on desc);
+create index if not exists student360_prefects_student_year_class_idx
+  on public.school_prefect_appointments(school_id, student_id, academic_year_id, class_id);
+create index if not exists student360_boarding_student_start_idx
+  on public.school_boarding_allocations(school_id, student_id, allocated_from desc);
+create index if not exists student360_library_loans_student_date_idx
+  on public.school_library_loans(school_id, student_id, issued_at desc);
+create index if not exists student360_transport_student_year_idx
+  on public.school_transport_learner_allocations(school_id, student_id, academic_year_id);

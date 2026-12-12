@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Search, Upload, RefreshCw, UserRound, ImagePlus } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
+import Student360Records from './Student360Records'
 
 type Learner={id:string;person_id:string;admission_no:string|null;learner_id:string|null;status:string;boarding:boolean;passport_photo_path:string|null;first_name:string;last_name:string;other_names:string|null;date_of_birth:string|null;sex:string|null;phone:string|null;email:string|null;guardian_name:string|null;guardian_phone:string|null;guardian_email:string|null;latest_academic_year:string|null;latest_class:string|null;latest_stream:string|null;total_count:number;name:string}
 type Props={schoolId:string;primaryColor:string;canUpload:boolean}
@@ -45,15 +46,23 @@ export default function StudentProfiles({schoolId,primaryColor,canUpload}:Props)
   setHistoryLoading(true);setHistoryError('')
   void Promise.all([
    supabase.from('school_student_enrolments').select('class_id,stream_id,academic_year_id,term_id,status').eq('school_id',schoolId).eq('student_id',selected.id).order('academic_year_id',{ascending:true}),
-   supabase.from('academic_years').select('id,name').eq('school_id',schoolId),
-   supabase.from('terms').select('id,number').eq('school_id',schoolId),
-   supabase.from('classes').select('id,name').eq('school_id',schoolId),
-   supabase.from('streams').select('id,name').eq('school_id',schoolId),
    supabase.from('school_term_reports').select('term_id,status,overall_percentage,overall_grade,report_number,learner_snapshot').eq('school_id',schoolId).eq('student_id',selected.id),
    supabase.from('school_learner_promotion_decisions').select('from_academic_year_id,decision,annual_average,calculation_method,passmark,decision_note,to_class_id').eq('school_id',schoolId).eq('student_id',selected.id)
-  ]).then(([enrolments,years,terms,classes,streams,reports,promotionDecisions])=>{
-   const failure=[enrolments,years,terms,classes,streams,reports,promotionDecisions].find(result=>result.error)?.error
+  ]).then(async ([enrolments,reports,promotionDecisions])=>{
+   const failure=[enrolments,reports,promotionDecisions].find(result=>result.error)?.error
    if(failure)throw failure
+   const yearIds=[...new Set((enrolments.data||[]).map(item=>item.academic_year_id))]
+   const classIds=[...new Set((enrolments.data||[]).map(item=>item.class_id))]
+   const streamIds=[...new Set((enrolments.data||[]).map(item=>item.stream_id).filter(Boolean))]
+   const termIds=[...new Set((enrolments.data||[]).map(item=>item.term_id).filter(Boolean))]
+   const [years,terms,classes,streams]=await Promise.all([
+    yearIds.length?supabase.from('academic_years').select('id,name').eq('school_id',schoolId).in('id',yearIds):Promise.resolve({data:[],error:null}),
+    termIds.length?supabase.from('terms').select('id,number').eq('school_id',schoolId).in('id',termIds):Promise.resolve({data:[],error:null}),
+    classIds.length?supabase.from('classes').select('id,name').eq('school_id',schoolId).in('id',classIds):Promise.resolve({data:[],error:null}),
+    streamIds.length?supabase.from('streams').select('id,name').eq('school_id',schoolId).in('id',streamIds):Promise.resolve({data:[],error:null})
+   ])
+   const metadataFailure=[years,terms,classes,streams].find(result=>result.error)?.error
+   if(metadataFailure)throw metadataFailure
    const yearMap=new Map((years.data||[]).map(item=>[item.id,item.name]))
    const termMap=new Map((terms.data||[]).map(item=>[item.id,Number(item.number)]))
    const classMap=new Map((classes.data||[]).map(item=>[item.id,item.name]))
@@ -122,5 +131,6 @@ export default function StudentProfiles({schoolId,primaryColor,canUpload}:Props)
     </div>}
    </aside>
   </div>
+  {selected&&<Student360Records key={selected.id} schoolId={schoolId} studentId={selected.id} personId={selected.person_id}/>}
  </div>
 }

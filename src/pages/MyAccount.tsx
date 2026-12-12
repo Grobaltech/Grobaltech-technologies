@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Building2, ClipboardList, Clock3, ExternalLink, FolderGit2, GraduationCap, LogOut, PlusCircle, ShieldCheck, UserRound } from 'lucide-react'
+import { ArrowRight, Building2, ClipboardList, Clock3, FolderGit2, GraduationCap, LogOut, PlusCircle, ShieldCheck, UserRound } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Application = {

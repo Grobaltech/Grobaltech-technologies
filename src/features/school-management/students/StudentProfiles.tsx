@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Search, Upload, RefreshCw, UserRound, ImagePlus } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 
-type Learner={id:string;person_id:string;admission_no:string|null;learner_id:string|null;status:string;boarding:boolean;passport_photo_path:string|null;first_name:string;last_name:string;other_names:string|null;date_of_birth:string|null;sex:string|null;phone:string|null;email:string|null;latest_academic_year:string|null;latest_class:string|null;latest_stream:string|null;total_count:number;name:string}
+type Learner={id:string;person_id:string;admission_no:string|null;learner_id:string|null;status:string;boarding:boolean;passport_photo_path:string|null;first_name:string;last_name:string;other_names:string|null;date_of_birth:string|null;sex:string|null;phone:string|null;email:string|null;guardian_name:string|null;guardian_phone:string|null;guardian_email:string|null;latest_academic_year:string|null;latest_class:string|null;latest_stream:string|null;total_count:number;name:string}
 type Props={schoolId:string;primaryColor:string;canUpload:boolean}
 type HistoryTerm={number:number;status:string;average:number|null;grade:string|null;reportNumber:string|null;promotion:any|null}
 type HistoryRow={year:string;className:string;streamName:string;terms:HistoryTerm[]}

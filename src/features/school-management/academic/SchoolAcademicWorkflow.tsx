@@ -169,7 +169,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
     setStaff((data.staff as Staff[]).filter(x=>x.active&&['teacher','subject_teacher','class_teacher','general_teacher','director_of_studies','assistant_director_of_studies'].includes(x.role)))
     setSubjects(data.subjects as Subject[]);setAssignments(data.assignments as Assignment[])
     setTimetableClass('')
-    setTimetableTerm(data.terms[0]?.id||'')
+    setTimetableTerm('')
    }).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load the selected academic year.')})
     .finally(()=>{if(live)setTimetableYearLoading(false)})
    return()=>{live=false}
@@ -546,7 +546,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
     <button disabled={saving||!staff.length||!subjects.length} className={btn}><GraduationCap size={15}/> Save allocation</button></form></Panel>
     <Panel title="Teacher workload" detail="Current active teacher-to-class assignments.">{assignments.length?assignments.map(x=><div key={x.id} className="mb-2 rounded-xl bg-slate-50 p-3"><b className="text-sm">{staffName(x.teacher_user_id)}</b><p className="mt-1 text-xs text-slate-500">{className(x.class_id)} · {subjectName(x.subject_id)}{x.is_class_teacher?' · Class teacher':''}</p></div>):<p className="py-8 text-center text-sm text-slate-400">No teacher allocations yet.</p>}</Panel></div>}
    {tab==='timetable'&&<div className="space-y-5">
-    <Panel title="Academic year" detail="Choose a school year first. Only that year's timetable setup is loaded; lesson records are fetched one term at a time.">
+    <Panel title="Academic year" detail="Choose a school year first. Only that year's timetable setup is loaded. Choose a term to fetch that term's lesson records.">
      <Field label="Select academic year"><select className={input} value={timetableYear} onChange={e=>{const value=e.target.value;setTimetableYear(value);setTerms([]);setStreams([]);setAssignments([]);setStaff([]);setSubjects([]);setLessons([]);setTimetableTerm('');setTimetableClass('');setTimetableStream('');setTimetableYearLoading(false);setTimetableTermLoading(false);setError('');setLesson(x=>({...x,assignment_id:'',term_id:''}))}}><option value="">Choose academic year</option>{years.map(year=><option key={year.id} value={year.id}>{year.name}</option>)}</select></Field>
      {timetableYearLoading&&<p className="mt-3 text-xs text-slate-500">Loading {yearName(timetableYear)}…</p>}
     </Panel>

@@ -77,12 +77,20 @@ export default function Student360Records({schoolId,studentId,personId}:Props){
     data=(links.data||[]).map(x=>{const p=pm.get(gm.get(x.guardian_id)||'');return {...x,name:p?[p.first_name,p.other_names,p.last_name].filter(Boolean).join(' '):'Guardian',phone:p?.phone||null,email:p?.email||null}})
    } else if(active==='attendance'){
     let q=supabase.from('student_attendance_records').select('attendance_date,session_type,status,arrival_time,remarks,created_at,academic_year_id,term_id,class_id,stream_id').eq('school_id',schoolId).eq('student_id',studentId).order('attendance_date',{ascending:false}).limit(250)
-    if(yearId!=='all')q=q.eq('academic_year_id',yearId)
-    if(classId!=='all')q=q.eq('class_id',classId)
-    if(streamId!=='all')q=q.eq('stream_id',streamId)
     const r=await q
     if(r.error)throw r.error
-    data=(r.data||[]) as RecordRow[]
+    data=(r.data||[]).filter((row:RecordRow)=>{
+     if(row.academic_year_id){
+      return (yearId==='all'||row.academic_year_id===yearId)&&(classId==='all'||row.class_id===classId)&&(streamId==='all'||row.stream_id===streamId)
+     }
+     // Legacy rows without stored scope are safe to show only at learner/year level.
+     // Do not guess their historical class or stream.
+     if(classId!=='all'||streamId!=='all')return false
+     return placements.some(p=>p.year_start&&p.year_end&&row.attendance_date>=p.year_start&&row.attendance_date<=p.year_end&&(yearId==='all'||p.academic_year_id===yearId))
+    }) as RecordRow[]
+    if((classId!=='all'||streamId!=='all')&&(r.data||[]).some((row:RecordRow)=>!row.academic_year_id)){
+     setNotice('Some historical attendance records predate class/stream tagging. They are not shown under class or stream filters rather than being assigned to the wrong class.')
+    }
    } else if(active==='results'){
     const marks=await supabase.from('school_assessment_marks').select('score,remarks,updated_at,assessment_id').eq('school_id',schoolId).eq('student_id',studentId).order('updated_at',{ascending:false}).limit(250)
     if(marks.error)throw marks.error

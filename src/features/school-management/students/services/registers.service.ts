@@ -71,14 +71,14 @@ export async function loadClassYearEnrolments(schoolId:string,classId:string,aca
   return rows
 }
 
-export async function loadAttendanceRange(schoolId:string,academicYearId:string,classId:string,from:string,to:string,session:string,studentIds:string[]):Promise<Record<string,boolean>> {
+export async function loadAttendanceRange(schoolId:string,from:string,to:string,session:string,studentIds:string[]):Promise<Record<string,boolean>> {
   const result:Record<string,boolean> = {}
   const uniqueIds=[...new Set(studentIds.filter(Boolean))]
   for(let start=0;start<uniqueIds.length;start+=100){
     const ids=uniqueIds.slice(start,start+100)
     for(let offset=0;;offset+=500){
       const {data,error}=await supabase.from('student_attendance_records')
-        .select('student_id,attendance_date,status').eq('school_id',schoolId).eq('academic_year_id',academicYearId).eq('class_id',classId).in('student_id',ids)
+        .select('student_id,attendance_date,status').eq('school_id',schoolId).in('student_id',ids)
         .gte('attendance_date',from).lte('attendance_date',to).eq('session_type',session)
         .range(offset,offset+499)
       if(error)throw error

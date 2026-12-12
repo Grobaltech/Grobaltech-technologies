@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Building2, ClipboardList, Clock3, ExternalLink, FolderGit2, GraduationCap, LogOut, PlusCircle, ShieldCheck, UserRound } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -90,8 +90,6 @@ export default function MyAccount() {
     })()
     return () => { alive = false }
   }, [navigate])
-
-  const activeApplications = useMemo(() => applications.filter(application => application.status === 'approved'), [applications])
 
   async function signOut() {
     await supabase.auth.signOut()

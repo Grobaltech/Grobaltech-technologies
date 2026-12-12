@@ -76,19 +76,13 @@ export default function Student360Records({schoolId,studentId,personId}:Props){
     const gm=new Map((guardianRows.data||[]).map(x=>[x.id,x.person_id])),pm=new Map((people.data||[]).map(x=>[x.id,x]))
     data=(links.data||[]).map(x=>{const p=pm.get(gm.get(x.guardian_id)||'');return {...x,name:p?[p.first_name,p.other_names,p.last_name].filter(Boolean).join(' '):'Guardian',phone:p?.phone||null,email:p?.email||null}})
    } else if(active==='attendance'){
-    if(!matchingPlacements.length && placements.length){data=[]}
-    else {
-     let q=supabase.from('student_attendance_records').select('attendance_date,session_type,status,arrival_time,remarks,created_at').eq('school_id',schoolId).eq('student_id',studentId).order('attendance_date',{ascending:false}).limit(250)
-     const yearsToUse=yearId==='all'?placements:placements.filter(x=>x.academic_year_id===yearId)
-     const start=yearsToUse.map(x=>x.year_start).filter(Boolean).sort()[0]
-     const end=yearsToUse.map(x=>x.year_end).filter(Boolean).sort().at(-1)
-     if(start)q=q.gte('attendance_date',start)
-     if(end)q=q.lte('attendance_date',end)
-     const r=await q
-     if(r.error)throw r.error
-     data=(r.data||[]) as RecordRow[]
-     if(classId!=='all'||streamId!=='all')setNotice('Attendance rows are stored against learner and date in the current database. Class and stream are shown from the learner enrolment history; the old attendance schema cannot distinguish multiple stream changes within the same academic year.')
-    }
+    let q=supabase.from('student_attendance_records').select('attendance_date,session_type,status,arrival_time,remarks,created_at,academic_year_id,term_id,class_id,stream_id').eq('school_id',schoolId).eq('student_id',studentId).order('attendance_date',{ascending:false}).limit(250)
+    if(yearId!=='all')q=q.eq('academic_year_id',yearId)
+    if(classId!=='all')q=q.eq('class_id',classId)
+    if(streamId!=='all')q=q.eq('stream_id',streamId)
+    const r=await q
+    if(r.error)throw r.error
+    data=(r.data||[]) as RecordRow[]
    } else if(active==='results'){
     const marks=await supabase.from('school_assessment_marks').select('score,remarks,updated_at,assessment_id').eq('school_id',schoolId).eq('student_id',studentId).order('updated_at',{ascending:false}).limit(250)
     if(marks.error)throw marks.error

@@ -69,6 +69,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const [promotionRules,setPromotionRules]=useState({minimum_average:50,require_all_subjects:false,calculation_method:'third_term',below_passmark_action:'school_decision',term_weights:{term1:33.33,term2:33.33,term3:33.34}})
  const [levelProgression,setLevelProgression]=useState<{code:string;name:string;next_level_code:string|null;is_cycle_final:boolean}[]>([])
  const [primarySubjectPolicy,setPrimarySubjectPolicy]=useState<{p1_p3:string[];p4_p7:string[]}>({p1_p3:['PENG','MATH','LIT1','LIT2','RE'],p4_p7:['PENG','MATH','SCI','SST']})
+ const [candidateAssessmentPolicy,setCandidateAssessmentPolicy]=useState<{p7:string;s4:string;s6:string}>({p7:'normal',s4:'normal',s6:'normal'})
  const [attendanceRecords,setAttendanceRecords]=useState<Attendance[]>([]),[competencyRecords,setCompetencyRecords]=useState<Competency[]>([])
  const [schoolInfo,setSchoolInfo]=useState({name:'School',contact_phone:'',contact_email:'',address:'',district:'',logo_url:''})
  const [gradeDraft,setGradeDraft]=useState({grade:'A',min:'80',max:'100',remark:'Excellent'})
@@ -96,6 +97,8 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    setTimetablePolicy({schoolStart:configuredStart,periodMinutes:configuredPeriod,breaks:configuredBreaks.length?configuredBreaks:[{start:'10:30',end:'11:00'}]})
    setLesson(current=>{if(current.starts_at!=='08:30'||current.ends_at!=='09:10')return current;const [h,m]=configuredStart.split(':').map(Number);const end=h*60+m+configuredPeriod;return {...current,starts_at:configuredStart,ends_at:String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0')}})
    const configuredAcademic=operationalConfig.academics||{}
+   const savedCandidatePolicy=configuredAcademic.candidate_assessment_policy||{}
+   setCandidateAssessmentPolicy({p7:savedCandidatePolicy.p7==='mock_only'?'mock_only':'normal',s4:savedCandidatePolicy.s4==='mock_only'?'mock_only':'normal',s6:savedCandidatePolicy.s6==='mock_only'?'mock_only':'normal'})
    const configuredYearLabels=Array.isArray(configuredAcademic.academic_years)?configuredAcademic.academic_years.map((x:any)=>String(x).trim()).filter(Boolean):[]
    const configuredTermLabels=Array.isArray(configuredAcademic.terms)?configuredAcademic.terms.map((x:any)=>String(x).trim().toLowerCase()).filter(Boolean):[]
    const loadedYearsAll=data.years as Row[]
@@ -460,6 +463,13 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  }
  async function createAssessment(){
   if(!schoolWideAcademicEditor)throw new Error('Only the Director of Studies, Headteacher or school leadership can create examinations.')
+  const selectedClass=classes.find(item=>item.id===exam.class_id)
+  const selectedTerm=terms.find(item=>item.id===exam.term_id)
+  const level=String(selectedClass?.level_code||selectedClass?.name||'').toUpperCase().replace(/[^A-Z0-9]/g,'')
+  const candidateKey=/^P7$|PRIMARY7|PRIMARYSEVEN/.test(level)?'p7':/^S4$|SENIOR4|SENIORFOUR/.test(level)?'s4':/^S6$|SENIOR6|SENIORSIX/.test(level)?'s6':null
+  if(candidateKey&&selectedTerm?.number===3&&candidateAssessmentPolicy[candidateKey]==='mock_only'&&exam.assessment_type==='end_of_term'){
+   throw new Error(className(exam.class_id)+' is configured to end Term Three at mock examinations. A normal end-of-term examination cannot be created.')
+  }
   await insertSchoolAssessment(schoolId,exam);setNotice('Assessment created.');setExam(x=>({...x,title:'',scheduled_on:''}));await load()
  }
  async function saveMarks(){
@@ -527,11 +537,12 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    </div>}
    {tab==='assessments'&&<div className="grid gap-5 xl:grid-cols-2"><Panel title="Create examination / assessment" detail="Tests, coursework, practicals, mocks and end-of-term examinations."><form onSubmit={e=>void perform(e,createAssessment)} className="grid gap-3 sm:grid-cols-2">
     <Field label="Assessment title"><input required className={input} value={exam.title} onChange={e=>setExam(x=>({...x,title:e.target.value}))} placeholder="Mid-term Mathematics"/></Field>
-    <Field label="Type"><select className={input} value={exam.assessment_type} onChange={e=>setExam(x=>({...x,assessment_type:e.target.value}))}>{[['beginning_of_term','Beginning of term'],['midterm','Midterm'],['end_of_term','End of term']].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></Field>
+    <Field label="Type"><select className={input} value={exam.assessment_type} onChange={e=>setExam(x=>({...x,assessment_type:e.target.value}))}>{[['beginning_of_term','Beginning of term'],['midterm','Midterm'],['end_of_term','End of term']].map(([value,label])=><option key={value} value={value} disabled={value==='end_of_term'&&(()=>{const selectedClass=classes.find(item=>item.id===exam.class_id);const selectedTerm=terms.find(item=>item.id===exam.term_id);const level=String(selectedClass?.level_code||selectedClass?.name||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const key=/^P7$|PRIMARY7|PRIMARYSEVEN/.test(level)?'p7':/^S4$|SENIOR4|SENIORFOUR/.test(level)?'s4':/^S6$|SENIOR6|SENIORSIX/.test(level)?'s6':null;return !!(key&&selectedTerm?.number===3&&candidateAssessmentPolicy[key]==='mock_only')})()}>{label}</option>)}</select></Field>
     <Field label="Class"><select required disabled={!schoolWideAcademicEditor} className={input} value={exam.class_id} onChange={e=>setExam(x=>({...x,class_id:e.target.value,subject_id:''}))}><option value="">Choose class</option>{classes.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
     <Field label="Subject"><select required disabled={!schoolWideAcademicEditor} className={input} value={exam.subject_id} onChange={e=>setExam(x=>({...x,subject_id:e.target.value}))}><option value="">Choose subject</option>{subjectsForClass(exam.class_id).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
     <Field label="Academic year"><select required className={input} value={exam.academic_year_id} onChange={e=>setExam(x=>({...x,academic_year_id:e.target.value,term_id:''}))}><option value="">Choose year</option>{years.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
     <Field label="Term"><select required className={input} value={exam.term_id} onChange={e=>setExam(x=>({...x,term_id:e.target.value}))}><option value="">Choose term</option>{termsFor(exam.academic_year_id).map(x=><option key={x.id} value={x.id}>Term {x.number}</option>)}</select></Field>
+    {(()=>{const selectedClass=classes.find(item=>item.id===exam.class_id);const selectedTerm=terms.find(item=>item.id===exam.term_id);const level=String(selectedClass?.level_code||selectedClass?.name||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const key=/^P7$|PRIMARY7|PRIMARYSEVEN/.test(level)?'p7':/^S4$|SENIOR4|SENIORFOUR/.test(level)?'s4':/^S6$|SENIOR6|SENIORSIX/.test(level)?'s6':null;return key&&selectedTerm?.number===3&&candidateAssessmentPolicy[key]==='mock_only'?<p className="sm:col-span-2 rounded-xl bg-amber-50 p-3 text-xs font-medium text-amber-800">This school has configured {className(exam.class_id)} to end Term Three at mocks. Normal end-of-term examinations are disabled for this class and term.</p>:null})()}
     <Field label="Maximum mark"><input type="number" className={input} value="100" disabled readOnly/></Field>
     <input type="hidden" value="100" readOnly/>
     <Field label="Exam date"><input type="date" className={input} value={exam.scheduled_on} onChange={e=>setExam(x=>({...x,scheduled_on:e.target.value}))}/></Field>

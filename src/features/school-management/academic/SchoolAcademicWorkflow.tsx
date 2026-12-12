@@ -168,7 +168,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
     setStreams(data.streams as typeof streams);setTerms(data.terms as Term[])
     setStaff((data.staff as Staff[]).filter(x=>x.active&&['teacher','subject_teacher','class_teacher','general_teacher','director_of_studies','assistant_director_of_studies'].includes(x.role)))
     setSubjects(data.subjects as Subject[]);setAssignments(data.assignments as Assignment[])
-    setTimetableClass(classes[0]?.id||'')
+    setTimetableClass('')
     setTimetableTerm(data.terms[0]?.id||'')
    }).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load the selected academic year.')})
     .finally(()=>{if(live)setTimetableYearLoading(false)})
@@ -557,12 +557,12 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
     </Panel>
     <Panel title="Weekly timetable" detail="A class-by-class Monday to Friday timetable. Each lesson displays the subject and the assigned teacher’s initials.">
      <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Field label="Academic year"><select className={input} value={timetableYear} onChange={e=>{setTimetableYear(e.target.value);setLesson(x=>({...x,assignment_id:'',term_id:''}))}}><option value="">Choose academic year to load</option>{years.map(year=><option key={year.id} value={year.id}>{year.name}</option>)}</select></Field>
+      <Field label="Academic year"><select className={input} value={timetableYear} onChange={e=>{const value=e.target.value;setTimetableYear(value);setTerms([]);setStreams([]);setAssignments([]);setStaff([]);setSubjects([]);setLessons([]);setTimetableTerm('');setTimetableClass('');setTimetableStream('');setLesson(x=>({...x,assignment_id:'',term_id:''}))}}><option value="">Choose academic year to load</option>{years.map(year=><option key={year.id} value={year.id}>{year.name}</option>)}</select></Field>
       <Field label="Academic term"><select className={input} disabled={!timetableYear||timetableYearLoading} value={timetableTerm} onChange={e=>{setTimetableTerm(e.target.value);setLesson(x=>({...x,term_id:e.target.value}))}}><option value="">Choose term</option>{termsFor(timetableYear).map(term=><option key={term.id} value={term.id}>Term {term.number}</option>)}</select></Field>
       <Field label="Class"><select className={input} disabled={!timetableYear||timetableYearLoading} value={timetableClass} onChange={e=>{setTimetableClass(e.target.value);setTimetableStream('')}}><option value="">Choose class</option>{classes.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
       <Field label="Stream"><select className={input} disabled={!timetableClass||timetableYearLoading} value={timetableStream} onChange={e=>setTimetableStream(e.target.value)}><option value="">Choose stream</option>{streamsForClassYear(timetableClass,timetableYear).map(stream=><option key={stream.id} value={stream.id}>{stream.name}</option>)}</select></Field>
      </div>
-     {!timetableYear?<p className="rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-500">Choose an academic year to load its timetable records. No school-wide historical timetable data is loaded on opening.</p>:timetableYearLoading?<p className="p-8 text-center text-sm text-slate-500">Loading {yearName(timetableYear)} timetable setup…</p>:timetableTermLoading?<p className="p-8 text-center text-sm text-slate-500">Loading selected term timetable…</p>:     {timetableClass ? <div className="overflow-x-auto rounded-2xl border border-slate-200">
+     {!timetableYear?<p className="rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-500">Choose an academic year to load its timetable records. No school-wide historical timetable data is loaded on opening.</p>:timetableYearLoading?<p className="p-8 text-center text-sm text-slate-500">Loading {yearName(timetableYear)} timetable setup…</p>:timetableTermLoading?<p className="p-8 text-center text-sm text-slate-500">Loading selected term timetable…</p>:timetableClass&&timetableStream&&timetableTerm ? <div className="overflow-x-auto rounded-2xl border border-slate-200">
       <div className="min-w-[760px]">
        <div className="grid grid-cols-[76px_repeat(5,minmax(0,1fr))] gap-1 bg-slate-50 p-2 text-center text-xs font-extrabold text-slate-500">
         <div></div>{['Monday','Tuesday','Wednesday','Thursday','Friday'].map(d=><div key={d} className="py-2">{d}</div>)}

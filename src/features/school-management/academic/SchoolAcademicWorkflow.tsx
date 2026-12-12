@@ -7,7 +7,7 @@ import Code39Barcode from '../reports/Code39Barcode'
 import { UGANDA_GRADING_PROFILES, gradingProfileForLevel } from './grading'
 import { buildTermReportRows, canonicalReportAssessments, indexReportMarks, examColumn, ordinal, overallTermAverage, rankWithinCohort, summarizeExamColumns } from './report-calculations'
 import { approveSchoolAssessment, insertSchoolAssessment, publishSchoolAssessment, returnSchoolAssessmentForCorrection, reviewSchoolAssessment, saveAcademicTermReport, saveSchoolAssessmentMarks, submitSchoolAssessment } from '../examinations/services/examinations.service'
-import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentEnrolments, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicReportCohort, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
+import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentEnrolments, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicReportCohort, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData, loadTimetableIndexData, loadTimetableYearData, loadTimetableTermLessons } from './services/academic-workflow.service'
 import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
 import { autoAllocateClassStreams, DEFAULT_STREAM_NAMES, saveClassStreams } from './services/academic-streams.service'
 import { recordLearnerPromotion } from './services/promotion.service'
@@ -24,7 +24,7 @@ type Assignment={id:string;teacher_user_id:string;class_id:string;subject_id:str
 type Assessment={id:string;class_id:string;subject_id:string;academic_year_id:string;term_id:string;title:string;assessment_type:string;max_score:number;weight:number;status:string}
 type Enrolment={id:string;student_id:string;class_id:string;stream_id:string|null;academic_year_id:string;term_id:string;status:string}
 type Mark={id:string;assessment_id:string;student_id:string;score:number;remarks:string|null}
-type Lesson={id:string;class_id:string;subject_id:string;teacher_user_id:string;term_id:string;day_of_week:number;starts_at:string;ends_at:string;room:string|null;is_demo_data?:boolean}
+type Lesson={id:string;class_id:string;stream_id:string|null;subject_id:string;teacher_user_id:string|null;term_id:string;day_of_week:number;starts_at:string;ends_at:string;room:string|null;is_demo_data?:boolean}
 type Term={id:string;academic_year_id:string;number:number;starts_on:string;ends_on:string}
 type GradeBand={grade:string;min:number;max:number;remark?:string;profile_id?:string}
 type Attendance={id:string;student_id:string;attendance_date:string;session_type:string;status:string;remarks:string|null;is_demo_data?:boolean}
@@ -61,8 +61,12 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const [students,setStudents]=useState<Student[]>([]),[staff,setStaff]=useState<Staff[]>([]),[subjects,setSubjects]=useState<Subject[]>([])
  const [assignments,setAssignments]=useState<Assignment[]>([]),[assessments,setAssessments]=useState<Assessment[]>([])
  const [timetablePolicy,setTimetablePolicy]=useState({schoolStart:'08:30',periodMinutes:40,breaks:[{start:'10:30',end:'11:00'}]})
+ const [timetableYear,setTimetableYear]=useState('')
+ const [timetableYearLoading,setTimetableYearLoading]=useState(false)
+ const [timetableTermLoading,setTimetableTermLoading]=useState(false)
  const [timetableTerm,setTimetableTerm]=useState('')
  const [timetableClass,setTimetableClass]=useState('')
+ const [timetableStream,setTimetableStream]=useState('')
  const [enrolments,setEnrolments]=useState<Enrolment[]>([]),[marks,setMarks]=useState<Mark[]>([]),[lessons,setLessons]=useState<Lesson[]>([])
  const [enrolmentClassFilter,setEnrolmentClassFilter]=useState('')
  const [reports,setReports]=useState<TermReport[]>([]),[gradeBands,setGradeBands]=useState<GradeBand[]>([])
@@ -88,7 +92,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const load=useCallback(async()=>{
   setLoading(true);setError('')
   try{
-   const [data,operationalConfig,userId]=await Promise.all([loadAcademicWorkflowData(schoolId),loadSchoolOperationalConfig(schoolId),getAcademicWorkflowUserId()])
+   const [operationalConfig,userId]=await Promise.all([loadSchoolOperationalConfig(schoolId),getAcademicWorkflowUserId()])
    setCurrentUserId(userId||'')
    const timetableSettings=operationalConfig.timetable?.settings||{}
    const configuredStart=typeof timetableSettings.school_start==='string'?timetableSettings.school_start:'08:30'
@@ -96,6 +100,14 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    const configuredBreaks=Array.isArray(operationalConfig.timetable?.breaks)?operationalConfig.timetable.breaks.filter((x:any)=>x&&typeof x.start==='string'&&typeof x.end==='string').map((x:any)=>({start:x.start,end:x.end})):[]
    setTimetablePolicy({schoolStart:configuredStart,periodMinutes:configuredPeriod,breaks:configuredBreaks.length?configuredBreaks:[{start:'10:30',end:'11:00'}]})
    setLesson(current=>{if(current.starts_at!=='08:30'||current.ends_at!=='09:10')return current;const [h,m]=configuredStart.split(':').map(Number);const end=h*60+m+configuredPeriod;return {...current,starts_at:configuredStart,ends_at:String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0')}})
+   if(section==='timetable'){
+    const index=await loadTimetableIndexData(schoolId)
+    setClasses(index.classes as Row[]);setYears(index.years as Row[])
+    setTerms([]);setStreams([]);setStaff([]);setSubjects([]);setAssignments([])
+    setLessons([]);setTimetableYear('');setTimetableTerm('');setTimetableClass('');setTimetableStream('')
+    return
+   }
+   const data=await loadAcademicWorkflowData(schoolId)
    const configuredAcademic=operationalConfig.academics||{}
    const savedCandidatePolicy=configuredAcademic.candidate_assessment_policy||{}
    setCandidateAssessmentPolicy({p7:savedCandidatePolicy.p7==='mock_only'?'mock_only':'normal',s4:savedCandidatePolicy.s4==='mock_only'?'mock_only':'normal',s6:savedCandidatePolicy.s6==='mock_only'?'mock_only':'normal'})
@@ -143,10 +155,41 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    if(data.school)setSchoolInfo({name:data.school.name||'School',contact_phone:data.school.contact_phone||'',contact_email:data.school.contact_email||'',address:data.school.address||'',district:data.school.district||'',logo_url:data.branding?.logo_url||'/assets/grobaltech-logo.svg'})
   }catch(e){setError(e instanceof Error?e.message:'Unable to load academic records.')}
   finally{setLoading(false)}
- },[schoolId])
+ },[schoolId,section])
  useEffect(()=>{void load()},[load])
 
- const selectedReportTerm=terms.find(term=>term.id===reportTerm)
+   useEffect(()=>{
+   if(section!=='timetable'||!schoolId||!timetableYear)return
+   let live=true
+   setTimetableYearLoading(true);setTimetableTerm('');setTimetableClass('');setTimetableStream('')
+   setTimetableTermLoading(false);setLessons([]);setAssignments([]);setStreams([]);setStaff([]);setSubjects([])
+   void loadTimetableYearData(schoolId,timetableYear).then(data=>{
+    if(!live)return
+    setStreams(data.streams as typeof streams);setTerms(data.terms as Term[])
+    setStaff((data.staff as Staff[]).filter(x=>x.active&&['teacher','subject_teacher','class_teacher','general_teacher','director_of_studies','assistant_director_of_studies'].includes(x.role)))
+    setSubjects(data.subjects as Subject[]);setAssignments(data.assignments as Assignment[])
+    setTimetableClass('')
+    setTimetableTerm('')
+   }).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load the selected academic year.')})
+    .finally(()=>{if(live)setTimetableYearLoading(false)})
+   return()=>{live=false}
+  },[section,schoolId,timetableYear,classes])
+
+  useEffect(()=>{
+   if(section!=='timetable'||!schoolId||!timetableYear||!timetableTerm){
+    if(section==='timetable')setLessons([])
+    return
+   }
+   let live=true
+   setTimetableTermLoading(true);setLessons([])
+   void loadTimetableTermLessons(schoolId,timetableYear,timetableTerm).then(rows=>{
+    if(live)setLessons(rows as Lesson[])
+   }).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load the selected term timetable.')})
+    .finally(()=>{if(live)setTimetableTermLoading(false)})
+   return()=>{live=false}
+  },[section,schoolId,timetableYear,timetableTerm])
+
+  const selectedReportTerm=terms.find(term=>term.id===reportTerm)
  useEffect(()=>{
   if(!schoolId||!reportYear||!reportTerm||!selectedReportTerm||selectedReportTerm.academic_year_id!==reportYear)return
   let live=true
@@ -183,7 +226,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const className=(id:string)=>classes.find(x=>x.id===id)?.name||'Class'
  const subjectsForClass=(id:string)=>{const level=classes.find(x=>x.id===id)?.level_code||'';const codes=level==='P1'||level==='P2'||level==='P3'?primarySubjectPolicy.p1_p3:level==='P4'||level==='P5'||level==='P6'||level==='P7'?primarySubjectPolicy.p4_p7:null;return codes?subjects.filter(x=>codes.includes(x.code)).sort((a,b)=>codes.indexOf(a.code)-codes.indexOf(b.code)):subjects}
  const subjectName=(id:string)=>subjects.find(x=>x.id===id)?.name||'Subject'
- const staffName=(id:string)=>{const x=staff.find(y=>y.user_id===id);return x?.full_name||x?.email||'Teacher'}
+ const staffName=(id:string|null)=>{if(!id)return 'Coverage required';const x=staff.find(y=>y.user_id===id);return x?.full_name||x?.email||'Teacher'}
  const termName=(id:string)=>{const x=terms.find(y=>y.id===id);return x?'Term '+x.number:'Term'}
  const termsFor=(year:string)=>terms.filter(x=>x.academic_year_id===year)
  const schoolWideAcademicEditor=['owner','admin','school_director','headteacher','director_of_studies'].includes(role)
@@ -451,15 +494,17 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  }
  async function addLesson(){
   const a=assignments.find(x=>x.id===lesson.assignment_id)
-  if(!a)throw new Error('Choose a teacher allocation.')
+  if(!timetableYear||!timetableStream)throw new Error('Choose an academic year and stream before adding a lesson.')
+  if(!a||a.academic_year_id!==timetableYear)throw new Error('Choose a teacher allocation from the selected academic year.')
+  if(streams.find(x=>x.id===timetableStream)?.class_id!==a.class_id)throw new Error('The selected stream must belong to the allocated class.')
   const startMinutes=Number(lesson.starts_at.slice(0,2))*60+Number(lesson.starts_at.slice(3,5))
   const endMinutes=Number(lesson.ends_at.slice(0,2))*60+Number(lesson.ends_at.slice(3,5))
   const duration=endMinutes-startMinutes
   if(duration!==timetablePolicy.periodMinutes&&duration!==timetablePolicy.periodMinutes*2)throw new Error('A lesson must be '+timetablePolicy.periodMinutes+' minutes or a double lesson of '+(timetablePolicy.periodMinutes*2)+' minutes, according to this school timetable.')
   const [startHour,startMinute]=timetablePolicy.schoolStart.split(':').map(Number);if(startMinutes<startHour*60+startMinute)throw new Error('Lessons cannot start before '+timetablePolicy.schoolStart+'.')
   if(timetablePolicy.breaks.some(period=>startMinutes<Number(period.end.slice(0,2))*60+Number(period.end.slice(3,5))&&endMinutes>Number(period.start.slice(0,2))*60+Number(period.start.slice(3,5))))throw new Error('This lesson overlaps a configured school break.')
-  await insertAcademicTimetableLesson({schoolId,classId:a.class_id,subjectId:a.subject_id,teacherUserId:a.teacher_user_id,academicYearId:a.academic_year_id,termId:lesson.term_id,dayOfWeek:Number(lesson.day_of_week),startsAt:lesson.starts_at,endsAt:lesson.ends_at,room:lesson.room})
-  setNotice('Lesson added to the timetable.');await load()
+  await insertAcademicTimetableLesson({schoolId,classId:a.class_id,streamId:timetableStream,subjectId:a.subject_id,teacherUserId:a.teacher_user_id,academicYearId:a.academic_year_id,termId:lesson.term_id,dayOfWeek:Number(lesson.day_of_week),startsAt:lesson.starts_at,endsAt:lesson.ends_at,room:lesson.room})
+  setNotice('Lesson added to the selected academic year and term.');setLessons(await loadTimetableTermLessons(schoolId,timetableYear,lesson.term_id))
  }
  async function createAssessment(){
   if(!schoolWideAcademicEditor)throw new Error('Only the Director of Studies, Headteacher or school leadership can create examinations.')
@@ -501,38 +546,43 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
     <button disabled={saving||!staff.length||!subjects.length} className={btn}><GraduationCap size={15}/> Save allocation</button></form></Panel>
     <Panel title="Teacher workload" detail="Current active teacher-to-class assignments.">{assignments.length?assignments.map(x=><div key={x.id} className="mb-2 rounded-xl bg-slate-50 p-3"><b className="text-sm">{staffName(x.teacher_user_id)}</b><p className="mt-1 text-xs text-slate-500">{className(x.class_id)} · {subjectName(x.subject_id)}{x.is_class_teacher?' · Class teacher':''}</p></div>):<p className="py-8 text-center text-sm text-slate-400">No teacher allocations yet.</p>}</Panel></div>}
    {tab==='timetable'&&<div className="space-y-5">
+    <Panel title="Academic year" detail="Choose a school year first. Only that year's timetable setup is loaded. Choose a term to fetch that term's lesson records.">
+     <Field label="Select academic year"><select className={input} value={timetableYear} onChange={e=>{const value=e.target.value;setTimetableYear(value);setTerms([]);setStreams([]);setAssignments([]);setStaff([]);setSubjects([]);setLessons([]);setTimetableTerm('');setTimetableClass('');setTimetableStream('');setTimetableYearLoading(false);setTimetableTermLoading(false);setError('');setLesson(x=>({...x,assignment_id:'',term_id:''}))}}><option value="">Choose academic year</option>{years.map(year=><option key={year.id} value={year.id}>{year.name}</option>)}</select></Field>
+     {timetableYearLoading&&<p className="mt-3 text-xs text-slate-500">Loading {yearName(timetableYear)}…</p>}
+    </Panel>
     <Panel title="Add timetable lesson" detail="Lessons inherit class, subject and teacher from an approved teacher allocation.">
      <form onSubmit={e=>void perform(e,addLesson)} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
-      <Field label="Teacher allocation"><select required className={input} value={lesson.assignment_id} onChange={e=>setLesson(x=>({...x,assignment_id:e.target.value,term_id:''}))}><option value="">Choose allocation</option>{assignments.map(x=><option key={x.id} value={x.id}>{staffName(x.teacher_user_id)} · {className(x.class_id)} · {subjectName(x.subject_id)}{x.is_demo_data?' · DEMO':''}</option>)}</select></Field>
-      <Field label="Term"><select required className={input} value={lesson.term_id} onChange={e=>setLesson(x=>({...x,term_id:e.target.value}))}><option value="">Choose term</option>{termsFor(assignments.find(x=>x.id===lesson.assignment_id)?.academic_year_id||'').map(x=><option key={x.id} value={x.id}>{termName(x.id)}</option>)}</select></Field>
+      <Field label="Teacher allocation"><select required disabled={!timetableYear||timetableYearLoading} className={input} value={lesson.assignment_id} onChange={e=>setLesson(x=>({...x,assignment_id:e.target.value,term_id:''}))}><option value="">Choose allocation</option>{assignments.filter(x=>x.academic_year_id===timetableYear).map(x=><option key={x.id} value={x.id}>{staffName(x.teacher_user_id)} · {className(x.class_id)} · {subjectName(x.subject_id)}{x.is_demo_data?' · DEMO':''}</option>)}</select></Field>
+      <Field label="Term"><select required disabled={!timetableYear} className={input} value={lesson.term_id} onChange={e=>setLesson(x=>({...x,term_id:e.target.value}))}><option value="">Choose term</option>{termsFor(timetableYear).map(x=><option key={x.id} value={x.id}>{termName(x.id)}</option>)}</select></Field>
       <Field label="Day"><select className={input} value={lesson.day_of_week} onChange={e=>setLesson(x=>({...x,day_of_week:e.target.value}))}>{days.slice(0,5).map((d,i)=><option key={d} value={i+1}>{d}</option>)}</select></Field>
       <Field label="Starts"><input required type="time" className={input} value={lesson.starts_at} onChange={e=>setLesson(x=>({...x,starts_at:e.target.value}))}/></Field>
       <Field label="Ends"><input required type="time" className={input} value={lesson.ends_at} onChange={e=>setLesson(x=>({...x,ends_at:e.target.value}))}/></Field>
       <Field label="Room / venue"><input className={input} value={lesson.room} onChange={e=>setLesson(x=>({...x,room:e.target.value}))} placeholder="Room 4 / Science Lab"/></Field>
-      <div className="sm:col-span-2 xl:col-span-6"><button disabled={saving||!assignments.length} className={btn}><CalendarDays size={15}/> Add lesson</button></div>
+      <div className="sm:col-span-2 xl:col-span-6"><button disabled={saving||!timetableYear||!timetableStream||!assignments.length} className={btn}><CalendarDays size={15}/> Add lesson</button></div>
      </form>
     </Panel>
-    <Panel title="Weekly timetable" detail="A class-by-class Monday to Friday timetable. Each lesson displays the subject and the assigned teacher’s initials.">
-     <div className="mb-4 grid gap-3 sm:grid-cols-2">
-      <Field label="Class"><select className={input} value={timetableClass} onChange={e=>setTimetableClass(e.target.value)}><option value="">Choose class</option>{classes.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
-      <Field label="Academic term"><select className={input} value={timetableTerm} onChange={e=>setTimetableTerm(e.target.value)}><option value="">All terms</option>{terms.map(term=><option key={term.id} value={term.id}>{years.find(year=>year.id===term.academic_year_id)?.name||'Academic year'} · Term {term.number}</option>)}</select></Field>
+    <Panel title="Weekly timetable" detail="An individual stream timetable for the selected academic year and term. Each lesson displays the subject and assigned teacher’s initials.">
+     <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <Field label="Academic term"><select className={input} disabled={!timetableYear||timetableYearLoading} value={timetableTerm} onChange={e=>{setTimetableTerm(e.target.value);setTimetableTermLoading(false);setLessons([]);setLesson(x=>({...x,term_id:e.target.value}))}}><option value="">Choose term</option>{termsFor(timetableYear).map(term=><option key={term.id} value={term.id}>Term {term.number}</option>)}</select></Field>
+      <Field label="Class"><select className={input} disabled={!timetableYear||timetableYearLoading} value={timetableClass} onChange={e=>{setTimetableClass(e.target.value);setTimetableStream('')}}><option value="">Choose class</option>{classes.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+      <Field label="Stream"><select className={input} disabled={!timetableClass||timetableYearLoading} value={timetableStream} onChange={e=>setTimetableStream(e.target.value)}><option value="">Choose stream</option>{streamsForClassYear(timetableClass,timetableYear).map(stream=><option key={stream.id} value={stream.id}>{stream.name}</option>)}</select></Field>
      </div>
-     {timetableClass ? <div className="overflow-x-auto rounded-2xl border border-slate-200">
+     {!timetableYear?<p className="rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-500">Choose an academic year to load its timetable records. No school-wide historical timetable data is loaded on opening.</p>:timetableYearLoading?<p className="p-8 text-center text-sm text-slate-500">Loading {yearName(timetableYear)} timetable setup…</p>:timetableTermLoading?<p className="p-8 text-center text-sm text-slate-500">Loading selected term timetable…</p>:timetableClass&&timetableStream&&timetableTerm ? <div className="overflow-x-auto rounded-2xl border border-slate-200">
       <div className="min-w-[760px]">
        <div className="grid grid-cols-[76px_repeat(5,minmax(0,1fr))] gap-1 bg-slate-50 p-2 text-center text-xs font-extrabold text-slate-500">
         <div></div>{['Monday','Tuesday','Wednesday','Thursday','Friday'].map(d=><div key={d} className="py-2">{d}</div>)}
        </div>
-       {(()=>{const rows=lessons.filter(x=>x.class_id===timetableClass&&(!timetableTerm||x.term_id===timetableTerm)&&x.day_of_week>=1&&x.day_of_week<=5).sort((a,b)=>a.starts_at.localeCompare(b.starts_at));const times=[...new Set([...rows.map(x=>x.starts_at.slice(0,5)),'10:30','13:00'])].sort();const initials=(id:string)=>staffName(id).split(/\s+/).filter(Boolean).slice(0,2).map(v=>v[0]?.toUpperCase()||'').join('');return times.length?<div className="space-y-1 p-2">
+       {(()=>{const rows=lessons.filter(x=>x.class_id===timetableClass&&x.stream_id===timetableStream&&x.term_id===timetableTerm&&x.day_of_week>=1&&x.day_of_week<=5).sort((a,b)=>a.starts_at.localeCompare(b.starts_at));const times=[...new Set([...rows.map(x=>x.starts_at.slice(0,5)),'10:30','13:00'])].sort();const initials=(id:string)=>staffName(id).split(/\s+/).filter(Boolean).slice(0,2).map(v=>v[0]?.toUpperCase()||'').join('');return times.length?<div className="space-y-1 p-2">
         {times.map(time=>{return time==='10:30'||time==='13:00'?<div key={time} className="grid grid-cols-[76px_repeat(5,minmax(0,1fr))] gap-1"><div className="flex items-center justify-center text-xs font-bold tabular-nums text-slate-500">{time}</div><div className={`col-span-5 flex min-h-[54px] items-center justify-center rounded-xl text-xs font-extrabold tracking-wide ${time==='10:30'?'bg-amber-50 text-amber-800':'bg-sky-50 text-sky-800'}`}>{time==='10:30'?'MORNING BREAK · 10:30–11:00':'LUNCH BREAK · 1:00–2:00'}</div></div>:<div key={time} className="grid grid-cols-[76px_repeat(5,minmax(0,1fr))] gap-1">
          <div className="flex items-center justify-center text-xs font-bold tabular-nums text-slate-500">{time}</div>
          {[1,2,3,4,5].map(day=>{const entry=rows.find(x=>x.day_of_week===day&&x.starts_at.slice(0,5)===time);const palette=['bg-blue-50 text-blue-800 border-blue-100','bg-emerald-50 text-emerald-800 border-emerald-100','bg-orange-50 text-orange-800 border-orange-100','bg-violet-50 text-violet-800 border-violet-100'];const color=palette[Math.max(0,subjects.findIndex(x=>x.id===entry?.subject_id))%palette.length];return <div key={day} className={`flex min-h-[76px] flex-col items-center justify-center rounded-xl border p-2 text-center ${entry?color:'border-dashed border-slate-200 bg-slate-50/60'}`}>
-          {entry?<><span className="text-sm font-extrabold">{subjectName(entry.subject_id)}</span><span className="mt-1 text-[11px] font-bold opacity-75">{initials(entry.teacher_user_id)}{entry.room?' · '+entry.room:''}</span>{entry.is_demo_data&&<span className="mt-1 text-[9px] font-black uppercase tracking-wide opacity-60">Demo</span>}</>:<span className="text-xs text-slate-300">—</span>}
+          {entry?<><span className="text-sm font-extrabold">{subjectName(entry.subject_id)}</span><span className="mt-1 text-[11px] font-bold opacity-75">{entry.teacher_user_id?initials(entry.teacher_user_id):'COVERAGE REQUIRED'}{entry.room?' · '+entry.room:''}</span>{entry.is_demo_data&&<span className="mt-1 text-[9px] font-black uppercase tracking-wide opacity-60">Demo</span>}</>:<span className="text-xs text-slate-300">—</span>}
          </div>})}
         </div>})}
        </div>:<p className="p-8 text-center text-sm text-slate-500">No lessons are scheduled for this class and term.</p>})()}
       </div>
-     </div>:<p className="rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-500">Choose a class to view its weekly timetable.</p>}
-     <p className="mt-3 text-[11px] text-slate-500">School starts at 8:30 AM. Lessons are 40 minutes or 80-minute doubles, with morning break from 10:30 to 11:00 AM and lunch from 1:00 to 2:00 PM. Teacher initials appear beneath each subject. DEMO marks identify sample lessons, not approved teaching schedules.</p>
+     </div>:<p className="rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-500">Choose an academic year, term, class and stream to view its individual timetable.</p>}
+     <p className="mt-3 text-[11px] text-slate-500">Only the selected academic year and term are retrieved. School starts at 8:30 AM. Lessons are 40 minutes or 80-minute doubles, with morning break from 10:30 to 11:00 AM and lunch from 1:00 to 2:00 PM. Teacher initials appear beneath each subject. DEMO marks identify sample lessons, not approved teaching schedules.</p>
     </Panel>
    </div>}
    {tab==='assessments'&&<div className="grid gap-5 xl:grid-cols-2"><Panel title="Create examination / assessment" detail="Tests, coursework, practicals, mocks and end-of-term examinations."><form onSubmit={e=>void perform(e,createAssessment)} className="grid gap-3 sm:grid-cols-2">

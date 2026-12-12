@@ -107,9 +107,6 @@ as $$
         or coalesce(guardian.guardian_name, '') ilike q.q || '%'
         or coalesce(guardian.guardian_phone, '') ilike q.q || '%'
         or coalesce(guardian.guardian_email, '') ilike q.q || '%'
-        or coalesce(guardian.guardian_name, '') ilike q.q || '%'
-        or coalesce(guardian.guardian_phone, '') ilike q.q || '%'
-        or coalesce(guardian.guardian_email, '') ilike q.q || '%'
       )
   )
   select

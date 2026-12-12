@@ -326,7 +326,8 @@ Deno.serve(async (req: Request) => {
         model,
         messages: [{ role: "system", content: systemPrompt }, ...safeHistory, { role: "user", content: message }],
         temperature: 0.35,
-        max_tokens: isPublic ? 700 : 1200,
+        max_tokens: isPublic ? 700 : capability === "a-level-combination-assistant" ? 2600 : 1200,
+        ...(capability === "a-level-combination-assistant" ? { response_format: { type: "json_object" } } : {}),
       }),
     });
     if (!response.ok) {

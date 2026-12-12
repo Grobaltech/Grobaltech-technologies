@@ -123,7 +123,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
     supabase.from('school_subject_offerings').select('subject_id,cycle_code,enabled').eq('school_id',activeSchoolId).eq('enabled',true).eq('cycle_code','a_level'),
     supabase.from('curriculum_level_items').select('subject_id,is_compulsory,subject:curriculum_subjects(id,code,name,category)').eq('level_code','S5').eq('item_type','subject').eq('is_compulsory',true)
    ])
-   const failure=[school,appRows,classRows,yearRows,termRows,streamRows].find(x=>x.error)?.error
+   const failure=[school,appRows,classRows,yearRows,termRows,streamRows,schoolCompulsoryRows].find(x=>x.error)?.error
    if(failure)throw failure
    setSchoolName(school.data?.name||'School')
    setApplications((appRows.data||[]) as Application[])

@@ -155,3 +155,43 @@ export async function createLearnerPhotoSignedUrl(path:string){
 }
 
 export { saveAcademicTermReport, publishSchoolAssessment } from '../../examinations/services/examinations.service'
+
+
+/** Small timetable landing query: do not fetch student histories or all-year assignments. */
+export async function loadTimetableIndexData(schoolId:string){
+ const [classes,years]=await Promise.all([
+  supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('name'),
+  supabase.from('academic_years').select('id,name,starts_on,ends_on').eq('school_id',schoolId).order('starts_on',{ascending:false})
+ ])
+ if(classes.error)throw classes.error
+ if(years.error)throw years.error
+ return {classes:classes.data||[],years:years.data||[]}
+}
+
+/** Load only the selected academic year's timetable setup and teacher coverage. */
+export async function loadTimetableYearData(schoolId:string,yearId:string){
+ const [streams,terms,staff,offerings,assignments]=await Promise.all([
+  supabase.from('streams').select('id,class_id,name,academic_year_id,active,sort_order').eq('school_id',schoolId).order('sort_order').order('name'),
+  supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on').eq('school_id',schoolId).eq('academic_year_id',yearId).order('number'),
+  supabase.rpc('platform_list_school_members',{p_school_id:schoolId}),
+  supabase.from('school_subject_offerings').select('subject_id,cycle_code').eq('school_id',schoolId).eq('enabled',true),
+  supabase.from('school_teacher_assignments').select('id,teacher_user_id,class_id,subject_id,academic_year_id,is_class_teacher,active,is_demo_data').eq('school_id',schoolId).eq('academic_year_id',yearId).eq('active',true)
+ ])
+ for(const result of [streams,terms,staff,offerings,assignments])if(result.error)throw result.error
+ const subjectIds=[...new Set((offerings.data||[]).map((row:any)=>row.subject_id).filter(Boolean))]
+ const subjectsResult=subjectIds.length
+  ? await supabase.from('curriculum_subjects').select('id,name,code').in('id',subjectIds).order('name')
+  : {data:[],error:null}
+ if(subjectsResult.error)throw subjectsResult.error
+ return {streams:streams.data||[],terms:terms.data||[],staff:staff.data||[],subjects:subjectsResult.data||[],assignments:assignments.data||[]}
+}
+
+/** Retrieve timetable lessons for one selected term only. */
+export async function loadTimetableTermLessons(schoolId:string,yearId:string,termId:string){
+ const {data,error}=await supabase.from('school_timetable_entries')
+  .select('id,class_id,stream_id,subject_id,teacher_user_id,term_id,day_of_week,starts_at,ends_at,room,is_demo_data')
+  .eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId)
+  .order('day_of_week').order('starts_at')
+ if(error)throw error
+ return data||[]
+}

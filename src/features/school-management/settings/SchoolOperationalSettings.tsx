@@ -15,7 +15,7 @@ const sectionLabels: Record<SectionKey, string> = {
 const defaults: Record<string, any> = {
   schema_version: 1, locale: { country_code: 'UG', timezone: 'Africa/Kampala', currency: 'UGX', language: 'en' },
   school_profile: { school_type: '', ownership_type: '', curriculum_profiles: [], levels: [], streams: [], address: '', district: '', phone: '', email: '' },
-  academics: { academic_years: [], terms: [], subjects: [], subject_selection: {}, grading: {}, promotion: {} },
+  academics: { academic_years: [], terms: [], subjects: [], subject_selection: {}, grading: {}, promotion: {}, candidate_assessment_policy: { p7: 'normal', s4: 'normal', s6: 'normal' } },
   finance: { fee_categories: [], fee_structures: [], payment_policies: { currency: 'UGX', payment_frequency: 'per_term' } },
   attendance: { policies: { attendance_unit: 'daily', late_after_minutes: 0, minimum_attendance_percent: 75 }, registers: {} },
   timetable: { periods: [], breaks: [], schedules: [], settings: { school_start: '08:00', school_end: '16:00', period_minutes: 40 } },
@@ -45,6 +45,9 @@ const fields: Partial<Record<SectionKey, FieldDef[]>> = {
     { path: 'subject_selection.elective_subject_count', label: 'Electives per learner', type: 'number' },
     { path: 'subject_selection', label: 'Additional subject advisory rules', type: 'textarea', hint: 'Optional JSON object for voting windows, eligibility and advisory workflow. The fields above control the subject counts and starting level.' },
     { path: 'grading', label: 'Grading rules', type: 'textarea' }, { path: 'promotion', label: 'Promotion rules', type: 'textarea' },
+    { path: 'candidate_assessment_policy.p7', label: 'P7 · Term Three assessment', type: 'select', options: ['normal', 'mock_only'], hint: 'Choose whether P7 completes normal end-of-term examinations or ends at mocks in Term Three.' },
+    { path: 'candidate_assessment_policy.s4', label: 'S4 · Term Three assessment', type: 'select', options: ['normal', 'mock_only'], hint: 'Choose whether S4 completes normal end-of-term examinations or ends at mocks in Term Three.' },
+    { path: 'candidate_assessment_policy.s6', label: 'S6 · Term Three assessment', type: 'select', options: ['normal', 'mock_only'], hint: 'Choose whether S6 completes normal end-of-term examinations or ends at mocks in Term Three.' },
   ],
   finance: [
     { path: 'fee_categories', label: 'Fee categories', type: 'list', hint: 'One fee category per line.' },

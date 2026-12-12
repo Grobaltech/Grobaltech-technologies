@@ -38,6 +38,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
  const [applications,setApplications]=useState<Application[]>([])
  const [classes,setClasses]=useState<Option[]>([])
  const [uceSubjectOptions,setUceSubjectOptions]=useState<UceSubjectOption[]>([])
+ const [seniorFiveSubjectOptions,setSeniorFiveSubjectOptions]=useState<UceSubjectOption[]>([])
  const [years,setYears]=useState<AcademicYearOption[]>([])
  const [currentAcademicYearId,setCurrentAcademicYearId]=useState('')
  const [examYear,setExamYear]=useState(String(new Date().getFullYear()-1))
@@ -99,7 +100,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
     setApplications((data||[]) as Application[]);return
    }
    if(!activeSchoolId){setApplications([]);return}
-   const [school,appRows,classRows,yearRows,termRows,streamRows,subjectRows,offeringRows,compulsoryRows]=await Promise.all([
+   const [school,appRows,classRows,yearRows,termRows,streamRows,subjectRows,offeringRows,compulsoryRows,aLevelOfferingRows,aLevelCompulsoryRows]=await Promise.all([
     supabase.from('schools').select('name').eq('id',activeSchoolId).maybeSingle(),
     supabase.from('school_admission_applications').select('*').eq('school_id',activeSchoolId).order('submitted_at',{ascending:false}),
     supabase.from('classes').select('id,name').eq('school_id',activeSchoolId).order('name'),
@@ -108,7 +109,9 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
     supabase.from('streams').select('id,name,class_id').eq('school_id',activeSchoolId).order('name'),
     supabase.from('curriculum_subjects').select('id,code,name,category').eq('is_active',true).order('name'),
     supabase.from('school_subject_offerings').select('subject_id,cycle_code,enabled').eq('school_id',activeSchoolId).eq('enabled',true).eq('cycle_code','o_level'),
-    supabase.from('curriculum_level_items').select('subject_id,is_compulsory,subject:curriculum_subjects(id,code,name,category)').eq('level_code','S4').eq('item_type','subject').eq('is_compulsory',true)
+    supabase.from('curriculum_level_items').select('subject_id,is_compulsory,subject:curriculum_subjects(id,code,name,category)').eq('level_code','S4').eq('item_type','subject').eq('is_compulsory',true),
+    supabase.from('school_subject_offerings').select('subject_id,cycle_code,enabled').eq('school_id',activeSchoolId).eq('enabled',true).eq('cycle_code','a_level'),
+    supabase.from('curriculum_level_items').select('subject_id,is_compulsory,subject:curriculum_subjects(id,code,name,category)').eq('level_code','S5').eq('item_type','subject').eq('is_compulsory',true)
    ])
    const failure=[school,appRows,classRows,yearRows,termRows,streamRows].find(x=>x.error)?.error
    if(failure)throw failure
@@ -121,6 +124,11 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
    const offeredSubjects=catalogue.filter(subject=>offeredIds.has(subject.id)).map(subject=>({...subject,isCompulsory:false}))
    const mergedSubjects=[...mandatorySubjects,...offeredSubjects.filter(subject=>!mandatorySubjects.some(required=>required.id===subject.id))]
    setUceSubjectOptions(mergedSubjects.length?mergedSubjects:catalogue.filter(subject=>['core','elective','language','religious_education'].includes(subject.category)).map(subject=>({...subject,isCompulsory:subject.category==='core'})))
+   const aLevelIds=new Set((aLevelOfferingRows.data||[]).map((row:any)=>row.subject_id))
+   const aLevelMandatory=(aLevelCompulsoryRows.data||[]).map((row:any)=>row.subject).filter(Boolean).map((subject:any)=>({...subject,isCompulsory:true})) as UceSubjectOption[]
+   const aLevelOffered=catalogue.filter(subject=>aLevelIds.has(subject.id)).map(subject=>({...subject,isCompulsory:false}))
+   const aLevelMerged=[...aLevelMandatory,...aLevelOffered.filter(subject=>!aLevelMandatory.some(required=>required.id===subject.id))]
+   setSeniorFiveSubjectOptions(aLevelMerged.length?aLevelMerged:catalogue.filter(subject=>['core','elective','language','religious_education','a_level','subsidiary'].includes(subject.category)).map(subject=>({...subject,isCompulsory:subject.category==='subsidiary'})))
    const academicYearRows=(yearRows.data||[]) as AcademicYearOption[]
    setYears(academicYearRows)
    const today=new Date().toISOString().slice(0,10)
@@ -199,7 +207,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
    <label className="block text-xs font-bold text-slate-500">Admission academic year<input className={field+' mt-1 bg-slate-100'} value={years.find(y=>y.id===currentAcademicYearId)?.name||'No current academic year configured'} readOnly aria-readonly="true"/></label><PlacementFields classes={admissionClasses} classId={classId} setClassId={setClassId} boarding={boarding} setBoarding={setBoarding} secondarySchool={isSecondarySchool} admissionLevel={admissionLevel} beforeClass={isSecondarySchool&&admissionLevel?(isPLEApplication||isALevelApplication?<ExaminationYearField label={isPLEApplication?'PLE examination year':'UCE examination year'} value={examYear} onChange={setExamYear} manual={manualExamYear} setManual={setManualExamYear} latestYear={latestExamYear}/>:isS6Entry?<label className="block text-xs font-bold text-slate-500">Senior Five academic results year<input className={field+' mt-1'} type="number" min="1960" max={new Date().getFullYear()} value={examYear} onChange={e=>setExamYear(e.target.value)}/></label>:null):null} setAdmissionLevel={(level:SecondaryAdmissionLevel|null)=>{setAdmissionLevel(level);setClassId('');setAiGuidance(null);setAiRaw('')}}/>
    
    {isPLEApplication&&<PLEApplicationFields results={pleResults} setResults={setPleResults} aggregate={pleAggregate} setAggregate={setPleAggregate} division={pleDivision} setDivision={setPleDivision}/>}
-   {(isALevelApplication||isS6Entry)&&<ALevelApplicationFields uceResults={uceResults} setUceResults={setUceResults} subjectOptions={uceSubjectOptions} aggregate={uceAggregate} setAggregate={setUceAggregate} total={uceTotal} setTotal={setUceTotal} division={uceDivision} setDivision={setUceDivision} showSummary={!isS6Entry} title={isS6Entry?'Senior Five academic performance':'Senior Four UCE performance'} description={isS6Entry?'Enter Senior Five end-of-year subjects and results. UCE results alone cannot be used for direct S6 entry.':'Select each subject from the school’s available subject list and enter the grade exactly as shown on the learner’s UCE results slip.'}/>}
+   {(isALevelApplication||isS6Entry)&&<ALevelApplicationFields uceResults={uceResults} setUceResults={setUceResults} subjectOptions={isS6Entry?seniorFiveSubjectOptions:uceSubjectOptions} aggregate={uceAggregate} setAggregate={setUceAggregate} total={uceTotal} setTotal={setUceTotal} division={uceDivision} setDivision={setUceDivision} showSummary={!isS6Entry} title={isS6Entry?'Senior Five academic performance':'Senior Four UCE performance'} description={isS6Entry?'Enter Senior Five end-of-year subjects and results. UCE results alone cannot be used for direct S6 entry.':'Select each subject from the school’s available subject list and enter the grade exactly as shown on the learner’s UCE results slip.'}/>}
    
    <label className="block text-xs font-bold text-slate-500">I am applying as<select className={field+' mt-1'} value={applicantType} onChange={e=>setApplicantType(e.target.value as any)}><option value="parent">Parent</option><option value="guardian">Guardian</option><option value="student">Student</option></select></label>
    <LearnerFields learner={learner} setLearner={setLearner}/>
@@ -220,7 +228,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
    <label className="block text-xs font-bold text-slate-500">Admission academic year<input className={field+' mt-1 bg-slate-100'} value={years.find(y=>y.id===currentAcademicYearId)?.name||'No current academic year configured'} readOnly aria-readonly="true"/></label><PlacementFields classes={admissionClasses} classId={classId} setClassId={setClassId} boarding={boarding} setBoarding={setBoarding} secondarySchool={isSecondarySchool} admissionLevel={admissionLevel} beforeClass={isSecondarySchool&&admissionLevel?(isPLEApplication||isALevelApplication?<ExaminationYearField label={isPLEApplication?'PLE examination year':'UCE examination year'} value={examYear} onChange={setExamYear} manual={manualExamYear} setManual={setManualExamYear} latestYear={latestExamYear}/>:isS6Entry?<label className="block text-xs font-bold text-slate-500">Senior Five academic results year<input className={field+' mt-1'} type="number" min="1960" max={new Date().getFullYear()} value={examYear} onChange={e=>setExamYear(e.target.value)}/></label>:null):null} setAdmissionLevel={(level:SecondaryAdmissionLevel|null)=>{setAdmissionLevel(level);setClassId('');setAiGuidance(null);setAiRaw('')}}/>
    
    {isPLEApplication&&<PLEApplicationFields results={pleResults} setResults={setPleResults} aggregate={pleAggregate} setAggregate={setPleAggregate} division={pleDivision} setDivision={setPleDivision}/>}
-   {(isALevelApplication||isS6Entry)&&<ALevelApplicationFields uceResults={uceResults} setUceResults={setUceResults} subjectOptions={uceSubjectOptions} aggregate={uceAggregate} setAggregate={setUceAggregate} total={uceTotal} setTotal={setUceTotal} division={uceDivision} setDivision={setUceDivision} showSummary={!isS6Entry} title={isS6Entry?'Senior Five academic performance':'Senior Four UCE performance'} description={isS6Entry?'Enter Senior Five end-of-year subjects and results. UCE results alone cannot be used for direct S6 entry.':'Select each subject from the school’s available subject list and enter the grade exactly as shown on the learner’s UCE results slip.'}/>}
+   {(isALevelApplication||isS6Entry)&&<ALevelApplicationFields uceResults={uceResults} setUceResults={setUceResults} subjectOptions={isS6Entry?seniorFiveSubjectOptions:uceSubjectOptions} aggregate={uceAggregate} setAggregate={setUceAggregate} total={uceTotal} setTotal={setUceTotal} division={uceDivision} setDivision={setUceDivision} showSummary={!isS6Entry} title={isS6Entry?'Senior Five academic performance':'Senior Four UCE performance'} description={isS6Entry?'Enter Senior Five end-of-year subjects and results. UCE results alone cannot be used for direct S6 entry.':'Select each subject from the school’s available subject list and enter the grade exactly as shown on the learner’s UCE results slip.'}/>}
    
    <label className="block text-xs font-bold text-slate-500">Notes<textarea className={field+' mt-1'} rows={2} value={note} onChange={e=>setNote(e.target.value)}/></label>
    <button disabled={saving} className={button} style={{background:primaryColor}}>{saving?<Loader2 className="animate-spin" size={16}/>:<FilePlus2 size={16}/>} Preview application</button>

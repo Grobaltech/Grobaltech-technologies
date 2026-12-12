@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "grobaltech-technologies",
+  "compatibility_date": "2026-12-08",
+  "preview_urls": true,
+  "assets": {
+    "not_found_handling": "single-page-application"
+  },
+  "previews": {}
+}

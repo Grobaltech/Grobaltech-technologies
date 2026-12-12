@@ -173,7 +173,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    }).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load the selected academic year.')})
     .finally(()=>{if(live)setTimetableYearLoading(false)})
    return()=>{live=false}
-  },[section,schoolId,timetableYear])
+  },[section,schoolId,timetableYear,classes])
 
   useEffect(()=>{
    if(section!=='timetable'||!schoolId||!timetableYear||!timetableTerm){
@@ -559,9 +559,9 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
       <div className="sm:col-span-2 xl:col-span-6"><button disabled={saving||!timetableYear||!timetableStream||!assignments.length} className={btn}><CalendarDays size={15}/> Add lesson</button></div>
      </form>
     </Panel>
-    <Panel title="Weekly timetable" detail="A class-by-class Monday to Friday timetable. Each lesson displays the subject and the assigned teacher’s initials.">
+    <Panel title="Weekly timetable" detail="An individual stream timetable for the selected academic year and term. Each lesson displays the subject and assigned teacher’s initials.">
      <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      <Field label="Academic term"><select className={input} disabled={!timetableYear||timetableYearLoading} value={timetableTerm} onChange={e=>{setTimetableTerm(e.target.value);setLesson(x=>({...x,term_id:e.target.value}))}}><option value="">Choose term</option>{termsFor(timetableYear).map(term=><option key={term.id} value={term.id}>Term {term.number}</option>)}</select></Field>
+      <Field label="Academic term"><select className={input} disabled={!timetableYear||timetableYearLoading} value={timetableTerm} onChange={e=>{setTimetableTerm(e.target.value);setTimetableTermLoading(false);setLessons([]);setLesson(x=>({...x,term_id:e.target.value}))}}><option value="">Choose term</option>{termsFor(timetableYear).map(term=><option key={term.id} value={term.id}>Term {term.number}</option>)}</select></Field>
       <Field label="Class"><select className={input} disabled={!timetableYear||timetableYearLoading} value={timetableClass} onChange={e=>{setTimetableClass(e.target.value);setTimetableStream('')}}><option value="">Choose class</option>{classes.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
       <Field label="Stream"><select className={input} disabled={!timetableClass||timetableYearLoading} value={timetableStream} onChange={e=>setTimetableStream(e.target.value)}><option value="">Choose stream</option>{streamsForClassYear(timetableClass,timetableYear).map(stream=><option key={stream.id} value={stream.id}>{stream.name}</option>)}</select></Field>
      </div>

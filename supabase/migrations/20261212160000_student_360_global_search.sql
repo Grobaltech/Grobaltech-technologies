@@ -1,6 +1,8 @@
 -- Student 360: tenant-scoped, paginated global learner search.
 -- Search covers current and former learners without loading the whole school register.
-drop function if exists public.student360_search_students(uuid, text, integer, integer);\n\ncreate function public.student360_search_students(
+drop function if exists public.student360_search_students(uuid, text, integer, integer);
+
+create function public.student360_search_students(
   p_school_id uuid,
   p_query text,
   p_limit integer default 25,
@@ -21,6 +23,9 @@ returns table (
   sex text,
   phone text,
   email text,
+  guardian_name text,
+  guardian_phone text,
+  guardian_email text,
   latest_academic_year text,
   latest_class text,
   latest_stream text,
@@ -50,6 +55,9 @@ as $$
       p.sex,
       p.phone,
       p.email,
+      guardian.guardian_name,
+      guardian.guardian_phone,
+      guardian.guardian_email,
       latest.year_name as latest_academic_year,
       latest.class_name as latest_class,
       latest.stream_name as latest_stream
@@ -70,6 +78,20 @@ as $$
       order by ay.starts_on desc, e.enrolled_on desc, e.created_at desc
       limit 1
     ) latest on true
+    left join lateral (
+      select
+        concat_ws(' ', gp.first_name, gp.other_names, gp.last_name) as guardian_name,
+        gp.phone as guardian_phone,
+        gp.email as guardian_email
+      from public.student_guardians sg
+      join public.guardians g
+        on g.id = sg.guardian_id and g.school_id = sg.school_id
+      join public.persons gp
+        on gp.id = g.person_id and gp.school_id = g.school_id
+      where sg.school_id = s.school_id and sg.student_id = s.id
+      order by sg.primary_sms desc, sg.pays_fees desc, gp.last_name, gp.first_name
+      limit 1
+    ) guardian on true
     where s.school_id = p_school_id
       and p.deleted_at is null
       and q.q <> ''
@@ -81,7 +103,13 @@ as $$
         or coalesce(s.admission_no, '') ilike q.q || '%'
         or coalesce(s.learner_id, '') ilike q.q || '%'
         or coalesce(p.phone, '') ilike q.q || '%'
-        or coalesce(p.email, '') ilike q.q || '%'\n        or coalesce(guardian.guardian_name, '') ilike q.q || '%'\n        or coalesce(guardian.guardian_phone, '') ilike q.q || '%'\n        or coalesce(guardian.guardian_email, '') ilike q.q || '%'
+        or coalesce(p.email, '') ilike q.q || '%'
+        or coalesce(guardian.guardian_name, '') ilike q.q || '%'
+        or coalesce(guardian.guardian_phone, '') ilike q.q || '%'
+        or coalesce(guardian.guardian_email, '') ilike q.q || '%'
+        or coalesce(guardian.guardian_name, '') ilike q.q || '%'
+        or coalesce(guardian.guardian_phone, '') ilike q.q || '%'
+        or coalesce(guardian.guardian_email, '') ilike q.q || '%'
       )
   )
   select

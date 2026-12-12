@@ -98,12 +98,12 @@ as $$
       and (
         lower(p.first_name) like lower(q.q) || '%'
         or lower(p.last_name) like lower(q.q) || '%'
-        or lower(coalesce(p.other_names, '')) like lower(q.q) || '%'
+        or (p.other_names is not null and lower(p.other_names) like lower(q.q) || '%')
         or lower(concat_ws(' ', p.first_name, p.other_names, p.last_name)) like lower(q.q) || '%'
-        or lower(coalesce(s.admission_no, '')) like lower(q.q) || '%'
-        or lower(coalesce(s.learner_id, '')) like lower(q.q) || '%'
-        or lower(coalesce(p.phone, '')) like lower(q.q) || '%'
-        or lower(coalesce(p.email, '')) like lower(q.q) || '%'
+        or (s.admission_no is not null and lower(s.admission_no) like lower(q.q) || '%')
+        or (s.learner_id is not null and lower(s.learner_id) like lower(q.q) || '%')
+        or (p.phone is not null and lower(p.phone) like lower(q.q) || '%')
+        or (p.email is not null and lower(p.email) like lower(q.q) || '%')
         or exists (
           select 1
           from public.student_guardians sg_search
@@ -116,8 +116,8 @@ as $$
             and gp_search.deleted_at is null
             and (
               lower(concat_ws(' ', gp_search.first_name, gp_search.other_names, gp_search.last_name)) like lower(q.q) || '%'
-              or lower(coalesce(gp_search.phone, '')) like lower(q.q) || '%'
-              or lower(coalesce(gp_search.email, '')) like lower(q.q) || '%'
+              or (gp_search.phone is not null and lower(gp_search.phone) like lower(q.q) || '%')
+              or (gp_search.email is not null and lower(gp_search.email) like lower(q.q) || '%')
             )
         )
       )

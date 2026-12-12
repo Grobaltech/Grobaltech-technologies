@@ -22,7 +22,7 @@ export default function PassportPhotoCropper({file,onCancel,onCrop}:Props){
  const renderedHeight=natural.height*baseScale*zoom
  const clamp=(x:number,y:number,z=zoom)=>{
   const w=natural.width*baseScale*z,h=natural.height*baseScale*z
-  return {x:Math.min(0,Math.max(VIEW_WIDTH-w,x)),y:Math.min(0,Math.max(VIEW_HEIGHT-h,y))}
+  return {x:Math.min((w-VIEW_WIDTH)/2,Math.max(-(w-VIEW_WIDTH)/2,x)),y:Math.min((h-VIEW_HEIGHT)/2,Math.max(-(h-VIEW_HEIGHT)/2,y))}
  }
  function startDrag(e:PointerEvent<HTMLDivElement>){e.currentTarget.setPointerCapture(e.pointerId);drag.current={x:e.clientX,y:e.clientY,ox:offset.x,oy:offset.y}}
  function moveDrag(e:PointerEvent<HTMLDivElement>){if(!drag.current)return;setOffset(clamp(drag.current.ox+e.clientX-drag.current.x,drag.current.oy+e.clientY-drag.current.y))}
@@ -52,7 +52,7 @@ export default function PassportPhotoCropper({file,onCancel,onCrop}:Props){
  return <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/70 p-3" role="dialog" aria-modal="true" aria-label="Crop learner passport photo">
   <div className="w-full max-w-lg rounded-2xl bg-white p-4 shadow-2xl sm:p-5">
    <div className="mb-3 flex items-center justify-between"><div><h3 className="text-lg font-black text-slate-900">Crop passport photo</h3><p className="text-xs text-slate-500">Drag to position the face; zoom to frame it.</p></div><button type="button" onClick={onCancel} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Close cropper"><X size={20}/></button></div>
-   <div className="mx-auto overflow-hidden rounded-xl bg-slate-100 touch-none" style={{width:'min(100%, 320px)',aspectRatio:'4 / 5'}} onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}>
+   <div className="relative mx-auto overflow-hidden rounded-xl bg-slate-100 touch-none" style={{width:'min(100%, 320px)',aspectRatio:'4 / 5'}} onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}>
     {source&&<img ref={imageRef} src={source} alt="Photo crop preview" draggable={false} onLoad={e=>{const el=e.currentTarget;setNatural({width:el.naturalWidth,height:el.naturalHeight});setZoom(1);setOffset({x:0,y:0})}} className="pointer-events-none absolute max-w-none select-none" style={{width:renderedWidth,height:renderedHeight,left:'50%',top:'50%',transform:`translate(calc(-50% + ${offset.x}px),calc(-50% + ${offset.y}px))`}}/>}
     <div className="pointer-events-none relative h-full w-full border-2 border-white/90"><div className="absolute inset-x-0 top-1/3 border-t border-white/60"/><div className="absolute inset-x-0 top-2/3 border-t border-white/60"/><div className="absolute inset-y-0 left-1/3 border-l border-white/60"/><div className="absolute inset-y-0 left-2/3 border-l border-white/60"/></div>
    </div>

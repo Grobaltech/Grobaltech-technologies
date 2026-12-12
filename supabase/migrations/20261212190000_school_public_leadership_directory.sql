@@ -44,3 +44,71 @@ where a.public_visible is true
   and nullif(trim(p.first_name), '') is not null;
 
 grant select on public.school_public_leadership to anon, authenticated;
+
+
+-- Public class pages expose only approved leadership profiles.
+-- The class and academic-year scope is explicit; no learner register is exposed.
+create or replace view public.school_public_class_pages
+with (security_barrier = true)
+as
+select
+  c.school_id,
+  ay.id as academic_year_id,
+  ay.name as academic_year,
+  c.id as class_id,
+  c.name as class_name,
+  c.level_code,
+  teacher.display_name as teacher_name,
+  teacher.job_title as teacher_title,
+  teacher.avatar_url as teacher_photo,
+  teacher.biography as teacher_biography,
+  monitor.display_name as monitor_name,
+  monitor.title as monitor_title,
+  monitor.avatar_url as monitor_photo
+from public.classes c
+join public.academic_years ay
+  on ay.school_id = c.school_id
+left join lateral (
+  select
+    p.display_name,
+    a.job_title,
+    p.avatar_url,
+    p.biography
+  from public.school_teacher_assignments ta
+  join public.school_staff_appointments a
+    on a.school_id = ta.school_id
+   and a.staff_user_id = ta.teacher_user_id
+   and a.public_visible is true
+  join public.grobaltech_public_profiles p
+    on p.user_id = ta.teacher_user_id
+  where ta.school_id = c.school_id
+    and ta.class_id = c.id
+    and ta.academic_year_id = ay.id
+    and ta.is_class_teacher is true
+    and nullif(trim(p.display_name), '') is not null
+  order by ta.created_at desc
+  limit 1
+) teacher on true
+left join lateral (
+  select
+    concat_ws(' ', p.first_name, p.other_names, p.last_name) as display_name,
+    a.title,
+    case when s.passport_photo_path ~* '^https?://' then s.passport_photo_path else null end as avatar_url
+  from public.school_prefect_appointments a
+  join public.students s
+    on s.id = a.student_id
+   and s.school_id = a.school_id
+  join public.persons p
+    on p.id = s.person_id
+   and p.school_id = s.school_id
+  where a.school_id = c.school_id
+    and a.class_id = c.id
+    and a.academic_year_id = ay.id
+    and a.appointment_type = 'class_monitor'
+    and a.public_visible is true
+    and nullif(trim(p.first_name), '') is not null
+  order by a.appointed_on desc nulls last, a.created_at desc
+  limit 1
+) monitor on true;
+
+grant select on public.school_public_class_pages to anon, authenticated;

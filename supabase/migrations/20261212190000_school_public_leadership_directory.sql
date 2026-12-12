@@ -93,7 +93,10 @@ left join lateral (
   select
     concat_ws(' ', p.first_name, p.other_names, p.last_name) as display_name,
     a.title,
-    case when s.passport_photo_path ~* '^https?://' then s.passport_photo_path else null end as avatar_url
+    coalesce(
+      public_profile.avatar_url,
+      case when s.passport_photo_path ~* '^https?://' then s.passport_photo_path else null end
+    ) as avatar_url
   from public.school_prefect_appointments a
   join public.students s
     on s.id = a.student_id
@@ -101,6 +104,8 @@ left join lateral (
   join public.persons p
     on p.id = s.person_id
    and p.school_id = s.school_id
+  left join public.grobaltech_public_profiles public_profile
+    on public_profile.user_id = s.auth_user_id
   where a.school_id = c.school_id
     and a.class_id = c.id
     and a.academic_year_id = ay.id

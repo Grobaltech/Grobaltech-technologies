@@ -11,11 +11,6 @@ const pageSize=25
 
 export default function StudentProfiles({schoolId,primaryColor,canUpload}:Props){
  const [rows,setRows]=useState<Learner[]>([]),[photos,setPhotos]=useState<Record<string,string>>({})
- const [search,setSearch]=useState(''),[page,setPage]=useState(0),[selected,setSelected]=useState<Learner|null>(null)
- const [loading,setLoading]=useState(true),[uploading,setUploading]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
- const [academicHistory,setAcademicHistory]=useState<HistoryRow[]>([]),[historyLoading,setHistoryLoading]=useState(false),[historyError,setHistoryError]=useState('')
-export default function StudentProfiles({schoolId,primaryColor,canUpload}:Props){
- const [rows,setRows]=useState<Learner[]>([]),[photos,setPhotos]=useState<Record<string,string>>({})
  const [search,setSearch]=useState(''),[page,setPage]=useState(0),[total,setTotal]=useState(0),[selected,setSelected]=useState<Learner|null>(null)
  const [loading,setLoading]=useState(false),[uploading,setUploading]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const [academicHistory,setAcademicHistory]=useState<HistoryRow[]>([]),[historyLoading,setHistoryLoading]=useState(false),[historyError,setHistoryError]=useState('')

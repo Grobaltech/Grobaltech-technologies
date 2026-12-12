@@ -4,6 +4,7 @@ import { BookOpen, CalendarDays, CheckCircle2, CircleDollarSign, GraduationCap, 
 import { supabase } from '../../../lib/supabase'
 import { loadSchoolOperationalConfig } from '../settings/operationalSettings.service'
 import SchoolStaffCompensation from '../finance/payroll/SchoolStaffCompensation'
+import PassportPhotoCropper from '../students/PassportPhotoCropper'
 import { createSchoolFeeItem, generateSchoolFeeAssessments, loadSchoolFinanceData, loadSchoolFeeTermData, recordSchoolExpense, recordSchoolFeePayment } from '../finance/services/finance.service'
 import type { SchoolFeeItem as FeeItem, SchoolFeePayment as FeePayment, SchoolFeeAssessment as FeeAssessment, SchoolExpense as Expense } from '../finance/services/finance.service'
 
@@ -103,6 +104,7 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
  const [expenseForm,setExpenseForm]=useState({expense_date:new Date().toISOString().slice(0,10),category:'feeding',description:'',amount:'',currency_code:'UGX',payee:'',payment_method:'cash',reference:'',is_recurring:false,period_label:'',notes:''})
  const [studentForm,setStudentForm]=useState({first_name:'',last_name:'',other_names:'',admission_no:'',phone:'',email:'',date_of_birth:'',sex:'',boarding:false})
  const [passportPhoto,setPassportPhoto]=useState<File|null>(null)
+ const [passportCropFile,setPassportCropFile]=useState<File|null>(null)
  const [staffForm,setStaffForm]=useState({email:'',role:'teacher'})
  const [yearForm,setYearForm]=useState({name:'',starts_on:'',ends_on:''})
  const [termForm,setTermForm]=useState({academic_year_id:'',number:'1',starts_on:'',ends_on:''})
@@ -512,7 +514,7 @@ const money=(value:number,currency:string)=>new Intl.NumberFormat(undefined,{sty
      <Field label="Date of birth"><input type="date" value={studentForm.date_of_birth} onChange={e=>setStudentForm(v=>({...v,date_of_birth:e.target.value}))} className={inputClass}/></Field>
      <Field label="Sex"><select value={studentForm.sex} onChange={e=>setStudentForm(v=>({...v,sex:e.target.value}))} className={inputClass}><option value="">Not specified</option><option>Female</option><option>Male</option></select></Field>
      <Field label="Boarding status"><select value={studentForm.boarding?'boarding':'day'} onChange={e=>setStudentForm(v=>({...v,boarding:e.target.value==='boarding'}))} className={inputClass}><option value="day">Day scholar</option><option value="boarding">Boarding</option></select></Field>
-     <Field label="Passport photo (camera or gallery)"><input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required onChange={e=>setPassportPhoto(e.target.files?.[0]||null)} className={inputClass}/><span className="mt-1 block text-xs text-slate-400">A clear passport-style photo, maximum 5 MB.</span></Field>
+     <Field label="Passport photo (camera or gallery)"><input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required={!passportPhoto} onChange={e=>{const file=e.target.files?.[0];if(file){if(file.size>15*1024*1024){setError('Choose a photo smaller than 15 MB.')}else if(!['image/jpeg','image/png','image/webp'].includes(file.type)){setError('Choose a JPG, PNG or WebP photo.')}else{setError('');setPassportCropFile(file)}}e.currentTarget.value=''}} className={inputClass}/><span className="mt-1 block text-xs text-slate-400">{passportPhoto?'Cropped photo ready: '+passportPhoto.name:'Choose a clear photo up to 15 MB; you will crop it before registration.'}</span></Field>
      <div className="flex items-end"><button className={buttonClass} disabled={saving}><UserPlus size={16}/>{saving?'Saving…':'Register learner'}</button></div>
     </form>
    </Panel>
@@ -568,6 +570,7 @@ const money=(value:number,currency:string)=>new Intl.NumberFormat(undefined,{sty
     </div>
    </div>
   </div>}
+  {passportCropFile&&<PassportPhotoCropper file={passportCropFile} onCancel={()=>setPassportCropFile(null)} onCrop={file=>{setPassportPhoto(file);setPassportCropFile(null)}}/>}
   {section==='staff'&&!loading&&<>
    <div className="grid gap-4 sm:grid-cols-3"><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Staff accounts</p><p className="mt-2 text-2xl font-black">{staff.length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Active access</p><p className="mt-2 text-2xl font-black">{staff.filter(item=>item.active).length}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-bold text-slate-500">Suspended</p><p className="mt-2 text-2xl font-black">{staff.filter(item=>!item.active).length}</p></div></div>
    <Panel title="Assign a staff role" detail="The staff member must already have registered a Grobaltech school account with this email.">

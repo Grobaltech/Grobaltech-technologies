@@ -7,7 +7,7 @@ import Code39Barcode from '../reports/Code39Barcode'
 import { UGANDA_GRADING_PROFILES, gradingProfileForLevel } from './grading'
 import { buildTermReportRows, canonicalReportAssessments, indexReportMarks, examColumn, ordinal, overallTermAverage, rankWithinCohort, summarizeExamColumns } from './report-calculations'
 import { approveSchoolAssessment, insertSchoolAssessment, publishSchoolAssessment, returnSchoolAssessmentForCorrection, reviewSchoolAssessment, saveAcademicTermReport, saveSchoolAssessmentMarks, submitSchoolAssessment } from '../examinations/services/examinations.service'
-import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentEnrolments, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicReportCohort, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
+import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentEnrolments, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicReportCohort, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData, loadTimetableIndexData, loadTimetableYearData, loadTimetableTermLessons } from './services/academic-workflow.service'
 import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
 import { autoAllocateClassStreams, DEFAULT_STREAM_NAMES, saveClassStreams } from './services/academic-streams.service'
 import { recordLearnerPromotion } from './services/promotion.service'
@@ -24,7 +24,7 @@ type Assignment={id:string;teacher_user_id:string;class_id:string;subject_id:str
 type Assessment={id:string;class_id:string;subject_id:string;academic_year_id:string;term_id:string;title:string;assessment_type:string;max_score:number;weight:number;status:string}
 type Enrolment={id:string;student_id:string;class_id:string;stream_id:string|null;academic_year_id:string;term_id:string;status:string}
 type Mark={id:string;assessment_id:string;student_id:string;score:number;remarks:string|null}
-type Lesson={id:string;class_id:string;subject_id:string;teacher_user_id:string;term_id:string;day_of_week:number;starts_at:string;ends_at:string;room:string|null;is_demo_data?:boolean}
+type Lesson={id:string;class_id:string;stream_id:string|null;subject_id:string;teacher_user_id:string|null;term_id:string;day_of_week:number;starts_at:string;ends_at:string;room:string|null;is_demo_data?:boolean}
 type Term={id:string;academic_year_id:string;number:number;starts_on:string;ends_on:string}
 type GradeBand={grade:string;min:number;max:number;remark?:string;profile_id?:string}
 type Attendance={id:string;student_id:string;attendance_date:string;session_type:string;status:string;remarks:string|null;is_demo_data?:boolean}
@@ -61,8 +61,12 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const [students,setStudents]=useState<Student[]>([]),[staff,setStaff]=useState<Staff[]>([]),[subjects,setSubjects]=useState<Subject[]>([])
  const [assignments,setAssignments]=useState<Assignment[]>([]),[assessments,setAssessments]=useState<Assessment[]>([])
  const [timetablePolicy,setTimetablePolicy]=useState({schoolStart:'08:30',periodMinutes:40,breaks:[{start:'10:30',end:'11:00'}]})
+ const [timetableYear,setTimetableYear]=useState('')
+ const [timetableYearLoading,setTimetableYearLoading]=useState(false)
+ const [timetableTermLoading,setTimetableTermLoading]=useState(false)
  const [timetableTerm,setTimetableTerm]=useState('')
  const [timetableClass,setTimetableClass]=useState('')
+ const [timetableStream,setTimetableStream]=useState('')
  const [enrolments,setEnrolments]=useState<Enrolment[]>([]),[marks,setMarks]=useState<Mark[]>([]),[lessons,setLessons]=useState<Lesson[]>([])
  const [enrolmentClassFilter,setEnrolmentClassFilter]=useState('')
  const [reports,setReports]=useState<TermReport[]>([]),[gradeBands,setGradeBands]=useState<GradeBand[]>([])
@@ -88,7 +92,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const load=useCallback(async()=>{
   setLoading(true);setError('')
   try{
-   const [data,operationalConfig,userId]=await Promise.all([loadAcademicWorkflowData(schoolId),loadSchoolOperationalConfig(schoolId),getAcademicWorkflowUserId()])
+   const [operationalConfig,userId]=await Promise.all([loadSchoolOperationalConfig(schoolId),getAcademicWorkflowUserId()])
    setCurrentUserId(userId||'')
    const timetableSettings=operationalConfig.timetable?.settings||{}
    const configuredStart=typeof timetableSettings.school_start==='string'?timetableSettings.school_start:'08:30'
@@ -96,6 +100,14 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    const configuredBreaks=Array.isArray(operationalConfig.timetable?.breaks)?operationalConfig.timetable.breaks.filter((x:any)=>x&&typeof x.start==='string'&&typeof x.end==='string').map((x:any)=>({start:x.start,end:x.end})):[]
    setTimetablePolicy({schoolStart:configuredStart,periodMinutes:configuredPeriod,breaks:configuredBreaks.length?configuredBreaks:[{start:'10:30',end:'11:00'}]})
    setLesson(current=>{if(current.starts_at!=='08:30'||current.ends_at!=='09:10')return current;const [h,m]=configuredStart.split(':').map(Number);const end=h*60+m+configuredPeriod;return {...current,starts_at:configuredStart,ends_at:String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0')}})
+   if(section==='timetable'){
+    const index=await loadTimetableIndexData(schoolId)
+    setClasses(index.classes as Row[]);setYears(index.years as Row[])
+    setTerms([]);setStreams([]);setStaff([]);setSubjects([]);setAssignments([])
+    setLessons([]);setTimetableYear('');setTimetableTerm('');setTimetableClass('');setTimetableStream('')
+    return
+   }
+   const data=await loadAcademicWorkflowData(schoolId)
    const configuredAcademic=operationalConfig.academics||{}
    const savedCandidatePolicy=configuredAcademic.candidate_assessment_policy||{}
    setCandidateAssessmentPolicy({p7:savedCandidatePolicy.p7==='mock_only'?'mock_only':'normal',s4:savedCandidatePolicy.s4==='mock_only'?'mock_only':'normal',s6:savedCandidatePolicy.s6==='mock_only'?'mock_only':'normal'})
@@ -143,10 +155,41 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    if(data.school)setSchoolInfo({name:data.school.name||'School',contact_phone:data.school.contact_phone||'',contact_email:data.school.contact_email||'',address:data.school.address||'',district:data.school.district||'',logo_url:data.branding?.logo_url||'/assets/grobaltech-logo.svg'})
   }catch(e){setError(e instanceof Error?e.message:'Unable to load academic records.')}
   finally{setLoading(false)}
- },[schoolId])
+ },[schoolId,section])
  useEffect(()=>{void load()},[load])
 
- const selectedReportTerm=terms.find(term=>term.id===reportTerm)
+   useEffect(()=>{
+   if(section!=='timetable'||!schoolId||!timetableYear)return
+   let live=true
+   setTimetableYearLoading(true);setTimetableTerm('');setTimetableClass('');setTimetableStream('')
+   setTimetableTermLoading(false);setLessons([]);setAssignments([]);setStreams([]);setStaff([]);setSubjects([])
+   void loadTimetableYearData(schoolId,timetableYear).then(data=>{
+    if(!live)return
+    setStreams(data.streams as typeof streams);setTerms(data.terms as Term[])
+    setStaff((data.staff as Staff[]).filter(x=>x.active&&['teacher','subject_teacher','class_teacher','general_teacher','director_of_studies','assistant_director_of_studies'].includes(x.role)))
+    setSubjects(data.subjects as Subject[]);setAssignments(data.assignments as Assignment[])
+    setTimetableClass(classes[0]?.id||'')
+    setTimetableTerm(data.terms[0]?.id||'')
+   }).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load the selected academic year.')})
+    .finally(()=>{if(live)setTimetableYearLoading(false)})
+   return()=>{live=false}
+  },[section,schoolId,timetableYear])
+
+  useEffect(()=>{
+   if(section!=='timetable'||!schoolId||!timetableYear||!timetableTerm){
+    if(section==='timetable')setLessons([])
+    return
+   }
+   let live=true
+   setTimetableTermLoading(true);setLessons([])
+   void loadTimetableTermLessons(schoolId,timetableYear,timetableTerm).then(rows=>{
+    if(live)setLessons(rows as Lesson[])
+   }).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load the selected term timetable.')})
+    .finally(()=>{if(live)setTimetableTermLoading(false)})
+   return()=>{live=false}
+  },[section,schoolId,timetableYear,timetableTerm])
+
+  const selectedReportTerm=terms.find(term=>term.id===reportTerm)
  useEffect(()=>{
   if(!schoolId||!reportYear||!reportTerm||!selectedReportTerm||selectedReportTerm.academic_year_id!==reportYear)return
   let live=true
@@ -183,7 +226,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const className=(id:string)=>classes.find(x=>x.id===id)?.name||'Class'
  const subjectsForClass=(id:string)=>{const level=classes.find(x=>x.id===id)?.level_code||'';const codes=level==='P1'||level==='P2'||level==='P3'?primarySubjectPolicy.p1_p3:level==='P4'||level==='P5'||level==='P6'||level==='P7'?primarySubjectPolicy.p4_p7:null;return codes?subjects.filter(x=>codes.includes(x.code)).sort((a,b)=>codes.indexOf(a.code)-codes.indexOf(b.code)):subjects}
  const subjectName=(id:string)=>subjects.find(x=>x.id===id)?.name||'Subject'
- const staffName=(id:string)=>{const x=staff.find(y=>y.user_id===id);return x?.full_name||x?.email||'Teacher'}
+ const staffName=(id:string|null)=>{if(!id)return 'Coverage required';const x=staff.find(y=>y.user_id===id);return x?.full_name||x?.email||'Teacher'}
  const termName=(id:string)=>{const x=terms.find(y=>y.id===id);return x?'Term '+x.number:'Term'}
  const termsFor=(year:string)=>terms.filter(x=>x.academic_year_id===year)
  const schoolWideAcademicEditor=['owner','admin','school_director','headteacher','director_of_studies'].includes(role)

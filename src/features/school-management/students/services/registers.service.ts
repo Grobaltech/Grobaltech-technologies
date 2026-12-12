@@ -2,7 +2,7 @@ import { supabase } from '../../../../lib/supabase'
 
 export type RegisterClass = { id:string; name:string; level_code:string }
 export type RegisterStudent = { id:string; person_id:string; admission_no:string|null; name:string }
-export type RegisterEnrolment = { student_id:string; class_id:string; academic_year_id:string; status:string; roll_number:string|null }
+export type RegisterEnrolment = { student_id:string; class_id:string; academic_year_id:string; term_id:string|null; stream_id:string|null; status:string; roll_number:string|null }
 export type RegisterTerm = { id:string; academic_year_id:string; number:number; starts_on:string; ends_on:string; status:'open'|'closed' }
 export type PrefectAppointment = { id:string; student_id:string; class_id:string; academic_year_id:string; title:string; appointment_type:string; appointed_on:string; ends_on:string|null; active:boolean; notes:string|null }
 
@@ -61,7 +61,7 @@ export async function loadClassYearEnrolments(schoolId:string,classId:string,aca
   const rows: RegisterEnrolment[] = []
   for (let offset=0;;offset+=500) {
     const {data,error} = await supabase.from('school_student_enrolments')
-      .select('student_id,class_id,academic_year_id,status,roll_number')
+      .select('student_id,class_id,academic_year_id,term_id,stream_id,status,roll_number')
       .eq('school_id',schoolId).eq('class_id',classId).eq('academic_year_id',academicYearId)
       .order('roll_number').range(offset,offset+499)
     if(error)throw error
@@ -90,7 +90,7 @@ export async function loadAttendanceRange(schoolId:string,from:string,to:string,
 }
 
 export async function saveClassAttendance(rows:Array<{
-  school_id:string;student_id:string;attendance_date:string;session_type:string;status:'present'|'absent'
+  school_id:string;student_id:string;academic_year_id:string;term_id:string;class_id:string;stream_id:string|null;attendance_date:string;session_type:string;status:'present'|'absent'
 }>) {
   const {error} = await supabase.from('student_attendance_records')
     .upsert(rows,{onConflict:'school_id,student_id,attendance_date,session_type'})

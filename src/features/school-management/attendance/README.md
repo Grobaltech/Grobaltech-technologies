@@ -27,7 +27,10 @@ Learner attendance registers, boarding sessions, late arrivals, absence reasons,
 
 ## Existing database model
 
-- `student_attendance_records` stores school, learner, date, session, status, arrival time, remarks, demo-data flag and recorder.
+- `student_attendance_records` now includes academic year, term, class and stream scope alongside school, learner, date, session, status, arrival time, remarks, demo-data flag and recorder.
+- New daily attendance and class-register writes persist the exact enrolment scope. Daily and historical reads are restricted to the selected term roster and date range.
+- Legacy rows without scope are still shown in term-based class registers by matching the learner to the class enrolment for that term. Student 360 only shows legacy rows at learner/year level; it deliberately withholds them from class/stream filters rather than guessing historical placement.
+- The scope columns were added to the connected Supabase database. The full historical backfill and final database enforcement migration remain pending; the current historical dataset is large and the closed-term guard must remain intact.
 - Unique attendance identity is school + learner + date + session.
 - `school_student_enrolments`, `students` and `persons` provide class membership and learner identity.
 - Supported session values are `school_day`, `winter` and `prep`.

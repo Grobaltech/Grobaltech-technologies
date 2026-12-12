@@ -7,7 +7,7 @@ import Code39Barcode from '../reports/Code39Barcode'
 import { UGANDA_GRADING_PROFILES, gradingProfileForLevel } from './grading'
 import { buildTermReportRows, canonicalReportAssessments, indexReportMarks, examColumn, ordinal, overallTermAverage, rankWithinCohort, summarizeExamColumns } from './report-calculations'
 import { approveSchoolAssessment, insertSchoolAssessment, publishSchoolAssessment, returnSchoolAssessmentForCorrection, reviewSchoolAssessment, saveAcademicTermReport, saveSchoolAssessmentMarks, submitSchoolAssessment } from '../examinations/services/examinations.service'
-import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentEnrolments, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicReportCohort, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
+import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentEnrolments, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicReportCohort, loadAcademicWorkflowData, loadAcademicYearResources, loadAcademicTimetableLessons, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
 import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
 import { autoAllocateClassStreams, DEFAULT_STREAM_NAMES, saveClassStreams } from './services/academic-streams.service'
 import { recordLearnerPromotion } from './services/promotion.service'
@@ -58,9 +58,10 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const [streamSettings,setStreamSettings]=useState<{class_id:string;academic_year_id:string;stream_count:number;stream_names:string[]}[]>([])
  const [streamConfig,setStreamConfig]=useState({class_id:'',academic_year_id:'',stream_count:3,stream_names:['Sunshine','Rainbow','Blossom']})
  const [streamAllocationResult,setStreamAllocationResult]=useState<{stream:string;count:number}[]>([])
- const [students,setStudents]=useState<Student[]>([]),[staff,setStaff]=useState<Staff[]>([]),[subjects,setSubjects]=useState<Subject[]>([])
+ const [students,setStudents]=useState<Student[]>([]),[staff,setStaff]=useState<Staff[]>([]),[subjects,setSubjects]=useState<Subject[]>([]),[configuredSubjectNames,setConfiguredSubjectNames]=useState<string[]>([])
  const [assignments,setAssignments]=useState<Assignment[]>([]),[assessments,setAssessments]=useState<Assessment[]>([])
  const [timetablePolicy,setTimetablePolicy]=useState({schoolStart:'08:30',periodMinutes:40,breaks:[{start:'10:30',end:'11:00'}]})
+ const [timetableYear,setTimetableYear]=useState('')
  const [timetableTerm,setTimetableTerm]=useState('')
  const [timetableClass,setTimetableClass]=useState('')
  const [enrolments,setEnrolments]=useState<Enrolment[]>([]),[marks,setMarks]=useState<Mark[]>([]),[lessons,setLessons]=useState<Lesson[]>([])
@@ -112,13 +113,12 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    const matchedClasses=allClasses.filter(row=>configuredLevels.includes(String(row.level_code||'').toLowerCase())||configuredLevels.includes(String(row.name||'').toLowerCase()))
    const availableClasses=matchedClasses.length?matchedClasses:allClasses
    const availableStreams=data.streams as {id:string;class_id:string;name:string;academic_year_id:string|null;active:boolean;sort_order:number}[]
-   const configuredSubjectNames=Array.isArray(configuredAcademic.subjects)?configuredAcademic.subjects.map((x:any)=>String(x).trim().toLowerCase()).filter(Boolean):[]
-   const availableSubjects=(data.subjects as Subject[]).filter(subject=>!configuredSubjectNames.length||configuredSubjectNames.includes(subject.name.toLowerCase())||configuredSubjectNames.includes(subject.code.toLowerCase()))
-   setStudents(data.students as Student[]);setClasses(availableClasses)
+   const selectedSubjectNames=Array.isArray(configuredAcademic.subjects)?configuredAcademic.subjects.map((x:any)=>String(x).trim().toLowerCase()).filter(Boolean):[]
+   setConfiguredSubjectNames(selectedSubjectNames)
+   setStudents([]);setSubjects([]);setAssignments([]);setClasses(availableClasses)
    setStreams(availableStreams);setStreamSettings((data.streamSettings||[]) as {class_id:string;academic_year_id:string;stream_count:number;stream_names:string[]}[])
    setYears(loadedYears);setTerms(loadedTerms)
    setStaff((data.staff as Staff[]).filter(x=>x.active&&['teacher','subject_teacher','class_teacher','general_teacher','director_of_studies','assistant_director_of_studies'].includes(x.role)))
-   setSubjects(availableSubjects);setAssignments(data.assignments as Assignment[])
    // Large academic histories are loaded only for the selected year and term below.
    setAssessments([]);setEnrolments([]);setMarks([]);setLessons([]);setReports([])
    setAttendanceRecords([]);setCompetencyRecords([])
@@ -129,7 +129,8 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    setReportTerm(current=>current||initialTerm)
    setReportClass(current=>current||availableClasses[0]?.id||'')
    setTimetableClass(current=>current||availableClasses[0]?.id||'')
-   setTimetableTerm(current=>current&&loadedTerms.some(term=>term.id===current)?current:initialTerm)
+   setTimetableYear(initialYear)
+   setTimetableTerm(initialTerm)
    const savedGrades=(configuredAcademic.grading?.bands||configuredAcademic.grading?.report_grade_scale||data.settings?.report_grade_scale||[]) as GradeBand[]
    const migratedGrades=savedGrades.map(g=>({...g,profile_id:g.profile_id||'upper_primary'}))
    const configuredProfiles=new Set(migratedGrades.map(g=>g.profile_id))
@@ -146,6 +147,26 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  },[schoolId])
  useEffect(()=>{void load()},[load])
 
+ const timetableSelectedTerm=terms.find(term=>term.id===timetableTerm&&term.academic_year_id===timetableYear)
+ const resourcesYearId=tab==='timetable'?timetableYear:reportYear
+ useEffect(()=>{
+  if(!schoolId||!resourcesYearId){setStudents([]);setAssignments([]);setSubjects([]);return}
+  let live=true
+  void loadAcademicYearResources(schoolId,resourcesYearId).then(data=>{
+   if(!live)return
+   setStudents(data.students as Student[])
+   setAssignments(data.assignments as Assignment[])
+   setSubjects((data.subjects as Subject[]).filter(subject=>!configuredSubjectNames.length||configuredSubjectNames.includes(subject.name.toLowerCase())||configuredSubjectNames.includes(subject.code.toLowerCase())))
+  }).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load this academic year’s learners and teaching setup.')})
+  return()=>{live=false}
+ },[schoolId,resourcesYearId,configuredSubjectNames])
+ useEffect(()=>{
+  if(tab!=='timetable'||!schoolId||!timetableTerm||!timetableSelectedTerm){if(tab==='timetable')setLessons([]);return}
+  let live=true
+  void loadAcademicTimetableLessons(schoolId,timetableSelectedTerm.academic_year_id,timetableTerm).then(rows=>{if(live)setLessons(rows as Lesson[])}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load the selected timetable.')})
+  return()=>{live=false}
+ },[schoolId,tab,timetableYear,timetableTerm,timetableSelectedTerm?.academic_year_id])
+
  const selectedReportTerm=terms.find(term=>term.id===reportTerm)
  useEffect(()=>{
   if(!schoolId||!reportYear||!reportTerm||!selectedReportTerm||selectedReportTerm.academic_year_id!==reportYear)return
@@ -160,7 +181,6 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
     setReportStream('')
    setAssessments(periodData.assessments as Assessment[])
    setMarks(periodData.marks as Mark[])
-   setLessons(periodData.lessons as Lesson[])
    setReports(periodData.reports as TermReport[])
    setAttendanceRecords(periodData.attendance as Attendance[])
    setCompetencyRecords(periodData.competencies as Competency[])
@@ -514,8 +534,9 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
     </Panel>
     <Panel title="Weekly timetable" detail="A class-by-class Monday to Friday timetable. Each lesson displays the subject and the assigned teacher’s initials.">
      <div className="mb-4 grid gap-3 sm:grid-cols-2">
+      <Field label="Academic year"><select className={input} value={timetableYear} onChange={e=>{const nextYear=e.target.value;setTimetableYear(nextYear);setTimetableTerm(terms.find(term=>term.academic_year_id===nextYear)?.id||'')}}><option value="">Choose academic year</option>{years.map(year=><option key={year.id} value={year.id}>{year.name}</option>)}</select></Field>
+      <Field label="Term"><select className={input} value={timetableTerm} onChange={e=>setTimetableTerm(e.target.value)} disabled={!timetableYear}><option value="">Choose term</option>{terms.filter(term=>term.academic_year_id===timetableYear).map(term=><option key={term.id} value={term.id}>Term {term.number}</option>)}</select></Field>
       <Field label="Class"><select className={input} value={timetableClass} onChange={e=>setTimetableClass(e.target.value)}><option value="">Choose class</option>{classes.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
-      <Field label="Academic term"><select className={input} value={timetableTerm} onChange={e=>setTimetableTerm(e.target.value)}><option value="">All terms</option>{terms.map(term=><option key={term.id} value={term.id}>{years.find(year=>year.id===term.academic_year_id)?.name||'Academic year'} · Term {term.number}</option>)}</select></Field>
      </div>
      {timetableClass ? <div className="overflow-x-auto rounded-2xl border border-slate-200">
       <div className="min-w-[760px]">

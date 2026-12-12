@@ -37,7 +37,7 @@ export async function loadClassAttendance(schoolId:string,yearId:string,termId:s
   const p=people.get(s.person_id),en=enrolmentMap.get(s.id)
   return {student_id:s.id,admission_no:s.admission_no||'',first_name:p?.first_name||'',last_name:p?.last_name||'',other_names:p?.other_names||null,boarding:s.boarding,roll_number:en?.roll_number||null,stream_id:en?.stream_id||null}
  }).sort((a,b)=>(a.roll_number||a.admission_no).localeCompare(b.roll_number||b.admission_no,undefined,{numeric:true})||a.last_name.localeCompare(b.last_name))
- const {data:records,error:e4}=await supabase.from('student_attendance_records').select('student_id,status,arrival_time,remarks').eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId).eq('class_id',classId).eq('attendance_date',date).eq('session_type',session).in('student_id',learners.map(x=>x.student_id))
+ const {data:records,error:e4}=await supabase.from('student_attendance_records').select('student_id,status,arrival_time,remarks').eq('school_id',schoolId).eq('attendance_date',date).eq('session_type',session).in('student_id',learners.map(x=>x.student_id))
  if(e4)throw e4
  return {learners,entries:(records||[]) as AttendanceEntry[]}
 }
@@ -59,7 +59,7 @@ export async function loadAttendanceHistory(schoolId:string,yearId:string,termId
  const records:AttendanceHistoryRecord[]=[]
  for(let offset=0;;offset+=1000){
   const {data,error}=await supabase.from('student_attendance_records').select('student_id,attendance_date,session_type,status,arrival_time,remarks')
-   .eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId).eq('class_id',classId).eq('session_type',session).in('student_id',ids).gte('attendance_date',fromDate).lte('attendance_date',toDate)
+   .eq('school_id',schoolId).eq('session_type',session).in('student_id',ids).gte('attendance_date',fromDate).lte('attendance_date',toDate)
    .order('attendance_date',{ascending:false}).range(offset,offset+999)
   if(error)throw error
   records.push(...(data||[]) as AttendanceHistoryRecord[])

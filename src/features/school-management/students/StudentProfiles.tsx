@@ -26,7 +26,7 @@ export default function StudentProfiles({schoolId,primaryColor,canUpload}:Props)
    const mapped=((data||[]) as Omit<Learner,'name'>[]).map(student=>({...student,name:[student.first_name,student.other_names,student.last_name].filter(Boolean).join(' ')}))
    setRows(mapped)
    setTotal(Number(mapped[0]?.total_count||0))
-   setSelected(current=>current?mapped.find(x=>x.id===current.id)||current:null:null)
+   setSelected(current=>current ? (mapped.find(x=>x.id===current.id) || current) : null)
   }catch(e){setError(e instanceof Error?e.message:'Unable to search student records.');setRows([]);setTotal(0)}
   finally{setLoading(false)}
  }

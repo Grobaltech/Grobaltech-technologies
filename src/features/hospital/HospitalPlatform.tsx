@@ -32,7 +32,7 @@ import HospitalProcurement from './inventory/HospitalProcurement'
 import HospitalHelpdesk from './helpdesk/HospitalHelpdesk'
 
 const pages: Record<string, ComponentType> = {
-  dashboard: HospitalWorkspace, patients: HospitalWorkspace, appointments: HospitalWorkspace,
+  dashboard: HospitalWorkspace, patients: HospitalWorkspace, appointments: HospitalWorkspace, branding: HospitalWorkspace,
   clinical: HospitalWorkspace, departments: HospitalWorkspace, team: HospitalWorkspace,
   operations: HospitalOperations, laboratory: HospitalLaboratory, radiology: HospitalRadiology,
   pharmacy: HospitalPharmacy, inventory: HospitalInventory, billing: HospitalBilling,
@@ -44,7 +44,7 @@ const pages: Record<string, ComponentType> = {
 }
 const labels: Record<string, string> = {
   dashboard: 'Dashboard', patients: 'Patients', appointments: 'Appointments', clinical: 'Clinical Records',
-  departments: 'Departments', team: 'Staff & Access', operations: 'Hospital Operations', laboratory: 'Laboratory',
+  departments: 'Departments', team: 'Staff & Access', branding: 'Branding & appearance', operations: 'Hospital Operations', laboratory: 'Laboratory',
   radiology: 'Radiology', pharmacy: 'Pharmacy', inventory: 'Inventory', billing: 'Billing',
   accounting: 'Accounting', emergency: 'Emergency', maternity: 'Maternity', theatre: 'Theatre',
   cssd: 'CSSD', immunisation: 'Immunisation', 'blood-bank': 'Blood Bank', records: 'Medical Records',

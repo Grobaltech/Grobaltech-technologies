@@ -75,7 +75,7 @@ function HostDomainRouter() {
           const { data: tenantRecord } = await supabase.from('grobaltech_public_tenants').select('id,feature_key').eq('slug', tenant.slug).eq('status','active').maybeSingle()
           if (!active) return
           if (tenantRecord?.feature_key === 'money_lending') {
-            const { data: publicSite } = await supabase.from('lending_public_sites').select('slug').eq('tenant_id', tenantRecord.id).eq('website_status','published').maybeSingle()
+            const { data: publicSite } = await supabase.from('lending_public_site_directory').select('slug').eq('tenant_id', tenantRecord.id).maybeSingle()
             if (!active) return
             if (publicSite?.slug) setLendingPublicSlug(publicSite.slug)
             else setTenantSlug(tenant.slug)

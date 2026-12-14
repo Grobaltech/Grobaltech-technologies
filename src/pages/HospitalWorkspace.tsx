@@ -70,6 +70,12 @@ export default function HospitalWorkspace() {
   const [staffForm, setStaffForm] = useState({ email:'', role:'doctor' })
 
   const role = membership?.role || ''
+  useEffect(() => {
+    if (!hospital?.id) return
+    let active = true
+    void supabase.from('tenant_branding').select('logo_url,logo_path,primary_color,secondary_color,accent_color,font_family,corner_style').eq('tenant_type','hospital').eq('tenant_id',hospital.id).maybeSingle().then(({data}) => { if (active) setBranding(data) })
+    return () => { active = false }
+  }, [hospital?.id])
   const patientNames = useMemo(() => new Map(patients.map(p => [p.id, [p.first_name,p.middle_name,p.last_name].filter(Boolean).join(' ')])), [patients])
   const departmentNames = useMemo(() => new Map(departments.map(d => [d.id,d.name])), [departments])
   const filteredPatients = useMemo(() => {

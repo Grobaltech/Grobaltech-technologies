@@ -45,6 +45,7 @@ const SchoolManagementFeature = lazy(() => import('./pages/SchoolManagementFeatu
 const HospitalManagementFeature = lazy(() => import('./pages/HospitalManagementFeature'))
 const HospitalApplication = lazy(() => import('./pages/HospitalApplication'))
 const HospitalAccess = lazy(() => import('./pages/HospitalAccess'))
+const HospitalLogin = lazy(() => import('./pages/HospitalLogin'))
 const HospitalPlatform = lazy(() => import('./features/hospital/HospitalPlatform'))
 const HospitalLegacyRedirect = lazy(() => import('./features/hospital/HospitalPlatform').then(module => ({ default: module.HospitalLegacyRedirect })))
 const TenantEntry = lazy(() => import('./pages/TenantEntry'))
@@ -110,8 +111,10 @@ function ApplicationRoutes() {
         <Route path="my-account/profile" element={<ProfessionalProfileErrorBoundary><ProfessionalProfile /></ProfessionalProfileErrorBoundary>} />
         <Route path="professionals/:slug" element={<ProfessionalProfileErrorBoundary><PublicProfessionalProfile /></ProfessionalProfileErrorBoundary>} />
         <Route path="features/school-management-system" element={<SchoolManagementFeature />} />
+        <Route path="features/school-management-system/login" element={<SchoolLogin />} />
         <Route path="features/hospital-management-system" element={<HospitalManagementFeature />} />
         <Route path="features/hospital-management-system/apply" element={<HospitalApplication />} />
+        <Route path="features/hospital-management-system/login" element={<HospitalLogin />} />
         <Route path="hospital-access" element={<HospitalAccess />} />
         <Route path="features/school-management-system/register" element={<><FeatureBreadcrumbs /><SchoolRegister /></>} />
         <Route path="features/money-lending/*" element={<MoneyLending />} />

@@ -398,10 +398,10 @@ input, select, textarea, button { max-width: 100%; }
   --lending-primary-300: color-mix(in srgb, var(--lending-primary) 44%, white);
   --lending-primary-400: color-mix(in srgb, var(--lending-primary) 68%, white);
   --lending-primary-500: var(--lending-primary);
-  --lending-primary-600: color-mix(in srgb, var(--lending-primary) 88%, black);
-  --lending-primary-700: color-mix(in srgb, var(--lending-primary) 76%, black);
-  --lending-primary-800: color-mix(in srgb, var(--lending-primary) 64%, black);
-  --lending-primary-900: color-mix(in srgb, var(--lending-primary) 52%, black);
+  --lending-primary-600: color-mix(in srgb, var(--lending-primary) 70%, #111827);
+  --lending-primary-700: color-mix(in srgb, var(--lending-primary) 58%, #111827);
+  --lending-primary-800: color-mix(in srgb, var(--lending-primary) 45%, #111827);
+  --lending-primary-900: color-mix(in srgb, var(--lending-primary) 32%, #111827);
 }
 [data-lending-theme] .text-primary-50 { color: var(--lending-primary-50) !important; }
 [data-lending-theme] .text-primary-100 { color: var(--lending-primary-100) !important; }

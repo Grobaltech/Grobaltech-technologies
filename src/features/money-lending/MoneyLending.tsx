@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import FeatureBreadcrumbs from '../../components/FeatureBreadcrumbs'
 import LendingOperations from './LendingOperations'
+import { loadLendingWorkspaceIdentity } from './shared/services/institutionService'
 import { ArrowRight, BadgeCheck, Building2, CircleDollarSign, ClipboardList, CreditCard, Loader2, ShieldCheck, Users } from 'lucide-react'
 
 const field='mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100'
@@ -38,7 +39,69 @@ function Register(){
   return <main className="min-h-screen bg-slate-50 py-12"><div className="mx-auto grid max-w-6xl gap-8 px-4 lg:grid-cols-[.8fr_1.2fr]"><section><Link to="/features/money-lending" className="text-sm font-bold text-primary-600">← Money Lending</Link><h1 className="mt-5 text-4xl font-extrabold text-slate-900">Register your lending institution</h1><p className="mt-4 leading-7 text-slate-600">Use your Grobaltech account to submit the proposed institution and director for review. Grobaltech reviews the details and activates the institution before its staff can use the workspace.</p><ul className="mt-7 space-y-3 text-sm text-slate-600"><li className="flex gap-2"><ShieldCheck className="shrink-0 text-primary-600"/> Separate data and workspace for every lender.</li><li className="flex gap-2"><BadgeCheck className="shrink-0 text-primary-600"/> Director access is assigned only after approval.</li><li className="flex gap-2"><Building2 className="shrink-0 text-primary-600"/> Branches and staff can be configured after activation.</li></ul></section><form onSubmit={submit} className={panel+' p-6 sm:p-8'}><h2 className="text-xl font-extrabold">Institution application</h2><p className="mb-5 mt-1 text-sm text-slate-500">{signedInUser?'You are signed in. Submit the institution application using this account.':'Sign in with your Grobaltech account before submitting this application.'}</p><Notice error={error} success={success}/><fieldset disabled={busy||Boolean(success)} className="grid gap-4 sm:grid-cols-2"><label className="text-xs font-bold sm:col-span-2">Institution / company name *<input required className={field} value={v.institution_name} onChange={e=>set('institution_name',e.target.value)}/></label><label className="text-xs font-bold">Proposed director's name *<input required className={field} value={v.contact_name} onChange={e=>set('contact_name',e.target.value)}/></label><label className="text-xs font-bold">Email address *<input required type="email" readOnly={Boolean(signedInUser)} className={field} value={v.email} onChange={e=>set('email',e.target.value)}/></label><label className="text-xs font-bold">Phone / WhatsApp *<input required className={field} value={v.phone} onChange={e=>set('phone',e.target.value)}/></label><label className="text-xs font-bold">Country<input required className={field} value={v.country} onChange={e=>set('country',e.target.value)}/></label><label className="text-xs font-bold">District / region<input className={field} value={v.district} onChange={e=>set('district',e.target.value)}/></label><label className="text-xs font-bold">Physical address<input className={field} value={v.physical_address} onChange={e=>set('physical_address',e.target.value)}/></label></fieldset><button disabled={busy||Boolean(success)} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary-600 px-5 py-3 font-bold text-white disabled:opacity-60">{busy?<Loader2 className="animate-spin" size={17}/>:<ArrowRight size={17}/>} Submit institution application</button><p className="mt-4 text-center text-xs text-slate-400">By submitting, you request review and activation by Grobaltech Technologies.</p>{!signedInUser&&<p className="mt-3 text-center text-sm text-slate-500">Need a Grobaltech account? <Link className="font-bold text-primary-600" to="/account/register">Create one</Link> · <Link className="font-bold text-primary-600" to="/account/login?next=/features/money-lending/register">Sign in</Link></p>}</form></div></main>
 }
 
-function Login(){const navigate=useNavigate();const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [error,setError]=useState('');const [busy,setBusy]=useState(false);async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError('');const {error}=await supabase.auth.signInWithPassword({email,password});if(error)setError(error.message);else navigate('/features/money-lending/workspace',{replace:true});setBusy(false)}return <main className="grid min-h-screen place-items-center bg-slate-50 p-4"><form onSubmit={submit} className={panel+' w-full max-w-md p-7'}><Link to="/features/money-lending" className="text-sm font-bold text-primary-600">← Money Lending</Link><h1 className="mt-5 text-2xl font-extrabold">Institution sign in</h1><p className="mb-5 mt-1 text-sm text-slate-500">Use your registered institution account.</p><Notice error={error} success=""/><label className="text-xs font-bold">Email<input required type="email" className={field} value={email} onChange={e=>setEmail(e.target.value)}/></label><label className="mt-4 block text-xs font-bold">Password<PasswordInput required className={field} value={password} onChange={setPassword} /></label><button disabled={busy} className="mt-5 w-full rounded-xl bg-primary-600 px-5 py-3 font-bold text-white">{busy?'Signing in…':'Sign in'}</button><p className="mt-4 text-center text-sm text-slate-500">Need an institution account? <Link className="font-bold text-primary-600" to="/features/money-lending/register">Register</Link></p></form></main>}
+function Login(){
+  const navigate=useNavigate()
+  const [email,setEmail]=useState('')
+  const [password,setPassword]=useState('')
+  const [error,setError]=useState('')
+  const [busy,setBusy]=useState(false)
+  const [checking,setChecking]=useState(true)
+  const [signedIn,setSignedIn]=useState(false)
+
+  useEffect(()=>{
+    let alive=true
+    void supabase.auth.getSession().then(async ({data,error:sessionError})=>{
+      if(!alive)return
+      if(sessionError){setError(sessionError.message);setChecking(false);return}
+      if(!data.session){setChecking(false);return}
+      setEmail(data.session.user.email||'')
+      const identity=await loadLendingWorkspaceIdentity()
+      if(!alive)return
+      if(identity.institution&&!identity.error){navigate('/features/money-lending/workspace',{replace:true});return}
+      setSignedIn(true)
+      setError('You are signed in, but this account is not yet assigned to an active Money Lending institution. Submit an institution application or ask your institution director to invite you.')
+      setChecking(false)
+    })
+    return ()=>{alive=false}
+  },[navigate])
+
+  async function submit(e:FormEvent){
+    e.preventDefault()
+    setBusy(true);setError('')
+    const {error:signInError}=await supabase.auth.signInWithPassword({email:email.trim().toLowerCase(),password})
+    if(signInError){setError(signInError.message);setBusy(false);return}
+    const identity=await loadLendingWorkspaceIdentity()
+    if(identity.institution&&!identity.error){navigate('/features/money-lending/workspace',{replace:true});return}
+    setSignedIn(true)
+    setError(identity.error||'Your account does not yet have access to an active Money Lending institution. Submit an institution application or ask your institution director to invite you.')
+    setBusy(false)
+  }
+
+  return <main className="grid min-h-[75vh] place-items-center bg-slate-50 px-4 py-12">
+    <div className="w-full max-w-md">
+      <form onSubmit={submit} className={panel+' p-7 sm:p-8'}>
+        <Link to="/features/money-lending" className="text-sm font-bold text-primary-600">← Money Lending</Link>
+        <div className="mt-6 grid h-14 w-14 place-items-center rounded-2xl bg-primary-50 text-primary-700"><Building2 size={27}/></div>
+        <p className="mt-5 text-xs font-black uppercase tracking-[.18em] text-primary-700">Money Lending workspace</p>
+        <h1 className="mt-2 text-3xl font-extrabold text-slate-950">Sign in to your institution</h1>
+        <p className="mb-5 mt-2 text-sm leading-6 text-slate-500">Use the same Grobaltech account registered or invited by your lending institution.</p>
+        {checking&&<p role="status" className="mb-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-500">Checking your existing session…</p>}
+        <Notice error={error} success=""/>
+        <fieldset disabled={busy||checking||signedIn} className="space-y-4">
+          <label className="block text-xs font-bold text-slate-700">Email address<input required type="email" autoComplete="username" className={field} value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
+          <label className="block text-xs font-bold text-slate-700">Password<PasswordInput required autoComplete="current-password" className={field} value={password} onChange={setPassword} placeholder="Enter your password"/></label>
+          <button disabled={busy||checking||signedIn} className="w-full rounded-xl bg-primary-600 px-5 py-3 font-bold text-white transition hover:bg-primary-700 disabled:opacity-60">{busy?'Signing in…':'Sign in to Money Lending'}</button>
+        </fieldset>
+        {signedIn&&<Link to="/features/money-lending/register" className="mt-4 block w-full rounded-xl bg-primary-50 px-4 py-3 text-center text-sm font-bold text-primary-800 hover:bg-primary-100">Apply for a lending institution</Link>}
+        <div className="mt-6 border-t border-slate-100 pt-5 text-center">
+          <p className="text-sm text-slate-500">Don't have a Grobaltech account? <Link className="font-bold text-primary-700" to="/account/register">Create one</Link></p>
+          <p className="mt-3 text-sm text-slate-500">Need to apply for a lending institution? <Link className="font-bold text-primary-700" to="/features/money-lending/register">Start an application</Link></p>
+          <p className="mt-3 text-xs text-slate-400"><Link className="underline" to="/account/login?next=/features/money-lending/workspace">Use the main Grobaltech sign-in</Link></p>
+        </div>
+      </form>
+    </div>
+  </main>
+}
 
 function Workspace(){return <LendingOperations/>}
 

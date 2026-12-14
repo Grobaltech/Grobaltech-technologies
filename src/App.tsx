@@ -49,6 +49,8 @@ const HospitalLogin = lazy(() => import('./pages/HospitalLogin'))
 const HospitalPlatform = lazy(() => import('./features/hospital/HospitalPlatform'))
 const HospitalLegacyRedirect = lazy(() => import('./features/hospital/HospitalPlatform').then(module => ({ default: module.HospitalLegacyRedirect })))
 const TenantEntry = lazy(() => import('./pages/TenantEntry'))
+const LendingPublicSite = lazy(() => import('./pages/LendingPublicSite'))
+const LendingBorrowerPortal = lazy(() => import('./pages/LendingBorrowerPortal'))
 
 function HostDomainRouter() {
   const [schoolSlug, setSchoolSlug] = useState<string | null>(null)
@@ -131,6 +133,8 @@ function ApplicationRoutes() {
       {/* Authenticated platform administration and school-specific portals remain focused workspaces. */}
       <Route path="/reports/verify/:token" element={<SchoolReportVerification />} />
       <Route path="/tenant/:slug" element={<TenantEntry />} />
+      <Route path="/lending/:slug" element={<LendingPublicSite />} />
+      <Route path="/lending/:slug/portal" element={<LendingBorrowerPortal />} />
       {/* Canonical hospital workspaces live under the Features namespace. */}
       <Route path="/features/hospital-management-system/:slug/*" element={<HospitalPlatform />} />
       {/* Redirect all earlier hospital workspace URL formats to the canonical URL. */}

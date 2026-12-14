@@ -429,10 +429,10 @@ input, select, textarea, button { max-width: 100%; }
 [data-lending-theme] .border-primary-400 { border-color: var(--lending-primary-400) !important; }
 [data-lending-theme] .border-primary-500 { border-color: var(--lending-primary-500) !important; }
 [data-lending-theme] .border-primary-600 { border-color: var(--lending-primary-600) !important; }
-[data-lending-theme] .focus\\:border-primary-500:focus { border-color: var(--lending-primary-500) !important; }
-[data-lending-theme] .hover\\:bg-primary-50:hover { background-color: var(--lending-primary-50) !important; }
-[data-lending-theme] .hover\\:bg-primary-500:hover { background-color: var(--lending-primary-500) !important; }
-[data-lending-theme] .hover\\:text-primary-700:hover { color: var(--lending-primary-700) !important; }
+[data-lending-theme] .focus\:border-primary-500:focus { border-color: var(--lending-primary-500) !important; }
+[data-lending-theme] .hover\:bg-primary-50:hover { background-color: var(--lending-primary-50) !important; }
+[data-lending-theme] .hover\:bg-primary-500:hover { background-color: var(--lending-primary-500) !important; }
+[data-lending-theme] .hover\:text-primary-700:hover { color: var(--lending-primary-700) !important; }
 [data-lending-theme] .rounded-xl { border-radius: var(--lending-radius) !important; }
 [data-lending-theme] .rounded-2xl { border-radius: calc(var(--lending-radius) * 1.35) !important; }
 [data-lending-theme] .rounded-3xl { border-radius: calc(var(--lending-radius) * 1.75) !important; }

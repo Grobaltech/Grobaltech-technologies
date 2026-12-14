@@ -41,7 +41,7 @@ export default function LendingEmployeePortal({slugOverride}:{slugOverride?:stri
   async function signIn(event:FormEvent){
     event.preventDefault()
     setBusy(true);setError('')
-    const {data,error:signInError}=await supabase.auth.signInWithPassword({email:email.trim().toLowerCase(),password})
+    const {error:signInError}=await supabase.auth.signInWithPassword({email:email.trim().toLowerCase(),password})
     if(signInError){setError(signInError.message);setBusy(false);return}
     const identity=await loadLendingWorkspaceIdentity(slug)
     if(identity.error||!identity.institution){

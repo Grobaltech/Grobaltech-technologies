@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
 import LendingBrandingSettings from './LendingBrandingSettings'
+import LendingPublicWebsiteSettings from './LendingPublicWebsiteSettings'
 import type { LendingBranding } from '../shared/branding'
 
 type Props = {
@@ -81,6 +82,7 @@ export default function LendingSettings({ institution, userRole, cardClass, bran
     <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Your lending role</p><p className="mt-1 font-semibold capitalize">{String(userRole || 'not assigned').replaceAll('_',' ')}</p></div>
    </div>
    <LendingBrandingSettings institutionId={institution.id} userRole={userRole} branding={branding} onChange={onBrandingChange} cardClass="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" />
+   <LendingPublicWebsiteSettings institutionId={institution.id} userRole={userRole} cardClass="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" />
    <div className="mt-6 border-t border-slate-200 pt-5">
     <h4 className="font-bold">Interest income recognition</h4>
     <p className="mt-1 text-sm text-slate-500">Choose how this institution recognises loan interest in its accounting records. This preference belongs only to {institution.name}.</p>

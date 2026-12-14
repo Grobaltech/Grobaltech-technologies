@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ImagePlus, Loader2, RotateCcw, Save, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { isHexColor, normalizeHexColor, suggestLogoPalette } from '../lib/branding-colors'
 
 export type TenantBranding = {
   logo_url: string | null
@@ -67,6 +68,14 @@ export default function TenantBrandingSettings({ tenantType, tenantId, tenantNam
   function patch<K extends keyof TenantBranding>(key: K,value: TenantBranding[K]) {
     setDraft(current => ({...current,[key]:value}))
   }
+  const colorsValid = isHexColor(draft.primary_color) && isHexColor(draft.secondary_color) && isHexColor(draft.accent_color)
+  function updateHex(key: 'primary_color'|'secondary_color'|'accent_color', value: string) {
+    patch(key, value.toUpperCase())
+  }
+  function normalizeHex(key: 'primary_color'|'secondary_color'|'accent_color') {
+    const value = draft[key]
+    if (/^#?[0-9a-fA-F]{3}$/.test(value) || /^#?[0-9a-fA-F]{6}$/.test(value)) patch(key, normalizeHexColor(value))
+  }
   async function upload(file?: File) {
     if (!file || !canManage) return
     setError(''); setNotice('')
@@ -78,13 +87,16 @@ export default function TenantBrandingSettings({ tenantType, tenantId, tenantNam
     const {error:uploadError} = await supabase.storage.from('tenant-branding').upload(path,file,{contentType:file.type,upsert:false,cacheControl:'3600'})
     if (uploadError) { setError(uploadError.message); setUploading(false); return }
     const {data} = supabase.storage.from('tenant-branding').getPublicUrl(path)
+    let palette = null
+    let paletteMessage = ''
+    try { palette = await suggestLogoPalette(file) } catch (paletteError) { paletteMessage = paletteError instanceof Error ? paletteError.message : 'Automatic colour detection was unavailable.' }
     if (draft.logo_path && draft.logo_path !== saved.logo_path) await supabase.storage.from('tenant-branding').remove([draft.logo_path])
     setPendingDelete(saved.logo_path)
-    const next = {...draft,logo_url:data.publicUrl,logo_path:path}
-    setDraft(next); onBrandingChange?.(next); setUploading(false); setNotice('Logo uploaded. Save changes to make it the active tenant logo.')
+    const next = {...draft,logo_url:data.publicUrl,logo_path:path,...(palette || {})}
+    setDraft(next); onBrandingChange?.(next); setUploading(false); setNotice(palette ? 'Logo uploaded. We suggested primary, secondary and accent colours from the logo. Review or edit the hex codes, then save.' : 'Logo uploaded. '+paletteMessage+' Enter your colours manually, then save.')
   }
   async function save() {
-    if (!canManage) return
+    if (!canManage || !colorsValid) return
     setSaving(true); setError(''); setNotice('')
     const {data:auth} = await supabase.auth.getUser()
     const payload = {...draft,tenant_type:tenantType,tenant_id:tenantId,updated_by:auth.user?.id ?? null,updated_at:new Date().toISOString()}
@@ -112,12 +124,12 @@ export default function TenantBrandingSettings({ tenantType, tenantId, tenantNam
     {notice&&<p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{notice}</p>}
     {loading?<p className="py-8 text-sm text-slate-500">Loading tenant branding…</p>:<div className="mt-5 grid gap-5 lg:grid-cols-[.75fr_1.25fr]">
       <div className="rounded-2xl border border-dashed border-slate-300 p-4"><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Logo</p><div className="mt-3 grid min-h-36 place-items-center rounded-xl bg-slate-50 p-4">{draft.logo_url?<img src={draft.logo_url} alt={tenantName+' logo preview'} className="max-h-24 max-w-full object-contain"/>:<div className="text-center"><ImagePlus className="mx-auto text-slate-400" size={30}/><p className="mt-2 text-sm text-slate-500">No logo uploaded</p></div>}</div><input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden" disabled={!canManage||uploading} onChange={e=>{void upload(e.target.files?.[0]);e.currentTarget.value=''}}/><div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={!canManage||uploading} onClick={()=>fileRef.current?.click()} className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">{uploading?'Uploading…':'Upload logo'}</button>{draft.logo_url&&<button type="button" disabled={!canManage||uploading} onClick={()=>void removeLogo()} className="inline-flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold"><Trash2 size={15}/> Remove</button>}</div><p className="mt-2 text-xs text-slate-400">PNG, JPG, WEBP or SVG · maximum 2 MB.</p></div>
-      <div className="space-y-4"><div className="grid gap-3 sm:grid-cols-3">{([['Primary colour','primary_color'],['Secondary colour','secondary_color'],['Accent colour','accent_color']] as const).map(([label,key])=><label key={key} className="text-xs font-bold">{label}<div className="mt-1.5 flex items-center gap-2 rounded-xl border p-2"><input type="color" aria-label={label} disabled={!canManage} value={draft[key]} onChange={e=>patch(key,e.target.value)} className="h-9 w-10 bg-transparent"/><span className="font-mono text-xs">{draft[key].toUpperCase()}</span></div></label>)}</div>
+      <div className="space-y-4"><div className="grid gap-3 sm:grid-cols-3">{([['Primary colour','primary_color'],['Secondary colour','secondary_color'],['Accent colour','accent_color']] as const).map(([label,key])=><label key={key} className="text-xs font-bold">{label}<div className="mt-1.5 flex items-center gap-2 rounded-xl border p-2"><input type="color" aria-label={label+' picker'} disabled={!canManage} value={isHexColor(draft[key])?draft[key]:'#462396'} onChange={e=>patch(key,e.target.value.toUpperCase())} className="h-9 w-10 bg-transparent"/><input type="text" aria-label={label+' hexadecimal code'} disabled={!canManage} value={draft[key]} onChange={e=>updateHex(key,e.target.value)} onBlur={()=>normalizeHex(key)} maxLength={7} spellCheck={false} placeholder="#462396" className="min-w-0 w-full rounded-lg border border-slate-200 px-2 py-2 font-mono text-xs uppercase outline-none focus:border-violet-400"/>{isHexColor(draft[key])?<span className="text-emerald-600">✓</span>:<span className="text-rose-600">!</span>}</div></label>)}</div>{!colorsValid&&<p className="text-xs text-rose-600">Enter valid six-digit hexadecimal codes (for example, #462396) for all three colours before saving.</p>}
       <label className="block text-xs font-bold">Typography / font family<select className={field} disabled={!canManage} value={draft.font_family} onChange={e=>patch('font_family',e.target.value)}>{fonts.map(font=><option key={font}>{font}</option>)}</select></label>
       <fieldset disabled={!canManage}><legend className="text-xs font-bold">Interface corner style</legend><div className="mt-2 grid grid-cols-3 gap-2">{(['rounded','soft','square'] as const).map(value=><label key={value} className={'cursor-pointer rounded-xl border p-3 text-center text-sm font-semibold '+(draft.corner_style===value?'border-violet-500 bg-violet-50 text-violet-700':'border-slate-200 text-slate-600')}><input className="sr-only" type="radio" name={tenantType+'-corner-style'} checked={draft.corner_style===value} onChange={()=>patch('corner_style',value)}/>{value.charAt(0).toUpperCase()+value.slice(1)}</label>)}</div></fieldset>
       <div className="rounded-xl border p-4" style={{background:draft.secondary_color,color:'#fff',fontFamily:draft.font_family,borderRadius:draft.corner_style==='square'?0:draft.corner_style==='soft'?12:20}}><div className="flex items-center gap-3">{draft.logo_url&&<img src={draft.logo_url} alt="" className="h-9 max-w-20 object-contain"/>}<div><p className="text-[10px] font-bold opacity-75">LIVE PREVIEW</p><p className="font-bold">{tenantName}</p></div></div><div className="mt-4 flex gap-2"><span className="rounded-lg px-3 py-2 text-xs font-bold" style={{background:draft.primary_color}}>Primary action</span><span className="rounded-lg px-3 py-2 text-xs font-bold text-slate-900" style={{background:draft.accent_color}}>Accent highlight</span></div></div>
       {!canManage&&<p className="text-xs text-slate-500">Only this tenant's authorised administrator can change branding.</p>}
-      {canManage&&<div className="flex flex-wrap gap-2"><button type="button" disabled={saving||uploading} onClick={()=>void save()} className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{saving?<Loader2 className="animate-spin" size={16}/>:<Save size={16}/>} Save branding</button><button type="button" disabled={saving||uploading} onClick={reset} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600"><RotateCcw size={15}/> Discard changes</button></div>}
+      {canManage&&<div className="flex flex-wrap gap-2"><button type="button" disabled={saving||uploading||!colorsValid} onClick={()=>void save()} className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{saving?<Loader2 className="animate-spin" size={16}/>:<Save size={16}/>} Save branding</button><button type="button" disabled={saving||uploading} onClick={reset} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600"><RotateCcw size={15}/> Discard changes</button></div>}
       </div>
     </div>}
   </section>

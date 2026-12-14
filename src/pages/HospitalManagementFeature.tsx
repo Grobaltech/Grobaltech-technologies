@@ -28,7 +28,7 @@ export default function HospitalManagementFeature() {
               <p className="mt-6 max-w-2xl text-base leading-8 text-slate-600">A hospital management platform for patient administration, clinical workflows, diagnostics, pharmacy and finance — designed for secure, independent hospital workspaces.</p>
               <div className="mt-9 flex flex-wrap gap-3">
                 <Link to="/features/hospital-management-system/apply" className="inline-flex items-center gap-2 rounded-full bg-primary-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-primary-700">Request hospital onboarding <ArrowRight className="h-4 w-4" /></Link>
-                <Link to="/hospital-access" className="rounded-full border border-slate-300 px-6 py-3 text-sm font-bold text-primary-700 transition hover:bg-white">Hospital staff sign in</Link>
+                <Link to="/features/hospital-management-system/login" className="rounded-full border border-slate-300 px-6 py-3 text-sm font-bold text-primary-700 transition hover:bg-white">Hospital staff sign in</Link>
                 <a href="#modules" className="rounded-full border border-slate-300 px-6 py-3 text-sm font-bold text-primary-700 transition hover:bg-white">Explore modules</a>
               </div>
               <div className="mt-8 flex items-center gap-3 text-sm text-slate-600"><ShieldCheck className="h-5 w-5 text-primary-700" /> Hospital-level access controls are a core design requirement.</div>

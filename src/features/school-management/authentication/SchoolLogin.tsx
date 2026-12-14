@@ -75,7 +75,7 @@ export default function SchoolLogin({schoolSlug:schoolSlugOverride}:{schoolSlug?
         <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-full bg-blue-700 px-5 py-3.5 font-extrabold text-white transition hover:bg-blue-800 disabled:opacity-60">{busy?'Signing in…':'Sign in securely'} <LogIn size={17}/></button>
       </div>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-slate-500">
-        {schoolSlug?<Link to={'/'+schoolSlug} className="inline-flex items-center gap-1 hover:text-blue-700"><ArrowLeft size={14}/> Back to school website</Link>:<Link to="/" className="inline-flex items-center gap-1 hover:text-blue-700"><ArrowLeft size={14}/> Grobaltech home</Link>}
+        {schoolSlug?<Link to={'/'+schoolSlug} className="inline-flex items-center gap-1 hover:text-blue-700"><ArrowLeft size={14}/> Back to school website</Link>:<Link to="/features/school-management-system/" className="inline-flex items-center gap-1 hover:text-blue-700"><ArrowLeft size={14}/> School Management</Link>}
         {!schoolSlug&&<Link to="/schools/register" className="text-blue-700 hover:underline">Register a school</Link>}
       </div>
       <p className="mt-6 text-center text-[11px] leading-5 text-slate-400">If you do not yet have portal credentials, contact your school office. Student and guardian accounts must be linked to the correct learner record by authorised school staff.</p>

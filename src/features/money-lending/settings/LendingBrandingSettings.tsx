@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
+import { isHexColor, normalizeHexColor, suggestLogoPalette } from '../../../lib/branding-colors'
 import { DEFAULT_LENDING_BRANDING, type LendingBranding } from '../shared/branding'
 import { ImagePlus, Loader2, Trash2 } from 'lucide-react'
 
@@ -27,9 +28,17 @@ export default function LendingBrandingSettings({ institutionId, userRole, brand
   function patch<K extends keyof LendingBranding>(key: K, value: LendingBranding[K]) {
     setDraft(current => ({...current,[key]:value}))
   }
+  const colorsValid = isHexColor(draft.primary_color) && isHexColor(draft.secondary_color) && isHexColor(draft.accent_color)
+  function updateHex(key: 'primary_color'|'secondary_color'|'accent_color', value: string) {
+    patch(key,value.toUpperCase())
+  }
+  function normalizeHex(key: 'primary_color'|'secondary_color'|'accent_color') {
+    const value=draft[key]
+    if (/^#?[0-9a-fA-F]{3}$/.test(value) || /^#?[0-9a-fA-F]{6}$/.test(value)) patch(key,normalizeHexColor(value))
+  }
 
   async function save() {
-    if (!canManage) return
+    if (!canManage || !colorsValid) return
     setSaving(true);setError('');setNotice('')
     const {data:auth}=await supabase.auth.getUser()
     const payload={institution_id:institutionId,...draft,updated_by:auth.user?.id ?? null,updated_at:new Date().toISOString()}
@@ -56,11 +65,14 @@ export default function LendingBrandingSettings({ institutionId, userRole, brand
     const {error:uploadError}=await supabase.storage.from('lending-branding').upload(path,file,{contentType:file.type,upsert:false,cacheControl:'3600'})
     if(uploadError){setError(uploadError.message);setUploading(false);return}
     const {data}=supabase.storage.from('lending-branding').getPublicUrl(path)
+    let palette = null
+    let paletteMessage = ''
+    try { palette = await suggestLogoPalette(file) } catch (paletteError) { paletteMessage = paletteError instanceof Error ? paletteError.message : 'Automatic colour detection was unavailable.' }
     if(draft.logo_path) setPendingDeletePath(draft.logo_path)
-    const next={...draft,logo_url:data.publicUrl,logo_path:path}
+    const next={...draft,logo_url:data.publicUrl,logo_path:path,...(palette || {})}
     setDraft(next);onChange(next)
     setUploading(false)
-    setNotice('Logo uploaded. Save branding to keep this logo as the company identity.')
+    setNotice(palette ? 'Logo uploaded. We suggested primary, secondary and accent colours from the logo. Review or edit the hex codes, then save.' : 'Logo uploaded. '+paletteMessage+' Enter your colours manually, then save.')
   }
 
   async function removeLogo() {
@@ -94,8 +106,9 @@ export default function LendingBrandingSettings({ institutionId, userRole, brand
       </div>
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-3">
-          {([['Primary colour','primary_color'],['Secondary colour','secondary_color'],['Accent colour','accent_color']] as const).map(([label,key])=><label key={key} className="text-xs font-bold">{label}<div className="mt-1.5 flex items-center gap-2 rounded-xl border border-slate-200 p-2"><input type="color" aria-label={label} disabled={!canManage} value={draft[key]} onChange={e=>patch(key,e.target.value)} className="h-9 w-10 cursor-pointer border-0 bg-transparent disabled:cursor-not-allowed"/><span className="font-mono text-xs">{draft[key].toUpperCase()}</span></div></label>)}
+          {([['Primary colour','primary_color'],['Secondary colour','secondary_color'],['Accent colour','accent_color']] as const).map(([label,key])=><label key={key} className="text-xs font-bold">{label}<div className="mt-1.5 flex items-center gap-2 rounded-xl border border-slate-200 p-2"><input type="color" aria-label={label+' picker'} disabled={!canManage} value={isHexColor(draft[key])?draft[key]:'#2563EB'} onChange={e=>patch(key,e.target.value.toUpperCase())} className="h-9 w-10 cursor-pointer border-0 bg-transparent disabled:cursor-not-allowed"/><input type="text" aria-label={label+' hexadecimal code'} disabled={!canManage} value={draft[key]} onChange={e=>updateHex(key,e.target.value)} onBlur={()=>normalizeHex(key)} maxLength={7} spellCheck={false} placeholder="#2563EB" className="min-w-0 w-full rounded-lg border border-slate-200 px-2 py-2 font-mono text-xs uppercase outline-none focus:border-primary-400"/>{isHexColor(draft[key])?<span className="text-emerald-600">✓</span>:<span className="text-rose-600">!</span>}</div></label>)}
         </div>
+        {!colorsValid&&<p className="text-xs text-rose-600">Enter valid six-digit hexadecimal codes (for example, #2563EB) for all three colours before saving.</p>}
         <label className="block text-xs font-bold">Typography / font family<select className={field} disabled={!canManage} value={draft.font_family} onChange={e=>patch('font_family',e.target.value)}>{fonts.map(font=><option key={font} value={font}>{font}</option>)}</select></label>
         <fieldset disabled={!canManage}><legend className="text-xs font-bold">Interface corner style</legend><div className="mt-2 grid grid-cols-3 gap-2">{([['rounded','Rounded'],['soft','Soft'],['square','Square']] as const).map(([value,label])=><label key={value} className={'cursor-pointer rounded-xl border p-3 text-center text-sm font-semibold '+(draft.corner_style===value?'border-primary-500 bg-primary-50 text-primary-700':'border-slate-200 text-slate-600')}><input className="sr-only" type="radio" name="lending-corner-style" checked={draft.corner_style===value} onChange={()=>patch('corner_style',value)}/>{label}</label>)}</div></fieldset>
         <div className="rounded-xl border border-slate-200 p-4" style={{background:draft.secondary_color,color:'#fff',fontFamily:draft.font_family}}>
@@ -103,7 +116,7 @@ export default function LendingBrandingSettings({ institutionId, userRole, brand
           <div className="mt-4 flex flex-wrap gap-2"><span className="rounded-lg px-3 py-2 text-xs font-bold" style={{background:draft.primary_color}}>Primary action</span><span className="rounded-lg px-3 py-2 text-xs font-bold text-slate-900" style={{background:draft.accent_color}}>Accent highlight</span></div>
         </div>
         {!canManage&&<p className="text-xs text-slate-500">Only the institution director can change company branding.</p>}
-        {canManage&&<button type="button" disabled={saving||uploading} onClick={()=>void save()} className="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{saving?<Loader2 className="animate-spin" size={16}/>:null}{saving?'Saving…':'Save company branding'}</button>}
+        {canManage&&<button type="button" disabled={saving||uploading||!colorsValid} onClick={()=>void save()} className="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{saving?<Loader2 className="animate-spin" size={16}/>:null}{saving?'Saving…':'Save company branding'}</button>}
       </div>
     </div>
   </section>

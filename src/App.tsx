@@ -148,7 +148,7 @@ function ApplicationRoutes() {
       <Route path="/tenant/:slug" element={<TenantEntry />} />
       <Route path="/lending/:slug" element={<LendingPublicSite />} />
       <Route path="/lending/:slug/employee/*" element={<LendingEmployeePortal />} />
-      <Route path="/lending/:slug/:branchSlug/employee/:designation/:name" element={<LendingEmployeePortal />} />
+      <Route path="/lending/:slug/:branchSlug/employee/:designation/:name/*" element={<LendingEmployeePortal />} />
       <Route path="/lending/:slug/user-account" element={<LendingBorrowerPortal />} />
       <Route path="/lending/:slug/user-account/:name" element={<LendingBorrowerPortal />} />
       <Route path="/lending/:slug/portal" element={<LendingBorrowerPortal />} />

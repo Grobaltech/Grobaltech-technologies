@@ -32,11 +32,24 @@ export default function TenantBrandingSettings({ tenantType, tenantId, tenantNam
   const [notice,setNotice] = useState('')
   const [pendingDelete,setPendingDelete] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const [resolvedRole,setResolvedRole] = useState(userRole)
+  useEffect(() => {
+    let active = true
+    if (userRole) { setResolvedRole(userRole); return }
+    void supabase.auth.getUser().then(async ({data:auth}) => {
+      if (!auth.user || !active) return
+      const table = tenantType === 'school' ? 'school_members' : tenantType === 'hospital' ? 'hospital_memberships' : 'social_workspace_members'
+      const key = tenantType === 'school' ? 'school_id' : tenantType === 'hospital' ? 'hospital_id' : 'workspace_id'
+      const {data} = await supabase.from(table).select('role').eq(key,tenantId).eq('user_id',auth.user.id).eq('active',true).maybeSingle()
+      if (active && data?.role) setResolvedRole(String(data.role))
+    })
+    return () => { active = false }
+  }, [tenantType,tenantId,userRole])
   const canManage = tenantType === 'school'
-    ? ['director','headteacher','school_admin'].includes(userRole)
+    ? ['director','headteacher','school_admin'].includes(resolvedRole)
     : tenantType === 'hospital'
-      ? ['hospital_owner','hospital_admin'].includes(userRole)
-      : ['owner','admin'].includes(userRole)
+      ? ['hospital_owner','hospital_admin'].includes(resolvedRole)
+      : ['owner','admin'].includes(resolvedRole)
 
   useEffect(() => {
     let active = true

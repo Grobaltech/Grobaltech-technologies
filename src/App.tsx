@@ -55,6 +55,7 @@ const LendingBorrowerPortal = lazy(() => import('./pages/LendingBorrowerPortal')
 function HostDomainRouter() {
   const [schoolSlug, setSchoolSlug] = useState<string | null>(null)
   const [tenantSlug, setTenantSlug] = useState<string | null>(null)
+  const [lendingPublicSlug, setLendingPublicSlug] = useState<string | null>(null)
   const [checked, setChecked] = useState(false)
 
   useEffect(() => {
@@ -70,7 +71,17 @@ function HostDomainRouter() {
         const { data: tenantDomain } = await supabase.from('grobaltech_public_tenant_routes').select('slug,status').eq('hostname', hostname).maybeSingle()
         if (!active) return
         const tenant = tenantDomain
-        if (tenant?.status === 'active' && tenant?.slug) { setTenantSlug(tenant.slug); setChecked(true); return }
+        if (tenant?.status === 'active' && tenant?.slug) {
+          const { data: tenantRecord } = await supabase.from('grobaltech_public_tenants').select('id,feature_key').eq('slug', tenant.slug).eq('status','active').maybeSingle()
+          if (!active) return
+          if (tenantRecord?.feature_key === 'money_lending') {
+            const { data: publicSite } = await supabase.from('lending_public_sites').select('slug').eq('tenant_id', tenantRecord.id).eq('website_status','published').maybeSingle()
+            if (!active) return
+            if (publicSite?.slug) setLendingPublicSlug(publicSite.slug)
+            else setTenantSlug(tenant.slug)
+          } else setTenantSlug(tenant.slug)
+          setChecked(true); return
+        }
         const { data, error } = await supabase.rpc('resolve_school_website', { p_hostname: hostname })
         if (!active) return
         if (!error && typeof data === 'string' && data) setSchoolSlug(data)
@@ -85,6 +96,7 @@ function HostDomainRouter() {
 
   if (!checked) return <main className="grid min-h-screen place-items-center bg-slate-50 text-sm font-semibold text-slate-500">Loading your website…</main>
   if (window.location.pathname.startsWith('/reports/verify/')) return <ApplicationRoutes />
+  if (lendingPublicSlug) return <LendingPublicSite slugOverride={lendingPublicSlug} />
   if (tenantSlug) return <TenantEntry slugOverride={tenantSlug} />
   if (schoolSlug) {
     if (window.location.pathname.replace(/\/+$/, '') === '/admissions') return <SchoolWebsite slugOverride={schoolSlug} />

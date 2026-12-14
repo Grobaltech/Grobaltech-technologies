@@ -27,3 +27,13 @@ Money Lending follows the modular folder convention used by Hospital Management.
 New domain work belongs in its matching module. Keep cross-domain presentation and data access in shared modules only when genuinely reusable. Do not add new workflows to the legacy workspace component; extract them into the owning domain and compose them through the workspace.
 
 The existing workspace was moved without changing its business logic. Shared types, styling constants, role/category configuration and currency formatting were extracted first. Existing route imports remain compatible through the facade.
+
+## Loan pricing rules (Phase 1)
+
+- **Flat:** the configured percentage is applied to the original principal for the full loan term.
+- **Reducing balance:** the configured full-term percentage is divided across the scheduled instalments; interest is calculated against the principal outstanding before each equal-principal instalment.
+- **Fixed fee:** the configured value is a fixed amount in the product currency, not a percentage.
+- Instalment count is derived from the product frequency and term. Rounding differences are carried into the final instalment so schedule totals reconcile to the approved loan totals.
+- The application calculator and disbursement schedule use the same pricing semantics.
+
+Existing loan records are not silently repriced by this change. Historical and already-approved loans require a separate reconciliation before any adjustment.

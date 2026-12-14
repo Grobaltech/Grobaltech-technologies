@@ -36,7 +36,7 @@ export default function SchoolRegister() {
     setError('')
     setMessage('')
 
-    if (!userId) { navigate('/account/login?next=/features/school-management-system/register', { replace: true }); return }
+    if (!userId) { navigate('/features/school-management-system/login?next=/features/school-management-system/register', { replace: true }); return }
 
     const cleanSlug = slugifySchoolName(slug)
     const draft: SchoolApplicationDraft = {
@@ -87,7 +87,7 @@ export default function SchoolRegister() {
             <div className="flex gap-3"><CheckCircle2 className="mt-1 shrink-0 text-primary-600" /><p className="text-sm text-slate-600">Your school remains Pending until the Director and school application are formally approved.</p></div>
             <div className="flex gap-3"><ArrowRight className="mt-1 shrink-0 text-primary-600" /><p className="text-sm text-slate-600">Every school receives a working website on the Grobaltech development platform. Dedicated school subdomains and custom domains can be connected when the permanent Grobaltech domain is configured.</p></div>
           </div>
-          <p className="mt-8 text-sm text-slate-500">Already have a Grobaltech account? <Link className="font-semibold text-primary-600 hover:underline" to="/account/login?next=/features/school-management-system/register">Sign in</Link></p>
+          <p className="mt-8 text-sm text-slate-500">Already have a Grobaltech account? <Link className="font-semibold text-primary-600 hover:underline" to="/features/school-management-system/login?next=/features/school-management-system/register">Sign in</Link></p>
         </section>
 
         <form onSubmit={submit} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/5 sm:p-8">

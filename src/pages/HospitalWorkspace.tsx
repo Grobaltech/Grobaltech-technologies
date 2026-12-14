@@ -234,7 +234,7 @@ export default function HospitalWorkspace() {
 
   const formTitle = tab==='patients'?'Register patient':tab==='appointments'?'Schedule appointment':tab==='clinical'?'New clinical encounter':tab==='team'?'Add staff member':'Add department'
   const openForm = () => { setError(''); setMessage(''); setShowForm(true) }
-  const visibleNav = nav.filter(item => (item.id !== 'team' || canManageDepartments(role)) && (item.id !== 'branding' || true))
+  const visibleNav = nav.filter(item => item.id !== 'team' || canManageDepartments(role))
   const patientInput = (name: keyof typeof patientForm, value: string) => setPatientForm(current=>({...current,[name]:value}))
   const appointmentInput = (name: keyof typeof appointmentForm, value: string) => setAppointmentForm(current=>({...current,[name]:value}))
   const encounterInput = (name: keyof typeof encounterForm, value: string) => setEncounterForm(current=>({...current,[name]:value}))

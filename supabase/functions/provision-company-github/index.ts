@@ -43,8 +43,13 @@ Deno.serve(async(req:Request)=>{
    if(siteError)throw new Error("The lending public website could not be provisioned: "+siteError.message);
    const requestedLabel=String(lendingApp.desired_subdomain||institution.slug||tenant.slug).toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-|-$/g,"").slice(0,50);
    if(requestedLabel){
-    const {error:domainError}=await db.from("lending_domains").upsert({institution_id:institution.id,domain_type:"subdomain",subdomain_label:requestedLabel,is_primary:true,status:"active"},{onConflict:"institution_id"});
-    if(domainError)throw new Error("The lending public address could not be registered: "+domainError.message);
+    const {data:existingDomain,error:domainLookupError}=await db.from("lending_domains").select("id").eq("institution_id",institution.id).eq("is_primary",true).maybeSingle();
+    if(domainLookupError)throw new Error("Could not check the institution public address: "+domainLookupError.message);
+    const domainPayload={institution_id:institution.id,domain_type:"subdomain",subdomain_label:requestedLabel,is_primary:true,status:"active"};
+    const domainWrite=existingDomain
+      ? await db.from("lending_domains").update(domainPayload).eq("id",existingDomain.id)
+      : await db.from("lending_domains").insert(domainPayload);
+    if(domainWrite.error)throw new Error("The lending public address could not be registered: "+domainWrite.error.message);
    }
   }
   // Platform tenants are resolved by URL path (/tenant/:slug); do not store paths in hostname.

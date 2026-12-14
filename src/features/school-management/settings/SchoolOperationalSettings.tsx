@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Check, Globe2, Save, Settings2, ShieldCheck, ChevronDown } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
+import TenantBrandingSettings from '../../../components/TenantBrandingSettings'
 
 type DomainRecord = { id: string; domain_type: string; hostname: string | null; is_primary: boolean; status: string; verified_at: string | null }
-type SectionKey = 'school_profile' | 'academics' | 'finance' | 'attendance' | 'timetable' | 'boarding' | 'transport' | 'staff' | 'modules' | 'ai' | 'notes' | 'website' | 'integrations'
+type SectionKey = 'school_profile' | 'academics' | 'finance' | 'attendance' | 'timetable' | 'boarding' | 'transport' | 'staff' | 'modules' | 'ai' | 'notes' | 'website' | 'branding' | 'integrations'
 type FieldDef = { path: string; label: string; type?: 'text' | 'number' | 'textarea' | 'list' | 'select'; options?: string[]; hint?: string }
 
 const sectionLabels: Record<SectionKey, string> = {
@@ -195,7 +196,7 @@ export default function SchoolOperationalSettings({ schoolId, schoolName, school
       </nav>
       <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="mb-5"><h3 className="text-base font-extrabold text-slate-900">{sectionLabels[active]}</h3><p className="mt-1 text-sm leading-6 text-slate-500">Complete the fields that apply to this school. Leave optional fields blank when they are not relevant.</p></div>
-        {sectionFields.length ? <div className="grid gap-4 sm:grid-cols-2">
+        {active === 'branding' ? <TenantBrandingSettings tenantType="school" tenantId={schoolId} tenantName={schoolName} userRole="" /> : sectionFields.length ? <div className="grid gap-4 sm:grid-cols-2">
           {sectionFields.map(field => {
             const value = fieldValue(field)
             const wide = field.type === 'textarea' || field.type === 'list'
@@ -208,10 +209,10 @@ export default function SchoolOperationalSettings({ schoolId, schoolName, school
             </label>
           })}
         </div> : <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">This area uses advanced configuration. Expand the editor below to configure it.</p>}
-        <details className="mt-6 rounded-2xl border border-slate-200 p-4"><summary className="flex cursor-pointer list-none items-center justify-between text-sm font-bold text-slate-700"><span className="flex items-center gap-2"><ChevronDown size={16}/> Advanced JSON editor</span><span className="text-xs font-medium text-slate-400">For detailed rules</span></summary>
+        {active !== 'branding' && <details className="mt-6 rounded-2xl border border-slate-200 p-4"><summary className="flex cursor-pointer list-none items-center justify-between text-sm font-bold text-slate-700"><span className="flex items-center gap-2"><ChevronDown size={16}/> Advanced JSON editor</span><span className="text-xs font-medium text-slate-400">For detailed rules</span></summary>
           <p className="my-3 text-xs leading-5 text-slate-500">Advanced users can edit the full configuration object. Use valid JSON. This editor reflects the structured fields above.</p>
           <textarea spellCheck={false} value={drafts['advanced:'+active] ?? pretty(settings[active] || {})} onChange={e=>setDrafts(v=>({...v,['advanced:'+active]:e.target.value}))} onBlur={e=>{try{setSettings(v=>({...v,[active]:JSON.parse(e.target.value)}));setDrafts(v=>{const n={...v};Object.keys(n).forEach(key=>{if(key==='advanced:'+active||key.startsWith(active+':'))delete n[key]});return n});setError('')}catch{setError('The advanced editor currently contains invalid JSON. Correct it before saving.')}}} rows={18} className="w-full rounded-xl border border-slate-200 bg-slate-950 p-4 font-mono text-xs leading-6 text-emerald-100 outline-none focus:border-blue-500"/>
-        </details>
+        </details>}
       </section>
     </section>
     <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
@@ -222,6 +223,6 @@ export default function SchoolOperationalSettings({ schoolId, schoolName, school
     </section>
     {error&&<div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">{error}</div>}
     {notice&&<div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800">{notice}</div>}
-    <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate-400">Only authorised school leadership can save these settings.</p><button type="button" onClick={()=>void save()} disabled={saving||!!error} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold text-white shadow-sm transition disabled:opacity-50" style={{backgroundColor:primaryColor}}><Save size={16}/>{saving?'Saving…':'Save school settings'}</button></div>
+    {active !== 'branding' && <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate-400">Only authorised school leadership can save these settings.</p><button type="button" onClick={()=>void save()} disabled={saving||!!error} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold text-white shadow-sm transition disabled:opacity-50" style={{backgroundColor:primaryColor}}><Save size={16}/>{saving?'Saving…':'Save school settings'}</button></div>}
   </div>
 }

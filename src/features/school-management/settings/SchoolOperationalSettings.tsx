@@ -11,7 +11,7 @@ const sectionLabels: Record<SectionKey, string> = {
   school_profile: 'School profile', academics: 'Academics & curriculum', finance: 'Fees & finance',
   attendance: 'Attendance', timetable: 'Timetable', boarding: 'Boarding', transport: 'Transport',
   staff: 'Staff structure', modules: 'Modules & preferences', ai: 'AI assistants', notes: 'Notes',
-  website: 'Website', integrations: 'Integrations',
+  website: 'Website', branding: 'Branding & appearance', integrations: 'Integrations',
 }
 const defaults: Record<string, any> = {
   schema_version: 1, locale: { country_code: 'UG', timezone: 'Africa/Kampala', currency: 'UGX', language: 'en' },

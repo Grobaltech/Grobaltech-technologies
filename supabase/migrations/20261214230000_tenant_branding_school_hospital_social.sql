@@ -16,6 +16,7 @@ create table if not exists public.tenant_branding (
 
 alter table public.tenant_branding enable row level security;
 
+drop policy if exists tenant_branding_member_read on public.tenant_branding;
 create policy tenant_branding_member_read on public.tenant_branding
 for select to authenticated using (
   (tenant_type='school' and exists (select 1 from public.school_members m where m.school_id=tenant_id and m.user_id=(select auth.uid()) and m.active))
@@ -23,6 +24,7 @@ for select to authenticated using (
   or (tenant_type='social' and exists (select 1 from public.social_workspace_members m where m.workspace_id=tenant_id and m.user_id=(select auth.uid()) and m.active))
 );
 
+drop policy if exists tenant_branding_admin_write on public.tenant_branding;
 create policy tenant_branding_admin_write on public.tenant_branding
 for all to authenticated using (
   (tenant_type='school' and exists (select 1 from public.school_members m where m.school_id=tenant_id and m.user_id=(select auth.uid()) and m.active and m.role::text in ('owner','admin','school_director','headteacher')))
@@ -38,8 +40,10 @@ insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
 values ('tenant-branding','tenant-branding',true,2097152,array['image/png','image/jpeg','image/webp','image/svg+xml'])
 on conflict (id) do update set public=true,file_size_limit=2097152,allowed_mime_types=excluded.allowed_mime_types;
 
+drop policy if exists tenant_branding_logo_read on storage.objects;
 create policy tenant_branding_logo_read on storage.objects for select to public using (bucket_id='tenant-branding');
 
+drop policy if exists tenant_branding_logo_insert on storage.objects;
 create policy tenant_branding_logo_insert on storage.objects for insert to authenticated with check (
   bucket_id='tenant-branding' and (
     (split_part(name,'/',1)='school' and exists(select 1 from public.school_members m where m.school_id::text=split_part(name,'/',2) and m.user_id=(select auth.uid()) and m.active and m.role::text in ('owner','admin','school_director','headteacher')))
@@ -48,6 +52,7 @@ create policy tenant_branding_logo_insert on storage.objects for insert to authe
   )
 );
 
+drop policy if exists tenant_branding_logo_update on storage.objects;
 create policy tenant_branding_logo_update on storage.objects for update to authenticated using (
   bucket_id='tenant-branding' and (
     (split_part(name,'/',1)='school' and exists(select 1 from public.school_members m where m.school_id::text=split_part(name,'/',2) and m.user_id=(select auth.uid()) and m.active and m.role::text in ('owner','admin','school_director','headteacher')))
@@ -62,6 +67,7 @@ create policy tenant_branding_logo_update on storage.objects for update to authe
   )
 );
 
+drop policy if exists tenant_branding_logo_delete on storage.objects;
 create policy tenant_branding_logo_delete on storage.objects for delete to authenticated using (
   bucket_id='tenant-branding' and (
     (split_part(name,'/',1)='school' and exists(select 1 from public.school_members m where m.school_id::text=split_part(name,'/',2) and m.user_id=(select auth.uid()) and m.active and m.role::text in ('owner','admin','school_director','headteacher')))

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import PasswordInput from '../../../components/PasswordInput'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, GraduationCap, LogIn } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 import { resolveDashboardDestination } from '../../../lib/dashboard-routing'
@@ -10,6 +10,8 @@ type SchoolInfo={id:string;name:string;slug:string;primary_color:string|null;sec
 export default function SchoolLogin({schoolSlug:schoolSlugOverride}:{schoolSlug?:string}={}) {
   const navigate=useNavigate()
   const params=useParams()
+  const [searchParams]=useSearchParams()
+  const nextPath=searchParams.get('next')==='/features/school-management-system/register'?'/features/school-management-system/register':''
   const schoolSlug=schoolSlugOverride||params.slug||''
   const [school,setSchool]=useState<SchoolInfo|null>(null)
   const [email,setEmail]=useState('')
@@ -52,6 +54,7 @@ export default function SchoolLogin({schoolSlug:schoolSlugOverride}:{schoolSlug?
         navigate(destination.path,{replace:true})
         return
       }
+      if(!school&&nextPath){navigate(nextPath,{replace:true});return}
       if(school){
         setError('This account is not linked to '+school.name+'. If you are a parent or student, use the email address recorded with the school or contact the school office.')
         setBusy(false)

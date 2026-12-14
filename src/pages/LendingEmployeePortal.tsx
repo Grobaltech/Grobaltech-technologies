@@ -17,6 +17,8 @@ export default function LendingEmployeePortal({slugOverride}:{slugOverride?:stri
   const [authorised,setAuthorised]=useState(false)
   const [error,setError]=useState('')
 
+  useEffect(()=>{const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{if(!session)setAuthorised(false)});return()=>subscription.unsubscribe()},[])
+
   useEffect(()=>{
     let live=true
     void (async()=>{

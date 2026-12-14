@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase'
 
 export default function HospitalLogin() {
   const navigate = useNavigate()
+  const nextPath = new URLSearchParams(window.location.search).get('next') === '/features/hospital-management-system/apply' ? '/features/hospital-management-system/apply' : '/hospital-access'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -19,7 +20,7 @@ export default function HospitalLogin() {
       if (!active) return
       if (sessionError) setError(sessionError.message)
       if (data.session) {
-        navigate('/hospital-access', { replace: true })
+        navigate(nextPath, { replace: true })
         return
       }
       setChecking(false)
@@ -40,7 +41,7 @@ export default function HospitalLogin() {
       setBusy(false)
       return
     }
-    navigate('/hospital-access', { replace: true })
+    navigate(nextPath, { replace: true })
   }
 
   async function resetPassword() {

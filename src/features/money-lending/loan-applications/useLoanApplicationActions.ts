@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react'
 import { createLoanApplication, decideLoanApplication } from './services/loanApplicationService'
+import { calculateLoanInterest } from '../shared/utils/loanCalculations'
 
 /** loan-applications domain actions extracted from the lending workspace. */
 export function useLoanApplicationActions(context: any) {
@@ -20,7 +21,7 @@ export function useLoanApplicationActions(context: any) {
   const p=products.find(x=>x.id===l.product_id)
   const amount=Number(l.principal)
   if(!p||amount<p.min_amount||amount>p.max_amount){setError('Choose a loan product and enter an amount within its approved range.');return}
-  const interest=p.interest_method==='flat'?amount*Number(p.interest_rate)/100:amount*Number(p.interest_rate)/100
+  const interest=calculateLoanInterest({principal:amount,rate:Number(p.interest_rate),method:p.interest_method,frequency:p.repayment_frequency,termDays:Number(p.term_days)})
   const total=amount+interest
   const due=new Date(l.applied_on+'T12:00:00');due.setDate(due.getDate()+p.term_days)
   setBusy(true);setError('');setMessage('')

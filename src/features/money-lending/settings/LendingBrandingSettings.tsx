@@ -20,6 +20,7 @@ export default function LendingBrandingSettings({ institutionId, userRole, brand
   const [uploading,setUploading] = useState(false)
   const [error,setError] = useState('')
   const [notice,setNotice] = useState('')
+  const [pendingDeletePath,setPendingDeletePath] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const canManage = userRole === 'director'
 
@@ -39,7 +40,7 @@ export default function LendingBrandingSettings({ institutionId, userRole, brand
       : await supabase.from('lending_branding').insert(payload).select('institution_id').maybeSingle()
     if(result.error) setError(result.error.message)
     else if(!result.data) setError('Branding was not saved. Only this institution’s director can change its identity.')
-    else {onChange(draft);setNotice('Company branding saved. It now applies to this institution’s workspace.')}
+    else {if(pendingDeletePath) await supabase.storage.from('lending-branding').remove([pendingDeletePath]);setPendingDeletePath(null);onChange(draft);setNotice('Company branding saved. It now applies to this institution’s workspace.')}
     setSaving(false)
   }
 
@@ -55,6 +56,7 @@ export default function LendingBrandingSettings({ institutionId, userRole, brand
     const {error:uploadError}=await supabase.storage.from('lending-branding').upload(path,file,{contentType:file.type,upsert:false,cacheControl:'3600'})
     if(uploadError){setError(uploadError.message);setUploading(false);return}
     const {data}=supabase.storage.from('lending-branding').getPublicUrl(path)
+    if(draft.logo_path) setPendingDeletePath(draft.logo_path)
     const next={...draft,logo_url:data.publicUrl,logo_path:path}
     setDraft(next);onChange(next)
     setUploading(false)
@@ -66,8 +68,8 @@ export default function LendingBrandingSettings({ institutionId, userRole, brand
     const oldPath=draft.logo_path
     const next={...draft,logo_url:null,logo_path:null}
     setDraft(next);onChange(next)
-    if(oldPath) await supabase.storage.from('lending-branding').remove([oldPath])
-    setNotice('Logo removed from this institution.')
+    if(oldPath) setPendingDeletePath(oldPath)
+    setNotice('Logo removal is pending. Save company branding to confirm it.')
   }
 
   return <section className={cardClass+' mt-5'}>

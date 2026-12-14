@@ -18,7 +18,7 @@ export default function SchoolManagementFeature() {
               <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-200">Manage school operations through a connected digital platform, with each institution working in its own protected space and maintaining its own website and records.</p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link to="/features/school-management-system/register/" className="inline-flex items-center gap-2 rounded-full bg-primary-500 px-6 py-3 font-bold text-white transition hover:bg-primary-600">Register a school <ArrowRight className="h-4 w-4" /></Link>
-                <Link to="/schools/login" className="rounded-full border border-white/25 px-6 py-3 font-semibold text-white transition hover:bg-white/10">School sign in</Link>
+                <Link to="/features/school-management-system/login" className="rounded-full border border-white/25 px-6 py-3 font-semibold text-white transition hover:bg-white/10">School sign in</Link>
               </div>
               <p className="mt-5 flex items-center gap-2 text-sm text-slate-300"><ShieldCheck className="h-4 w-4" /> Institution records are isolated by school.</p>
             </div>

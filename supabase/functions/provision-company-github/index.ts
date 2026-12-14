@@ -56,8 +56,9 @@ Deno.serve(async(req:Request)=>{
   // Custom hostnames are added separately after domain ownership verification.
   if(!github)throw new Error("GitHub provisioning is not configured. Add GITHUB_TOKEN to Supabase Edge Function secrets.");
   const publicWebsiteUrl=app.feature_key==="money_lending"?`https://grobaltech-technologies.grobaltechtechnologies.workers.dev/lending/${tenant.slug}`:null;
-  const borrowerPortalUrl=app.feature_key==="money_lending"?`${publicWebsiteUrl}/portal`:null;
-  const metadata={schema_version:1,tenant_id:tenant.id,application_id:app.id,owner_user_id:app.user_id,feature_key:app.feature_key,company_name:company,slug:tenant.slug,access_url:accessUrl,public_website_url:publicWebsiteUrl,borrower_portal_url:borrowerPortalUrl,source_table:app.source_table,source_record_id:app.source_record_id,created_at:new Date().toISOString(),domain_strategy:"A future verified public domain maps to this same tenant ID. No data migration or application rebuild is required."};
+  const employeePortalUrl=app.feature_key==="money_lending"?`${publicWebsiteUrl}/employee`:null;
+  const borrowerPortalUrl=app.feature_key==="money_lending"?`${publicWebsiteUrl}/user-account`:null;
+  const metadata={schema_version:1,tenant_id:tenant.id,application_id:app.id,owner_user_id:app.user_id,feature_key:app.feature_key,company_name:company,slug:tenant.slug,access_url:accessUrl,public_website_url:publicWebsiteUrl,employee_portal_url:employeePortalUrl,borrower_portal_url:borrowerPortalUrl,source_table:app.source_table,source_record_id:app.source_record_id,created_at:new Date().toISOString(),domain_strategy:"A future verified public domain maps to this same tenant ID. No data migration or application rebuild is required."};
   const files=[
    {path:`${folder}/README.md`,content:`# ${company}\n\nGrobaltech tenant configuration folder.\n\n- Tenant ID: ${tenant.id}\n- Feature: ${app.feature_key}\n- Development workspace: ${accessUrl}\n- Customer data remains in the central Grobaltech Supabase project.\n- Future public domains map to this same tenant; do not create a replacement tenant.\n\nThis folder stores configuration and metadata, not customer records, credentials, or duplicated application source.\n`},
    {path:`${folder}/company.json`,content:JSON.stringify(metadata,null,2)+"\n"},

@@ -25,6 +25,7 @@ Deno.serve(async(req:Request)=>{
  if(app.status!=="approved")return reply({error:"Approve the application before provisioning its tenant."},409);
  const details=(app.details||{}) as Record<string,unknown>,company=String(app.application_name||details.institution_name||details.school_name||"Grobaltech customer");
  const suffix=app.id.replace(/-/g,"").slice(0,7),slug=body.tenant_slug?slugify(String(body.tenant_slug)):`${slugify(company)}-${suffix}`;
+ let publicWebsiteSlug="";
  const owner=Deno.env.get("GITHUB_REPOSITORY_OWNER")||"Grobaltech",repo=Deno.env.get("GITHUB_REPOSITORY_NAME")||"Grobaltech-technologies",branch=Deno.env.get("GITHUB_DEFAULT_BRANCH")||"main";
  const folder=`companies/${slug}`,accessUrl=`https://grobaltech-technologies.grobaltechtechnologies.workers.dev/tenant/${slug}`;
  await db.from("grobaltech_applications").update({provisioning_status:"provisioning",provisioning_error:null,approved_at:new Date().toISOString()}).eq("id",app.id);
@@ -39,7 +40,8 @@ Deno.serve(async(req:Request)=>{
    if(!lendingApp?.institution_id)throw new Error("The approved lending application has no institution record yet. Complete institution activation before publishing its website.");
    const {data:institution,error:institutionError}=await db.from("lending_institutions").select("id,slug").eq("id",lendingApp.institution_id).maybeSingle();
    if(institutionError||!institution)throw new Error(institutionError?.message||"The lending institution record was not found.");
-   const {error:siteError}=await db.from("lending_public_sites").upsert({institution_id:institution.id,tenant_id:tenant.id,slug:tenant.slug,headline:company,tagline:"Responsible lending, made accessible.",website_status:"published",updated_at:new Date().toISOString()},{onConflict:"institution_id"});
+   publicWebsiteSlug=slugify(institution.slug||company);
+   const {error:siteError}=await db.from("lending_public_sites").upsert({institution_id:institution.id,tenant_id:tenant.id,slug:publicWebsiteSlug,headline:company,tagline:"Responsible lending, made accessible.",website_status:"published",updated_at:new Date().toISOString()},{onConflict:"institution_id"});
    if(siteError)throw new Error("The lending public website could not be provisioned: "+siteError.message);
    const requestedLabel=String(lendingApp.desired_subdomain||institution.slug||tenant.slug).toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-|-$/g,"").slice(0,50);
    if(requestedLabel){
@@ -55,7 +57,7 @@ Deno.serve(async(req:Request)=>{
   // Platform tenants are resolved by URL path (/tenant/:slug); do not store paths in hostname.
   // Custom hostnames are added separately after domain ownership verification.
   if(!github)throw new Error("GitHub provisioning is not configured. Add GITHUB_TOKEN to Supabase Edge Function secrets.");
-  const publicWebsiteUrl=app.feature_key==="money_lending"?`https://grobaltech-technologies.grobaltechtechnologies.workers.dev/lending/${tenant.slug}`:null;
+  const publicWebsiteUrl=app.feature_key==="money_lending"?`https://grobaltech-technologies.grobaltechtechnologies.workers.dev/lending/${publicWebsiteSlug}`:null;
   const employeePortalUrl=app.feature_key==="money_lending"?`${publicWebsiteUrl}/employee`:null;
   const borrowerPortalUrl=app.feature_key==="money_lending"?`${publicWebsiteUrl}/user-account`:null;
   const metadata={schema_version:1,tenant_id:tenant.id,application_id:app.id,owner_user_id:app.user_id,feature_key:app.feature_key,company_name:company,slug:tenant.slug,access_url:accessUrl,public_website_url:publicWebsiteUrl,employee_portal_url:employeePortalUrl,borrower_portal_url:borrowerPortalUrl,source_table:app.source_table,source_record_id:app.source_record_id,created_at:new Date().toISOString(),domain_strategy:"A future verified public domain maps to this same tenant ID. No data migration or application rebuild is required."};

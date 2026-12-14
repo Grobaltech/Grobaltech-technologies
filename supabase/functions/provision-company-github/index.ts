@@ -30,7 +30,23 @@ Deno.serve(async(req:Request)=>{
  await db.from("grobaltech_applications").update({provisioning_status:"provisioning",provisioning_error:null,approved_at:new Date().toISOString()}).eq("id",app.id);
  try{
   const {data:tenant,error:tenantError}=await db.from("grobaltech_tenants").upsert({application_id:app.id,owner_user_id:app.user_id,feature_key:app.feature_key,company_name:company,slug,status:"active",updated_at:new Date().toISOString()},{onConflict:"application_id"}).select("id,slug").single();
+
   if(tenantError||!tenant)throw new Error(tenantError?.message||"Tenant record could not be created.");
+  if(app.feature_key==="money_lending"){
+   const sourceId=String(app.source_record_id||"");
+   const {data:lendingApp,error:lendingAppError}=await db.from("lending_applications").select("id,institution_id,desired_subdomain").eq("id",sourceId).maybeSingle();
+   if(lendingAppError)throw new Error("Could not resolve the approved lending institution: "+lendingAppError.message);
+   if(!lendingApp?.institution_id)throw new Error("The approved lending application has no institution record yet. Complete institution activation before publishing its website.");
+   const {data:institution,error:institutionError}=await db.from("lending_institutions").select("id,slug").eq("id",lendingApp.institution_id).maybeSingle();
+   if(institutionError||!institution)throw new Error(institutionError?.message||"The lending institution record was not found.");
+   const {error:siteError}=await db.from("lending_public_sites").upsert({institution_id:institution.id,tenant_id:tenant.id,slug:tenant.slug,headline:company,tagline:"Responsible lending, made accessible.",website_status:"published",updated_at:new Date().toISOString()},{onConflict:"institution_id"});
+   if(siteError)throw new Error("The lending public website could not be provisioned: "+siteError.message);
+   const requestedLabel=String(lendingApp.desired_subdomain||institution.slug||tenant.slug).toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-|-$/g,"").slice(0,50);
+   if(requestedLabel){
+    const {error:domainError}=await db.from("lending_domains").upsert({institution_id:institution.id,domain_type:"subdomain",subdomain_label:requestedLabel,is_primary:true,status:"active"},{onConflict:"institution_id"});
+    if(domainError)throw new Error("The lending public address could not be registered: "+domainError.message);
+   }
+  }
   // Platform tenants are resolved by URL path (/tenant/:slug); do not store paths in hostname.
   // Custom hostnames are added separately after domain ownership verification.
   if(!github)throw new Error("GitHub provisioning is not configured. Add GITHUB_TOKEN to Supabase Edge Function secrets.");

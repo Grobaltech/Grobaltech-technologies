@@ -31,7 +31,7 @@ export default function LoanProductList({ products, busy, cardClass, onToggle, o
                   <td className="p-3 font-semibold">{product.name}</td>
                   <td className="p-3">{money(product.min_amount, product.currency_code)} – {money(product.max_amount, product.currency_code)}</td>
                   <td className="p-3">{product.term_days} days</td>
-                  <td className="p-3">{product.interest_rate}% · {product.interest_method.replaceAll('_', ' ')}</td>
+                  <td className="p-3">{product.interest_method==='fixed_fee' ? money(product.interest_rate,product.currency_code)+' fixed fee' : product.interest_rate+'% · '+product.interest_method.replaceAll('_', ' ')}</td>
                   <td className="p-3 capitalize">{product.repayment_frequency === 'bullet' ? 'At end of term' : product.repayment_frequency === 'biweekly' ? 'Fortnightly' : product.repayment_frequency}</td>
                   <td className="p-3 capitalize">{product.active ? 'Active' : 'Inactive'}</td>
                   <td className="p-3">

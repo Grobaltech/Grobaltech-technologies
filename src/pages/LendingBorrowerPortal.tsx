@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, LockKeyhole, LogIn, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'

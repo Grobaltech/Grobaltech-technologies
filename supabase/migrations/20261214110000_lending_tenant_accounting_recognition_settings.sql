@@ -55,3 +55,31 @@ using (private.lending_is_member(institution_id, array['director']::text[]))
 with check (private.lending_is_member(institution_id, array['director']::text[]));
 
 grant select, update on public.lending_accounting_settings to authenticated;
+
+-- Keep an institution-scoped audit trail when a director changes the policy.
+create or replace function private.lending_audit_accounting_basis_change()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if old.interest_recognition_basis is distinct from new.interest_recognition_basis then
+    insert into public.lending_audit_logs (institution_id, actor_user_id, action, entity_type, entity_id, details)
+    values (
+      new.institution_id,
+      (select auth.uid()),
+      'accounting_interest_recognition_changed',
+      'accounting_settings',
+      new.institution_id::text,
+      jsonb_build_object('from', old.interest_recognition_basis, 'to', new.interest_recognition_basis)
+    );
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.lending_audit_accounting_basis_change() from public, anon, authenticated;
+drop trigger if exists lending_accounting_basis_audit on public.lending_accounting_settings;
+create trigger lending_accounting_basis_audit
+after update of interest_recognition_basis on public.lending_accounting_settings
+for each row execute function private.lending_audit_accounting_basis_change();

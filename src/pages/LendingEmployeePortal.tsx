@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Building2, LockKeyhole, LogIn, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { loadLendingWorkspaceIdentity } from '../features/money-lending/shared/services/institutionService'
@@ -8,6 +8,7 @@ import LendingOperations from '../features/money-lending/LendingOperations'
 type Site={slug:string;institution_name:string;logo_url:string|null;primary_color:string|null}
 export default function LendingEmployeePortal({slugOverride}:{slugOverride?:string}={}){
   const params=useParams()
+  const navigate=useNavigate()
   const slug=slugOverride||params.slug||''
   const [site,setSite]=useState<Site|null>(null)
   const [email,setEmail]=useState('')
@@ -15,9 +16,17 @@ export default function LendingEmployeePortal({slugOverride}:{slugOverride?:stri
   const [loading,setLoading]=useState(true)
   const [busy,setBusy]=useState(false)
   const [authorised,setAuthorised]=useState(false)
+  const [identityLabel,setIdentityLabel]=useState('')
   const [error,setError]=useState('')
 
-  useEffect(()=>{const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{if(!session)setAuthorised(false)});return()=>subscription.unsubscribe()},[])
+
+  const slugPart=(value:string)=>value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
+  const employeePath=(identity:Awaited<ReturnType<typeof loadLendingWorkspaceIdentity>>)=>{
+    const name=slugPart(identity.staffProfile?.full_name || 'director')
+    if(identity.role==='director') return '/lending/'+slug+'/employee/director/'+name
+    return '/lending/'+slug+'/'+slugPart(identity.branchName||'')+'/employee/'+slugPart(identity.staffProfile?.job_title||identity.staffProfile?.role||identity.role)+'/'+name
+  }
+  useEffect(()=>{const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{if(!session){setAuthorised(false);setIdentityLabel('')}});return()=>subscription.unsubscribe()},[])
 
   useEffect(()=>{
     let live=true
@@ -31,7 +40,16 @@ export default function LendingEmployeePortal({slugOverride}:{slugOverride?:stri
           setEmail(user.email||'')
           const identity=await loadLendingWorkspaceIdentity(slug)
           if(!live)return
-          if(identity.institution&&!identity.error)setAuthorised(true)
+
+          if(identity.institution&&!identity.error){
+            if(identity.role!=='director'&&!identity.branchName)setError('Your branch assignment could not be verified.')
+            else {
+              setIdentityLabel((identity.staffProfile?.full_name||user.email||'Director')+' · '+(identity.role==='director'?'Director':identity.staffProfile?.job_title||identity.staffProfile?.role||identity.role)+' · '+(identity.role==='director'?'All branches':identity.branchName))
+              setAuthorised(true)
+              const canonical=employeePath(identity)
+              if(window.location.pathname!==canonical) navigate(canonical,{replace:true})
+            }
+          }
           else setError(identity.error||'This account is not authorised to administer this institution.')
         }
       }
@@ -51,12 +69,18 @@ export default function LendingEmployeePortal({slugOverride}:{slugOverride?:stri
       setBusy(false)
       return
     }
-    setAuthorised(true);setBusy(false)
+
+    if(identity.role!=='director'&&!identity.branchName){setError('Your branch assignment could not be verified.');setBusy(false);return}
+    setIdentityLabel((identity.staffProfile?.full_name||email)+' · '+(identity.role==='director'?'Director':identity.staffProfile?.job_title||identity.staffProfile?.role||identity.role)+' · '+(identity.role==='director'?'All branches':identity.branchName))
+    setAuthorised(true)
+    const canonical=employeePath(identity)
+    if(window.location.pathname!==canonical) navigate(canonical,{replace:true})
+    setBusy(false)
   }
 
   if(loading)return <main className="grid min-h-screen place-items-center text-sm text-slate-500">Loading employee access…</main>
   if(!site)return <main className="grid min-h-screen place-items-center p-6 text-center"><div><h1 className="text-2xl font-black">Employee portal unavailable</h1><p className="mt-2 text-sm text-slate-500">This institution website could not be found.</p></div></main>
-  if(authorised)return <LendingOperations institutionSlug={slug}/>
+  if(authorised)return <><div className="border-b bg-white px-4 py-2 text-center text-xs font-semibold text-slate-500">{identityLabel}</div><LendingOperations institutionSlug={slug}/></>
   const primary=site.primary_color||'#462396'
   return <main className="grid min-h-screen place-items-center bg-slate-50 px-4 py-12"><section className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-sm sm:p-9">
     <Link to={window.location.pathname.startsWith('/lending/')?'/lending/'+slug:'/'} className="inline-flex items-center gap-2 text-sm font-bold text-slate-500">← {site.institution_name}</Link>

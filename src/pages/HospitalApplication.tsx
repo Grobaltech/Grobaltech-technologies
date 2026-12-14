@@ -78,7 +78,7 @@ export default function HospitalApplication() {
     setError('')
     setMessage('')
     if (!userId) {
-      window.location.assign('/account/login?next=/features/hospital-management-system/apply')
+      window.location.assign('/features/hospital-management-system/login?next=/features/hospital-management-system/apply')
       return
     }
     setSubmitting(true)
@@ -122,7 +122,7 @@ export default function HospitalApplication() {
               <div className="mt-8">
                 <h2 className="font-bold text-[#392c23]">Your Grobaltech account is required</h2>
                 <p className="mt-2 text-sm leading-6 text-[#766453]">Create a Grobaltech account or sign in to submit and track this hospital application.</p>
-                <div className="mt-4 flex flex-wrap gap-3"><Link to="/account/login?next=/features/hospital-management-system/apply" className="rounded-full bg-primary-600 px-6 py-3 text-sm font-bold text-white">Sign in</Link><Link to="/account/register" className="rounded-full border border-primary-200 px-6 py-3 text-sm font-bold text-primary-700">Create account</Link></div>
+                <div className="mt-4 flex flex-wrap gap-3"><Link to="/features/hospital-management-system/login?next=/features/hospital-management-system/apply" className="rounded-full bg-primary-600 px-6 py-3 text-sm font-bold text-white">Sign in</Link><Link to="/account/register" className="rounded-full border border-primary-200 px-6 py-3 text-sm font-bold text-primary-700">Create account</Link></div>
               </div>
             ) : (
               <form onSubmit={submit} className="mt-8 space-y-5">

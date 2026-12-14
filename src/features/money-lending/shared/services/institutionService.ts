@@ -7,6 +7,8 @@ export type LendingWorkspaceIdentity = {
   institution: Institution | null
   unauthenticated: boolean
   error: string | null
+  staffProfile: { id: string; branch_id: string | null; full_name: string; job_title: string | null; role: string | null } | null
+  branchName: string | null
 }
 
 /** Resolves the signed-in user's active institution membership before tenant data is loaded. */
@@ -39,5 +41,14 @@ export async function loadLendingWorkspaceIdentity(institutionSlug?: string): Pr
     .maybeSingle()
 
   if (institutionError || !institution) return { userId: auth.user.id, role: member.role || '', institution: null, unauthenticated: false, error: institutionError?.message || 'Institution not found.' }
-  return { userId: auth.user.id, role: member.role || '', institution: institution as Institution, unauthenticated: false, error: null }
+
+  const role = member.role || ''
+  const { data: staffProfile, error: staffError } = await supabase.from('lending_staff_profiles').select('id,branch_id,full_name,job_title,role').eq('institution_id', institution.id).eq('user_id', auth.user.id).eq('active', true).maybeSingle()
+  if (staffError) return { userId: auth.user.id, role, institution: institution as Institution, unauthenticated: false, error: staffError.message, staffProfile: null, branchName: null }
+  if (role === 'director') return { userId: auth.user.id, role, institution: institution as Institution, unauthenticated: false, error: null, staffProfile: staffProfile || null, branchName: null }
+  if (!staffProfile) return { userId: auth.user.id, role, institution: institution as Institution, unauthenticated: false, error: 'Your active employee profile is not linked to this login. Please contact the institution director.', staffProfile: null, branchName: null }
+  if (!staffProfile.branch_id) return { userId: auth.user.id, role, institution: institution as Institution, unauthenticated: false, error: 'Your employee profile has no branch assignment. Please contact the institution director.', staffProfile, branchName: null }
+  const { data: branch, error: branchError } = await supabase.from('lending_branches').select('name').eq('institution_id', institution.id).eq('id', staffProfile.branch_id).eq('active', true).maybeSingle()
+  if (branchError || !branch) return { userId: auth.user.id, role, institution: institution as Institution, unauthenticated: false, error: branchError?.message || 'Your assigned branch is unavailable. Please contact the institution director.', staffProfile, branchName: null }
+  return { userId: auth.user.id, role, institution: institution as Institution, unauthenticated: false, error: null, staffProfile, branchName: branch.name }
 }

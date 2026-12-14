@@ -97,7 +97,7 @@ function HostDomainRouter() {
 
   if (!checked) return <main className="grid min-h-screen place-items-center bg-slate-50 text-sm font-semibold text-slate-500">Loading your website…</main>
   if (window.location.pathname.startsWith('/reports/verify/')) return <ApplicationRoutes />
-  if (lendingPublicSlug) { const path = window.location.pathname; if (path === '/employee' || path === '/employee/' || path.startsWith('/employee/')) return <LendingEmployeePortal slugOverride={lendingPublicSlug} />; if (path === '/user-account' || path === '/user-account/') return <LendingBorrowerPortal slugOverride={lendingPublicSlug} />; const accountPrefix = '/user-account/'; if (path.startsWith(accountPrefix)) return <LendingBorrowerPortal slugOverride={lendingPublicSlug} borrowerNameOverride={path.slice(accountPrefix.length).split('/')[0]} />; return <LendingPublicSite slugOverride={lendingPublicSlug} /> }
+  if (lendingPublicSlug) { const path = window.location.pathname; if (path === '/employee' || path === '/employee/' || path.startsWith('/employee/') || path.includes('/employee/')) return <LendingEmployeePortal slugOverride={lendingPublicSlug} />; if (path === '/user-account' || path === '/user-account/') return <LendingBorrowerPortal slugOverride={lendingPublicSlug} />; const accountPrefix = '/user-account/'; if (path.startsWith(accountPrefix)) return <LendingBorrowerPortal slugOverride={lendingPublicSlug} borrowerNameOverride={path.slice(accountPrefix.length).split('/')[0]} />; return <LendingPublicSite slugOverride={lendingPublicSlug} /> }
   if (tenantSlug) return <TenantEntry slugOverride={tenantSlug} />
   if (schoolSlug) {
     if (window.location.pathname.replace(/\/+$/, '') === '/admissions') return <SchoolWebsite slugOverride={schoolSlug} />

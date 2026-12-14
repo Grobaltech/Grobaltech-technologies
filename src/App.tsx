@@ -51,6 +51,7 @@ const HospitalLegacyRedirect = lazy(() => import('./features/hospital/HospitalPl
 const TenantEntry = lazy(() => import('./pages/TenantEntry'))
 const LendingPublicSite = lazy(() => import('./pages/LendingPublicSite'))
 const LendingBorrowerPortal = lazy(() => import('./pages/LendingBorrowerPortal'))
+const LendingEmployeePortal = lazy(() => import('./pages/LendingEmployeePortal'))
 
 function HostDomainRouter() {
   const [schoolSlug, setSchoolSlug] = useState<string | null>(null)
@@ -96,7 +97,7 @@ function HostDomainRouter() {
 
   if (!checked) return <main className="grid min-h-screen place-items-center bg-slate-50 text-sm font-semibold text-slate-500">Loading your website…</main>
   if (window.location.pathname.startsWith('/reports/verify/')) return <ApplicationRoutes />
-  if (lendingPublicSlug) return <LendingPublicSite slugOverride={lendingPublicSlug} />
+  if (lendingPublicSlug) { const path = window.location.pathname; if (path === '/employee' || path === '/employee/') return <LendingEmployeePortal slugOverride={lendingPublicSlug} />; if (path === '/user-account' || path === '/user-account/') return <LendingBorrowerPortal slugOverride={lendingPublicSlug} />; const accountPrefix = '/user-account/'; if (path.startsWith(accountPrefix)) return <LendingBorrowerPortal slugOverride={lendingPublicSlug} borrowerNameOverride={path.slice(accountPrefix.length).replace(/\\/$/, '')} />; return <LendingPublicSite slugOverride={lendingPublicSlug} /> }
   if (tenantSlug) return <TenantEntry slugOverride={tenantSlug} />
   if (schoolSlug) {
     if (window.location.pathname.replace(/\/+$/, '') === '/admissions') return <SchoolWebsite slugOverride={schoolSlug} />
@@ -146,6 +147,9 @@ function ApplicationRoutes() {
       <Route path="/reports/verify/:token" element={<SchoolReportVerification />} />
       <Route path="/tenant/:slug" element={<TenantEntry />} />
       <Route path="/lending/:slug" element={<LendingPublicSite />} />
+      <Route path="/lending/:slug/employee" element={<LendingEmployeePortal />} />
+      <Route path="/lending/:slug/user-account" element={<LendingBorrowerPortal />} />
+      <Route path="/lending/:slug/user-account/:name" element={<LendingBorrowerPortal />} />
       <Route path="/lending/:slug/portal" element={<LendingBorrowerPortal />} />
       {/* Canonical hospital workspaces live under the Features namespace. */}
       <Route path="/features/hospital-management-system/:slug/*" element={<HospitalPlatform />} />

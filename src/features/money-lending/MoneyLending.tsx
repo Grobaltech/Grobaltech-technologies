@@ -169,6 +169,6 @@ export default function MoneyLending(){
   if(path==='/platform/money-lending') return <PlatformAdmin/>
   if(path==='/features/money-lending/register') return <><FeatureBreadcrumbs/><Register/></>
   if(path==='/features/money-lending/login') return <><FeatureBreadcrumbs/><Login/></>
-  if(path==='/features/money-lending/workspace') return <><FeatureBreadcrumbs/><Workspace/></>
+  if(path==='/features/money-lending/workspace'||path.startsWith('/features/money-lending/workspace/')) return <Workspace/>
   return <><FeatureBreadcrumbs/><Landing/></>
 }

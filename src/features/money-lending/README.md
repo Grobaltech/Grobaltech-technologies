@@ -37,3 +37,11 @@ The existing workspace was moved without changing its business logic. Shared typ
 - The application calculator and disbursement schedule use the same pricing semantics.
 
 Existing loan records are not silently repriced by this change. Historical and already-approved loans require a separate reconciliation before any adjustment.
+
+## Institution-level accounting recognition
+
+- Interest income recognition is configurable per lending institution: accrual or cash basis.
+- Each institution has its own `lending_accounting_settings` row; new institutions receive an accrual default. One tenant's selection never changes another tenant's setting.
+- Only a member with the `director` role for that institution can change the preference. Other authorised institution members can read it.
+- Changes are recorded in the institution audit log. Changing the preference does not rewrite historical journals, repayments, or loan schedules.
+- Accounting posting/reporting workflows must read the institution's setting before recognising interest: accrual recognises interest when due; cash recognises it when collected. This setting UI and storage are the configuration foundation; automated interest journal posting remains part of the accounting completion work.

@@ -46,7 +46,7 @@ export default function TenantBrandingSettings({ tenantType, tenantId, tenantNam
     return () => { active = false }
   }, [tenantType,tenantId,userRole])
   const canManage = tenantType === 'school'
-    ? ['director','headteacher','school_admin'].includes(resolvedRole)
+    ? ['owner','admin','school_director','headteacher'].includes(resolvedRole)
     : tenantType === 'hospital'
       ? ['hospital_owner','hospital_admin'].includes(resolvedRole)
       : ['owner','admin'].includes(resolvedRole)

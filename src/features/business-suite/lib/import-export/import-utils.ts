@@ -202,7 +202,6 @@ export function validateRows(
   businessType?: string
 ): ValidationResult {
   const importFields = getImportFields(config, businessType)
-  const _fieldsByKey = new Map(importFields.map(f => [f.key, f]))
 
   const validRows: ParsedRow[] = []
   const invalidRows: ParsedRow[] = []

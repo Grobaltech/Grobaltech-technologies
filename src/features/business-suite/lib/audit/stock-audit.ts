@@ -1,15 +1,16 @@
 /** Warehouse stock reconciliation, negative balances and invalid reference checks. */
 import { supabase } from '../../../../lib/supabase'
+import { readAuditResult } from './audit-data'
 import type { AuditModule,AuditFinding } from './types'
 export const stockAuditModule:AuditModule={category:'stock',label:'Stock',checkCount:3,run:runStockAudit}
 async function runStockAudit(tenantId:string):Promise<AuditFinding[]>{
  const [balances,movements,items,warehouses,sales,purchases]=await Promise.all([
-  supabase.from('business_suite_warehouse_stock').select('item_id,warehouse_id,current_stock').eq('tenant_id',tenantId).limit(30000),
-  supabase.from('business_suite_stock_movements').select('id,item_id,warehouse_id,type,quantity,reference_type,reference_id').eq('tenant_id',tenantId).limit(50000),
-  supabase.from('business_suite_items').select('id,name').eq('tenant_id',tenantId).limit(20000),
-  supabase.from('business_suite_warehouses').select('id,name').eq('tenant_id',tenantId).limit(10000),
-  supabase.from('business_suite_sales').select('id,status').eq('tenant_id',tenantId).limit(30000),
-  supabase.from('business_suite_purchases').select('id,status').eq('tenant_id',tenantId).limit(30000)
+  readAuditResult(supabase.from('business_suite_warehouse_stock').select('item_id,warehouse_id,current_stock').eq('tenant_id',tenantId).limit(30000), { maxRows: 30000, label: 'business_suite_warehouse_stock' }),
+  readAuditResult(supabase.from('business_suite_stock_movements').select('id,item_id,warehouse_id,type,quantity,reference_type,reference_id').eq('tenant_id',tenantId).limit(50000), { maxRows: 50000, label: 'business_suite_stock_movements' }),
+  readAuditResult(supabase.from('business_suite_items').select('id,name').eq('tenant_id',tenantId).limit(20000), { maxRows: 20000, label: 'business_suite_items' }),
+  readAuditResult(supabase.from('business_suite_warehouses').select('id,name').eq('tenant_id',tenantId).limit(10000), { maxRows: 10000, label: 'business_suite_warehouses' }),
+  readAuditResult(supabase.from('business_suite_sales').select('id,status').eq('tenant_id',tenantId).limit(30000), { maxRows: 30000, label: 'business_suite_sales' }),
+  readAuditResult(supabase.from('business_suite_purchases').select('id,status').eq('tenant_id',tenantId).limit(30000), { maxRows: 30000, label: 'business_suite_purchases' })
  ])
  for(const r of [balances,movements,items,warehouses,sales,purchases])if(r.error)throw new Error(r.error.message)
  const itemMap=new Map((items.data??[]).map(x=>[x.id,x.name])),whMap=new Map((warehouses.data??[]).map(x=>[x.id,x.name]))

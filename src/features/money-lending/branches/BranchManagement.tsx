@@ -3,7 +3,7 @@ import LocationPicker, { type UgandaLocationValue } from '../../../components/Lo
 
 type Branch = { id: string; name: string; branch_code?: string | null; district?: string | null; address?: string | null; phone?: string | null; email?: string | null; active: boolean; manager_staff_id?: string | null }
 type Staff = { id: string; full_name: string; role: string; active: boolean }
-type BranchForm = { name: string; branch_code: string; district: string; address: string; location_details: UgandaLocationValue; phone: string; email: string; opened_on: string; manager_staff_id: string }
+export type BranchForm = { name: string; branch_code: string; district: string; address: string; location_details: UgandaLocationValue; phone: string; email: string; opened_on: string; manager_staff_id: string }
 type Props = {
   branches: Branch[]
   staff: Staff[]

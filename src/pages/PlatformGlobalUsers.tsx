@@ -37,7 +37,7 @@ export default function PlatformGlobalUsers() {
     ])
     if (listResult.error) throw listResult.error
     if (verificationResult.error) throw verificationResult.error
-    const phoneVerification = new Map((verificationResult.data || []).map((item: { user_id: string; phone_confirmed_at: string | null }) => [item.user_id, item.phone_confirmed_at]))
+    const phoneVerification = new Map<string, string | null>((verificationResult.data || []).map((item: { user_id: string; phone_confirmed_at: string | null }) => [item.user_id, item.phone_confirmed_at] as const))
     setUsers((listResult.data || []).map((user: Omit<GlobalUser, 'phone_confirmed_at'>) => ({
       ...user,
       phone_confirmed_at: phoneVerification.get(user.user_id) || null,

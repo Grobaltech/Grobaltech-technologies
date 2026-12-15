@@ -1652,6 +1652,8 @@ function calculateRelevance(query: string, name: string, description: string, ke
 function canAccessPage(page: PageEntry, userRole?: string): boolean {
   if (!page.permissions || page.permissions.length === 0) return true
   if (!userRole) return true // If no role specified, don't filter by permission
+  const validRoles = ['owner', 'admin', 'manager', 'supervisor', 'cashier', 'inventory_manager', 'accountant']
+  if (!validRoles.includes(userRole)) return false
   const role = userRole as Parameters<typeof getBusinessSuiteCapabilities>[0]
   const capabilities = getBusinessSuiteCapabilities(role)
   const permissionCapabilities: Record<string, string[]> = {

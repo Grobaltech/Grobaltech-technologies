@@ -19,6 +19,10 @@ export default function PlatformGlobalUsers() {
   const [authorized, setAuthorized] = useState<boolean | null>(null)
   const [users, setUsers] = useState<GlobalUser[]>([])
   const [search, setSearch] = useState('')
+  const [platformFilter, setPlatformFilter] = useState('all')
+  const [roleFilter, setRoleFilter] = useState('all')
+  const [verificationFilter, setVerificationFilter] = useState('all')
+  const [membershipFilter, setMembershipFilter] = useState('all')
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [busyUser, setBusyUser] = useState<string | null>(null)
@@ -66,9 +70,25 @@ export default function PlatformGlobalUsers() {
     return () => window.clearTimeout(handle)
   }, [search, authorized, loadUsers])
 
-  const verifiedCount = useMemo(() => users.filter(user => Boolean(user.email_confirmed_at)).length, [users])
-  const activeMembershipCount = useMemo(() => users.reduce((count, user) => count + user.memberships.filter(item => item.active).length, 0), [users])
-  const platformCount = useMemo(() => new Set(users.flatMap(user => user.platforms)).size, [users])
+  const platformOptions = useMemo(() => [...new Set(users.flatMap(user => user.platforms))].sort(), [users])
+  const roleOptions = useMemo(() => [...new Set(users.flatMap(user => user.memberships.map(item => item.role)))].sort(), [users])
+  const filteredUsers = useMemo(() => users.filter(user => {
+    const platformMatch = platformFilter === 'all' || user.platforms.includes(platformFilter)
+    const roleMatch = roleFilter === 'all' || user.memberships.some(item => item.role === roleFilter)
+    const membershipMatch = membershipFilter === 'all'
+      || (membershipFilter === 'active' && user.memberships.some(item => item.active))
+      || (membershipFilter === 'inactive' && user.memberships.some(item => !item.active))
+      || (membershipFilter === 'none' && user.memberships.length === 0)
+    const verificationMatch = verificationFilter === 'all'
+      || (verificationFilter === 'email_verified' && Boolean(user.email_confirmed_at))
+      || (verificationFilter === 'email_unverified' && !user.email_confirmed_at)
+      || (verificationFilter === 'phone_verified' && Boolean(user.phone_confirmed_at))
+      || (verificationFilter === 'phone_unverified' && Boolean(user.phone) && !user.phone_confirmed_at)
+    return platformMatch && roleMatch && membershipMatch && verificationMatch
+  }), [users, platformFilter, roleFilter, membershipFilter, verificationFilter])
+  const verifiedCount = useMemo(() => filteredUsers.filter(user => Boolean(user.email_confirmed_at)).length, [filteredUsers])
+  const activeMembershipCount = useMemo(() => filteredUsers.reduce((count, user) => count + user.memberships.filter(item => item.active).length, 0), [filteredUsers])
+  const platformCount = useMemo(() => new Set(filteredUsers.flatMap(user => user.platforms)).size, [filteredUsers])
 
   async function refresh() {
     setRefreshing(true)
@@ -112,9 +132,34 @@ export default function PlatformGlobalUsers() {
           <div><h2 className="font-extrabold text-slate-900">All registered users</h2><p className="mt-1 text-xs text-slate-500">User identity, contact, platform role, verification and account management.</p></div>
           <button type="button" onClick={() => void refresh()} disabled={refreshing} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">{refreshing ? <Loader2 className="animate-spin" size={15}/> : <RefreshCw size={15}/>} Refresh</button>
         </div>
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
-          <label className="relative min-w-[240px] flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search name, email or contact…" className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-sm outline-none focus:border-primary-500"/></label>
-          <span className="text-xs font-semibold text-slate-500">{users.length} account{users.length === 1 ? '' : 's'}</span>
+        <div className="space-y-3 border-b border-slate-100 p-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="relative min-w-[240px] flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search name, email or contact…" className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-sm outline-none focus:border-primary-500"/></label>
+            <span className="text-xs font-semibold text-slate-500">{filteredUsers.length} of {users.length} accounts</span>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Platform
+              <select value={platformFilter} onChange={event => setPlatformFilter(event.target.value)} className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-xs font-medium normal-case tracking-normal text-slate-800 outline-none focus:border-primary-500">
+                <option value="all">All platforms</option>{platformOptions.map(option => <option key={option} value={option}>{option}</option>)}
+              </select>
+            </label>
+            <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Role
+              <select value={roleFilter} onChange={event => setRoleFilter(event.target.value)} className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-xs font-medium normal-case tracking-normal text-slate-800 outline-none focus:border-primary-500">
+                <option value="all">All roles</option>{roleOptions.map(option => <option key={option} value={option}>{titleCase(option)}</option>)}
+              </select>
+            </label>
+            <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Verification
+              <select value={verificationFilter} onChange={event => setVerificationFilter(event.target.value)} className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-xs font-medium normal-case tracking-normal text-slate-800 outline-none focus:border-primary-500">
+                <option value="all">All verification statuses</option><option value="email_verified">Email verified</option><option value="email_unverified">Email unverified</option><option value="phone_verified">Phone verified</option><option value="phone_unverified">Phone unverified</option>
+              </select>
+            </label>
+            <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Membership
+              <select value={membershipFilter} onChange={event => setMembershipFilter(event.target.value)} className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-xs font-medium normal-case tracking-normal text-slate-800 outline-none focus:border-primary-500">
+                <option value="all">All membership states</option><option value="active">Has active membership</option><option value="inactive">Has inactive membership</option><option value="none">No membership</option>
+              </select>
+            </label>
+          </div>
+          {(platformFilter !== 'all' || roleFilter !== 'all' || verificationFilter !== 'all' || membershipFilter !== 'all') && <button type="button" onClick={() => { setPlatformFilter('all'); setRoleFilter('all'); setVerificationFilter('all'); setMembershipFilter('all') }} className="text-xs font-bold text-primary-700 hover:underline">Clear filters</button>}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1250px] border-collapse text-left">
@@ -123,8 +168,8 @@ export default function PlatformGlobalUsers() {
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
               {loading || refreshing ? <tr><td colSpan={9} className="p-12 text-center text-slate-500"><Loader2 className="mx-auto mb-2 animate-spin" size={22}/>Loading user records…</td></tr>
-              : users.length === 0 ? <tr><td colSpan={9} className="p-12 text-center text-slate-500">No matching user accounts found.</td></tr>
-              : users.map(user => <tr key={user.user_id} className="align-top hover:bg-slate-50/70">
+              : filteredUsers.length === 0 ? <tr><td colSpan={9} className="p-12 text-center text-slate-500">No users match the selected filters.</td></tr>
+              : filteredUsers.map(user => <tr key={user.user_id} className="align-top hover:bg-slate-50/70">
                 <td className="max-w-[190px] px-4 py-4"><button type="button" title="Copy user ID" onClick={() => void navigator.clipboard?.writeText(user.user_id)} className="break-all text-left font-mono text-[10px] text-slate-500 hover:text-primary-700">{user.user_id}</button></td>
                 <td className="min-w-[150px] px-4 py-4"><div className="flex items-center gap-2"><CircleUserRound size={17} className="shrink-0 text-primary-600"/><span className="font-bold text-slate-900">{user.display_name || 'Grobaltech User'}</span></div><p className="mt-1 pl-6 text-[10px] text-slate-400">Joined {formatDate(user.created_at)}</p></td>
                 <td className="max-w-[220px] break-all px-4 py-4">{user.email || '—'}</td>

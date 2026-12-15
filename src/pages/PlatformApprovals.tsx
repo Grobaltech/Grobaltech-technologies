@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Check, Clock3, RefreshCw, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
@@ -11,7 +12,10 @@ const tabs: { key: FeatureKey; label: string; table: string }[] = [
 ]
 
 export default function PlatformApprovals() {
-  const [active, setActive] = useState<FeatureKey>('social')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedFeature = searchParams.get('feature')
+  const initialFeature: FeatureKey = tabs.some(tab => tab.key === requestedFeature) ? requestedFeature as FeatureKey : 'social'
+  const [active, setActive] = useState<FeatureKey>(initialFeature)
   const [rows, setRows] = useState<ApplicationRow[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState('')
@@ -29,6 +33,16 @@ export default function PlatformApprovals() {
   }, [active])
 
   useEffect(()=>{ void load() },[load])
+
+  useEffect(() => {
+    const requested = searchParams.get('feature')
+    if (tabs.some(tab => tab.key === requested) && requested !== active) setActive(requested as FeatureKey)
+  }, [searchParams, active])
+
+  function selectFeature(feature: FeatureKey) {
+    setActive(feature)
+    setSearchParams({ feature }, { replace: true })
+  }
 
   async function provisionCompany(row: ApplicationRow) {
     const sourceTable = tabs.find(tab => tab.key === active)!.table
@@ -91,7 +105,7 @@ export default function PlatformApprovals() {
   const title = tabs.find(tab=>tab.key===active)!.label
   return <div>
     <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-primary-600">Service access control</p><h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">Feature applications & approvals</h1><p className="mt-2 text-sm text-slate-500">Review access requests for Grobaltech services. School Management applications remain in their separate approval desk.</p></div><button onClick={()=>void load()} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"><RefreshCw size={15}/> Refresh</button></div>
-    <div className="mt-6 flex flex-wrap gap-2">{tabs.map(tab=><button key={tab.key} onClick={()=>setActive(tab.key)} className={`rounded-full px-4 py-2.5 text-xs font-bold transition ${active===tab.key?'bg-primary-600 text-white shadow-sm':'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>{tab.label}</button>)}</div>
+    <div className="mt-6 flex flex-wrap gap-2">{tabs.map(tab=><button key={tab.key} onClick={()=>selectFeature(tab.key)} className={`rounded-full px-4 py-2.5 text-xs font-bold transition ${active===tab.key?'bg-primary-600 text-white shadow-sm':'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>{tab.label}</button>)}</div>
     {error&&<p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
     {notice&&<p role="status" className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
     <div className="mt-5 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm"><div className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div><h2 className="font-bold text-slate-900">{title} requests</h2><p className="mt-1 text-xs text-slate-400">{rows.length} applications loaded</p></div><span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-[10px] font-bold uppercase text-amber-700"><Clock3 size={13}/> Review queue</span></div>

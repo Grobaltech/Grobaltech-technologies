@@ -40,6 +40,10 @@ as $function$
         union all
         select 'Social Publisher'::text from public.social_workspace_members swm where swm.user_id = u.id
         union all
+        select 'Money Lending Borrower'::text from public.lending_borrowers lb where lb.user_id = u.id
+        union all
+        select 'Feature Applications'::text from public.grobaltech_applications ga where ga.user_id = u.id
+        union all
         select 'Platform Administration'::text from public.platform_admins pa where pa.user_id = u.id and pa.active
         union all
         select 'Platform Staff'::text from public.platform_staff ps where ps.user_id = u.id and ps.active
@@ -75,6 +79,16 @@ as $function$
         from public.social_workspace_members swm
         join public.social_workspaces sw on sw.id = swm.workspace_id
         where swm.user_id = u.id
+        union all
+        select 'Money Lending', li.name::text, 'Borrower'::text, true
+        from public.lending_borrowers lb
+        join public.lending_institutions li on li.id = lb.institution_id
+        where lb.user_id = u.id
+        union all
+        select 'Feature Application', coalesce(ga.application_name, ga.feature_key)::text, 'Applicant'::text,
+          lower(coalesce(ga.status::text, 'pending')) not in ('rejected','declined','cancelled')
+        from public.grobaltech_applications ga
+        where ga.user_id = u.id
         union all
         select 'Platform Administration', 'Grobaltech'::text, pa.role::text, pa.active
         from public.platform_admins pa

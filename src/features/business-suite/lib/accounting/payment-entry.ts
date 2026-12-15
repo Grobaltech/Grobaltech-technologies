@@ -1,7 +1,6 @@
 import { supabase } from '../../../../lib/supabase'
 import { createGLEntries, type GLEntryInput } from './gl'
 
-type DbOrTx = never
 interface AccountingConfig {
   defaultReceivableAccountId: string | null
   defaultPayableAccountId: string | null

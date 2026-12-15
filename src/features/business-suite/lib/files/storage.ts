@@ -125,10 +125,8 @@ export async function fileExists(fileUrl: string, tenantId: string): Promise<boo
   return storedObjectExists(key)
 }
 
-export async function deleteTenantFiles(tenantId: string): Promise<number> {
-  if (!tenantId) throw new Error('Tenant ID is required.')
-  const paths = await listStoredObjects(`${tenantId}`)
-  return deleteManyStoredObjects(paths)
+export async function deleteTenantFiles(_tenantId: string): Promise<number> {
+  throw new Error('Tenant-wide file deletion is disabled in the browser. Grobaltech tenant closure retains data; any approved retention purge must run through a trusted platform service.')
 }
 
 export async function deleteFilesByUrls(urls: string[], tenantId: string): Promise<number> {

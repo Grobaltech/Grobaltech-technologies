@@ -11,7 +11,7 @@ import { loadLendingWorkspaceData } from './services/lendingWorkspaceDataService
 import { ArrowLeft, Home, Loader2, Menu, X, LayoutDashboard, Users, FileText, Wallet, HandCoins, Package, Building2, BriefcaseBusiness, Receipt, Calculator, ChartNoAxesCombined, Settings } from 'lucide-react'
 import BorrowerList from '../borrowers/BorrowerList'
 import LoanProductList from '../loan-products/LoanProductList'
-import BranchManagement from '../branches/BranchManagement'
+import BranchManagement, { type BranchForm } from '../branches/BranchManagement'
 import CollectionsManagement from '../collections/CollectionsManagement'
 import RepaymentRegister from '../repayments/RepaymentRegister'
 import ExpenseManagement from '../expenses/ExpenseManagement'
@@ -60,7 +60,7 @@ export default function LendingOperations({institutionSlug}:{institutionSlug?:st
  const [attendance,setAttendance]=useState<any[]>([])
  const [payrollRuns,setPayrollRuns]=useState<any[]>([])
  const [attendanceDate,setAttendanceDate]=useState(new Date().toISOString().slice(0,10))
- const [branchForm,setBranchForm]=useState({name:'',branch_code:'',district:'',address:'',location_details:{country:'Uganda',countryOther:'',district:'',county:'',sub_county:'',parish:'',village:'',address_line:''},phone:'',email:'',opened_on:'',manager_staff_id:''})
+ const [branchForm,setBranchForm]=useState<BranchForm>({name:'',branch_code:'',district:'',address:'',location_details:{country:'Uganda',district:'',county:'',sub_county:'',parish:'',village:'',address_line:''},phone:'',email:'',opened_on:'',manager_staff_id:''})
  const [jobForm,setJobForm]=useState({full_name:'',email:'',phone:'',position_applied:'loans_officer',branch_id:'',experience_years:'',education_level:'',district:'',address:'',resume_url:''})
  const [showExpense,setShowExpense]=useState(false)
  const [expenseStatus,setExpenseStatus]=useState('all')

@@ -18,7 +18,7 @@ Converted from the original Smart ERP `src/lib/files/` folder (five source files
 - File hashes use browser Web Crypto; upload inputs are browser `File`/`Blob`, not Node `Buffer`.
 - Thumbnails use browser-native image decoding/canvas instead of the Node-only `sharp` package.
 - Request metadata accepts the standard Web `Request` API, not Next.js `NextRequest`.
-- Tenant-wide deletion now requires the tenant UUID and Storage RLS role permissions; platform tenant closure must coordinate file retention/deletion separately.
+- Tenant-wide deletion is deliberately disabled in the browser. Grobaltech tenant closure retains data; any approved retention purge must run through a trusted platform service. Individual file deletion remains tenant-scoped.
 
 ## Migration
 

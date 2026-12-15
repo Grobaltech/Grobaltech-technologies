@@ -1,11 +1,12 @@
 /** POS closing totals and transaction-count reconciliation. */
 import { supabase } from '../../../../lib/supabase'
+import { readAuditResult } from './audit-data'
 import type { AuditModule,AuditFinding } from './types'
 export const posShiftAuditModule:AuditModule={category:'pos-shifts',label:'POS Shifts',checkCount:2,run:runPosShiftAudit}
 async function runPosShiftAudit(tenantId:string):Promise<AuditFinding[]>{
  const [closings,sales]=await Promise.all([
-  supabase.from('business_suite_pos_closing_entries').select('id,entry_number,opening_entry_id,total_sales,total_transactions,status').eq('tenant_id',tenantId).eq('status','submitted').limit(10000),
-  supabase.from('business_suite_sales').select('id,pos_opening_entry_id,total,is_return,status').eq('tenant_id',tenantId).neq('status','void').limit(30000)
+  readAuditResult(supabase.from('business_suite_pos_closing_entries').select('id,entry_number,opening_entry_id,total_sales,total_transactions,status').eq('tenant_id',tenantId).eq('status','submitted').limit(10000), { maxRows: 10000, label: 'business_suite_pos_closing_entries' }),
+  readAuditResult(supabase.from('business_suite_sales').select('id,pos_opening_entry_id,total,is_return,status').eq('tenant_id',tenantId).neq('status','void').limit(30000), { maxRows: 30000, label: 'business_suite_sales' })
  ])
  if(closings.error)throw new Error(closings.error.message);if(sales.error)throw new Error(sales.error.message)
  const grouped=new Map<string,{total:number;count:number}>()

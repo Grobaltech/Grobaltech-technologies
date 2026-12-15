@@ -1,6 +1,9 @@
 -- Business Suite AI anomaly alerts and duplicate-sale identity support.
 begin;
 
+ALTER TABLE public.grobaltech_tenants
+  ADD COLUMN IF NOT EXISTS business_suite_ai_enabled boolean NOT NULL DEFAULT false;
+
 ALTER TABLE public.business_suite_sales
   ADD COLUMN IF NOT EXISTS customer_id uuid;
 

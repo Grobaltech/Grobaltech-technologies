@@ -40,6 +40,9 @@ export default function BusinessSuiteLanding() {
                 <a href="#suite-modules" className="inline-flex items-center rounded-xl border border-white/20 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-white/10">
                   Explore the modules
                 </a>
+                <a href="/features/business-suite/apply" className="inline-flex items-center rounded-xl border border-primary-300/40 bg-primary-500/10 px-6 py-3.5 text-sm font-bold text-primary-100 transition hover:bg-primary-500/20">
+                  Apply for a workspace <ArrowRight className="ml-2 h-4 w-4" />
+                </a>
               </div>
               <p className="mt-5 text-xs text-slate-400">Workspace access will follow Grobaltech application review and approval.</p>
             </div>

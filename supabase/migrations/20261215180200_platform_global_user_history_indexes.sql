@@ -1,0 +1,17 @@
+create index if not exists lending_audit_logs_actor_created_idx on public.lending_audit_logs (actor_user_id, created_at desc);
+create index if not exists social_audit_logs_actor_created_idx on public.social_audit_logs (actor_user_id, created_at desc);
+create index if not exists hospital_helpdesk_events_actor_created_idx on public.hospital_helpdesk_events (actor_user_id, created_at desc);
+create index if not exists hospital_queue_events_actor_created_idx on public.hospital_queue_events (actor_user_id, created_at desc);
+create index if not exists hospital_insurance_claim_events_actor_created_idx on public.hospital_insurance_claim_events (actor_id, created_at desc);
+create index if not exists school_assessment_workflow_events_actor_created_idx on public.school_assessment_workflow_events (actor_user_id, created_at desc);
+create index if not exists school_admission_status_history_actor_created_idx on public.school_admission_status_history (actor_user_id, created_at desc);
+create index if not exists hospital_medical_record_access_logs_actor_accessed_idx on public.hospital_medical_record_access_logs (actor_user_id, accessed_at desc);
+create index if not exists hospital_blood_crossmatches_performer_time_idx on public.hospital_blood_crossmatches (performed_by, performed_at desc);
+create index if not exists hospital_cssd_movements_performer_time_idx on public.hospital_cssd_movements (performed_by, performed_at desc);
+create index if not exists hospital_emergency_interventions_performer_time_idx on public.hospital_emergency_interventions (performed_by, performed_at desc);
+create index if not exists hospital_inventory_movements_actor_created_idx on public.hospital_inventory_movements (actor_id, created_at desc);
+create index if not exists hospital_pharmacy_stock_movements_actor_created_idx on public.hospital_pharmacy_stock_movements (actor_id, created_at desc);
+create index if not exists hospital_vaccine_stock_movements_performer_time_idx on public.hospital_vaccine_stock_movements (performed_by, performed_at desc);
+create index if not exists lending_members_user_id_idx on public.lending_members (user_id);
+create index if not exists social_workspace_members_user_id_idx on public.social_workspace_members (user_id);
+create index if not exists platform_audit_logs_entity_id_idx on public.platform_audit_logs (entity_id) where entity_id is not null;

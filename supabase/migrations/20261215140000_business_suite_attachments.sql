@@ -10,6 +10,8 @@ create table if not exists public.business_suite_attachments (
   file_path text not null,
   file_size bigint not null check (file_size > 0 and file_size <= 10485760),
   file_type text not null,
+  category text,
+  description text,
   content_hash text not null check (content_hash ~ '^[a-f0-9]{64}$'),
   is_private boolean not null default true,
   entity_type text not null check (length(trim(entity_type)) between 1 and 100),

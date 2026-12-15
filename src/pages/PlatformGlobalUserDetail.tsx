@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft, Activity, BadgeCheck, BriefcaseBusiness, Building2, CalendarDays,
-  CheckCircle2, Clock3, Globe2, Loader2, Mail, MapPin, ShieldAlert,
+  CheckCircle2, Clock3, Globe2, Loader2, MapPin, ShieldAlert,
   ShieldCheck, UserRound, XCircle
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'

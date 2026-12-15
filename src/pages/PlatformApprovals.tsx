@@ -59,6 +59,20 @@ export default function PlatformApprovals() {
     else setNotice('Application approved and workspace provisioned: ' + (data.path || 'GitHub folder') + (data.access_url ? ' · ' + data.access_url : ''))
   }
 
+  async function provisionFromSource(sourceTable: string, row: ApplicationRow) {
+    const { data: application, error: lookupError } = await supabase.from('grobaltech_applications')
+      .select('id,status').eq('source_table', sourceTable).eq('source_record_id', String(row.id)).maybeSingle()
+    if (lookupError || !application) {
+      setNotice('Application decision was saved, but its central Grobaltech record was not found. Refresh and retry provisioning.')
+      return
+    }
+    if (application.status !== 'approved') {
+      setNotice('Application decision was saved. Central application status is still synchronising; refresh and retry provisioning shortly.')
+      return
+    }
+    await provisionCentral(application.id)
+  }
+
   async function decide(row: ApplicationRow, decision: 'approved'|'rejected') {
     setBusy(String(row.id)); setError(''); setNotice('')
     let failure: string | null = null
@@ -70,6 +84,7 @@ export default function PlatformApprovals() {
           const { data: provision, error: provisionError } = await supabase.functions.invoke('provision-school-github', { body: { school_id: schoolId } })
           if (provisionError || provision?.error) setNotice('School approved and tenant created. Website folder provisioning needs attention: ' + (provision?.error || provisionError?.message || 'Unknown error'))
           else setNotice('School application approved. School website folder: ' + (provision?.path || 'provisioned'))
+          await provisionFromSource('school_applications', row)
         }
       } else {
         const { error: actionError } = await supabase.rpc('reject_school_application', { p_application_id: row.id, p_reason: notes[row.id] || 'Please contact Grobaltech for further information.' })
@@ -78,9 +93,11 @@ export default function PlatformApprovals() {
     } else if (active === 'lending' && decision === 'approved') {
       const { error } = await supabase.rpc('approve_lending_application', { p_application_id: row.id })
       failure = error?.message || null
+      if (!failure) await provisionFromSource('lending_applications', row)
     } else if (active === 'hospital') {
       const { error } = await supabase.rpc('review_hospital_application', { p_application_id: row.id, p_decision: decision, p_review_notes: notes[row.id] || null })
       failure = error?.message || null
+      if (!failure && decision === 'approved') await provisionFromSource('hospital_applications', row)
     } else if (active === 'business') {
       const { error } = await supabase.from('grobaltech_applications').update({
         status: decision, details: { ...(row.details || {}), review_notes: notes[row.id] || null, reviewed_at: new Date().toISOString() }, updated_at: new Date().toISOString(),
@@ -92,10 +109,14 @@ export default function PlatformApprovals() {
       const patch = { status: decision, reviewed_by: auth.user?.id, reviewed_at: new Date().toISOString(), review_notes: notes[row.id] || null }
       const { error } = await supabase.from('social_applications').update(patch).eq('id', row.id)
       failure = error?.message || null
+      if (!failure && decision === 'approved') await provisionFromSource('social_applications', row)
     }
     if (failure) setError(failure)
     else {
-      if (!notice) setNotice((decision === 'approved' ? 'Approved: ' : 'Rejected: ') + (row.institution_name || row.organisation_name || row.school_name || row.application_name || 'application'))
+      if (active === 'business' && decision === 'rejected') setNotice('Business Suite application rejected.')
+      else if (active === 'school' && decision === 'rejected') setNotice('School application rejected.')
+      else if (active !== 'school' && active !== 'business' && decision === 'rejected') setNotice('Application rejected.')
+      else if (active !== 'school' && active !== 'business' && active !== 'lending' && active !== 'hospital' && decision === 'approved') setNotice('Application approved.')
       await load()
     }
     setBusy('')

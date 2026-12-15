@@ -1,10 +1,8 @@
 /**
  * Supabase-native Business Suite schema registry.
  *
- * This inventory records the 210 Drizzle tables in the original Smart ERP
- * source. It is not a claim that every source table has been migrated.
- * Grobaltech-owned account, tenant, auth and subscription tables remain in
- * the platform schema. All remaining source business-domain tables map below.
+ * The 210-table source inventory is mapped to the Grobaltech platform schema
+ * or to Business Suite tables. Platform identity and billing remain central.
  */
 export const BUSINESS_SUITE_TABLES = {
   memberships: 'business_suite_members',
@@ -1489,6 +1487,8 @@ export const SOURCE_SCHEMA_TABLE_INVENTORY: readonly SourceSchemaTableInventoryE
 ] as const;
 
 export const SOURCE_SCHEMA_TABLE_COUNT = 210;
+export const BUSINESS_SUITE_SOURCE_TABLE_COUNT = 187;
+export const BUSINESS_SUITE_LIVE_TABLE_COUNT = 200;
 
 /** Original Smart ERP tables intentionally provided by Grobaltech core instead. */
 export const SOURCE_SCHEMA_PLATFORM_OWNED_TABLES = Object.freeze(["accounts","account_sessions","pricing_tiers","tenants","subscription_plans","subscription_payments","account_tenants","staff_invites","subscriptions","account_subscription_credits","tenant_usage","billing_invoices","payment_deposits","pending_companies","credit_transactions","account_notifications","admin_audit_logs","admin_sessions","admin_rate_limits","super_admins","users","lockout_events","email_verification_otps"] as const);

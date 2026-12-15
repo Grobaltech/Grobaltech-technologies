@@ -18,6 +18,7 @@ export async function generateThumbnail(
   isPrivate: boolean,
   tenantId: string,
 ): Promise<ThumbnailResult | null> {
+  void isPrivate;
   if (!fileType.startsWith('image/') || fileType === 'image/svg+xml' || fileType === 'image/gif') return null
   if (!tenantId || !storageKeyBase.startsWith(`${tenantId}/`)) return null
   if (typeof createImageBitmap === 'undefined') return null

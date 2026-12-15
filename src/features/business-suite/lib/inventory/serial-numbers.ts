@@ -11,7 +11,7 @@ export interface CreateMovementParams {
   referenceId?:string|null; changedBy?:string|null; notes?:string|null
 }
 export interface SerialSelectionParams {tenantId:string;serialNumberIds:string[];itemId?:string;warehouseId?:string|null;newStatus?:SerialNumberStatus;referenceType?:string;referenceId?:string;changedBy?:string|null;notes?:string|null}
-async function invokeSerialAction<T>(action:string,params:Record<string,unknown>):Promise<T>{
+async function invokeSerialAction<T>(action:string,params:object):Promise<T>{
   const {data,error}=await supabase.functions.invoke('business-suite-serial-numbers',{body:{action,...params}})
   if(error) throw new Error(error.message||'Serial number operation failed')
   if(data?.error) throw new Error(String(data.error))

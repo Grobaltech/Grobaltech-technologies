@@ -6,6 +6,7 @@
  */
 export const BUSINESS_SUITE_TABLES = {
   memberships: 'business_suite_members',
+  users: 'business_suite_users',
   branches: 'business_suite_branches',
   registers: 'business_suite_registers',
   productCategories: 'business_suite_product_categories',
@@ -1487,11 +1488,11 @@ export const SOURCE_SCHEMA_TABLE_INVENTORY: readonly SourceSchemaTableInventoryE
 ] as const;
 
 export const SOURCE_SCHEMA_TABLE_COUNT = 210;
-export const BUSINESS_SUITE_SOURCE_TABLE_COUNT = 187;
-export const BUSINESS_SUITE_LIVE_TABLE_COUNT = 200;
+export const BUSINESS_SUITE_SOURCE_TABLE_COUNT = 188;
+export const BUSINESS_SUITE_LIVE_TABLE_COUNT = 201;
 
 /** Original Smart ERP tables intentionally provided by Grobaltech core instead. */
-export const SOURCE_SCHEMA_PLATFORM_OWNED_TABLES = Object.freeze(["accounts","account_sessions","pricing_tiers","tenants","subscription_plans","subscription_payments","account_tenants","staff_invites","subscriptions","account_subscription_credits","tenant_usage","billing_invoices","payment_deposits","pending_companies","credit_transactions","account_notifications","admin_audit_logs","admin_sessions","admin_rate_limits","super_admins","users","lockout_events","email_verification_otps"] as const);
+export const SOURCE_SCHEMA_PLATFORM_OWNED_TABLES = Object.freeze(["accounts","account_sessions","pricing_tiers","tenants","subscription_plans","subscription_payments","account_tenants","staff_invites","subscriptions","account_subscription_credits","tenant_usage","billing_invoices","payment_deposits","pending_companies","credit_transactions","account_notifications","admin_audit_logs","admin_sessions","admin_rate_limits","super_admins","lockout_events","email_verification_otps"] as const);
 
 const FOUNDATION_SET = new Set<string>(BUSINESS_SUITE_FOUNDATION_TABLES);
 

@@ -1,0 +1,3 @@
+/** Purchase integrity module. Original four checks are retained as the module contract; table-backed execution awaits the purchasing workflow conversion. */
+import { AuditSchemaNotReadyError, type AuditModule } from './types'
+export const purchaseAuditModule:AuditModule={category:'purchases',label:'Purchases',checkCount:4,run:async()=>{throw new AuditSchemaNotReadyError('purchases','purchase items, stock movements and supplier balance history are not yet ported')}}

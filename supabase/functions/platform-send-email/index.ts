@@ -50,7 +50,7 @@ Deno.serve(async (req: Request) => {
     }
     if (textBody && textBody.length > 100_000) return json({ error: "Email text is too long." }, 400);
 
-    if (kind === "system") {
+    if (kind === "staff_invite") {\n      const inviteUrl = String(body.inviteUrl || "");\n      const origin = req.headers.get("origin") || "";\n      let parsedInvite: URL;\n      try { parsedInvite = new URL(inviteUrl); } catch { return json({ error: "Invitation URL is invalid." }, 400); }\n      if (parsedInvite.protocol !== "https:" || !origin || parsedInvite.origin !== origin) {\n        return json({ error: "Invitation links must point to this secure Grobaltech application." }, 400);\n      }\n    }\n\n    if (kind === "system") {
       const { data: platformAdmin } = await admin.from("platform_admins")
         .select("role,active").eq("user_id", authData.user.id).maybeSingle();
       if (platformAdmin?.active !== true || platformAdmin.role !== "super_admin") {

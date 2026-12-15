@@ -1,0 +1,27 @@
+-- Remove redundant composite indexes where the same tenant/id unique constraint already exists.
+begin;
+drop index if exists public.bs_tenant_id_categories_uq;
+drop index if exists public.bs_tenant_id_chart_of_accounts_uq;
+drop index if exists public.bs_tenant_id_customers_uq;
+drop index if exists public.bs_tenant_id_fiscal_years_uq;
+drop index if exists public.bs_tenant_id_gift_cards_uq;
+drop index if exists public.bs_tenant_id_items_uq;
+drop index if exists public.bs_tenant_id_layaways_uq;
+drop index if exists public.bs_tenant_id_modes_of_payment_uq;
+drop index if exists public.bs_tenant_id_payment_entries_uq;
+drop index if exists public.bs_tenant_id_payment_schedules_uq;
+drop index if exists public.bs_tenant_id_pos_closing_entries_uq;
+drop index if exists public.bs_tenant_id_pos_opening_entries_uq;
+drop index if exists public.bs_tenant_id_pos_profiles_uq;
+drop index if exists public.bs_tenant_id_purchase_orders_uq;
+drop index if exists public.bs_tenant_id_purchase_receipts_uq;
+drop index if exists public.bs_tenant_id_purchases_uq;
+drop index if exists public.bs_tenant_id_sales_uq;
+drop index if exists public.bs_tenant_id_stock_transfer_items_uq;
+drop index if exists public.bs_tenant_id_stock_transfers_uq;
+drop index if exists public.bs_tenant_id_suppliers_uq;
+drop index if exists public.bs_tenant_id_user_warehouses_uq;
+drop index if exists public.bs_tenant_id_warehouse_stock_uq;
+drop index if exists public.bs_tenant_id_warehouses_uq;
+drop index if exists public.business_suite_purchases_tenant_id_id_uq;
+commit;

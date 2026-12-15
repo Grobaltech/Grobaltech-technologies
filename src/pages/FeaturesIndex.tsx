@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, GraduationCap, Share2, CircleDollarSign, HeartPulse } from 'lucide-react'
+import { ArrowUpRight, GraduationCap, Share2, CircleDollarSign, HeartPulse, Store } from 'lucide-react'
 import FeatureBreadcrumbs from '../components/FeatureBreadcrumbs'
 const features = [
+  { title: 'Grobaltech Business Suite', description: 'A connected business management system for retail, supermarkets, restaurants, auto service centres and vehicle dealerships.', to: '/features/business-suite/', Icon: Store },
   { title: 'Money Lending', description: 'A secure workspace for lending institutions to manage borrowers, loan applications, approvals, disbursements and repayments.', to: '/features/money-lending/', Icon: CircleDollarSign },
   { title: 'School Management System', description: 'A connected platform for school registration, school administration and institution websites.', to: '/features/school-management-system/', Icon: GraduationCap },
   { title: 'Social Publisher', description: 'Plan, organise and manage social media publishing for your organisation and team.', to: '/features/social-publisher/', Icon: Share2 },

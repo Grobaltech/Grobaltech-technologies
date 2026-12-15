@@ -100,12 +100,13 @@ begin
 
   insert into public.platform_subscriptions
     (tenant_id, feature_key, plan_id, status, starts_at, current_period_start,
-     current_period_end, trial_ends_at, metadata)
+     current_period_end, trial_ends_at, subscribed_amount, subscribed_currency_code, metadata)
   values
     (v_tenant.id, v_tenant.feature_key, v_plan.id,
      case when coalesce(v_plan.trial_days,0) > 0 then 'trialing'::public.platform_subscription_status else 'active'::public.platform_subscription_status end,
      p_period_start, p_period_start, p_period_end,
      case when coalesce(v_plan.trial_days,0) > 0 then p_period_start + make_interval(days => v_plan.trial_days) else null end,
+     v_plan.amount, v_plan.currency_code,
      jsonb_build_object('locked_amount',v_plan.amount,'locked_currency',v_plan.currency_code,'billing_interval',p_billing_interval))
   returning id into v_subscription_id;
 

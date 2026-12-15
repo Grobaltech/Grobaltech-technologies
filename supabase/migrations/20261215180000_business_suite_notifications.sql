@@ -75,8 +75,7 @@ drop policy if exists "Business Suite notification templates read" on public.bus
 create policy "Business Suite notification templates read" on public.business_suite_notification_templates for select to authenticated using(private.has_business_suite_access(tenant_id,array['owner','admin','manager','supervisor','accountant','cashier']));
 drop policy if exists "Business Suite notification templates manage" on public.business_suite_notification_templates;
 create policy "Business Suite notification templates manage" on public.business_suite_notification_templates for all to authenticated using(private.has_business_suite_access(tenant_id,array['owner','admin','manager'])) with check(private.has_business_suite_access(tenant_id,array['owner','admin','manager']));
-drop policy if exists "Business Suite SMS settings read" on public.business_suite_sms_settings;
-create policy "Business Suite SMS settings read" on public.business_suite_sms_settings for select to authenticated using(private.has_business_suite_access(tenant_id,array['owner','admin','manager']));
+-- SMS credentials are never selectable by authenticated clients; the Edge Function reads them with service_role.
 drop policy if exists "Business Suite SMS settings manage" on public.business_suite_sms_settings;
 create policy "Business Suite SMS settings manage" on public.business_suite_sms_settings for all to authenticated using(private.has_business_suite_access(tenant_id,array['owner','admin'])) with check(private.has_business_suite_access(tenant_id,array['owner','admin']));
 drop policy if exists "Business Suite notification logs read" on public.business_suite_notification_logs;

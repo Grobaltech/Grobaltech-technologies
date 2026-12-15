@@ -60,7 +60,7 @@ export default function LendingOperations({institutionSlug}:{institutionSlug?:st
  const [attendance,setAttendance]=useState<any[]>([])
  const [payrollRuns,setPayrollRuns]=useState<any[]>([])
  const [attendanceDate,setAttendanceDate]=useState(new Date().toISOString().slice(0,10))
- const [branchForm,setBranchForm]=useState({name:'',branch_code:'',district:'',address:'',phone:'',email:'',opened_on:'',manager_staff_id:''})
+ const [branchForm,setBranchForm]=useState({name:'',branch_code:'',district:'',address:'',location_details:{country:'Uganda',countryOther:'',district:'',county:'',sub_county:'',parish:'',village:'',address_line:''},phone:'',email:'',opened_on:'',manager_staff_id:''})
  const [jobForm,setJobForm]=useState({full_name:'',email:'',phone:'',position_applied:'loans_officer',branch_id:'',experience_years:'',education_level:'',district:'',address:'',resume_url:''})
  const [showExpense,setShowExpense]=useState(false)
  const [expenseStatus,setExpenseStatus]=useState('all')

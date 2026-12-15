@@ -14,7 +14,7 @@ export const updateUserSchema = z.object({
 }).merge(optimisticLockSchema)
 
 // POST /api/users (invite or add user)
-export const createInviteSchema = z.object({
+export const createUserInviteSchema = z.object({
   email: emailSchema,
   role: userRoleSchema,
   fullName: z.string().trim().max(255).optional(),

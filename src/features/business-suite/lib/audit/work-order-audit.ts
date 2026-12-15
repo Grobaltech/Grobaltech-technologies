@@ -1,13 +1,14 @@
 /** Work-order arithmetic and invoice-linkage integrity checks. */
 import { supabase } from '../../../../lib/supabase'
+import { readAuditResult } from './audit-data'
 import type { AuditModule,AuditFinding } from './types'
 export const workOrderAuditModule:AuditModule={category:'work-orders',label:'Work Orders',checkCount:3,run:runWorkOrderAudit}
 async function runWorkOrderAudit(tenantId:string):Promise<AuditFinding[]>{
  const [orders,services,parts,sales]=await Promise.all([
-  supabase.from('business_suite_work_orders').select('id,order_no,status,subtotal,tax_amount,total,sale_id').eq('tenant_id',tenantId).limit(15000),
-  supabase.from('business_suite_work_order_services').select('work_order_id,amount').eq('tenant_id',tenantId).limit(30000),
-  supabase.from('business_suite_work_order_parts').select('work_order_id,total').eq('tenant_id',tenantId).limit(30000),
-  supabase.from('business_suite_sales').select('id,status,total,grand_total').eq('tenant_id',tenantId).limit(30000)
+  readAuditResult(supabase.from('business_suite_work_orders').select('id,order_no,status,subtotal,tax_amount,total,sale_id').eq('tenant_id',tenantId).limit(15000), { maxRows: 15000, label: 'business_suite_work_orders' }),
+  readAuditResult(supabase.from('business_suite_work_order_services').select('work_order_id,amount').eq('tenant_id',tenantId).limit(30000), { maxRows: 30000, label: 'business_suite_work_order_services' }),
+  readAuditResult(supabase.from('business_suite_work_order_parts').select('work_order_id,total').eq('tenant_id',tenantId).limit(30000), { maxRows: 30000, label: 'business_suite_work_order_parts' }),
+  readAuditResult(supabase.from('business_suite_sales').select('id,status,total,grand_total').eq('tenant_id',tenantId).limit(30000), { maxRows: 30000, label: 'business_suite_sales' })
  ])
  for(const r of [orders,services,parts,sales])if(r.error)throw new Error(r.error.message)
  const serviceTotals=new Map<string,number>();for(const r of services.data??[])serviceTotals.set(r.work_order_id,(serviceTotals.get(r.work_order_id)??0)+Number(r.amount||0))

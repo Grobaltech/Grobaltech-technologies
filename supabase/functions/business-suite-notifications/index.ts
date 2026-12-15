@@ -93,7 +93,7 @@ async function logResult(db:any,b:any,channel:string,success:boolean,messageId:a
  for(const recipient of recipients){
   const {data:log}=await db.from("business_suite_notification_logs").insert({tenant_id:b.tenantId,channel,status:success?"sent":"failed",recipient_type:b.recipientType||"manual",recipient_id:b.recipientId||null,recipient_name:b.recipientName||null,recipient_contact:recipient,template_id:b.templateId||null,subject:b.subject||null,content:channel==="sms"?String(b.message||""):String(b.body||""),entity_type:b.entityType||null,entity_id:b.entityId||null,entity_reference:b.entityReference||null,provider:channel==="email"?"resend":"configured_sms",provider_message_id:messageId||null,provider_response:providerResponse||null,error_message:errorMessage||null,sent_by:b.userId||null,sent_at:success?new Date().toISOString():null}).select("id").maybeSingle();
   if(log&&!logId)logId=log.id;
-  await db.from("business_suite_notification_usage").upsert({tenant_id:b.tenantId,channel,period_month:new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10),sent_count:success?1:0,failed_count:success?0:1},{onConflict:"tenant_id,channel,period_month",ignoreDuplicates:false});
+  await db.rpc("business_suite_record_notification_usage",{p_tenant_id:b.tenantId,p_channel:channel,p_success:success});
  }
  return {success,...(messageId?{messageId:String(messageId)}:{}),...(errorMessage?{errorMessage}:{}),...(logId?{logId}:{})};
 }

@@ -8,10 +8,6 @@ import { createGLEntries, reverseGLEntries, type GLEntryInput } from './gl'
 const roundCurrency = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100
 type TaxBreakdownItem = { taxName: string; rate: number; amount: number; accountId: string | null; includedInPrice: boolean }
 
-// Accept any drizzle DB instance (PgTransaction or NodePgDatabase)
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type DbOrTx = any
-
 interface AccountingConfig {
   defaultReceivableAccountId: string | null
   defaultPayableAccountId: string | null
@@ -52,7 +48,7 @@ async function getAccountingConfig(tenantId: string): Promise<AccountingConfig |
     defaultStockAccountId: settings.default_stock_account_id,
     defaultRoundOffAccountId: settings.default_round_off_account_id,
     defaultAdvanceReceivedAccountId: settings.default_advance_received_account_id,
-    defaultCostCenterId: null,
+    defaultCostCenterId: settings.default_cost_center_id,
     defaultStockAdjustmentAccountId: settings.default_stock_adjustment_account_id,
     defaultWipAccountId: settings.default_wip_account_id,
     defaultGiftCardLiabilityAccountId: settings.default_gift_card_liability_account_id,

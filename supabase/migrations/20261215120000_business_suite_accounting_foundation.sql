@@ -55,6 +55,7 @@ create table if not exists public.business_suite_accounting_settings (
   default_advance_received_account_id uuid,
   default_advance_paid_account_id uuid,
   current_fiscal_year_id uuid,
+  default_cost_center_id uuid,
   auto_post_sales boolean not null default true,
   auto_post_purchases boolean not null default true,
   default_salary_payable_account_id uuid,

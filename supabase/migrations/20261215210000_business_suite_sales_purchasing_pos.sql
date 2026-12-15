@@ -96,6 +96,8 @@ create table if not exists public.business_suite_purchase_items (
  foreign key(tenant_id,purchase_id) references public.business_suite_purchases(tenant_id,id) on delete cascade,
  foreign key(tenant_id,item_id) references public.business_suite_items(tenant_id,id) on delete restrict
 );
+create unique index if not exists business_suite_purchases_tenant_id_id_uq on public.business_suite_purchases(tenant_id,id);
+
 create table if not exists public.business_suite_purchase_orders (
  id uuid primary key default gen_random_uuid(), tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
  order_no varchar(50) not null, supplier_id uuid not null, warehouse_id uuid not null,
@@ -105,7 +107,7 @@ create table if not exists public.business_suite_purchase_orders (
  notes text, tags text, cancellation_reason text, cancelled_at timestamptz,
  created_by uuid references auth.users(id), approved_by uuid references auth.users(id), approved_at timestamptz,
  created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
- unique(tenant_id,order_no),
+ unique(tenant_id,id), unique(tenant_id,order_no),
  foreign key(tenant_id,supplier_id) references public.business_suite_suppliers(tenant_id,id) on delete restrict,
  foreign key(tenant_id,warehouse_id) references public.business_suite_warehouses(tenant_id,id) on delete restrict
 );
@@ -133,7 +135,7 @@ create table if not exists public.business_suite_purchase_receipts (
  supplier_invoice_no varchar(100), supplier_bill_date date, notes text,
  received_by uuid references auth.users(id), cancellation_reason text, cancelled_at timestamptz,
  created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
- unique(tenant_id,receipt_no),
+ unique(tenant_id,id), unique(tenant_id,receipt_no),
  foreign key(tenant_id,purchase_order_id) references public.business_suite_purchase_orders(tenant_id,id) on delete restrict,
  foreign key(tenant_id,warehouse_id) references public.business_suite_warehouses(tenant_id,id) on delete restrict,
  foreign key(tenant_id,supplier_id) references public.business_suite_suppliers(tenant_id,id) on delete restrict
@@ -156,7 +158,7 @@ create table if not exists public.business_suite_layaways (
  balance_due numeric(12,2) not null, status text not null default 'active' check(status in ('active','completed','cancelled','expired')),
  due_date date, notes text, cancellation_reason text, cancelled_at timestamptz,
  created_by uuid references auth.users(id), created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
- unique(tenant_id,layaway_no),
+ unique(tenant_id,id), unique(tenant_id,layaway_no),
  foreign key(tenant_id,customer_id) references public.business_suite_customers(tenant_id,id) on delete restrict
 );
 create table if not exists public.business_suite_layaway_items (
@@ -179,7 +181,7 @@ create table if not exists public.business_suite_gift_cards (
  card_number varchar(50) not null, pin_hash text, initial_balance numeric(12,2) not null,
  current_balance numeric(12,2) not null, status text not null default 'inactive' check(status in ('inactive','active','redeemed','expired','cancelled')),
  expiry_date date, issued_to uuid, created_by uuid references auth.users(id), purchase_sale_id uuid,
- created_at timestamptz not null default now(), unique(tenant_id,card_number),
+ created_at timestamptz not null default now(), unique(tenant_id,id), unique(tenant_id,card_number),
  foreign key(tenant_id,issued_to) references public.business_suite_customers(tenant_id,id) on delete restrict,
  foreign key(tenant_id,purchase_sale_id) references public.business_suite_sales(tenant_id,id) on delete restrict,
  check(initial_balance>=0 and current_balance>=0 and current_balance<=initial_balance)
@@ -226,7 +228,7 @@ create table if not exists public.business_suite_pos_profiles (
  show_logo_on_receipt boolean not null default true, receipt_header text, receipt_footer text,
  default_payment_method varchar(30) not null default 'cash', allow_credit_sale boolean not null default true,
  cost_center_id uuid, status varchar(20) not null default 'active',
- created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
+ created_at timestamptz not null default now(), updated_at timestamptz not null default now(), unique(tenant_id,id),
  foreign key(tenant_id,warehouse_id) references public.business_suite_warehouses(tenant_id,id) on delete restrict,
  foreign key(tenant_id,default_customer_id) references public.business_suite_customers(tenant_id,id) on delete restrict
 );
@@ -235,7 +237,7 @@ create table if not exists public.business_suite_pos_opening_entries (
  entry_number varchar(30) not null, pos_profile_id uuid not null, user_id uuid not null references auth.users(id),
  warehouse_id uuid not null, opening_time timestamptz not null default now(), status text not null default 'open',
  notes text, cancellation_reason text, cancelled_at timestamptz, cancelled_by uuid references auth.users(id),
- created_at timestamptz not null default now(), unique(tenant_id,entry_number),
+ created_at timestamptz not null default now(), unique(tenant_id,id), unique(tenant_id,entry_number),
  foreign key(tenant_id,pos_profile_id) references public.business_suite_pos_profiles(tenant_id,id) on delete restrict,
  foreign key(tenant_id,warehouse_id) references public.business_suite_warehouses(tenant_id,id) on delete restrict
 );
@@ -252,7 +254,7 @@ create table if not exists public.business_suite_pos_closing_entries (
  net_sales numeric(15,2) not null default 0, total_transactions integer not null default 0,
  status text not null default 'draft', submitted_at timestamptz, submitted_by uuid references auth.users(id),
  notes text, cancellation_reason text, cancelled_at timestamptz, cancelled_by uuid references auth.users(id),
- created_at timestamptz not null default now(), unique(tenant_id,entry_number),
+ created_at timestamptz not null default now(), unique(tenant_id,id), unique(tenant_id,entry_number),
  foreign key(tenant_id,opening_entry_id) references public.business_suite_pos_opening_entries(tenant_id,id) on delete restrict,
  foreign key(tenant_id,pos_profile_id) references public.business_suite_pos_profiles(tenant_id,id) on delete restrict
 );

@@ -14,7 +14,9 @@ export interface TenantLookupRepository {
 
 export class EdgeDB {
   private readonly cache: TenantCache;
-  constructor(private readonly repository: TenantLookupRepository) {
+  private readonly repository: TenantLookupRepository;
+  constructor(repository: TenantLookupRepository) {
+    this.repository = repository;
     this.cache = new TenantCache();
   }
 

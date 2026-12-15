@@ -105,7 +105,7 @@ export default function PlatformGlobalUsers() {
           <button type="button" onClick={() => void refresh()} disabled={refreshing} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">{refreshing ? <Loader2 className="animate-spin" size={15}/> : <RefreshCw size={15}/>} Refresh</button>
         </div>
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
-          <label className="relative min-w-[240px] flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search name, user ID, email or contact…" className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-sm outline-none focus:border-primary-500"/></label>
+          <label className="relative min-w-[240px] flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search name, email or contact…" className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-sm outline-none focus:border-primary-500"/></label>
           <span className="text-xs font-semibold text-slate-500">{users.length} account{users.length === 1 ? '' : 's'}</span>
         </div>
         <div className="overflow-x-auto">

@@ -145,8 +145,8 @@ export default function PlatformGlobalUsers() {
                   </div>
                 </div>
               </div>
-              <div className="grid gap-1 text-right text-[11px] text-slate-500">
-                <span>Created {formatDate(user.created_at)}</span>
+              <div className="grid gap-2 text-right text-[11px] text-slate-500">
+                <Link to={`/platform/users/${user.user_id}`} className="inline-flex items-center justify-end gap-1 rounded-lg bg-primary-50 px-3 py-2 text-xs font-bold text-primary-700 hover:bg-primary-100">View account history <span aria-hidden="true">→</span></Link><span>Created {formatDate(user.created_at)}</span>
                 <span className="inline-flex items-center justify-end gap-1"><Clock3 size={12}/> Last login {formatDate(user.last_sign_in_at)}</span>
               </div>
             </div>

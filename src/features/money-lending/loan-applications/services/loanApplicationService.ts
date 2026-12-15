@@ -19,7 +19,7 @@ export type CreateLoanApplicationInput = {
 export async function listLoanApplications(institutionId: string) {
   const { data, error } = await supabase
     .from('lending_loans')
-    .select('id,branch_id,application_number,borrower_id,product_id,principal,currency_code,interest_amount,total_due,amount_paid,outstanding_balance,applied_on,due_date,status,purpose,decision_note,disbursed_at,disbursement_method,disbursement_reference,created_at,borrower:lending_borrowers(full_name,phone,borrower_number),product:lending_loan_products(name,repayment_frequency,term_days)')
+    .select('id,branch_id,application_number,borrower_id,product_id,principal,currency_code,interest_amount,total_due,amount_paid,outstanding_balance,applied_on,due_date,status,purpose,decision_note,disbursed_at,disbursement_method,disbursement_reference,created_at,borrower:lending_borrowers(full_name,phone,email,national_id,date_of_birth,occupation,employer,monthly_income,district,address,borrower_number),product:lending_loan_products(name,repayment_frequency,term_days)')
     .eq('institution_id', institutionId)
     .order('created_at', { ascending: false })
   return { data: data || [], error }

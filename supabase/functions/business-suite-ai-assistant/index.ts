@@ -34,12 +34,13 @@ Deno.serve(async (req) => {
 
     const { data: tenant, error: tenantError } = await supabase
       .from("grobaltech_tenants")
-      .select("id, owner_user_id, feature_key, status")
+      .select("id, owner_user_id, feature_key, status, business_suite_ai_enabled")
       .eq("id", tenantId)
       .eq("feature_key", "business_suite")
       .eq("status", "active")
       .maybeSingle();
     if (tenantError || !tenant) return json({ error: "Business Suite workspace not found or inactive" }, 403);
+    if (!tenant.business_suite_ai_enabled) return json({ error: "Business Suite AI is disabled for this workspace" }, 403);
 
     const isOwner = tenant.owner_user_id === userData.user.id;
     let isMember = false;

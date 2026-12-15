@@ -41,7 +41,7 @@ export function previewTemplate(template: string, currencyCode: string = 'LKR'):
     current_year: new Date().getFullYear().toString(),
   }
 
-  return template.replace(/\{\{(\w+)\}\}/g, (match, key) => {
+  return template.replace(/\{\{(\w+)\}\}/g, (_match, key) => {
     return sampleData[key] ?? `[${key}]`
   })
 }

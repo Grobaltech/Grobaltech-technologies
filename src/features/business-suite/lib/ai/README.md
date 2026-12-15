@@ -22,15 +22,16 @@ The original GitHub folder currently contains **eight** files (not nine):
 - `calculation-auditor.ts` — original sale and work-order calculation checks retained; discrepancies are persisted as tenant-scoped Supabase alerts.
 - `gemini.ts` — provider calls moved behind the Business Suite Supabase Edge Function so provider keys are never shipped to the browser.
 
-## Remaining source files
+## Conversion status and module dependencies
 
-The following source files still depend on original ERP data areas that have not yet been ported:
+All eight original source files now have React/Supabase counterparts.
 
-- `chat-tools.ts` — the original catalog queries sales, inventory, purchasing, accounting, work orders, restaurant, HR, dealership, and loyalty tables. Only the POS and accounting foundations exist in the current Business Suite schema, so its query layer must be converted as those module tables are added.
-- `error-logger.ts` — requires tenant-aware error-log storage and deduplication functions.
+- `chat-tools.ts` retains all 37 original tool definitions and the original catalog/keyword-selection/parser helpers. Nine data-query handlers currently execute against the Business Suite POS/accounting schema. The other module-specific handlers return an explicit availability message until their underlying purchasing, inventory, work-order, restaurant, HR, dealership, customer, and loyalty tables are ported. This avoids querying nonexistent tables or fabricating results.
+- `error-logger.ts` uses tenant-scoped error storage, 24-hour fingerprint deduplication, sensitive-context filtering, and optional AI analysis.
+- `anomaly-detector.ts` uses `business_suite_sales.customer_id` for duplicate detection. The customer master table and its foreign-key relationship are part of the later customer module conversion.
 
 They will be adapted after the corresponding Business Suite tables and module data contracts exist. Their original functionality will not be replaced with empty client-side stubs or queries against guessed tables.
 
 ## AI provider configuration
 
-Configure `DEEPSEEK_API_KEY` and/or `GEMINI_API_KEY` as Supabase Edge Function secrets. The Edge Function uses DeepSeek first and Gemini model fallback, matching the source provider order. It validates the signed-in user and active Business Suite tenant membership before calling a provider.
+Apply the committed AI migrations before use. Configure `DEEPSEEK_API_KEY` and/or `GEMINI_API_KEY` as Supabase Edge Function secrets and set `grobaltech_tenants.business_suite_ai_enabled` to true for workspaces that have explicitly enabled AI. The Edge Function uses DeepSeek first and Gemini model fallback, matching the source provider order. It validates the signed-in user and active Business Suite tenant membership before calling a provider.

@@ -21,10 +21,17 @@ This folder replaces the original Smart ERP Node/Drizzle database layer with Gro
 The migrations in `supabase/migrations` were applied to the connected Grobaltech-technologies Supabase project:
 - 201 Business Suite tables; RLS enabled on all 201.
 - Every Business Suite table has at least one RLS policy.
-- 185 tenant/id composite unique indexes support tenant-safe foreign keys. The singleton settings tables in the source schema intentionally have no `id` column.
+- 162 tenant/id composite unique indexes support tenant-safe foreign keys. The singleton settings tables in the source schema intentionally have no `id` column.
 - 567 source-derived foreign-key constraints were added and validated; no unvalidated Business Suite foreign keys remained at the last check.
 - Source enum domains were translated to text columns with 57 explicit check constraints on newly created tables. Existing foundation tables retain their own constraints where their modern contract differs from the legacy source.
-- The eight unique indexes declared in the original Drizzle schema were recreated.
+- The eight unique indexes declared in the original Drizzle schema were recreated. Duplicate tenant/id indexes were removed after the advisor identified overlap with existing unique constraints.
+
+## Security and advisor review
+- All 201 tables have RLS enabled and at least one policy.
+- Nullable-tenant shared reads are limited to intended global reference catalogs; tenant-owned records require membership.
+- Payroll tables use the migrated staff role bridge for HR/finance access, and employees can read their own payslips and components.
+- The Supabase security advisor still reports 13 authenticated-callable Business Suite SECURITY DEFINER RPCs. They are intentional server-side database workflows and perform tenant/role checks; they must not be granted to `anon`. Review each function before adding any new RPC.
+- Performance advisor reports unused indexes because the new feature has no representative workload yet; this is not evidence that those indexes are redundant. It reports no remaining unindexed Business Suite foreign keys or duplicate Business Suite tenant/id indexes.
 
 ## Compatibility and remaining integration
 The source's original enums are represented as text plus checks, not PostgreSQL enum types. Several existing foundation tables intentionally retain newer Grobaltech field contracts and have legacy-compatible columns added rather than being destructively replaced. Review source-to-Supabase aliases before wiring each old query module.

@@ -141,7 +141,6 @@ create unique index if not exists bs_tenant_id_file_versions_uq on public.busine
 create unique index if not exists bs_tenant_id_collections_uq on public.business_suite_collections(tenant_id,id);
 create unique index if not exists bs_tenant_id_collection_files_uq on public.business_suite_collection_files(tenant_id,id);
 create unique index if not exists bs_tenant_id_file_audit_logs_uq on public.business_suite_file_audit_logs(tenant_id,id);
-create unique index if not exists bs_tenant_id_sms_settings_uq on public.business_suite_sms_settings(tenant_id,id);
 create unique index if not exists bs_tenant_id_email_settings_uq on public.business_suite_email_settings(tenant_id,id);
 create unique index if not exists bs_tenant_id_notification_templates_uq on public.business_suite_notification_templates(tenant_id,id);
 create unique index if not exists bs_tenant_id_notification_logs_uq on public.business_suite_notification_logs(tenant_id,id);
@@ -154,7 +153,6 @@ create unique index if not exists bs_tenant_id_exchange_rate_cache_uq on public.
 create unique index if not exists bs_tenant_id_fiscal_years_uq on public.business_suite_fiscal_years(tenant_id,id);
 create unique index if not exists bs_tenant_id_chart_of_accounts_uq on public.business_suite_chart_of_accounts(tenant_id,id);
 create unique index if not exists bs_tenant_id_gl_entries_uq on public.business_suite_gl_entries(tenant_id,id);
-create unique index if not exists bs_tenant_id_accounting_settings_uq on public.business_suite_accounting_settings(tenant_id,id);
 create unique index if not exists bs_tenant_id_journal_entries_uq on public.business_suite_journal_entries(tenant_id,id);
 create unique index if not exists bs_tenant_id_journal_entry_items_uq on public.business_suite_journal_entry_items(tenant_id,id);
 create unique index if not exists bs_tenant_id_recurring_journal_templates_uq on public.business_suite_recurring_journal_templates(tenant_id,id);

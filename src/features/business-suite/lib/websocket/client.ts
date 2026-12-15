@@ -1,6 +1,6 @@
 import type { SupabaseClient, RealtimeChannel } from '@supabase/supabase-js';
 import type { EntityType, DataChangeEvent, PresenceEvent } from './events';
-import { getTenantChannel, getAccountChannel } from './channels';
+import { getAccountChannel, getDefaultTenantChannels } from './channels';
 export type ConnectionStatus='connecting'|'connected'|'disconnected'|'reconnecting';
 export type TransportType='websocket'|'sse'|'polling';
 export type MessageHandler=(message:DataChangeEvent|PresenceEvent)=>void;
@@ -20,7 +20,7 @@ export class WebSocketClient {
  connect():void {
   if(this.status==='connected'||this.status==='connecting')return;
   this.setStatus('connecting');
-  const topics=[getAccountChannel(this.options.userId),...(this.options.tenantId?[getTenantChannel(this.options.tenantId,'item').replace(/:items$/,'')+':*']:[])];
+  const topics=[getAccountChannel(this.options.userId),...(this.options.tenantId?getDefaultTenantChannels(this.options.tenantId):[])];
   topics.forEach(topic=>this.openChannel(topic));
  }
  private openChannel(topic:string):void {

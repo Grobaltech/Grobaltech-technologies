@@ -61,7 +61,7 @@ function SearchableSelect({
         role="combobox"
         aria-expanded={open}
         aria-autocomplete="list"
-        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal text-slate-800 outline-none focus:border-blue-400 disabled:bg-slate-50"
+        className="location-search-input w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal text-slate-800 outline-none disabled:bg-slate-50"
         onFocus={() => { setQuery(selected?.label || ''); setOpen(true) }}
         onChange={event => { setQuery(event.target.value); setOpen(true) }}
         onKeyDown={event => {
@@ -82,7 +82,7 @@ function SearchableSelect({
             <button
               type="button"
               key={String(option.value)}
-              className={'block w-full rounded-lg px-3 py-2 text-left text-sm font-normal hover:bg-blue-50' + (String(option.value) === String(value) ? ' bg-blue-50' : '')}
+              className={'location-option block w-full rounded-lg px-3 py-2 text-left text-sm font-normal' + (String(option.value) === String(value) ? ' bg-blue-50' : '')}
               role="option"
               aria-selected={String(option.value) === String(value)}
               onMouseDown={event => event.preventDefault()}
@@ -132,7 +132,7 @@ export default function LocationPicker({ title, value = EMPTY, onChange, disable
   ]
 
   return (
-    <fieldset className="space-y-3 rounded-2xl border border-slate-200 p-4">
+    <fieldset className="location-picker space-y-3 rounded-2xl border border-slate-200 p-4">
       <legend className="px-2 text-sm font-extrabold text-slate-800">{title}</legend>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <label className="block text-xs font-bold text-slate-600">
@@ -155,7 +155,7 @@ export default function LocationPicker({ title, value = EMPTY, onChange, disable
           <label className="block text-xs font-bold text-slate-600">
             Country name *
             <input
-              className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal outline-none focus:border-blue-400"
+              className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal outline-none "
               value={value.countryOther || ''}
               disabled={disabled}
               onChange={event => update({ country: 'Other', countryOther: event.target.value })}
@@ -209,14 +209,14 @@ export default function LocationPicker({ title, value = EMPTY, onChange, disable
           manualLevels.map(([key, label]) => (
             <label className="block text-xs font-bold text-slate-600" key={key}>
               {label}{key !== 'county' ? ' *' : ''}
-              <input className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal outline-none focus:border-blue-400" value={String(value[key] || '')} disabled={disabled} onChange={event => update({ [key]: event.target.value } as Partial<UgandaLocationValue>)} />
+              <input className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal outline-none " value={String(value[key] || '')} disabled={disabled} onChange={event => update({ [key]: event.target.value } as Partial<UgandaLocationValue>)} />
             </label>
           ))
         )}
 
         <label className="block text-xs font-bold text-slate-600 sm:col-span-2 lg:col-span-3">
           Plot, street, landmark or physical address
-          <input className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal outline-none focus:border-blue-400" value={value.address_line || ''} disabled={disabled} onChange={event => update({ address_line: event.target.value })} />
+          <input className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal outline-none " value={value.address_line || ''} disabled={disabled} onChange={event => update({ address_line: event.target.value })} />
         </label>
       </div>
     </fieldset>

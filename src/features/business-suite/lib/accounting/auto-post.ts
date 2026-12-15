@@ -5,7 +5,7 @@ import { supabase } from '../../../../lib/supabase'
 // Called from existing API routes to create GL entries automatically
 
 import { createGLEntries, reverseGLEntries, type GLEntryInput } from './gl'
-const roundCurrency = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100
+const roundCurrency = (value: number, precision = 2) => Math.round(value * Math.pow(10, precision)) / Math.pow(10, precision)
 type TaxBreakdownItem = { taxName: string; rate: number; amount: number; accountId: string | null; includedInPrice: boolean }
 
 interface AccountingConfig {

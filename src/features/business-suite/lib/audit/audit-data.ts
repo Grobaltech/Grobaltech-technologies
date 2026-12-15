@@ -3,10 +3,10 @@
  * RLS remains the authorization boundary; this helper only avoids PostgREST's
  * per-response row cap. Queries should include a deterministic order where possible.
  */
-export async function readAuditResult<T = Record<string, unknown>>(
+export async function readAuditResult<T = any>(
   query: any,
   options: { pageSize?: number; maxRows?: number; label?: string } = {},
-): Promise<{ data: T[]; error: null }> {
+): Promise<{ data: T[]; error: { message: string } | null }> {
   const pageSize = Math.max(1, Math.min(options.pageSize ?? 1000, 1000));
   const maxRows = Math.max(pageSize, Math.min(options.maxRows ?? 100000, 250000));
   const rows: T[] = [];

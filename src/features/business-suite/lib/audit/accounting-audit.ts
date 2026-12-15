@@ -16,7 +16,7 @@ async function runAccountingAudit(tenantId:string):Promise<AuditFinding[]> {
  // 1. Double-entry per voucher.
  const vouchers=new Map<string,typeof entries>()
  for(const e of entries){const key=e.voucher_type+':'+e.voucher_id;vouchers.set(key,[...(vouchers.get(key)??[]),e])}
- for(const [key,rows] of vouchers){const debit=rows.reduce((n,r)=>n+Number(r.debit||0),0),credit=rows.reduce((n,r)=>n+Number(r.credit||0),0);if(Math.abs(debit-credit)>.01)add('critical',`Unbalanced GL: ${rows[0].voucher_type} ${rows[0].voucher_number||rows[0].voucher_id}`,`Debits: ${debit.toFixed(2)}, Credits: ${credit.toFixed(2)}`,rows[0].voucher_type,rows[0].voucher_id)}
+ for(const rows of vouchers.values()){const debit=rows.reduce((n,r)=>n+Number(r.debit||0),0),credit=rows.reduce((n,r)=>n+Number(r.credit||0),0);if(Math.abs(debit-credit)>.01)add('critical',`Unbalanced GL: ${rows[0].voucher_type} ${rows[0].voucher_number||rows[0].voucher_id}`,`Debits: ${debit.toFixed(2)}, Credits: ${credit.toFixed(2)}`,rows[0].voucher_type,rows[0].voucher_id)}
  // 2. Account balance consistency.
  const balances=new Map<string,number>();for(const e of entries)balances.set(e.account_id,(balances.get(e.account_id)??0)+Number(e.debit||0)-Number(e.credit||0))
  for(const a of coa){const calculated=balances.get(a.id)??0;if(Math.abs(Number(a.balance)-calculated)>.01)add('critical',`Account balance mismatch: ${a.account_number} ${a.name}`,`Recorded: ${a.balance}, calculated from GL: ${calculated.toFixed(2)}`,'account',a.id)}

@@ -1,8 +1,6 @@
 import { supabase } from '../../../../lib/supabase'
 import type { BusinessSuiteMemberRole } from '../../shared/types/businessSuiteAccess'
 
-const SESSION_TIMEOUT_MS = 15 * 60 * 1000
-
 export interface AdminSession {
   id: string
   superAdminId: string
@@ -79,7 +77,7 @@ export async function createAdminSession(superAdminId: string, tenantId?: string
   if (error) throw new Error(error.message || 'Unable to start the administrator session.')
   const row = (Array.isArray(data) ? data[0] : data) as AdminSessionRow | null
   if (!row) throw new Error('Unable to start the administrator session.')
-  return row.id
+  return auth.session.access_token
 }
 
 /** Validates the current Supabase user and refreshes the tenant-scoped inactivity window. */

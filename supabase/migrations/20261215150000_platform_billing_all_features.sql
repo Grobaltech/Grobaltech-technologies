@@ -89,6 +89,9 @@ begin
   if v_plan.feature_key is not null and v_plan.feature_key <> v_tenant.feature_key then
     raise exception 'The selected plan does not apply to this platform feature.';
   end if;
+  if v_plan.billing_interval <> p_billing_interval then
+    raise exception 'The selected billing interval does not match the subscription plan.';
+  end if;
 
   select id into v_subscription_id from public.platform_subscriptions
   where platform_subscriptions.tenant_id = v_tenant.id
@@ -131,7 +134,7 @@ begin
     set status = 'rejected',
         details = coalesce(details,'{}'::jsonb) || jsonb_build_object('rejection_reason',trim(p_reason)),
         updated_at = now()
-  where id = p_application_id and status in ('pending','under_review','approved');
+  where id = p_application_id and status in ('pending','under_review');
   if not found then raise exception 'Application not found or cannot be rejected.'; end if;
   return true;
 end;

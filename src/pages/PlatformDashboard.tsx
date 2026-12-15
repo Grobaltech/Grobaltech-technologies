@@ -27,13 +27,18 @@ const emptyMetrics: Metrics = {
 const navigation = [
   { heading: 'Workspace', items: [
     { label: 'Dashboard', to: '/platform', icon: LayoutDashboard },
-    { label: 'Social Publisher', to: '/platform/social-publisher', icon: Activity },
-    { label: 'Money Lending', to: '/platform/money-lending', icon: Wallet },
-    { label: 'Schools directory', to: '/platform/schools', icon: GraduationCap },
-    { label: 'School applications', to: '/platform/applications', icon: ClipboardList },
   ]},
-  { heading: 'Approvals', items: [
-    { label: 'Feature approvals', to: '/platform/approvals', icon: ClipboardCheck },
+  { heading: 'Features', items: [
+    { label: 'School Management System', to: '/features/school-management-system', icon: GraduationCap },
+    { label: 'School directory', to: '/platform/schools', icon: Building2 },
+    { label: 'School applications & approvals', to: '/platform/applications', icon: ClipboardList },
+    { label: 'Social Publisher', to: '/features/social-publisher', icon: Activity },
+    { label: 'Social Publisher approvals', to: '/platform/approvals?feature=social', icon: ClipboardCheck },
+    { label: 'Money Lending', to: '/features/money-lending', icon: Wallet },
+    { label: 'Money Lending approvals', to: '/platform/approvals?feature=lending', icon: ClipboardCheck },
+    { label: 'Hospital Management System', to: '/features/hospital-management-system', icon: Headset },
+    { label: 'Hospital Management approvals', to: '/platform/approvals?feature=hospital', icon: ClipboardCheck },
+    { label: 'Business Suite', to: '/features/business-suite', icon: BriefcaseBusiness },
   ]},
   { heading: 'People & operations', items: [
     { label: 'User & role management', to: '/platform/users', icon: Users },

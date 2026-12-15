@@ -27,7 +27,7 @@ export function calculateVolumeDiscount(companies: Array<{ planPrice: number }>,
   const companyCount = companies.length
   const subtotal = companies.reduce((sum, c) => sum + c.planPrice, 0)
   const discountPercent = getVolumeDiscountPercent(companyCount, tiers)
-  const discountAmount = Math.round(subtotal * discountPercent) / 100
+  const discountAmount = Math.round(subtotal * (discountPercent / 100) * 100) / 100
   return { companyCount, discountPercent, subtotal, discountAmount, total: Math.round((subtotal - discountAmount) * 100) / 100 }
 }
 

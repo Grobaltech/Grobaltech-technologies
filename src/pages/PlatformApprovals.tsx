@@ -90,10 +90,18 @@ export default function PlatformApprovals() {
         const { error: actionError } = await supabase.rpc('reject_school_application', { p_application_id: row.id, p_reason: notes[row.id] || 'Please contact Grobaltech for further information.' })
         failure = actionError?.message || null
       }
-    } else if (active === 'lending' && decision === 'approved') {
-      const { error } = await supabase.rpc('approve_lending_application', { p_application_id: row.id })
-      failure = error?.message || null
-      if (!failure) await provisionFromSource('lending_applications', row)
+    } else if (active === 'lending') {
+      if (decision === 'approved') {
+        const { error } = await supabase.rpc('approve_lending_application', { p_application_id: row.id })
+        failure = error?.message || null
+        if (!failure) await provisionFromSource('lending_applications', row)
+      } else {
+        const { data: auth } = await supabase.auth.getUser()
+        const { error } = await supabase.from('lending_applications').update({
+          status: 'rejected', review_notes: notes[row.id] || null, reviewed_by: auth.user?.id, reviewed_at: new Date().toISOString(),
+        }).eq('id', row.id)
+        failure = error?.message || null
+      }
     } else if (active === 'hospital') {
       const { error } = await supabase.rpc('review_hospital_application', { p_application_id: row.id, p_decision: decision, p_review_notes: notes[row.id] || null })
       failure = error?.message || null

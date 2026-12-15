@@ -6,7 +6,7 @@ async function runAccountingAudit(tenantId:string):Promise<AuditFinding[]> {
  const findings:AuditFinding[]=[]
  const [gl,accounts,settings]=await Promise.all([
   supabase.from('business_suite_gl_entries').select('id,voucher_type,voucher_id,voucher_number,account_id,debit,credit,posting_date').eq('tenant_id',tenantId).limit(10000),
-  supabase.from('business_suite_chart_of_accounts').select('id,name,account_number,root_type,balance,allow_negative,is_group,parent_id').eq('tenant_id',tenantId).limit(5000),
+  supabase.from('business_suite_chart_of_accounts').select('id,name,account_number,root_type,balance,is_group,parent_id').eq('tenant_id',tenantId).limit(5000),
   supabase.from('business_suite_accounting_settings').select('auto_post_sales,auto_post_purchases').eq('tenant_id',tenantId).maybeSingle()
  ])
  if(gl.error) throw new Error(gl.error.message); if(accounts.error) throw new Error(accounts.error.message); if(settings.error) throw new Error(settings.error.message)

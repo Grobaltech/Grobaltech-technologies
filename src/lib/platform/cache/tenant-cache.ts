@@ -18,8 +18,10 @@ interface CacheEntry<T> {
 
 export class TenantCache {
   private readonly cache = new Map<string, CacheEntry<CachedTenant>>()
+  private readonly ttlMs: number
 
-  constructor(private readonly ttlMs = 5 * 60 * 1000) {
+  constructor(ttlMs = 5 * 60 * 1000) {
+    this.ttlMs = ttlMs
     if (!Number.isFinite(ttlMs) || ttlMs <= 0) {
       throw new Error('Tenant cache TTL must be a positive number of milliseconds')
     }

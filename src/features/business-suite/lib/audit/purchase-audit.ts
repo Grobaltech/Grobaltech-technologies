@@ -1,13 +1,14 @@
 /** Purchase arithmetic, item-total, payment-allocation and stock-receipt checks. */
 import { supabase } from '../../../../lib/supabase'
+import { readAuditResult } from './audit-data'
 import type { AuditModule,AuditFinding } from './types'
 export const purchaseAuditModule:AuditModule={category:'purchases',label:'Purchases',checkCount:4,run:runPurchaseAudit}
 async function runPurchaseAudit(tenantId:string):Promise<AuditFinding[]>{
  const [purchases,items,allocations,receipts]=await Promise.all([
-  supabase.from('business_suite_purchases').select('id,purchase_number,purchase_no,status,subtotal,tax_total,tax_amount,grand_total,total,paid_amount').eq('tenant_id',tenantId).limit(15000),
-  supabase.from('business_suite_purchase_items').select('purchase_id,total').eq('tenant_id',tenantId).limit(40000),
-  supabase.from('business_suite_payment_entry_allocations').select('reference_id,allocated_amount,reference_type').eq('tenant_id',tenantId).eq('reference_type','purchase').limit(40000),
-  supabase.from('business_suite_stock_movements').select('reference_id,reference_type,quantity').eq('tenant_id',tenantId).eq('reference_type','purchase').limit(40000)
+  readAuditResult(supabase.from('business_suite_purchases').select('id,purchase_number,purchase_no,status,subtotal,tax_total,tax_amount,grand_total,total,paid_amount').eq('tenant_id',tenantId).limit(15000), { maxRows: 15000, label: 'business_suite_purchases' }),
+  readAuditResult(supabase.from('business_suite_purchase_items').select('purchase_id,total').eq('tenant_id',tenantId).limit(40000), { maxRows: 40000, label: 'business_suite_purchase_items' }),
+  readAuditResult(supabase.from('business_suite_payment_entry_allocations').select('reference_id,allocated_amount,reference_type').eq('tenant_id',tenantId).eq('reference_type','purchase').limit(40000), { maxRows: 40000, label: 'business_suite_payment_entry_allocations' }),
+  readAuditResult(supabase.from('business_suite_stock_movements').select('reference_id,reference_type,quantity').eq('tenant_id',tenantId).eq('reference_type','purchase').limit(40000), { maxRows: 40000, label: 'business_suite_stock_movements' })
  ])
  for(const r of [purchases,items,allocations,receipts])if(r.error)throw new Error(r.error.message)
  const itemTotals=new Map<string,number>();for(const r of items.data??[])itemTotals.set(r.purchase_id,(itemTotals.get(r.purchase_id)??0)+Number(r.total||0))

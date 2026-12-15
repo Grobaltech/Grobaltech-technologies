@@ -21,6 +21,7 @@ export async function activateCompanyFromPending(
   planId: string,
   billingInterval: PlatformBillingInterval,
   startDate = new Date(),
+  paymentTransactionId?: string | null,
 ): Promise<ActivationResult> {
   if (!applicationId || !planId) throw new ActivationError('Application and plan are required.', 'INVALID_INPUT')
   const { periodStart, periodEnd } = getNextPeriodDates(startDate, billingInterval)
@@ -30,6 +31,7 @@ export async function activateCompanyFromPending(
     p_billing_interval: billingInterval,
     p_period_start: periodStart.toISOString(),
     p_period_end: periodEnd?.toISOString() ?? null,
+    p_payment_transaction_id: paymentTransactionId ?? null,
   })
   if (error) throw new ActivationError(error.message, 'ACTIVATION_FAILED')
   const result = Array.isArray(data) ? data[0] : data

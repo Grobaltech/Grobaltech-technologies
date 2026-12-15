@@ -23,6 +23,12 @@ export const DEFAULT_LENDING_BRANDING: LendingBranding = {
 export function buildLendingThemeStyle(brand: LendingBranding): CSSProperties {
   return {
     '--lending-primary': brand.primary_color,
+    '--brand-primary': brand.primary_color,
+    '--brand-secondary': brand.secondary_color,
+    '--color-primary-500': brand.primary_color,
+    '--color-primary-600': brand.primary_color,
+    '--color-primary-700': brand.secondary_color,
+    '--color-primary-100': brand.primary_color + '1A',
     '--lending-secondary': brand.secondary_color,
     '--lending-accent': brand.accent_color,
     '--lending-font-family': '"' + brand.font_family + '", ui-sans-serif, system-ui, sans-serif',

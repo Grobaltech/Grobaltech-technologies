@@ -3,7 +3,6 @@ import {
   deleteStoredObject,
   storedObjectExists,
   keyFromUrl,
-  listStoredObjects,
   deleteManyStoredObjects,
   createStoredObjectSignedUrl,
 } from './supabase-storage'

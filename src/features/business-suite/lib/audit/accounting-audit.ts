@@ -19,9 +19,7 @@ async function runAccountingAudit(tenantId:string):Promise<AuditFinding[]> {
  // 2. Account balance consistency.
  const balances=new Map<string,number>();for(const e of entries)balances.set(e.account_id,(balances.get(e.account_id)??0)+Number(e.debit||0)-Number(e.credit||0))
  for(const a of coa){const calculated=balances.get(a.id)??0;if(Math.abs(Number(a.balance)-calculated)>.01)add('critical',`Account balance mismatch: ${a.account_number} ${a.name}`,`Recorded: ${a.balance}, calculated from GL: ${calculated.toFixed(2)}`,'account',a.id)}
- // 4. Negative balances where disallowed (source rule retained; optional column may not exist in older deployments).
- for(const a of coa as Array<typeof coa[number]&{allow_negative?:boolean}>){if(a.allow_negative===false&&!a.is_group&&Number(a.balance)<-.01)add('high',`Unexpected negative balance: ${a.account_number} ${a.name}`,`Account has a negative balance of ${a.balance} but is not allowed to.`,'account',a.id)}
- // 5. Orphaned parent accounts.
+ // Original check 4 (allow_negative) is not executable yet: the current Business Suite chart schema does not define that field.\n // 5. Orphaned parent accounts.
  const accountIds=new Set(coa.map(a=>a.id));for(const a of coa){if(a.parent_id&&!accountIds.has(a.parent_id))add('medium',`Orphaned account: ${a.account_number} ${a.name}`,`Account references parent ID ${a.parent_id} which does not exist.`,'account',a.id)}
  // 11. Duplicate voucher numbers within voucher type.
  const numbers=new Map<string,number>();for(const e of entries){if(e.voucher_number){const k=e.voucher_type+':'+e.voucher_number;numbers.set(k,(numbers.get(k)??0)+1)}}for(const [k,count] of numbers){if(count>1){const [type,...number]=k.split(':');add('medium',`Duplicate voucher number: ${number.join(':')} (${type})`,`Voucher number appears ${count} times in the system`,type)}}

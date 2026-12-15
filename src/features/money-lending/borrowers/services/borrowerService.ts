@@ -16,6 +16,7 @@ export type CreateBorrowerInput = {
   monthlyIncome: string
   district: string
   address: string
+  locationDetails: Record<string, string>
   nextOfKinName: string
   nextOfKinPhone: string
   nextOfKinRelation: string
@@ -53,6 +54,7 @@ export async function createBorrower(input: CreateBorrowerInput) {
     monthly_income: input.monthlyIncome ? Number(input.monthlyIncome) : null,
     district: input.district.trim() || null,
     address: input.address.trim() || null,
+    location_details: input.locationDetails,
     next_of_kin: input.nextOfKinName ? {
       name: input.nextOfKinName,
       phone: input.nextOfKinPhone,

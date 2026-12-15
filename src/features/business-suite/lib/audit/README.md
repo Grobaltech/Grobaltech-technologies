@@ -1,31 +1,24 @@
-# Business Suite audit (React + Supabase)
+# Business Suite integrity audit
 
-Port of all 13 files in the original Smart ERP `src/lib/audit/` folder. Drizzle `withTenant` queries are replaced with the shared Grobaltech Supabase client and explicit `tenant_id` filters. Server websocket broadcasts are replaced by client-readable progress and persisted `business_suite_ai_alerts`.
+Port of the original 13-file Smart ERP audit folder. The 10 original categories and 42 check definitions are retained, with the migrated Supabase schema replacing Drizzle/Node database access.
 
-## Source-file mapping
+## Modules
+- Accounting: ledger voucher balance, account balance reconciliation, orphan parent accounts, duplicate voucher numbers, posting-date checks and account-type consistency. Some legacy checks are not available in the current chart/ledger contract (for example `allow_negative`, journal/payment source-voucher reconciliation and closed accounting periods).
+- Sales: sale arithmetic, line subtotal, confirmed payment total and GL balancing. Stock/customer-credit/activity-log checks are not in this module.
+- Purchases: purchase arithmetic, item totals, payment allocations and purchase stock receipt references.
+- Stock: negative warehouse balances, missing tenant item/warehouse references and movements attached to void/missing sales or cancelled/missing purchases. Movement-vs-opening-stock reconciliation is intentionally not inferred because no opening-stock baseline is recorded in the movement stream.
+- Customers: customer credit balance and loyalty-point balance versus their latest ledger transaction.
+- Suppliers: supplier balance compared with unpaid purchase invoices. This is a proxy reconciliation; opening balances, credit notes and journal-entry payables must be considered before acting on a finding.
+- Work orders: services/parts subtotal, invoice sale linkage and invoice total comparison.
+- Layaways: paid amount versus payment records and completed layaway sale linkage.
+- Gift cards: current balance versus latest transaction.
+- POS shifts: submitted closing total and transaction count versus sales assigned to the opening shift.
 
-| Original Smart ERP file | React destination | Status |
-|---|---|---|
-| accounting-audit.ts | accounting-audit.ts | Converted; runs checks supported by current ledger schema |
-| customer-audit.ts | customer-audit.ts | Converted module contract; waiting for customer credit/loyalty tables |
-| gift-card-audit.ts | gift-card-audit.ts | Converted module contract; waiting for gift-card tables |
-| layaway-audit.ts | layaway-audit.ts | Converted module contract; waiting for layaway tables |
-| pos-shift-audit.ts | pos-shift-audit.ts | Converted module contract; waiting for POS shift tables |
-| purchase-audit.ts | purchase-audit.ts | Converted module contract; waiting for purchase item/stock/supplier audit tables |
-| realtime-hooks.ts | realtime-hooks.ts | Converted to Supabase; sale hook active, other hooks wait for their module schemas |
-| runner.ts | runner.ts | Converted to Supabase alert persistence and sequential progress tracking |
-| sale-audit.ts | sale-audit.ts | Converted; current sales arithmetic, GL balancing and paid-total checks |
-| stock-audit.ts | stock-audit.ts | Converted module contract; waiting for warehouse/stock movement tables |
-| supplier-audit.ts | supplier-audit.ts | Converted module contract; waiting for supplier audit history |
-| types.ts | types.ts | Converted TypeScript contracts |
-| work-order-audit.ts | work-order-audit.ts | Converted module contract; waiting for work-order tables |
+## Runtime
+- All module reads are made through the shared Supabase client and include the tenant ID.
+- The runner persists findings to `business_suite_ai_alerts`, tracks progress in memory per Worker/browser instance, and catches module failures separately.
+- The AI alerts table and tenant RLS policies must exist before the runner can persist findings.
+- Large tenants may exceed client-side query limits; use paginated reads or move expensive audits to a tenant-checked Edge Function/RPC before production-scale runs.
 
-## Preserved audit coverage
-
-The original source defines 42 checks across 10 categories: accounting (17), sales (7), purchases (4), stock (3), work orders (3), customers (2), layaways (2), POS shifts (2), suppliers (1), gift cards (1). The categories and check counts remain in the port. Checks that rely on operational tables not yet created in Business Suite deliberately raise `AuditSchemaNotReadyError`; the runner records an error alert rather than reporting a false clean audit.
-
-## Current schema mapping
-
-Active modules use `business_suite_gl_entries`, `business_suite_chart_of_accounts`, `business_suite_accounting_settings`, `business_suite_sales`, `business_suite_payment_entry_allocations`, and `business_suite_ai_alerts`. Every data query is tenant-scoped. The original audit logic requiring journal entries, stock movements, customer/supplier ledgers, work orders, layaways, gift cards, and POS opening/closing entries must be wired when those respective Smart ERP folders are ported.
-
-No new migration is required for this folder. It uses the existing Business Suite AI alerts, accounting, payment, and sales migrations. Those migrations still need deployment to Supabase before runtime use.
+## Notes
+Audit findings are diagnostic. They do not automatically alter balances, stock, payments, invoices or accounting entries. Review source transactions before making corrections. No build or tests were run.

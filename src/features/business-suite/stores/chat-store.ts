@@ -62,7 +62,7 @@ interface ChatStore {
   removeConversation: (conversationId: string) => void;
 }
 
-export const useChatStore = createReactStore<ChatStore>((set, get) => ({
+export const useChatStore = createReactStore<ChatStore>((set) => ({
   conversations: [],
   activeConversationId: null,
   messages: [],

@@ -3,10 +3,10 @@
  * RLS remains the authorization boundary; this helper only avoids PostgREST's
  * per-response row cap. Queries should include a deterministic order where possible.
  */
-export async function readAuditRows<T = Record<string, unknown>>(
+export async function readAuditResult<T = Record<string, unknown>>(
   query: any,
   options: { pageSize?: number; maxRows?: number; label?: string } = {},
-): Promise<T[]> {
+): Promise<{ data: T[]; error: null }> {
   const pageSize = Math.max(1, Math.min(options.pageSize ?? 1000, 1000));
   const maxRows = Math.max(pageSize, Math.min(options.maxRows ?? 100000, 250000));
   const rows: T[] = [];
@@ -16,10 +16,10 @@ export async function readAuditRows<T = Record<string, unknown>>(
     if (error) throw new Error(`Business Suite audit query failed${options.label ? ` (${options.label})` : ''}: ${error.message}`);
     const page = (data ?? []) as T[];
     rows.push(...page);
-    if (page.length < end - offset + 1) return rows;
+    if (page.length < end - offset + 1) return { data: rows, error: null };
   }
   if (rows.length >= maxRows) {
     console.warn('[Business Suite Audit] Row safety cap reached; results may be incomplete.', options.label ?? '');
   }
-  return rows;
+  return { data: rows, error: null };
 }

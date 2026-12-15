@@ -1,5 +1,5 @@
--- Generated Supabase-native coverage for remaining Smart ERP business-domain tables.
--- Platform identity, tenants, memberships and subscription billing remain in Grobaltech core.
+-- Remaining Smart ERP business-domain schema. Platform identity and billing remain in Grobaltech core.
+-- Enum columns are represented as text; domain constraints are added in later domain hardening migrations.
 begin;
 create table if not exists public.business_suite_conversations (
   id uuid primary key default gen_random_uuid(),
@@ -105,104 +105,80 @@ create table if not exists public.business_suite_coupon_codes (
   updated_at timestamptz default now() not null,
   tenant_id uuid references public.grobaltech_tenants(id) on delete cascade
 );
-create table if not exists public.business_suite_warehouses (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  name varchar(255) not null,
-  code varchar(50) not null,
-  address text,
-  phone varchar(50),
-  email varchar(255),
-  is_default boolean default false not null,
-  is_active boolean default true not null,
-  created_at timestamptz default now() not null,
-  updated_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_user_warehouses (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  user_id uuid not null,
-  warehouse_id uuid not null,
-  is_active boolean default true not null,
-  created_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_warehouse_stock (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  warehouse_id uuid not null,
-  item_id uuid not null,
-  current_stock numeric(12,3) default '0' not null,
-  reserved_stock numeric(12,3) default '0' not null,
-  min_stock numeric(12,3) default '0' not null,
-  reorder_qty numeric(12,3),
-  bin_location varchar(50),
-  updated_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_stock_transfers (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  transfer_no varchar(50) not null,
-  from_warehouse_id uuid not null,
-  to_warehouse_id uuid not null,
-  status text default 'draft' not null,
-  notes text,
-  requested_by uuid,
-  approved_by uuid,
-  approved_at timestamptz,
-  shipped_at timestamptz,
-  shipped_by uuid,
-  received_at timestamptz,
-  received_by uuid,
-  cancellation_reason text,
-  cancelled_at timestamptz,
-  rejected_at timestamptz,
-  rejected_by uuid,
-  rejection_reason text,
-  approval_notes text,
-  created_at timestamptz default now() not null,
-  updated_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_stock_transfer_items (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  transfer_id uuid not null,
-  item_id uuid not null,
-  quantity numeric(12,3) not null,
-  received_quantity numeric(12,3),
-  unit_cost numeric(10,2) default '0',
-  total_cost numeric(10,2) default '0',
-  notes text,
-  serial_number_ids jsonb
-);
-create table if not exists public.business_suite_pos_profiles (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  name varchar(100) not null,
-  code varchar(20),
-  is_default boolean default false not null,
-  warehouse_id uuid,
-  default_customer_id uuid,
-  apply_discount_on varchar(20) default 'grand_total' not null,
-  allow_rate_change boolean default true not null,
-  allow_discount_change boolean default true not null,
-  max_discount_percent numeric(5,2) default '100' not null,
-  allow_negative_stock boolean default false not null,
-  validate_stock_on_save boolean default true not null,
-  hide_unavailable_items boolean default true not null,
-  auto_add_item_to_cart boolean default false not null,
-  print_receipt_on_complete boolean default false not null,
-  skip_print_preview boolean default false not null,
-  receipt_print_format varchar(20) default '80mm' not null,
-  show_logo_on_receipt boolean default true not null,
-  receipt_header text,
-  receipt_footer text,
-  default_payment_method varchar(30) default 'cash' not null,
-  allow_credit_sale boolean default true not null,
-  cost_center_id uuid,
-  status varchar(20) default 'active' not null,
-  created_at timestamptz default now() not null,
-  updated_at timestamptz default now() not null
-);
+alter table public.business_suite_warehouses add column if not exists name varchar(255);
+alter table public.business_suite_warehouses add column if not exists code varchar(50);
+alter table public.business_suite_warehouses add column if not exists address text;
+alter table public.business_suite_warehouses add column if not exists phone varchar(50);
+alter table public.business_suite_warehouses add column if not exists email varchar(255);
+alter table public.business_suite_warehouses add column if not exists is_default boolean default false;
+alter table public.business_suite_warehouses add column if not exists is_active boolean default true;
+alter table public.business_suite_warehouses add column if not exists created_at timestamptz default now();
+alter table public.business_suite_warehouses add column if not exists updated_at timestamptz default now();
+alter table public.business_suite_user_warehouses add column if not exists user_id uuid;
+alter table public.business_suite_user_warehouses add column if not exists warehouse_id uuid;
+alter table public.business_suite_user_warehouses add column if not exists is_active boolean default true;
+alter table public.business_suite_user_warehouses add column if not exists created_at timestamptz default now();
+alter table public.business_suite_warehouse_stock add column if not exists warehouse_id uuid;
+alter table public.business_suite_warehouse_stock add column if not exists item_id uuid;
+alter table public.business_suite_warehouse_stock add column if not exists current_stock numeric(12,3) default '0';
+alter table public.business_suite_warehouse_stock add column if not exists reserved_stock numeric(12,3) default '0';
+alter table public.business_suite_warehouse_stock add column if not exists min_stock numeric(12,3) default '0';
+alter table public.business_suite_warehouse_stock add column if not exists reorder_qty numeric(12,3);
+alter table public.business_suite_warehouse_stock add column if not exists bin_location varchar(50);
+alter table public.business_suite_warehouse_stock add column if not exists updated_at timestamptz default now();
+alter table public.business_suite_stock_transfers add column if not exists transfer_no varchar(50);
+alter table public.business_suite_stock_transfers add column if not exists from_warehouse_id uuid;
+alter table public.business_suite_stock_transfers add column if not exists to_warehouse_id uuid;
+alter table public.business_suite_stock_transfers add column if not exists status text default 'draft';
+alter table public.business_suite_stock_transfers add column if not exists notes text;
+alter table public.business_suite_stock_transfers add column if not exists requested_by uuid;
+alter table public.business_suite_stock_transfers add column if not exists approved_by uuid;
+alter table public.business_suite_stock_transfers add column if not exists approved_at timestamptz;
+alter table public.business_suite_stock_transfers add column if not exists shipped_at timestamptz;
+alter table public.business_suite_stock_transfers add column if not exists shipped_by uuid;
+alter table public.business_suite_stock_transfers add column if not exists received_at timestamptz;
+alter table public.business_suite_stock_transfers add column if not exists received_by uuid;
+alter table public.business_suite_stock_transfers add column if not exists cancellation_reason text;
+alter table public.business_suite_stock_transfers add column if not exists cancelled_at timestamptz;
+alter table public.business_suite_stock_transfers add column if not exists rejected_at timestamptz;
+alter table public.business_suite_stock_transfers add column if not exists rejected_by uuid;
+alter table public.business_suite_stock_transfers add column if not exists rejection_reason text;
+alter table public.business_suite_stock_transfers add column if not exists approval_notes text;
+alter table public.business_suite_stock_transfers add column if not exists created_at timestamptz default now();
+alter table public.business_suite_stock_transfers add column if not exists updated_at timestamptz default now();
+alter table public.business_suite_stock_transfer_items add column if not exists transfer_id uuid;
+alter table public.business_suite_stock_transfer_items add column if not exists item_id uuid;
+alter table public.business_suite_stock_transfer_items add column if not exists quantity numeric(12,3);
+alter table public.business_suite_stock_transfer_items add column if not exists received_quantity numeric(12,3);
+alter table public.business_suite_stock_transfer_items add column if not exists unit_cost numeric(10,2) default '0';
+alter table public.business_suite_stock_transfer_items add column if not exists total_cost numeric(10,2) default '0';
+alter table public.business_suite_stock_transfer_items add column if not exists notes text;
+alter table public.business_suite_stock_transfer_items add column if not exists serial_number_ids jsonb;
+alter table public.business_suite_pos_profiles add column if not exists name varchar(100);
+alter table public.business_suite_pos_profiles add column if not exists code varchar(20);
+alter table public.business_suite_pos_profiles add column if not exists is_default boolean default false;
+alter table public.business_suite_pos_profiles add column if not exists warehouse_id uuid;
+alter table public.business_suite_pos_profiles add column if not exists default_customer_id uuid;
+alter table public.business_suite_pos_profiles add column if not exists apply_discount_on varchar(20) default 'grand_total';
+alter table public.business_suite_pos_profiles add column if not exists allow_rate_change boolean default true;
+alter table public.business_suite_pos_profiles add column if not exists allow_discount_change boolean default true;
+alter table public.business_suite_pos_profiles add column if not exists max_discount_percent numeric(5,2) default '100';
+alter table public.business_suite_pos_profiles add column if not exists allow_negative_stock boolean default false;
+alter table public.business_suite_pos_profiles add column if not exists validate_stock_on_save boolean default true;
+alter table public.business_suite_pos_profiles add column if not exists hide_unavailable_items boolean default true;
+alter table public.business_suite_pos_profiles add column if not exists auto_add_item_to_cart boolean default false;
+alter table public.business_suite_pos_profiles add column if not exists print_receipt_on_complete boolean default false;
+alter table public.business_suite_pos_profiles add column if not exists skip_print_preview boolean default false;
+alter table public.business_suite_pos_profiles add column if not exists receipt_print_format varchar(20) default '80mm';
+alter table public.business_suite_pos_profiles add column if not exists show_logo_on_receipt boolean default true;
+alter table public.business_suite_pos_profiles add column if not exists receipt_header text;
+alter table public.business_suite_pos_profiles add column if not exists receipt_footer text;
+alter table public.business_suite_pos_profiles add column if not exists default_payment_method varchar(30) default 'cash';
+alter table public.business_suite_pos_profiles add column if not exists allow_credit_sale boolean default true;
+alter table public.business_suite_pos_profiles add column if not exists cost_center_id uuid;
+alter table public.business_suite_pos_profiles add column if not exists status varchar(20) default 'active';
+alter table public.business_suite_pos_profiles add column if not exists created_at timestamptz default now();
+alter table public.business_suite_pos_profiles add column if not exists updated_at timestamptz default now();
 create table if not exists public.business_suite_pos_profile_payment_methods (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
@@ -227,130 +203,102 @@ create table if not exists public.business_suite_pos_profile_item_groups (
   pos_profile_id uuid not null,
   category_id uuid not null
 );
-create table if not exists public.business_suite_pos_opening_entries (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  entry_number varchar(30) not null,
-  pos_profile_id uuid not null,
-  user_id uuid not null,
-  warehouse_id uuid not null,
-  opening_time timestamptz default now() not null,
-  status text default 'open' not null,
-  notes text,
-  cancellation_reason text,
-  cancelled_at timestamptz,
-  cancelled_by uuid,
-  created_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_pos_opening_balances (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  opening_entry_id uuid not null,
-  payment_method varchar(30) not null,
-  opening_amount numeric(15,2) default '0' not null
-);
-create table if not exists public.business_suite_pos_closing_entries (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  entry_number varchar(30) not null,
-  opening_entry_id uuid not null,
-  pos_profile_id uuid not null,
-  user_id uuid not null,
-  opening_time timestamptz not null,
-  closing_time timestamptz default now() not null,
-  total_sales numeric(15,2) default '0' not null,
-  total_returns numeric(15,2) default '0' not null,
-  net_sales numeric(15,2) default '0' not null,
-  total_transactions integer default 0 not null,
-  status text default 'draft' not null,
-  submitted_at timestamptz,
-  submitted_by uuid,
-  notes text,
-  cancellation_reason text,
-  cancelled_at timestamptz,
-  cancelled_by uuid,
-  created_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_pos_closing_reconciliation (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  closing_entry_id uuid not null,
-  payment_method varchar(30) not null,
-  opening_amount numeric(15,2) default '0' not null,
-  expected_amount numeric(15,2) default '0' not null,
-  actual_amount numeric(15,2) default '0' not null
-);
-create table if not exists public.business_suite_loyalty_programs (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  name varchar(100) not null,
-  collection_factor numeric(10,4) default '1' not null,
-  conversion_factor numeric(10,4) default '0.01' not null,
-  min_redemption_points integer default 100 not null,
-  points_expire boolean default false not null,
-  expiry_days integer default 365 not null,
-  status varchar(20) default 'active' not null,
-  created_at timestamptz default now() not null,
-  updated_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_customers (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  name varchar(255) not null,
-  first_name varchar(100),
-  last_name varchar(100),
-  company_name varchar(255),
-  email varchar(255),
-  phone varchar(50),
-  mobile_phone varchar(50),
-  alternate_phone varchar(50),
-  address text,
-  address_line_1 varchar(255),
-  address_line_2 varchar(255),
-  city varchar(100),
-  state varchar(100),
-  postal_code varchar(20),
-  country varchar(100),
-  use_same_billing_address boolean default true,
-  billing_address_line_1 varchar(255),
-  billing_address_line_2 varchar(255),
-  billing_city varchar(100),
-  billing_state varchar(100),
-  billing_postal_code varchar(20),
-  billing_country varchar(100),
-  tax_id varchar(50),
-  tax_exempt boolean default false,
-  business_type text default 'individual',
-  balance numeric(12,2) default '0' not null,
-  credit_limit numeric(12,2),
-  payment_terms varchar(50),
-  payment_terms_template_id uuid,
-  default_payment_method varchar(50),
-  customer_type text default 'retail',
-  referral_source varchar(100),
-  marketing_opt_in boolean default false,
-  birthday date,
-  notes text,
-  special_instructions text,
-  driver_license_number varchar(50),
-  loyalty_tier text default 'bronze',
-  loyalty_points integer default 0 not null,
-  created_at timestamptz default now() not null,
-  updated_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_customer_credit_transactions (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  customer_id uuid not null,
-  type varchar(20) not null,
-  amount numeric(12,2) not null,
-  balance_after numeric(12,2) not null,
-  reference_type varchar(50),
-  reference_id uuid,
-  notes text,
-  created_by uuid,
-  created_at timestamptz default now() not null
-);
+alter table public.business_suite_pos_opening_entries add column if not exists entry_number varchar(30);
+alter table public.business_suite_pos_opening_entries add column if not exists pos_profile_id uuid;
+alter table public.business_suite_pos_opening_entries add column if not exists user_id uuid;
+alter table public.business_suite_pos_opening_entries add column if not exists warehouse_id uuid;
+alter table public.business_suite_pos_opening_entries add column if not exists opening_time timestamptz default now();
+alter table public.business_suite_pos_opening_entries add column if not exists status text default 'open';
+alter table public.business_suite_pos_opening_entries add column if not exists notes text;
+alter table public.business_suite_pos_opening_entries add column if not exists cancellation_reason text;
+alter table public.business_suite_pos_opening_entries add column if not exists cancelled_at timestamptz;
+alter table public.business_suite_pos_opening_entries add column if not exists cancelled_by uuid;
+alter table public.business_suite_pos_opening_entries add column if not exists created_at timestamptz default now();
+alter table public.business_suite_pos_opening_balances add column if not exists opening_entry_id uuid;
+alter table public.business_suite_pos_opening_balances add column if not exists payment_method varchar(30);
+alter table public.business_suite_pos_opening_balances add column if not exists opening_amount numeric(15,2) default '0';
+alter table public.business_suite_pos_closing_entries add column if not exists entry_number varchar(30);
+alter table public.business_suite_pos_closing_entries add column if not exists opening_entry_id uuid;
+alter table public.business_suite_pos_closing_entries add column if not exists pos_profile_id uuid;
+alter table public.business_suite_pos_closing_entries add column if not exists user_id uuid;
+alter table public.business_suite_pos_closing_entries add column if not exists opening_time timestamptz;
+alter table public.business_suite_pos_closing_entries add column if not exists closing_time timestamptz default now();
+alter table public.business_suite_pos_closing_entries add column if not exists total_sales numeric(15,2) default '0';
+alter table public.business_suite_pos_closing_entries add column if not exists total_returns numeric(15,2) default '0';
+alter table public.business_suite_pos_closing_entries add column if not exists net_sales numeric(15,2) default '0';
+alter table public.business_suite_pos_closing_entries add column if not exists total_transactions integer default 0;
+alter table public.business_suite_pos_closing_entries add column if not exists status text default 'draft';
+alter table public.business_suite_pos_closing_entries add column if not exists submitted_at timestamptz;
+alter table public.business_suite_pos_closing_entries add column if not exists submitted_by uuid;
+alter table public.business_suite_pos_closing_entries add column if not exists notes text;
+alter table public.business_suite_pos_closing_entries add column if not exists cancellation_reason text;
+alter table public.business_suite_pos_closing_entries add column if not exists cancelled_at timestamptz;
+alter table public.business_suite_pos_closing_entries add column if not exists cancelled_by uuid;
+alter table public.business_suite_pos_closing_entries add column if not exists created_at timestamptz default now();
+alter table public.business_suite_pos_closing_reconciliation add column if not exists closing_entry_id uuid;
+alter table public.business_suite_pos_closing_reconciliation add column if not exists payment_method varchar(30);
+alter table public.business_suite_pos_closing_reconciliation add column if not exists opening_amount numeric(15,2) default '0';
+alter table public.business_suite_pos_closing_reconciliation add column if not exists expected_amount numeric(15,2) default '0';
+alter table public.business_suite_pos_closing_reconciliation add column if not exists actual_amount numeric(15,2) default '0';
+alter table public.business_suite_loyalty_programs add column if not exists name varchar(100);
+alter table public.business_suite_loyalty_programs add column if not exists collection_factor numeric(10,4) default '1';
+alter table public.business_suite_loyalty_programs add column if not exists conversion_factor numeric(10,4) default '0.01';
+alter table public.business_suite_loyalty_programs add column if not exists min_redemption_points integer default 100;
+alter table public.business_suite_loyalty_programs add column if not exists points_expire boolean default false;
+alter table public.business_suite_loyalty_programs add column if not exists expiry_days integer default 365;
+alter table public.business_suite_loyalty_programs add column if not exists status varchar(20) default 'active';
+alter table public.business_suite_loyalty_programs add column if not exists created_at timestamptz default now();
+alter table public.business_suite_loyalty_programs add column if not exists updated_at timestamptz default now();
+alter table public.business_suite_customers add column if not exists name varchar(255);
+alter table public.business_suite_customers add column if not exists first_name varchar(100);
+alter table public.business_suite_customers add column if not exists last_name varchar(100);
+alter table public.business_suite_customers add column if not exists company_name varchar(255);
+alter table public.business_suite_customers add column if not exists email varchar(255);
+alter table public.business_suite_customers add column if not exists phone varchar(50);
+alter table public.business_suite_customers add column if not exists mobile_phone varchar(50);
+alter table public.business_suite_customers add column if not exists alternate_phone varchar(50);
+alter table public.business_suite_customers add column if not exists address text;
+alter table public.business_suite_customers add column if not exists address_line_1 varchar(255);
+alter table public.business_suite_customers add column if not exists address_line_2 varchar(255);
+alter table public.business_suite_customers add column if not exists city varchar(100);
+alter table public.business_suite_customers add column if not exists state varchar(100);
+alter table public.business_suite_customers add column if not exists postal_code varchar(20);
+alter table public.business_suite_customers add column if not exists country varchar(100);
+alter table public.business_suite_customers add column if not exists use_same_billing_address boolean default true;
+alter table public.business_suite_customers add column if not exists billing_address_line_1 varchar(255);
+alter table public.business_suite_customers add column if not exists billing_address_line_2 varchar(255);
+alter table public.business_suite_customers add column if not exists billing_city varchar(100);
+alter table public.business_suite_customers add column if not exists billing_state varchar(100);
+alter table public.business_suite_customers add column if not exists billing_postal_code varchar(20);
+alter table public.business_suite_customers add column if not exists billing_country varchar(100);
+alter table public.business_suite_customers add column if not exists tax_id varchar(50);
+alter table public.business_suite_customers add column if not exists tax_exempt boolean default false;
+alter table public.business_suite_customers add column if not exists business_type text default 'individual';
+alter table public.business_suite_customers add column if not exists balance numeric(12,2) default '0';
+alter table public.business_suite_customers add column if not exists credit_limit numeric(12,2);
+alter table public.business_suite_customers add column if not exists payment_terms varchar(50);
+alter table public.business_suite_customers add column if not exists payment_terms_template_id uuid;
+alter table public.business_suite_customers add column if not exists default_payment_method varchar(50);
+alter table public.business_suite_customers add column if not exists customer_type text default 'retail';
+alter table public.business_suite_customers add column if not exists referral_source varchar(100);
+alter table public.business_suite_customers add column if not exists marketing_opt_in boolean default false;
+alter table public.business_suite_customers add column if not exists birthday date;
+alter table public.business_suite_customers add column if not exists notes text;
+alter table public.business_suite_customers add column if not exists special_instructions text;
+alter table public.business_suite_customers add column if not exists driver_license_number varchar(50);
+alter table public.business_suite_customers add column if not exists loyalty_tier text default 'bronze';
+alter table public.business_suite_customers add column if not exists loyalty_points integer default 0;
+alter table public.business_suite_customers add column if not exists created_at timestamptz default now();
+alter table public.business_suite_customers add column if not exists updated_at timestamptz default now();
+alter table public.business_suite_customer_credit_transactions add column if not exists customer_id uuid;
+alter table public.business_suite_customer_credit_transactions add column if not exists type varchar(20);
+alter table public.business_suite_customer_credit_transactions add column if not exists amount numeric(12,2);
+alter table public.business_suite_customer_credit_transactions add column if not exists balance_after numeric(12,2);
+alter table public.business_suite_customer_credit_transactions add column if not exists reference_type varchar(50);
+alter table public.business_suite_customer_credit_transactions add column if not exists reference_id uuid;
+alter table public.business_suite_customer_credit_transactions add column if not exists notes text;
+alter table public.business_suite_customer_credit_transactions add column if not exists created_by uuid;
+alter table public.business_suite_customer_credit_transactions add column if not exists created_at timestamptz default now();
 create table if not exists public.business_suite_vehicle_makes (
   id uuid primary key default gen_random_uuid(),
   name varchar(100) not null,
@@ -739,78 +687,66 @@ create table if not exists public.business_suite_vehicle_documents (
   created_at timestamptz default now() not null,
   updated_at timestamptz default now() not null
 );
-create table if not exists public.business_suite_categories (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  name varchar(255) not null,
-  parent_id uuid,
-  is_active boolean default true not null,
-  created_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_items (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  sku varchar(100),
-  barcode varchar(100),
-  oem_part_number varchar(100),
-  alternate_part_numbers jsonb,
-  name varchar(255) not null,
-  description text,
-  category_id uuid,
-  brand varchar(100),
-  condition text default 'new',
-  cost_price numeric(12,2) default '0' not null,
-  selling_price numeric(12,2) default '0' not null,
-  valuation_rate numeric(12,2) default '0' not null,
-  core_charge numeric(12,2),
-  track_stock boolean default true not null,
-  track_batches boolean default false not null,
-  track_serial_numbers boolean default false not null,
-  unit varchar(50) default 'pcs',
-  is_weighable boolean default false not null,
-  supplier_id uuid,
-  supplier_part_number varchar(100),
-  lead_time_days integer,
-  weight numeric(10,3),
-  dimensions varchar(50),
-  warranty_months integer,
-  image_url text,
-  image_size integer,
-  superseded_by uuid,
-  preparation_time integer,
-  allergens jsonb,
-  calories integer,
-  is_vegetarian boolean default false not null,
-  is_vegan boolean default false not null,
-  is_gluten_free boolean default false not null,
-  spice_level varchar(20),
-  available_from time,
-  available_to time,
-  plu_code varchar(20),
-  shelf_life_days integer,
-  storage_temp varchar(20),
-  expiry_date date,
-  tax_inclusive boolean default false not null,
-  tax_template_id uuid,
-  is_gift_card boolean default false not null,
-  is_active boolean default true not null,
-  created_at timestamptz default now() not null,
-  updated_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_stock_movements (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  warehouse_id uuid,
-  item_id uuid not null,
-  type text not null,
-  quantity numeric(12,3) not null,
-  reference_type varchar(50),
-  reference_id uuid,
-  notes text,
-  created_by uuid,
-  cost_center_id uuid,
-  created_at timestamptz default now() not null
-);
+alter table public.business_suite_categories add column if not exists name varchar(255);
+alter table public.business_suite_categories add column if not exists parent_id uuid;
+alter table public.business_suite_categories add column if not exists is_active boolean default true;
+alter table public.business_suite_categories add column if not exists created_at timestamptz default now();
+alter table public.business_suite_items add column if not exists sku varchar(100);
+alter table public.business_suite_items add column if not exists barcode varchar(100);
+alter table public.business_suite_items add column if not exists oem_part_number varchar(100);
+alter table public.business_suite_items add column if not exists alternate_part_numbers jsonb;
+alter table public.business_suite_items add column if not exists name varchar(255);
+alter table public.business_suite_items add column if not exists description text;
+alter table public.business_suite_items add column if not exists category_id uuid;
+alter table public.business_suite_items add column if not exists brand varchar(100);
+alter table public.business_suite_items add column if not exists condition text default 'new';
+alter table public.business_suite_items add column if not exists cost_price numeric(12,2) default '0';
+alter table public.business_suite_items add column if not exists selling_price numeric(12,2) default '0';
+alter table public.business_suite_items add column if not exists valuation_rate numeric(12,2) default '0';
+alter table public.business_suite_items add column if not exists core_charge numeric(12,2);
+alter table public.business_suite_items add column if not exists track_stock boolean default true;
+alter table public.business_suite_items add column if not exists track_batches boolean default false;
+alter table public.business_suite_items add column if not exists track_serial_numbers boolean default false;
+alter table public.business_suite_items add column if not exists unit varchar(50) default 'pcs';
+alter table public.business_suite_items add column if not exists is_weighable boolean default false;
+alter table public.business_suite_items add column if not exists supplier_id uuid;
+alter table public.business_suite_items add column if not exists supplier_part_number varchar(100);
+alter table public.business_suite_items add column if not exists lead_time_days integer;
+alter table public.business_suite_items add column if not exists weight numeric(10,3);
+alter table public.business_suite_items add column if not exists dimensions varchar(50);
+alter table public.business_suite_items add column if not exists warranty_months integer;
+alter table public.business_suite_items add column if not exists image_url text;
+alter table public.business_suite_items add column if not exists image_size integer;
+alter table public.business_suite_items add column if not exists superseded_by uuid;
+alter table public.business_suite_items add column if not exists preparation_time integer;
+alter table public.business_suite_items add column if not exists allergens jsonb;
+alter table public.business_suite_items add column if not exists calories integer;
+alter table public.business_suite_items add column if not exists is_vegetarian boolean default false;
+alter table public.business_suite_items add column if not exists is_vegan boolean default false;
+alter table public.business_suite_items add column if not exists is_gluten_free boolean default false;
+alter table public.business_suite_items add column if not exists spice_level varchar(20);
+alter table public.business_suite_items add column if not exists available_from time;
+alter table public.business_suite_items add column if not exists available_to time;
+alter table public.business_suite_items add column if not exists plu_code varchar(20);
+alter table public.business_suite_items add column if not exists shelf_life_days integer;
+alter table public.business_suite_items add column if not exists storage_temp varchar(20);
+alter table public.business_suite_items add column if not exists expiry_date date;
+alter table public.business_suite_items add column if not exists tax_inclusive boolean default false;
+alter table public.business_suite_items add column if not exists tax_template_id uuid;
+alter table public.business_suite_items add column if not exists is_gift_card boolean default false;
+alter table public.business_suite_items add column if not exists is_active boolean default true;
+alter table public.business_suite_items add column if not exists created_at timestamptz default now();
+alter table public.business_suite_items add column if not exists updated_at timestamptz default now();
+alter table public.business_suite_stock_movements add column if not exists warehouse_id uuid;
+alter table public.business_suite_stock_movements add column if not exists item_id uuid;
+alter table public.business_suite_stock_movements add column if not exists type text;
+alter table public.business_suite_stock_movements add column if not exists quantity numeric(12,3);
+alter table public.business_suite_stock_movements add column if not exists reference_type varchar(50);
+alter table public.business_suite_stock_movements add column if not exists reference_id uuid;
+alter table public.business_suite_stock_movements add column if not exists notes text;
+alter table public.business_suite_stock_movements add column if not exists created_by uuid;
+alter table public.business_suite_stock_movements add column if not exists cost_center_id uuid;
+alter table public.business_suite_stock_movements add column if not exists created_at timestamptz default now();
 create table if not exists public.business_suite_part_compatibility (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
@@ -1179,99 +1115,79 @@ create table if not exists public.business_suite_insurance_estimate_attachments 
   uploaded_by uuid,
   created_at timestamptz default now() not null
 );
-create table if not exists public.business_suite_sales (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  invoice_no varchar(50) not null,
-  work_order_id uuid,
-  customer_id uuid,
-  vehicle_id uuid,
-  warehouse_id uuid,
-  pos_opening_entry_id uuid,
-  customer_name varchar(255),
-  vehicle_plate varchar(20),
-  vehicle_description varchar(255),
-  subtotal numeric(12,2) default '0' not null,
-  discount_amount numeric(12,2) default '0' not null,
-  discount_type text,
-  discount_reason text,
-  tax_amount numeric(12,2) default '0' not null,
-  tax_breakdown jsonb,
-  total numeric(12,2) default '0' not null,
-  paid_amount numeric(12,2) default '0' not null,
-  payment_method text,
-  payment_terms_template_id uuid,
-  status text default 'pending' not null,
-  is_return boolean default false not null,
-  return_against uuid,
-  notes text,
-  void_reason text,
-  voided_at timestamptz,
-  restaurant_order_id uuid,
-  sales_order_id uuid,
-  created_by uuid,
-  cost_center_id uuid,
-  created_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_sale_items (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  sale_id uuid not null,
-  item_id uuid,
-  item_name varchar(255) not null,
-  quantity numeric(12,3) not null,
-  unit_price numeric(12,2) not null,
-  discount numeric(12,2) default '0' not null,
-  discount_type text,
-  tax numeric(12,2) default '0' not null,
-  tax_amount numeric(15,2) default '0' not null,
-  tax_rate numeric(5,2) default '0' not null,
-  tax_template_id uuid,
-  tax_breakdown jsonb,
-  total numeric(12,2) not null,
-  serial_number_ids jsonb
-);
-create table if not exists public.business_suite_payments (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  sale_id uuid not null,
-  amount numeric(12,2) not null,
-  method text not null,
-  reference varchar(255),
-  received_by uuid,
-  created_at timestamptz default now() not null,
-  voided_at timestamptz,
-  voided_by uuid,
-  void_reason text
-);
-create table if not exists public.business_suite_refunds (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  sale_id uuid not null,
-  original_sale_id uuid,
-  amount numeric(12,2) not null,
-  method varchar(50) not null,
-  processed_by uuid,
-  reason text,
-  created_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_held_sales (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  hold_number varchar(20) not null,
-  customer_id uuid,
-  vehicle_id uuid,
-  warehouse_id uuid,
-  customer_name varchar(255),
-  vehicle_plate varchar(20),
-  vehicle_description varchar(255),
-  cart_items jsonb not null,
-  subtotal numeric(12,2) default '0' not null,
-  notes text,
-  held_by uuid,
-  created_at timestamptz default now() not null,
-  expires_at timestamptz not null
-);
+alter table public.business_suite_sales add column if not exists invoice_no varchar(50);
+alter table public.business_suite_sales add column if not exists work_order_id uuid;
+alter table public.business_suite_sales add column if not exists customer_id uuid;
+alter table public.business_suite_sales add column if not exists vehicle_id uuid;
+alter table public.business_suite_sales add column if not exists warehouse_id uuid;
+alter table public.business_suite_sales add column if not exists pos_opening_entry_id uuid;
+alter table public.business_suite_sales add column if not exists customer_name varchar(255);
+alter table public.business_suite_sales add column if not exists vehicle_plate varchar(20);
+alter table public.business_suite_sales add column if not exists vehicle_description varchar(255);
+alter table public.business_suite_sales add column if not exists subtotal numeric(12,2) default '0';
+alter table public.business_suite_sales add column if not exists discount_amount numeric(12,2) default '0';
+alter table public.business_suite_sales add column if not exists discount_type text;
+alter table public.business_suite_sales add column if not exists discount_reason text;
+alter table public.business_suite_sales add column if not exists tax_amount numeric(12,2) default '0';
+alter table public.business_suite_sales add column if not exists tax_breakdown jsonb;
+alter table public.business_suite_sales add column if not exists total numeric(12,2) default '0';
+alter table public.business_suite_sales add column if not exists paid_amount numeric(12,2) default '0';
+alter table public.business_suite_sales add column if not exists payment_method text;
+alter table public.business_suite_sales add column if not exists payment_terms_template_id uuid;
+alter table public.business_suite_sales add column if not exists status text default 'pending';
+alter table public.business_suite_sales add column if not exists is_return boolean default false;
+alter table public.business_suite_sales add column if not exists return_against uuid;
+alter table public.business_suite_sales add column if not exists notes text;
+alter table public.business_suite_sales add column if not exists void_reason text;
+alter table public.business_suite_sales add column if not exists voided_at timestamptz;
+alter table public.business_suite_sales add column if not exists restaurant_order_id uuid;
+alter table public.business_suite_sales add column if not exists sales_order_id uuid;
+alter table public.business_suite_sales add column if not exists created_by uuid;
+alter table public.business_suite_sales add column if not exists cost_center_id uuid;
+alter table public.business_suite_sales add column if not exists created_at timestamptz default now();
+alter table public.business_suite_sale_items add column if not exists sale_id uuid;
+alter table public.business_suite_sale_items add column if not exists item_id uuid;
+alter table public.business_suite_sale_items add column if not exists item_name varchar(255);
+alter table public.business_suite_sale_items add column if not exists quantity numeric(12,3);
+alter table public.business_suite_sale_items add column if not exists unit_price numeric(12,2);
+alter table public.business_suite_sale_items add column if not exists discount numeric(12,2) default '0';
+alter table public.business_suite_sale_items add column if not exists discount_type text;
+alter table public.business_suite_sale_items add column if not exists tax numeric(12,2) default '0';
+alter table public.business_suite_sale_items add column if not exists tax_amount numeric(15,2) default '0';
+alter table public.business_suite_sale_items add column if not exists tax_rate numeric(5,2) default '0';
+alter table public.business_suite_sale_items add column if not exists tax_template_id uuid;
+alter table public.business_suite_sale_items add column if not exists tax_breakdown jsonb;
+alter table public.business_suite_sale_items add column if not exists total numeric(12,2);
+alter table public.business_suite_sale_items add column if not exists serial_number_ids jsonb;
+alter table public.business_suite_payments add column if not exists sale_id uuid;
+alter table public.business_suite_payments add column if not exists amount numeric(12,2);
+alter table public.business_suite_payments add column if not exists method text;
+alter table public.business_suite_payments add column if not exists reference varchar(255);
+alter table public.business_suite_payments add column if not exists received_by uuid;
+alter table public.business_suite_payments add column if not exists created_at timestamptz default now();
+alter table public.business_suite_payments add column if not exists voided_at timestamptz;
+alter table public.business_suite_payments add column if not exists voided_by uuid;
+alter table public.business_suite_payments add column if not exists void_reason text;
+alter table public.business_suite_refunds add column if not exists sale_id uuid;
+alter table public.business_suite_refunds add column if not exists original_sale_id uuid;
+alter table public.business_suite_refunds add column if not exists amount numeric(12,2);
+alter table public.business_suite_refunds add column if not exists method varchar(50);
+alter table public.business_suite_refunds add column if not exists processed_by uuid;
+alter table public.business_suite_refunds add column if not exists reason text;
+alter table public.business_suite_refunds add column if not exists created_at timestamptz default now();
+alter table public.business_suite_held_sales add column if not exists hold_number varchar(20);
+alter table public.business_suite_held_sales add column if not exists customer_id uuid;
+alter table public.business_suite_held_sales add column if not exists vehicle_id uuid;
+alter table public.business_suite_held_sales add column if not exists warehouse_id uuid;
+alter table public.business_suite_held_sales add column if not exists customer_name varchar(255);
+alter table public.business_suite_held_sales add column if not exists vehicle_plate varchar(20);
+alter table public.business_suite_held_sales add column if not exists vehicle_description varchar(255);
+alter table public.business_suite_held_sales add column if not exists cart_items jsonb;
+alter table public.business_suite_held_sales add column if not exists subtotal numeric(12,2) default '0';
+alter table public.business_suite_held_sales add column if not exists notes text;
+alter table public.business_suite_held_sales add column if not exists held_by uuid;
+alter table public.business_suite_held_sales add column if not exists created_at timestamptz default now();
+alter table public.business_suite_held_sales add column if not exists expires_at timestamptz;
 create table if not exists public.business_suite_table_groups (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
@@ -1473,98 +1389,70 @@ create table if not exists public.business_suite_reservations (
   created_at timestamptz default now() not null,
   updated_at timestamptz default now()
 );
-create table if not exists public.business_suite_layaways (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  layaway_no varchar(50) not null,
-  customer_id uuid not null,
-  subtotal numeric(12,2) not null,
-  tax_amount numeric(12,2) default '0' not null,
-  tax_breakdown jsonb,
-  tax_template_id uuid,
-  total numeric(12,2) not null,
-  deposit_amount numeric(12,2) not null,
-  paid_amount numeric(12,2) default '0' not null,
-  balance_due numeric(12,2) not null,
-  status text default 'active' not null,
-  due_date date,
-  notes text,
-  cancellation_reason text,
-  cancelled_at timestamptz,
-  created_by uuid,
-  created_at timestamptz default now() not null,
-  updated_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_layaway_items (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  layaway_id uuid not null,
-  item_id uuid,
-  item_name varchar(255) not null,
-  quantity numeric(12,3) not null,
-  unit_price numeric(12,2) not null,
-  tax_rate numeric(5,2) default '0' not null,
-  tax_amount numeric(15,2) default '0' not null,
-  tax_template_id uuid,
-  tax_breakdown jsonb,
-  total numeric(12,2) not null
-);
-create table if not exists public.business_suite_layaway_payments (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  layaway_id uuid not null,
-  amount numeric(12,2) not null,
-  payment_method text not null,
-  reference varchar(255),
-  received_by uuid,
-  created_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_gift_cards (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  card_number varchar(50) not null,
-  pin varchar(10),
-  initial_balance numeric(12,2) not null,
-  current_balance numeric(12,2) not null,
-  status text default 'inactive' not null,
-  expiry_date date,
-  issued_to uuid,
-  created_by uuid,
-  purchase_sale_id uuid,
-  created_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_gift_card_transactions (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  gift_card_id uuid not null,
-  type varchar(50) not null,
-  amount numeric(12,2) not null,
-  balance_after numeric(12,2) not null,
-  sale_id uuid,
-  created_by uuid,
-  created_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_loyalty_tiers (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  name varchar(100) not null,
-  tier text not null,
-  min_points integer default 0 not null,
-  earn_rate numeric(6,2) not null,
-  redeem_rate numeric(6,2) not null,
-  is_active boolean default true not null
-);
-create table if not exists public.business_suite_loyalty_transactions (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  customer_id uuid not null,
-  type varchar(50) not null,
-  points integer not null,
-  balance_after integer not null,
-  sale_id uuid,
-  notes text,
-  created_at timestamptz default now() not null
-);
+alter table public.business_suite_layaways add column if not exists layaway_no varchar(50);
+alter table public.business_suite_layaways add column if not exists customer_id uuid;
+alter table public.business_suite_layaways add column if not exists subtotal numeric(12,2);
+alter table public.business_suite_layaways add column if not exists tax_amount numeric(12,2) default '0';
+alter table public.business_suite_layaways add column if not exists tax_breakdown jsonb;
+alter table public.business_suite_layaways add column if not exists tax_template_id uuid;
+alter table public.business_suite_layaways add column if not exists total numeric(12,2);
+alter table public.business_suite_layaways add column if not exists deposit_amount numeric(12,2);
+alter table public.business_suite_layaways add column if not exists paid_amount numeric(12,2) default '0';
+alter table public.business_suite_layaways add column if not exists balance_due numeric(12,2);
+alter table public.business_suite_layaways add column if not exists status text default 'active';
+alter table public.business_suite_layaways add column if not exists due_date date;
+alter table public.business_suite_layaways add column if not exists notes text;
+alter table public.business_suite_layaways add column if not exists cancellation_reason text;
+alter table public.business_suite_layaways add column if not exists cancelled_at timestamptz;
+alter table public.business_suite_layaways add column if not exists created_by uuid;
+alter table public.business_suite_layaways add column if not exists created_at timestamptz default now();
+alter table public.business_suite_layaways add column if not exists updated_at timestamptz default now();
+alter table public.business_suite_layaway_items add column if not exists layaway_id uuid;
+alter table public.business_suite_layaway_items add column if not exists item_id uuid;
+alter table public.business_suite_layaway_items add column if not exists item_name varchar(255);
+alter table public.business_suite_layaway_items add column if not exists quantity numeric(12,3);
+alter table public.business_suite_layaway_items add column if not exists unit_price numeric(12,2);
+alter table public.business_suite_layaway_items add column if not exists tax_rate numeric(5,2) default '0';
+alter table public.business_suite_layaway_items add column if not exists tax_amount numeric(15,2) default '0';
+alter table public.business_suite_layaway_items add column if not exists tax_template_id uuid;
+alter table public.business_suite_layaway_items add column if not exists tax_breakdown jsonb;
+alter table public.business_suite_layaway_items add column if not exists total numeric(12,2);
+alter table public.business_suite_layaway_payments add column if not exists layaway_id uuid;
+alter table public.business_suite_layaway_payments add column if not exists amount numeric(12,2);
+alter table public.business_suite_layaway_payments add column if not exists payment_method text;
+alter table public.business_suite_layaway_payments add column if not exists reference varchar(255);
+alter table public.business_suite_layaway_payments add column if not exists received_by uuid;
+alter table public.business_suite_layaway_payments add column if not exists created_at timestamptz default now();
+alter table public.business_suite_gift_cards add column if not exists card_number varchar(50);
+alter table public.business_suite_gift_cards add column if not exists pin varchar(10);
+alter table public.business_suite_gift_cards add column if not exists initial_balance numeric(12,2);
+alter table public.business_suite_gift_cards add column if not exists current_balance numeric(12,2);
+alter table public.business_suite_gift_cards add column if not exists status text default 'inactive';
+alter table public.business_suite_gift_cards add column if not exists expiry_date date;
+alter table public.business_suite_gift_cards add column if not exists issued_to uuid;
+alter table public.business_suite_gift_cards add column if not exists created_by uuid;
+alter table public.business_suite_gift_cards add column if not exists purchase_sale_id uuid;
+alter table public.business_suite_gift_cards add column if not exists created_at timestamptz default now();
+alter table public.business_suite_gift_card_transactions add column if not exists gift_card_id uuid;
+alter table public.business_suite_gift_card_transactions add column if not exists type varchar(50);
+alter table public.business_suite_gift_card_transactions add column if not exists amount numeric(12,2);
+alter table public.business_suite_gift_card_transactions add column if not exists balance_after numeric(12,2);
+alter table public.business_suite_gift_card_transactions add column if not exists sale_id uuid;
+alter table public.business_suite_gift_card_transactions add column if not exists created_by uuid;
+alter table public.business_suite_gift_card_transactions add column if not exists created_at timestamptz default now();
+alter table public.business_suite_loyalty_tiers add column if not exists name varchar(100);
+alter table public.business_suite_loyalty_tiers add column if not exists tier text;
+alter table public.business_suite_loyalty_tiers add column if not exists min_points integer default 0;
+alter table public.business_suite_loyalty_tiers add column if not exists earn_rate numeric(6,2);
+alter table public.business_suite_loyalty_tiers add column if not exists redeem_rate numeric(6,2);
+alter table public.business_suite_loyalty_tiers add column if not exists is_active boolean default true;
+alter table public.business_suite_loyalty_transactions add column if not exists customer_id uuid;
+alter table public.business_suite_loyalty_transactions add column if not exists type varchar(50);
+alter table public.business_suite_loyalty_transactions add column if not exists points integer;
+alter table public.business_suite_loyalty_transactions add column if not exists balance_after integer;
+alter table public.business_suite_loyalty_transactions add column if not exists sale_id uuid;
+alter table public.business_suite_loyalty_transactions add column if not exists notes text;
+alter table public.business_suite_loyalty_transactions add column if not exists created_at timestamptz default now();
 create table if not exists public.business_suite_commission_rates (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
@@ -1860,116 +1748,92 @@ create table if not exists public.business_suite_day_end_sessions (
   closed_at timestamptz,
   notes text
 );
-create table if not exists public.business_suite_suppliers (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  name varchar(255) not null,
-  email varchar(255),
-  phone varchar(50),
-  address text,
-  tax_id varchar(50),
-  balance numeric(12,2) default '0' not null,
-  payment_terms_template_id uuid,
-  tax_inclusive boolean default false not null,
-  is_active boolean default true not null,
-  created_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_purchases (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  purchase_no varchar(50) not null,
-  purchase_order_id uuid,
-  supplier_id uuid,
-  warehouse_id uuid,
-  supplier_invoice_no varchar(100),
-  supplier_bill_date date,
-  payment_term varchar(20) default 'cash',
-  payment_terms_template_id uuid,
-  subtotal numeric(12,2) default '0' not null,
-  tax_amount numeric(12,2) default '0' not null,
-  tax_breakdown jsonb,
-  tax_template_id uuid,
-  total numeric(12,2) default '0' not null,
-  paid_amount numeric(12,2) default '0' not null,
-  status text default 'pending' not null,
-  is_return boolean default false not null,
-  return_against uuid,
-  return_reason varchar(50),
-  notes text,
-  tags text,
-  cancellation_reason text,
-  cancelled_at timestamptz,
-  created_by uuid,
-  cost_center_id uuid,
-  created_at timestamptz default now() not null,
-  updated_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_purchase_items (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  purchase_id uuid not null,
-  item_id uuid,
-  item_name varchar(255) not null,
-  quantity numeric(12,3) not null,
-  unit_price numeric(12,2) not null,
-  tax numeric(12,2) default '0' not null,
-  tax_rate numeric(5,2) default '0' not null,
-  tax_amount numeric(15,2) default '0' not null,
-  tax_template_id uuid,
-  tax_breakdown jsonb,
-  total numeric(12,2) not null
-);
-create table if not exists public.business_suite_purchase_orders (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  order_no varchar(50) not null,
-  supplier_id uuid not null,
-  warehouse_id uuid not null,
-  expected_delivery_date date,
-  subtotal numeric(12,2) default '0' not null,
-  tax_amount numeric(12,2) default '0' not null,
-  tax_breakdown jsonb,
-  tax_template_id uuid,
-  total numeric(12,2) default '0' not null,
-  status text default 'draft' not null,
-  notes text,
-  tags text,
-  cancellation_reason text,
-  cancelled_at timestamptz,
-  created_by uuid,
-  approved_by uuid,
-  approved_at timestamptz,
-  created_at timestamptz default now() not null,
-  updated_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_purchase_order_items (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  purchase_order_id uuid not null,
-  item_id uuid,
-  item_name varchar(255) not null,
-  quantity numeric(12,3) not null,
-  received_quantity numeric(12,3) default '0' not null,
-  unit_price numeric(12,2) not null,
-  tax numeric(12,2) default '0' not null,
-  tax_rate numeric(5,2) default '0' not null,
-  tax_amount numeric(15,2) default '0' not null,
-  tax_template_id uuid,
-  tax_breakdown jsonb,
-  total numeric(12,2) not null
-);
-create table if not exists public.business_suite_purchase_payments (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  purchase_id uuid not null,
-  amount numeric(12,2) not null,
-  payment_method text default 'cash' not null,
-  payment_reference varchar(100),
-  notes text,
-  paid_at timestamptz default now() not null,
-  created_by uuid,
-  created_at timestamptz default now() not null
-);
+alter table public.business_suite_suppliers add column if not exists name varchar(255);
+alter table public.business_suite_suppliers add column if not exists email varchar(255);
+alter table public.business_suite_suppliers add column if not exists phone varchar(50);
+alter table public.business_suite_suppliers add column if not exists address text;
+alter table public.business_suite_suppliers add column if not exists tax_id varchar(50);
+alter table public.business_suite_suppliers add column if not exists balance numeric(12,2) default '0';
+alter table public.business_suite_suppliers add column if not exists payment_terms_template_id uuid;
+alter table public.business_suite_suppliers add column if not exists tax_inclusive boolean default false;
+alter table public.business_suite_suppliers add column if not exists is_active boolean default true;
+alter table public.business_suite_suppliers add column if not exists created_at timestamptz default now();
+alter table public.business_suite_purchases add column if not exists purchase_no varchar(50);
+alter table public.business_suite_purchases add column if not exists purchase_order_id uuid;
+alter table public.business_suite_purchases add column if not exists supplier_id uuid;
+alter table public.business_suite_purchases add column if not exists warehouse_id uuid;
+alter table public.business_suite_purchases add column if not exists supplier_invoice_no varchar(100);
+alter table public.business_suite_purchases add column if not exists supplier_bill_date date;
+alter table public.business_suite_purchases add column if not exists payment_term varchar(20) default 'cash';
+alter table public.business_suite_purchases add column if not exists payment_terms_template_id uuid;
+alter table public.business_suite_purchases add column if not exists subtotal numeric(12,2) default '0';
+alter table public.business_suite_purchases add column if not exists tax_amount numeric(12,2) default '0';
+alter table public.business_suite_purchases add column if not exists tax_breakdown jsonb;
+alter table public.business_suite_purchases add column if not exists tax_template_id uuid;
+alter table public.business_suite_purchases add column if not exists total numeric(12,2) default '0';
+alter table public.business_suite_purchases add column if not exists paid_amount numeric(12,2) default '0';
+alter table public.business_suite_purchases add column if not exists status text default 'pending';
+alter table public.business_suite_purchases add column if not exists is_return boolean default false;
+alter table public.business_suite_purchases add column if not exists return_against uuid;
+alter table public.business_suite_purchases add column if not exists return_reason varchar(50);
+alter table public.business_suite_purchases add column if not exists notes text;
+alter table public.business_suite_purchases add column if not exists tags text;
+alter table public.business_suite_purchases add column if not exists cancellation_reason text;
+alter table public.business_suite_purchases add column if not exists cancelled_at timestamptz;
+alter table public.business_suite_purchases add column if not exists created_by uuid;
+alter table public.business_suite_purchases add column if not exists cost_center_id uuid;
+alter table public.business_suite_purchases add column if not exists created_at timestamptz default now();
+alter table public.business_suite_purchases add column if not exists updated_at timestamptz default now();
+alter table public.business_suite_purchase_items add column if not exists purchase_id uuid;
+alter table public.business_suite_purchase_items add column if not exists item_id uuid;
+alter table public.business_suite_purchase_items add column if not exists item_name varchar(255);
+alter table public.business_suite_purchase_items add column if not exists quantity numeric(12,3);
+alter table public.business_suite_purchase_items add column if not exists unit_price numeric(12,2);
+alter table public.business_suite_purchase_items add column if not exists tax numeric(12,2) default '0';
+alter table public.business_suite_purchase_items add column if not exists tax_rate numeric(5,2) default '0';
+alter table public.business_suite_purchase_items add column if not exists tax_amount numeric(15,2) default '0';
+alter table public.business_suite_purchase_items add column if not exists tax_template_id uuid;
+alter table public.business_suite_purchase_items add column if not exists tax_breakdown jsonb;
+alter table public.business_suite_purchase_items add column if not exists total numeric(12,2);
+alter table public.business_suite_purchase_orders add column if not exists order_no varchar(50);
+alter table public.business_suite_purchase_orders add column if not exists supplier_id uuid;
+alter table public.business_suite_purchase_orders add column if not exists warehouse_id uuid;
+alter table public.business_suite_purchase_orders add column if not exists expected_delivery_date date;
+alter table public.business_suite_purchase_orders add column if not exists subtotal numeric(12,2) default '0';
+alter table public.business_suite_purchase_orders add column if not exists tax_amount numeric(12,2) default '0';
+alter table public.business_suite_purchase_orders add column if not exists tax_breakdown jsonb;
+alter table public.business_suite_purchase_orders add column if not exists tax_template_id uuid;
+alter table public.business_suite_purchase_orders add column if not exists total numeric(12,2) default '0';
+alter table public.business_suite_purchase_orders add column if not exists status text default 'draft';
+alter table public.business_suite_purchase_orders add column if not exists notes text;
+alter table public.business_suite_purchase_orders add column if not exists tags text;
+alter table public.business_suite_purchase_orders add column if not exists cancellation_reason text;
+alter table public.business_suite_purchase_orders add column if not exists cancelled_at timestamptz;
+alter table public.business_suite_purchase_orders add column if not exists created_by uuid;
+alter table public.business_suite_purchase_orders add column if not exists approved_by uuid;
+alter table public.business_suite_purchase_orders add column if not exists approved_at timestamptz;
+alter table public.business_suite_purchase_orders add column if not exists created_at timestamptz default now();
+alter table public.business_suite_purchase_orders add column if not exists updated_at timestamptz default now();
+alter table public.business_suite_purchase_order_items add column if not exists purchase_order_id uuid;
+alter table public.business_suite_purchase_order_items add column if not exists item_id uuid;
+alter table public.business_suite_purchase_order_items add column if not exists item_name varchar(255);
+alter table public.business_suite_purchase_order_items add column if not exists quantity numeric(12,3);
+alter table public.business_suite_purchase_order_items add column if not exists received_quantity numeric(12,3) default '0';
+alter table public.business_suite_purchase_order_items add column if not exists unit_price numeric(12,2);
+alter table public.business_suite_purchase_order_items add column if not exists tax numeric(12,2) default '0';
+alter table public.business_suite_purchase_order_items add column if not exists tax_rate numeric(5,2) default '0';
+alter table public.business_suite_purchase_order_items add column if not exists tax_amount numeric(15,2) default '0';
+alter table public.business_suite_purchase_order_items add column if not exists tax_template_id uuid;
+alter table public.business_suite_purchase_order_items add column if not exists tax_breakdown jsonb;
+alter table public.business_suite_purchase_order_items add column if not exists total numeric(12,2);
+alter table public.business_suite_purchase_payments add column if not exists purchase_id uuid;
+alter table public.business_suite_purchase_payments add column if not exists amount numeric(12,2);
+alter table public.business_suite_purchase_payments add column if not exists payment_method text default 'cash';
+alter table public.business_suite_purchase_payments add column if not exists payment_reference varchar(100);
+alter table public.business_suite_purchase_payments add column if not exists notes text;
+alter table public.business_suite_purchase_payments add column if not exists paid_at timestamptz default now();
+alter table public.business_suite_purchase_payments add column if not exists created_by uuid;
+alter table public.business_suite_purchase_payments add column if not exists created_at timestamptz default now();
 create table if not exists public.business_suite_supplier_balance_audit (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
@@ -2015,37 +1879,29 @@ create table if not exists public.business_suite_item_cost_history (
   created_by uuid,
   created_at timestamptz default now() not null
 );
-create table if not exists public.business_suite_purchase_receipts (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  receipt_no varchar(50) not null,
-  purchase_order_id uuid,
-  warehouse_id uuid,
-  supplier_id uuid,
-  receipt_date date not null,
-  status text default 'draft' not null,
-  supplier_invoice_no varchar(100),
-  supplier_bill_date date,
-  notes text,
-  received_by uuid,
-  cancellation_reason text,
-  cancelled_at timestamptz,
-  created_at timestamptz default now() not null,
-  updated_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_purchase_receipt_items (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  receipt_id uuid not null,
-  purchase_order_item_id uuid,
-  item_id uuid,
-  item_name varchar(255) not null,
-  quantity_received numeric(12,3) not null,
-  quantity_accepted numeric(12,3) not null,
-  quantity_rejected numeric(12,3) default '0' not null,
-  rejection_reason text,
-  notes text
-);
+alter table public.business_suite_purchase_receipts add column if not exists receipt_no varchar(50);
+alter table public.business_suite_purchase_receipts add column if not exists purchase_order_id uuid;
+alter table public.business_suite_purchase_receipts add column if not exists warehouse_id uuid;
+alter table public.business_suite_purchase_receipts add column if not exists supplier_id uuid;
+alter table public.business_suite_purchase_receipts add column if not exists receipt_date date;
+alter table public.business_suite_purchase_receipts add column if not exists status text default 'draft';
+alter table public.business_suite_purchase_receipts add column if not exists supplier_invoice_no varchar(100);
+alter table public.business_suite_purchase_receipts add column if not exists supplier_bill_date date;
+alter table public.business_suite_purchase_receipts add column if not exists notes text;
+alter table public.business_suite_purchase_receipts add column if not exists received_by uuid;
+alter table public.business_suite_purchase_receipts add column if not exists cancellation_reason text;
+alter table public.business_suite_purchase_receipts add column if not exists cancelled_at timestamptz;
+alter table public.business_suite_purchase_receipts add column if not exists created_at timestamptz default now();
+alter table public.business_suite_purchase_receipts add column if not exists updated_at timestamptz default now();
+alter table public.business_suite_purchase_receipt_items add column if not exists receipt_id uuid;
+alter table public.business_suite_purchase_receipt_items add column if not exists purchase_order_item_id uuid;
+alter table public.business_suite_purchase_receipt_items add column if not exists item_id uuid;
+alter table public.business_suite_purchase_receipt_items add column if not exists item_name varchar(255);
+alter table public.business_suite_purchase_receipt_items add column if not exists quantity_received numeric(12,3);
+alter table public.business_suite_purchase_receipt_items add column if not exists quantity_accepted numeric(12,3);
+alter table public.business_suite_purchase_receipt_items add column if not exists quantity_rejected numeric(12,3) default '0';
+alter table public.business_suite_purchase_receipt_items add column if not exists rejection_reason text;
+alter table public.business_suite_purchase_receipt_items add column if not exists notes text;
 create table if not exists public.business_suite_stock_takes (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
@@ -2104,35 +1960,27 @@ create table if not exists public.business_suite_item_batches (
   created_at timestamptz default now() not null,
   updated_at timestamptz default now() not null
 );
-create table if not exists public.business_suite_item_serial_numbers (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  item_id uuid not null,
-  warehouse_id uuid,
-  serial_number varchar(255) not null,
-  status text default 'available' not null,
-  warranty_start_date date,
-  warranty_end_date date,
-  warranty_notes text,
-  notes text,
-  created_by uuid,
-  created_at timestamptz default now() not null,
-  updated_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_serial_number_movements (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  serial_number_id uuid not null,
-  from_status text,
-  to_status text not null,
-  from_warehouse_id uuid,
-  to_warehouse_id uuid,
-  reference_type varchar(50),
-  reference_id uuid,
-  changed_by uuid,
-  notes text,
-  created_at timestamptz default now() not null
-);
+alter table public.business_suite_item_serial_numbers add column if not exists item_id uuid;
+alter table public.business_suite_item_serial_numbers add column if not exists warehouse_id uuid;
+alter table public.business_suite_item_serial_numbers add column if not exists serial_number varchar(255);
+alter table public.business_suite_item_serial_numbers add column if not exists status text default 'available';
+alter table public.business_suite_item_serial_numbers add column if not exists warranty_start_date date;
+alter table public.business_suite_item_serial_numbers add column if not exists warranty_end_date date;
+alter table public.business_suite_item_serial_numbers add column if not exists warranty_notes text;
+alter table public.business_suite_item_serial_numbers add column if not exists notes text;
+alter table public.business_suite_item_serial_numbers add column if not exists created_by uuid;
+alter table public.business_suite_item_serial_numbers add column if not exists created_at timestamptz default now();
+alter table public.business_suite_item_serial_numbers add column if not exists updated_at timestamptz default now();
+alter table public.business_suite_serial_number_movements add column if not exists serial_number_id uuid;
+alter table public.business_suite_serial_number_movements add column if not exists from_status text;
+alter table public.business_suite_serial_number_movements add column if not exists to_status text;
+alter table public.business_suite_serial_number_movements add column if not exists from_warehouse_id uuid;
+alter table public.business_suite_serial_number_movements add column if not exists to_warehouse_id uuid;
+alter table public.business_suite_serial_number_movements add column if not exists reference_type varchar(50);
+alter table public.business_suite_serial_number_movements add column if not exists reference_id uuid;
+alter table public.business_suite_serial_number_movements add column if not exists changed_by uuid;
+alter table public.business_suite_serial_number_movements add column if not exists notes text;
+alter table public.business_suite_serial_number_movements add column if not exists created_at timestamptz default now();
 create table if not exists public.business_suite_purchase_requisitions (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
@@ -2285,43 +2133,35 @@ create table if not exists public.business_suite_collection_files (
   added_at timestamptz default now() not null,
   tenant_id uuid references public.grobaltech_tenants(id) on delete cascade
 );
-create table if not exists public.business_suite_file_audit_logs (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  file_id uuid,
-  user_id uuid,
-  action varchar(50) not null,
-  file_name varchar(255),
-  ip_address varchar(45),
-  user_agent text,
-  details jsonb,
-  created_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_sms_settings (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  provider varchar(50) default 'none' not null,
-  is_enabled boolean default false not null,
-  websms_api_key varchar(255),
-  websms_api_token varchar(255),
-  websms_sender_id varchar(20),
-  twilio_account_sid varchar(100),
-  twilio_auth_token varchar(255),
-  twilio_phone_number varchar(20),
-  generic_api_url varchar(500),
-  generic_method varchar(10) default 'POST',
-  generic_headers jsonb default '{}',
-  generic_body_template text,
-  generic_auth_type varchar(20),
-  generic_auth_value varchar(255),
-  generic_message_param varchar(50) default 'text',
-  generic_recipient_param varchar(50) default 'to',
-  generic_static_params jsonb default '[]',
-  daily_limit integer default 500,
-  monthly_limit integer default 10000,
-  created_at timestamptz default now() not null,
-  updated_at timestamptz default now() not null
-);
+alter table public.business_suite_file_audit_logs add column if not exists file_id uuid;
+alter table public.business_suite_file_audit_logs add column if not exists user_id uuid;
+alter table public.business_suite_file_audit_logs add column if not exists action varchar(50);
+alter table public.business_suite_file_audit_logs add column if not exists file_name varchar(255);
+alter table public.business_suite_file_audit_logs add column if not exists ip_address varchar(45);
+alter table public.business_suite_file_audit_logs add column if not exists user_agent text;
+alter table public.business_suite_file_audit_logs add column if not exists details jsonb;
+alter table public.business_suite_file_audit_logs add column if not exists created_at timestamptz default now();
+alter table public.business_suite_sms_settings add column if not exists provider varchar(50) default 'none';
+alter table public.business_suite_sms_settings add column if not exists is_enabled boolean default false;
+alter table public.business_suite_sms_settings add column if not exists websms_api_key varchar(255);
+alter table public.business_suite_sms_settings add column if not exists websms_api_token varchar(255);
+alter table public.business_suite_sms_settings add column if not exists websms_sender_id varchar(20);
+alter table public.business_suite_sms_settings add column if not exists twilio_account_sid varchar(100);
+alter table public.business_suite_sms_settings add column if not exists twilio_auth_token varchar(255);
+alter table public.business_suite_sms_settings add column if not exists twilio_phone_number varchar(20);
+alter table public.business_suite_sms_settings add column if not exists generic_api_url varchar(500);
+alter table public.business_suite_sms_settings add column if not exists generic_method varchar(10) default 'POST';
+alter table public.business_suite_sms_settings add column if not exists generic_headers jsonb default '{}';
+alter table public.business_suite_sms_settings add column if not exists generic_body_template text;
+alter table public.business_suite_sms_settings add column if not exists generic_auth_type varchar(20);
+alter table public.business_suite_sms_settings add column if not exists generic_auth_value varchar(255);
+alter table public.business_suite_sms_settings add column if not exists generic_message_param varchar(50) default 'text';
+alter table public.business_suite_sms_settings add column if not exists generic_recipient_param varchar(50) default 'to';
+alter table public.business_suite_sms_settings add column if not exists generic_static_params jsonb default '[]';
+alter table public.business_suite_sms_settings add column if not exists daily_limit integer default 500;
+alter table public.business_suite_sms_settings add column if not exists monthly_limit integer default 10000;
+alter table public.business_suite_sms_settings add column if not exists created_at timestamptz default now();
+alter table public.business_suite_sms_settings add column if not exists updated_at timestamptz default now();
 create table if not exists public.business_suite_email_settings (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
@@ -2342,56 +2182,44 @@ create table if not exists public.business_suite_email_settings (
   created_at timestamptz default now() not null,
   updated_at timestamptz default now() not null
 );
-create table if not exists public.business_suite_notification_templates (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  name varchar(100) not null,
-  channel varchar(20) not null,
-  trigger_event varchar(100),
-  is_auto_trigger boolean default false,
-  sms_content text,
-  email_subject varchar(255),
-  email_body text,
-  is_active boolean default true not null,
-  created_by uuid,
-  created_at timestamptz default now() not null,
-  updated_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_notification_logs (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  channel varchar(20) not null,
-  status varchar(20) default 'pending' not null,
-  recipient_type varchar(50),
-  recipient_id uuid,
-  recipient_name varchar(255),
-  recipient_contact varchar(255) not null,
-  template_id uuid,
-  subject varchar(255),
-  content text not null,
-  entity_type varchar(50),
-  entity_id uuid,
-  entity_reference varchar(50),
-  provider varchar(50),
-  provider_message_id varchar(255),
-  provider_response jsonb,
-  error_message text,
-  cost numeric(10,4) default '0',
-  segments integer default 1,
-  sent_by uuid,
-  sent_at timestamptz,
-  delivered_at timestamptz,
-  created_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_notification_usage (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  channel varchar(20) not null,
-  period_month date not null,
-  sent_count integer default 0 not null,
-  failed_count integer default 0 not null,
-  total_cost numeric(10,2) default '0'
-);
+alter table public.business_suite_notification_templates add column if not exists name varchar(100);
+alter table public.business_suite_notification_templates add column if not exists channel varchar(20);
+alter table public.business_suite_notification_templates add column if not exists trigger_event varchar(100);
+alter table public.business_suite_notification_templates add column if not exists is_auto_trigger boolean default false;
+alter table public.business_suite_notification_templates add column if not exists sms_content text;
+alter table public.business_suite_notification_templates add column if not exists email_subject varchar(255);
+alter table public.business_suite_notification_templates add column if not exists email_body text;
+alter table public.business_suite_notification_templates add column if not exists is_active boolean default true;
+alter table public.business_suite_notification_templates add column if not exists created_by uuid;
+alter table public.business_suite_notification_templates add column if not exists created_at timestamptz default now();
+alter table public.business_suite_notification_templates add column if not exists updated_at timestamptz default now();
+alter table public.business_suite_notification_logs add column if not exists channel varchar(20);
+alter table public.business_suite_notification_logs add column if not exists status varchar(20) default 'pending';
+alter table public.business_suite_notification_logs add column if not exists recipient_type varchar(50);
+alter table public.business_suite_notification_logs add column if not exists recipient_id uuid;
+alter table public.business_suite_notification_logs add column if not exists recipient_name varchar(255);
+alter table public.business_suite_notification_logs add column if not exists recipient_contact varchar(255);
+alter table public.business_suite_notification_logs add column if not exists template_id uuid;
+alter table public.business_suite_notification_logs add column if not exists subject varchar(255);
+alter table public.business_suite_notification_logs add column if not exists content text;
+alter table public.business_suite_notification_logs add column if not exists entity_type varchar(50);
+alter table public.business_suite_notification_logs add column if not exists entity_id uuid;
+alter table public.business_suite_notification_logs add column if not exists entity_reference varchar(50);
+alter table public.business_suite_notification_logs add column if not exists provider varchar(50);
+alter table public.business_suite_notification_logs add column if not exists provider_message_id varchar(255);
+alter table public.business_suite_notification_logs add column if not exists provider_response jsonb;
+alter table public.business_suite_notification_logs add column if not exists error_message text;
+alter table public.business_suite_notification_logs add column if not exists cost numeric(10,4) default '0';
+alter table public.business_suite_notification_logs add column if not exists segments integer default 1;
+alter table public.business_suite_notification_logs add column if not exists sent_by uuid;
+alter table public.business_suite_notification_logs add column if not exists sent_at timestamptz;
+alter table public.business_suite_notification_logs add column if not exists delivered_at timestamptz;
+alter table public.business_suite_notification_logs add column if not exists created_at timestamptz default now();
+alter table public.business_suite_notification_usage add column if not exists channel varchar(20);
+alter table public.business_suite_notification_usage add column if not exists period_month date;
+alter table public.business_suite_notification_usage add column if not exists sent_count integer default 0;
+alter table public.business_suite_notification_usage add column if not exists failed_count integer default 0;
+alter table public.business_suite_notification_usage add column if not exists total_cost numeric(10,2) default '0';
 create table if not exists public.business_suite_workspace_configs (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
@@ -2483,88 +2311,72 @@ create table if not exists public.business_suite_exchange_rate_cache (
   expires_at timestamptz not null,
   tenant_id uuid references public.grobaltech_tenants(id) on delete cascade
 );
-create table if not exists public.business_suite_fiscal_years (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  name varchar(50) not null,
-  start_date date not null,
-  end_date date not null,
-  is_closed boolean default false not null,
-  closed_at timestamptz,
-  closed_by uuid,
-  created_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_chart_of_accounts (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  name varchar(255) not null,
-  account_number varchar(20) not null,
-  parent_id uuid,
-  root_type text not null,
-  account_type text not null,
-  is_group boolean default false not null,
-  currency varchar(3) default 'LKR' not null,
-  balance numeric(15,2) default '0' not null,
-  is_system_account boolean default false not null,
-  is_active boolean default true not null,
-  description text,
-  created_at timestamptz default now() not null,
-  updated_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_gl_entries (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  posting_date date not null,
-  account_id uuid not null,
-  debit numeric(15,2) default '0' not null,
-  credit numeric(15,2) default '0' not null,
-  party_type text,
-  party_id uuid,
-  cost_center_id uuid,
-  voucher_type varchar(50) not null,
-  voucher_id uuid not null,
-  voucher_number varchar(100),
-  against_voucher_type varchar(50),
-  against_voucher_id uuid,
-  remarks text,
-  is_opening boolean default false not null,
-  fiscal_year_id uuid,
-  created_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_accounting_settings (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  default_receivable_account_id uuid,
-  default_payable_account_id uuid,
-  default_income_account_id uuid,
-  default_expense_account_id uuid,
-  default_cash_account_id uuid,
-  default_bank_account_id uuid,
-  default_tax_account_id uuid,
-  default_cogs_account_id uuid,
-  default_round_off_account_id uuid,
-  default_stock_account_id uuid,
-  default_write_off_account_id uuid,
-  default_advance_received_account_id uuid,
-  default_advance_paid_account_id uuid,
-  current_fiscal_year_id uuid,
-  auto_post_sales boolean default true not null,
-  auto_post_purchases boolean default true not null,
-  default_salary_payable_account_id uuid,
-  default_statutory_payable_account_id uuid,
-  default_salary_expense_account_id uuid,
-  default_employer_contribution_account_id uuid,
-  default_employee_advance_account_id uuid,
-  default_cost_center_id uuid,
-  default_stock_adjustment_account_id uuid,
-  default_wip_account_id uuid,
-  default_gift_card_liability_account_id uuid,
-  default_cash_over_short_account_id uuid,
-  default_tax_template_id uuid,
-  default_purchase_tax_template_id uuid,
-  created_at timestamptz default now() not null,
-  updated_at timestamptz default now() not null
-);
+alter table public.business_suite_fiscal_years add column if not exists name varchar(50);
+alter table public.business_suite_fiscal_years add column if not exists start_date date;
+alter table public.business_suite_fiscal_years add column if not exists end_date date;
+alter table public.business_suite_fiscal_years add column if not exists is_closed boolean default false;
+alter table public.business_suite_fiscal_years add column if not exists closed_at timestamptz;
+alter table public.business_suite_fiscal_years add column if not exists closed_by uuid;
+alter table public.business_suite_fiscal_years add column if not exists created_at timestamptz default now();
+alter table public.business_suite_chart_of_accounts add column if not exists name varchar(255);
+alter table public.business_suite_chart_of_accounts add column if not exists account_number varchar(20);
+alter table public.business_suite_chart_of_accounts add column if not exists parent_id uuid;
+alter table public.business_suite_chart_of_accounts add column if not exists root_type text;
+alter table public.business_suite_chart_of_accounts add column if not exists account_type text;
+alter table public.business_suite_chart_of_accounts add column if not exists is_group boolean default false;
+alter table public.business_suite_chart_of_accounts add column if not exists currency varchar(3) default 'LKR';
+alter table public.business_suite_chart_of_accounts add column if not exists balance numeric(15,2) default '0';
+alter table public.business_suite_chart_of_accounts add column if not exists is_system_account boolean default false;
+alter table public.business_suite_chart_of_accounts add column if not exists is_active boolean default true;
+alter table public.business_suite_chart_of_accounts add column if not exists description text;
+alter table public.business_suite_chart_of_accounts add column if not exists created_at timestamptz default now();
+alter table public.business_suite_chart_of_accounts add column if not exists updated_at timestamptz default now();
+alter table public.business_suite_gl_entries add column if not exists posting_date date;
+alter table public.business_suite_gl_entries add column if not exists account_id uuid;
+alter table public.business_suite_gl_entries add column if not exists debit numeric(15,2) default '0';
+alter table public.business_suite_gl_entries add column if not exists credit numeric(15,2) default '0';
+alter table public.business_suite_gl_entries add column if not exists party_type text;
+alter table public.business_suite_gl_entries add column if not exists party_id uuid;
+alter table public.business_suite_gl_entries add column if not exists cost_center_id uuid;
+alter table public.business_suite_gl_entries add column if not exists voucher_type varchar(50);
+alter table public.business_suite_gl_entries add column if not exists voucher_id uuid;
+alter table public.business_suite_gl_entries add column if not exists voucher_number varchar(100);
+alter table public.business_suite_gl_entries add column if not exists against_voucher_type varchar(50);
+alter table public.business_suite_gl_entries add column if not exists against_voucher_id uuid;
+alter table public.business_suite_gl_entries add column if not exists remarks text;
+alter table public.business_suite_gl_entries add column if not exists is_opening boolean default false;
+alter table public.business_suite_gl_entries add column if not exists fiscal_year_id uuid;
+alter table public.business_suite_gl_entries add column if not exists created_at timestamptz default now();
+alter table public.business_suite_accounting_settings add column if not exists default_receivable_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_payable_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_income_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_expense_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_cash_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_bank_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_tax_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_cogs_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_round_off_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_stock_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_write_off_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_advance_received_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_advance_paid_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists current_fiscal_year_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists auto_post_sales boolean default true;
+alter table public.business_suite_accounting_settings add column if not exists auto_post_purchases boolean default true;
+alter table public.business_suite_accounting_settings add column if not exists default_salary_payable_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_statutory_payable_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_salary_expense_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_employer_contribution_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_employee_advance_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_cost_center_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_stock_adjustment_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_wip_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_gift_card_liability_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_cash_over_short_account_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_tax_template_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists default_purchase_tax_template_id uuid;
+alter table public.business_suite_accounting_settings add column if not exists created_at timestamptz default now();
+alter table public.business_suite_accounting_settings add column if not exists updated_at timestamptz default now();
 create table if not exists public.business_suite_journal_entries (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
@@ -2713,18 +2525,14 @@ create table if not exists public.business_suite_period_closing_vouchers (
   submitted_by uuid,
   created_at timestamptz default now() not null
 );
-create table if not exists public.business_suite_modes_of_payment (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  name varchar(100) not null,
-  type text default 'general' not null,
-  method_key varchar(30),
-  default_account_id uuid,
-  is_enabled boolean default true not null,
-  sort_order integer default 0 not null,
-  created_at timestamptz default now() not null,
-  updated_at timestamptz default now() not null
-);
+alter table public.business_suite_modes_of_payment add column if not exists name varchar(100);
+alter table public.business_suite_modes_of_payment add column if not exists type text default 'general';
+alter table public.business_suite_modes_of_payment add column if not exists method_key varchar(30);
+alter table public.business_suite_modes_of_payment add column if not exists default_account_id uuid;
+alter table public.business_suite_modes_of_payment add column if not exists is_enabled boolean default true;
+alter table public.business_suite_modes_of_payment add column if not exists sort_order integer default 0;
+alter table public.business_suite_modes_of_payment add column if not exists created_at timestamptz default now();
+alter table public.business_suite_modes_of_payment add column if not exists updated_at timestamptz default now();
 create table if not exists public.business_suite_payment_terms (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
@@ -2753,55 +2561,47 @@ create table if not exists public.business_suite_payment_terms_template_items (
   payment_term_id uuid not null,
   sort_order integer default 0 not null
 );
-create table if not exists public.business_suite_payment_schedules (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  invoice_type varchar(20) not null,
-  invoice_id uuid not null,
-  payment_term_id uuid,
-  due_date date not null,
-  invoice_portion numeric(5,2) not null,
-  payment_amount numeric(15,2) not null,
-  paid_amount numeric(15,2) default '0' not null,
-  outstanding numeric(15,2) not null,
-  discount_type varchar(20),
-  discount numeric(5,2),
-  discount_date date,
-  status text default 'unpaid' not null,
-  created_at timestamptz default now() not null
-);
-create table if not exists public.business_suite_payment_entries (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  entry_number varchar(50) not null,
-  payment_type text not null,
-  posting_date date not null,
-  party_type text,
-  party_id uuid,
-  party_name varchar(255),
-  paid_from_account_id uuid,
-  paid_to_account_id uuid,
-  mode_of_payment_id uuid,
-  paid_amount numeric(15,2) default '0' not null,
-  received_amount numeric(15,2) default '0' not null,
-  total_allocated_amount numeric(15,2) default '0' not null,
-  unallocated_amount numeric(15,2) default '0' not null,
-  write_off_amount numeric(15,2) default '0' not null,
-  reference_no varchar(255),
-  reference_date date,
-  bank_account_id uuid,
-  clearance_date date,
-  status text default 'draft' not null,
-  remarks text,
-  submitted_at timestamptz,
-  submitted_by uuid,
-  cancelled_at timestamptz,
-  cancelled_by uuid,
-  cancellation_reason text,
-  created_by uuid not null,
-  created_at timestamptz default now() not null,
-  updated_at timestamptz default now() not null
-);
+alter table public.business_suite_payment_schedules add column if not exists invoice_type varchar(20);
+alter table public.business_suite_payment_schedules add column if not exists invoice_id uuid;
+alter table public.business_suite_payment_schedules add column if not exists payment_term_id uuid;
+alter table public.business_suite_payment_schedules add column if not exists due_date date;
+alter table public.business_suite_payment_schedules add column if not exists invoice_portion numeric(5,2);
+alter table public.business_suite_payment_schedules add column if not exists payment_amount numeric(15,2);
+alter table public.business_suite_payment_schedules add column if not exists paid_amount numeric(15,2) default '0';
+alter table public.business_suite_payment_schedules add column if not exists outstanding numeric(15,2);
+alter table public.business_suite_payment_schedules add column if not exists discount_type varchar(20);
+alter table public.business_suite_payment_schedules add column if not exists discount numeric(5,2);
+alter table public.business_suite_payment_schedules add column if not exists discount_date date;
+alter table public.business_suite_payment_schedules add column if not exists status text default 'unpaid';
+alter table public.business_suite_payment_schedules add column if not exists created_at timestamptz default now();
+alter table public.business_suite_payment_entries add column if not exists entry_number varchar(50);
+alter table public.business_suite_payment_entries add column if not exists payment_type text;
+alter table public.business_suite_payment_entries add column if not exists posting_date date;
+alter table public.business_suite_payment_entries add column if not exists party_type text;
+alter table public.business_suite_payment_entries add column if not exists party_id uuid;
+alter table public.business_suite_payment_entries add column if not exists party_name varchar(255);
+alter table public.business_suite_payment_entries add column if not exists paid_from_account_id uuid;
+alter table public.business_suite_payment_entries add column if not exists paid_to_account_id uuid;
+alter table public.business_suite_payment_entries add column if not exists mode_of_payment_id uuid;
+alter table public.business_suite_payment_entries add column if not exists paid_amount numeric(15,2) default '0';
+alter table public.business_suite_payment_entries add column if not exists received_amount numeric(15,2) default '0';
+alter table public.business_suite_payment_entries add column if not exists total_allocated_amount numeric(15,2) default '0';
+alter table public.business_suite_payment_entries add column if not exists unallocated_amount numeric(15,2) default '0';
+alter table public.business_suite_payment_entries add column if not exists write_off_amount numeric(15,2) default '0';
+alter table public.business_suite_payment_entries add column if not exists reference_no varchar(255);
+alter table public.business_suite_payment_entries add column if not exists reference_date date;
+alter table public.business_suite_payment_entries add column if not exists bank_account_id uuid;
+alter table public.business_suite_payment_entries add column if not exists clearance_date date;
+alter table public.business_suite_payment_entries add column if not exists status text default 'draft';
+alter table public.business_suite_payment_entries add column if not exists remarks text;
+alter table public.business_suite_payment_entries add column if not exists submitted_at timestamptz;
+alter table public.business_suite_payment_entries add column if not exists submitted_by uuid;
+alter table public.business_suite_payment_entries add column if not exists cancelled_at timestamptz;
+alter table public.business_suite_payment_entries add column if not exists cancelled_by uuid;
+alter table public.business_suite_payment_entries add column if not exists cancellation_reason text;
+alter table public.business_suite_payment_entries add column if not exists created_by uuid;
+alter table public.business_suite_payment_entries add column if not exists created_at timestamptz default now();
+alter table public.business_suite_payment_entries add column if not exists updated_at timestamptz default now();
 create table if not exists public.business_suite_payment_entry_references (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
@@ -2825,22 +2625,18 @@ create table if not exists public.business_suite_payment_entry_deductions (
   amount numeric(15,2) not null,
   description text
 );
-create table if not exists public.business_suite_payment_ledger (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  posting_date date not null,
-  account_type text not null,
-  account_id uuid not null,
-  party_type text not null,
-  party_id uuid not null,
-  voucher_type varchar(50) not null,
-  voucher_id uuid not null,
-  against_voucher_type varchar(50),
-  against_voucher_id uuid,
-  amount numeric(15,2) not null,
-  due_date date,
-  created_at timestamptz default now() not null
-);
+alter table public.business_suite_payment_ledger add column if not exists posting_date date;
+alter table public.business_suite_payment_ledger add column if not exists account_type text;
+alter table public.business_suite_payment_ledger add column if not exists account_id uuid;
+alter table public.business_suite_payment_ledger add column if not exists party_type text;
+alter table public.business_suite_payment_ledger add column if not exists party_id uuid;
+alter table public.business_suite_payment_ledger add column if not exists voucher_type varchar(50);
+alter table public.business_suite_payment_ledger add column if not exists voucher_id uuid;
+alter table public.business_suite_payment_ledger add column if not exists against_voucher_type varchar(50);
+alter table public.business_suite_payment_ledger add column if not exists against_voucher_id uuid;
+alter table public.business_suite_payment_ledger add column if not exists amount numeric(15,2);
+alter table public.business_suite_payment_ledger add column if not exists due_date date;
+alter table public.business_suite_payment_ledger add column if not exists created_at timestamptz default now();
 create table if not exists public.business_suite_payment_requests (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
@@ -2902,45 +2698,37 @@ create table if not exists public.business_suite_cancellation_reasons (
   sort_order integer default 0,
   created_at timestamptz default now() not null
 );
-create table if not exists public.business_suite_ai_error_logs (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid references public.grobaltech_tenants(id) on delete cascade,
-  level text default 'error' not null,
-  source varchar(255) not null,
-  message text not null,
-  stack text,
-  context jsonb,
-  ai_analysis text,
-  ai_suggestion text,
-  group_hash varchar(64),
-  resolved_at timestamptz,
-  created_at timestamptz default now() not null,
-  reported_by_user_id uuid,
-  user_description text,
-  reported_url text,
-  error_source varchar(20) default 'system',
-  resolution_status varchar(20) default 'open',
-  resolution_notes text,
-  error_fingerprint varchar(64),
-  occurrence_count integer default 1,
-  last_occurred_at timestamptz,
-  user_agent text,
-  browser_info jsonb
-);
-create table if not exists public.business_suite_ai_alerts (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
-  type text not null,
-  severity text default 'medium' not null,
-  title varchar(255) not null,
-  message text not null,
-  entity_type varchar(50),
-  entity_id uuid,
-  metadata jsonb,
-  read_at timestamptz,
-  dismissed_at timestamptz,
-  created_at timestamptz default now() not null
-);
+alter table public.business_suite_ai_error_logs add column if not exists level text default 'error';
+alter table public.business_suite_ai_error_logs add column if not exists source varchar(255);
+alter table public.business_suite_ai_error_logs add column if not exists message text;
+alter table public.business_suite_ai_error_logs add column if not exists stack text;
+alter table public.business_suite_ai_error_logs add column if not exists context jsonb;
+alter table public.business_suite_ai_error_logs add column if not exists ai_analysis text;
+alter table public.business_suite_ai_error_logs add column if not exists ai_suggestion text;
+alter table public.business_suite_ai_error_logs add column if not exists group_hash varchar(64);
+alter table public.business_suite_ai_error_logs add column if not exists resolved_at timestamptz;
+alter table public.business_suite_ai_error_logs add column if not exists created_at timestamptz default now();
+alter table public.business_suite_ai_error_logs add column if not exists reported_by_user_id uuid;
+alter table public.business_suite_ai_error_logs add column if not exists user_description text;
+alter table public.business_suite_ai_error_logs add column if not exists reported_url text;
+alter table public.business_suite_ai_error_logs add column if not exists error_source varchar(20) default 'system';
+alter table public.business_suite_ai_error_logs add column if not exists resolution_status varchar(20) default 'open';
+alter table public.business_suite_ai_error_logs add column if not exists resolution_notes text;
+alter table public.business_suite_ai_error_logs add column if not exists error_fingerprint varchar(64);
+alter table public.business_suite_ai_error_logs add column if not exists occurrence_count integer default 1;
+alter table public.business_suite_ai_error_logs add column if not exists last_occurred_at timestamptz;
+alter table public.business_suite_ai_error_logs add column if not exists user_agent text;
+alter table public.business_suite_ai_error_logs add column if not exists browser_info jsonb;
+alter table public.business_suite_ai_alerts add column if not exists type text;
+alter table public.business_suite_ai_alerts add column if not exists severity text default 'medium';
+alter table public.business_suite_ai_alerts add column if not exists title varchar(255);
+alter table public.business_suite_ai_alerts add column if not exists message text;
+alter table public.business_suite_ai_alerts add column if not exists entity_type varchar(50);
+alter table public.business_suite_ai_alerts add column if not exists entity_id uuid;
+alter table public.business_suite_ai_alerts add column if not exists metadata jsonb;
+alter table public.business_suite_ai_alerts add column if not exists read_at timestamptz;
+alter table public.business_suite_ai_alerts add column if not exists dismissed_at timestamptz;
+alter table public.business_suite_ai_alerts add column if not exists created_at timestamptz default now();
 create table if not exists public.business_suite_ai_chat_messages (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
@@ -3027,11 +2815,13 @@ create table if not exists public.business_suite_setup_progress (
 );
 do $$ declare t text; begin
  foreach t in array array[
-'business_suite_conversations','business_suite_messages','business_suite_staff_chat_conversations','business_suite_staff_chat_participants','business_suite_staff_chat_messages','business_suite_storage_alerts','business_suite_system_settings','business_suite_coupon_codes','business_suite_warehouses','business_suite_user_warehouses','business_suite_warehouse_stock','business_suite_stock_transfers','business_suite_stock_transfer_items','business_suite_pos_profiles','business_suite_pos_profile_payment_methods','business_suite_pos_profile_users','business_suite_pos_profile_item_groups','business_suite_pos_opening_entries','business_suite_pos_opening_balances','business_suite_pos_closing_entries','business_suite_pos_closing_reconciliation','business_suite_loyalty_programs','business_suite_customers','business_suite_customer_credit_transactions','business_suite_vehicle_makes','business_suite_vehicle_models','business_suite_vehicle_types','business_suite_vehicle_type_diagram_views','business_suite_vehicles','business_suite_vehicle_ownership_history','business_suite_vehicle_inventory','business_suite_test_drives','business_suite_trade_in_vehicles','business_suite_financing_options','business_suite_vehicle_sale_details','business_suite_vehicle_warranties','business_suite_dealers','business_suite_vehicle_imports','business_suite_dealer_allocations','business_suite_vehicle_expenses','business_suite_dealership_inspections','business_suite_dealer_payments','business_suite_vehicle_documents','business_suite_categories','business_suite_items','business_suite_stock_movements','business_suite_part_compatibility','business_suite_service_type_groups','business_suite_service_types','business_suite_labor_guides','business_suite_work_orders','business_suite_work_order_services','business_suite_work_order_parts','business_suite_work_order_assignment_history','business_suite_core_returns','business_suite_inspection_templates','business_suite_inspection_categories','business_suite_inspection_checklist_items','business_suite_vehicle_inspections','business_suite_inspection_responses','business_suite_inspection_damage_marks','business_suite_inspection_photos','business_suite_appointments','business_suite_insurance_companies','business_suite_insurance_assessors','business_suite_insurance_estimates','business_suite_insurance_estimate_items','business_suite_insurance_estimate_revisions','business_suite_activity_logs','business_suite_document_comments','business_suite_estimate_templates','business_suite_insurance_estimate_attachments','business_suite_sales','business_suite_sale_items','business_suite_payments','business_suite_refunds','business_suite_held_sales','business_suite_table_groups','business_suite_table_group_members','business_suite_restaurant_tables','business_suite_modifier_groups','business_suite_modifiers','business_suite_modifier_group_items','business_suite_restaurant_orders','business_suite_restaurant_order_items','business_suite_kitchen_orders','business_suite_kitchen_order_items','business_suite_recipes','business_suite_recipe_ingredients','business_suite_waste_log','business_suite_reservations','business_suite_layaways','business_suite_layaway_items','business_suite_layaway_payments','business_suite_gift_cards','business_suite_gift_card_transactions','business_suite_loyalty_tiers','business_suite_loyalty_transactions','business_suite_commission_rates','business_suite_commissions','business_suite_commission_payouts','business_suite_employee_profiles','business_suite_salary_components','business_suite_salary_structures','business_suite_salary_structure_components','business_suite_salary_slips','business_suite_salary_slip_components','business_suite_payroll_runs','business_suite_employee_advances','business_suite_advance_recovery_records','business_suite_module_access','business_suite_custom_roles','business_suite_role_permission_overrides','business_suite_day_end_sessions','business_suite_suppliers','business_suite_purchases','business_suite_purchase_items','business_suite_purchase_orders','business_suite_purchase_order_items','business_suite_purchase_payments','business_suite_supplier_balance_audit','business_suite_item_supplier_costs','business_suite_item_cost_history','business_suite_purchase_receipts','business_suite_purchase_receipt_items','business_suite_stock_takes','business_suite_stock_take_items','business_suite_item_batches','business_suite_item_serial_numbers','business_suite_serial_number_movements','business_suite_purchase_requisitions','business_suite_purchase_requisition_items','business_suite_supplier_quotations','business_suite_supplier_quotation_items','business_suite_settings','business_suite_files','business_suite_file_versions','business_suite_collections','business_suite_collection_files','business_suite_file_audit_logs','business_suite_sms_settings','business_suite_email_settings','business_suite_notification_templates','business_suite_notification_logs','business_suite_notification_usage','business_suite_workspace_configs','business_suite_sales_orders','business_suite_sales_order_items','business_suite_payhere_transactions','business_suite_exchange_rate_cache','business_suite_fiscal_years','business_suite_chart_of_accounts','business_suite_gl_entries','business_suite_accounting_settings','business_suite_journal_entries','business_suite_journal_entry_items','business_suite_recurring_journal_templates','business_suite_payment_allocations','business_suite_cost_centers','business_suite_bank_accounts','business_suite_bank_transactions','business_suite_budgets','business_suite_budget_items','business_suite_tax_templates','business_suite_tax_template_items','business_suite_period_closing_vouchers','business_suite_modes_of_payment','business_suite_payment_terms','business_suite_payment_terms_templates','business_suite_payment_terms_template_items','business_suite_payment_schedules','business_suite_payment_entries','business_suite_payment_entry_references','business_suite_payment_entry_deductions','business_suite_payment_ledger','business_suite_payment_requests','business_suite_dunning_types','business_suite_dunnings','business_suite_cancellation_reasons','business_suite_ai_error_logs','business_suite_ai_alerts','business_suite_ai_chat_messages','business_suite_letter_heads','business_suite_print_templates','business_suite_label_templates','business_suite_saved_reports','business_suite_setup_progress'
+'business_suite_conversations','business_suite_messages','business_suite_staff_chat_conversations','business_suite_staff_chat_participants','business_suite_staff_chat_messages','business_suite_storage_alerts','business_suite_system_settings','business_suite_coupon_codes','business_suite_pos_profile_payment_methods','business_suite_pos_profile_users','business_suite_pos_profile_item_groups','business_suite_vehicle_makes','business_suite_vehicle_models','business_suite_vehicle_types','business_suite_vehicle_type_diagram_views','business_suite_vehicles','business_suite_vehicle_ownership_history','business_suite_vehicle_inventory','business_suite_test_drives','business_suite_trade_in_vehicles','business_suite_financing_options','business_suite_vehicle_sale_details','business_suite_vehicle_warranties','business_suite_dealers','business_suite_vehicle_imports','business_suite_dealer_allocations','business_suite_vehicle_expenses','business_suite_dealership_inspections','business_suite_dealer_payments','business_suite_vehicle_documents','business_suite_part_compatibility','business_suite_service_type_groups','business_suite_service_types','business_suite_labor_guides','business_suite_work_orders','business_suite_work_order_services','business_suite_work_order_parts','business_suite_work_order_assignment_history','business_suite_core_returns','business_suite_inspection_templates','business_suite_inspection_categories','business_suite_inspection_checklist_items','business_suite_vehicle_inspections','business_suite_inspection_responses','business_suite_inspection_damage_marks','business_suite_inspection_photos','business_suite_appointments','business_suite_insurance_companies','business_suite_insurance_assessors','business_suite_insurance_estimates','business_suite_insurance_estimate_items','business_suite_insurance_estimate_revisions','business_suite_activity_logs','business_suite_document_comments','business_suite_estimate_templates','business_suite_insurance_estimate_attachments','business_suite_table_groups','business_suite_table_group_members','business_suite_restaurant_tables','business_suite_modifier_groups','business_suite_modifiers','business_suite_modifier_group_items','business_suite_restaurant_orders','business_suite_restaurant_order_items','business_suite_kitchen_orders','business_suite_kitchen_order_items','business_suite_recipes','business_suite_recipe_ingredients','business_suite_waste_log','business_suite_reservations','business_suite_commission_rates','business_suite_commissions','business_suite_commission_payouts','business_suite_employee_profiles','business_suite_salary_components','business_suite_salary_structures','business_suite_salary_structure_components','business_suite_salary_slips','business_suite_salary_slip_components','business_suite_payroll_runs','business_suite_employee_advances','business_suite_advance_recovery_records','business_suite_module_access','business_suite_custom_roles','business_suite_role_permission_overrides','business_suite_day_end_sessions','business_suite_supplier_balance_audit','business_suite_item_supplier_costs','business_suite_item_cost_history','business_suite_stock_takes','business_suite_stock_take_items','business_suite_item_batches','business_suite_purchase_requisitions','business_suite_purchase_requisition_items','business_suite_supplier_quotations','business_suite_supplier_quotation_items','business_suite_settings','business_suite_files','business_suite_file_versions','business_suite_collections','business_suite_collection_files','business_suite_email_settings','business_suite_workspace_configs','business_suite_sales_orders','business_suite_sales_order_items','business_suite_payhere_transactions','business_suite_exchange_rate_cache','business_suite_journal_entries','business_suite_journal_entry_items','business_suite_recurring_journal_templates','business_suite_payment_allocations','business_suite_cost_centers','business_suite_bank_accounts','business_suite_bank_transactions','business_suite_budgets','business_suite_budget_items','business_suite_tax_templates','business_suite_tax_template_items','business_suite_period_closing_vouchers','business_suite_payment_terms','business_suite_payment_terms_templates','business_suite_payment_terms_template_items','business_suite_payment_entry_references','business_suite_payment_entry_deductions','business_suite_payment_requests','business_suite_dunning_types','business_suite_dunnings','business_suite_cancellation_reasons','business_suite_ai_chat_messages','business_suite_letter_heads','business_suite_print_templates','business_suite_label_templates','business_suite_saved_reports','business_suite_setup_progress'
 ] loop
  execute format('alter table public.%I enable row level security',t);
- execute format('drop policy if exists %I on public.%I',t||'_generated_tenant_access',t);
- execute format('create policy %I on public.%I for all to authenticated using ((tenant_id is null) or private.has_business_suite_access(tenant_id)) with check ((tenant_id is not null) and private.has_business_suite_access(tenant_id))',t||'_generated_tenant_access',t);
+ execute format('create policy %I on public.%I for select to authenticated using ((tenant_id is null) or private.has_business_suite_access(tenant_id))',t||'_tenant_read',t);
+ execute format('create policy %I on public.%I for insert to authenticated with check (tenant_id is not null and private.has_business_suite_access(tenant_id,array[''owner'',''admin'',''manager'',''supervisor'',''cashier'',''accountant'',''inventory_manager'']))',t||'_tenant_insert',t);
+ execute format('create policy %I on public.%I for update to authenticated using (private.has_business_suite_access(tenant_id,array[''owner'',''admin'',''manager'',''supervisor'',''accountant'',''inventory_manager''])) with check (private.has_business_suite_access(tenant_id,array[''owner'',''admin'',''manager'',''supervisor'',''accountant'',''inventory_manager'']))',t||'_tenant_update',t);
+ execute format('create policy %I on public.%I for delete to authenticated using (private.has_business_suite_access(tenant_id,array[''owner'',''admin'']))',t||'_tenant_delete',t);
  execute format('grant select,insert,update,delete on public.%I to authenticated',t);
  end loop; end $$;
 commit;

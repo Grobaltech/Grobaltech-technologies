@@ -1,8 +1,19 @@
-# ERP-aligned components
+# Business Suite feature components
 
-This folder mirrors the component categories identified in the original Retail Smart ERP reference.
+This folder contains reusable UI components shared by Business Suite modules. Module-specific workflows and screens remain inside their respective `workspace/<module>/components/` folders. Tenant access, membership, permissions, and workspace-level components remain in `shared/`.
 
-## Categories
+## Implemented reusable UI
+
+- `ui/BusinessSuiteMetricCard.tsx` — consistent metric and summary card.
+- `ui/BusinessSuiteSectionHeader.tsx` — section title, description, and optional action layout.
+- `ui/BusinessSuiteStatusBadge.tsx` — semantic status label with success, warning, danger, info, and neutral tones.
+- `ui/index.ts` and the root `index.ts` — public component exports.
+
+These components are already used by the Inventory and Accounting screens. They are presentation components only; they do not fetch data, grant permissions, or replace Supabase row-level security.
+
+## Reference-aligned component areas
+
+The following folders preserve the category structure identified in the Retail Smart ERP reference. Empty folders are organizational placeholders, not implemented features. Add files only when a concrete component is needed and its responsibility is clear.
 
 - `account/`
 - `admin/`
@@ -12,8 +23,7 @@ This folder mirrors the component categories identified in the original Retail S
 - `chat/`
 - `dashboard/`
 - `documents/`
-- `estimate/`
-- `estimates/`
+- `estimate/` and `estimates/`
 - `files/`
 - `import-export/`
 - `inspection/`
@@ -27,11 +37,8 @@ This folder mirrors the component categories identified in the original Retail S
 - `providers/`
 - `reports/`
 - `restaurant/`
-- `ui/`
 - `viewers/`
 - `work-order/`
 - `workspace/`
 
-These are structural placeholders, not claims that the React components have been implemented. The original source archive is the authority for the deeper recursive structure; individual files and nested folders will be added in sequence as we inspect each reference folder.
-
-Keep existing React implementations intact until the full source structure has been recreated and the file-by-file mapping phase begins.
+Do not duplicate components already provided by `shared/components/`, and do not move module-specific components out of their workspace folders solely to fill these categories. The original source archive remains the reference for any later one-to-one source mapping.

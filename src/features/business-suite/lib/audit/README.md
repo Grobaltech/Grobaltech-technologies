@@ -15,10 +15,11 @@ Port of the original 13-file Smart ERP audit folder. All 10 categories and their
 - POS shifts: submitted closing total and transaction count versus sales assigned to the opening shift.
 
 ## Runtime
-- All module reads are made through the shared Supabase client and include the tenant ID.
+- All module reads use the shared Supabase client and include `tenant_id`; database RLS remains the authorization boundary.
+- The audit modules use `audit-data.ts` to page result sets in deterministic `id` order (preserving explicit date ordering as a secondary key), up to each check's configured safety cap.
 - The runner persists findings to `business_suite_ai_alerts`, tracks progress in memory per Worker/browser instance, and catches module failures separately.
 - The AI alerts table and tenant RLS policies must exist before the runner can persist findings.
-- Large tenants may exceed client-side query limits; use paginated reads or move expensive audits to a tenant-checked Edge Function/RPC before production-scale runs.
+- The browser-side aggregation model is suitable for modest datasets. For production-scale tenants, expensive reconciliation should move to tenant-checked SQL/RPC or an Edge Function.
 
 ## Notes
 Audit findings are diagnostic. They do not automatically alter balances, stock, payments, invoices or accounting entries. Review source transactions before making corrections. No build or tests were run.

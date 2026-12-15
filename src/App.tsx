@@ -30,6 +30,7 @@ const PublicProfessionalProfile = lazy(() => import('./pages/PublicProfessionalP
 const PlatformShell = lazy(() => import('./components/PlatformShell'))
 const PlatformApprovals = lazy(() => import('./pages/PlatformApprovals'))
 const PlatformUsers = lazy(() => import('./pages/PlatformUsers'))
+const PlatformGlobalUsers = lazy(() => import('./pages/PlatformGlobalUsers'))
 const PlatformWorkspace = lazy(() => import('./pages/PlatformWorkspace'))
 const NationalSchoolAIKnowledge = lazy(() => import('./pages/NationalSchoolAIKnowledge'))
 const SchoolAIFeedbackReview = lazy(() => import('./pages/SchoolAIFeedbackReview'))
@@ -163,7 +164,7 @@ function ApplicationRoutes() {
         <Route path="approvals" element={<PlatformApprovals />} />
         <Route path="money-lending" element={<MoneyLending />} />
         <Route path="social-publisher" element={<SocialPublisherConsole />} />
-        <Route path="users" element={<PlatformUsers />} />
+        <Route path="users" element={<PlatformGlobalUsers />} />
         <Route path="schools" element={<SchoolAdmin />} />
         <Route path="school-ai-knowledge" element={<NationalSchoolAIKnowledge />} />
         <Route path="school-ai-feedback" element={<SchoolAIFeedbackReview />} />

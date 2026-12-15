@@ -34,7 +34,7 @@ The migrations in `supabase/migrations` were applied to the connected Grobaltech
 - Performance advisor reports unused indexes because the new feature has no representative workload yet; this is not evidence that those indexes are redundant. It reports no remaining unindexed Business Suite foreign keys or duplicate Business Suite tenant/id indexes.
 
 ## Compatibility and remaining integration
-The source's original enums are represented as text plus checks, not PostgreSQL enum types. Several existing foundation tables intentionally retain newer Grobaltech field contracts and have legacy-compatible columns added rather than being destructively replaced. Review source-to-Supabase aliases before wiring each old query module.
+The source's original enums are represented as text plus checks, not PostgreSQL enum types. Foundation/source status domains that differed are widened to accept both modern and legacy values (for example sales, purchasing, layaways, receipts and gift cards). Several existing foundation tables intentionally retain newer Grobaltech field contracts and have legacy-compatible columns added rather than being destructively replaced. Review source-to-Supabase aliases before wiring each old query module.
 
 The migration creates schema and security boundaries; it does not automatically port all Drizzle query logic, triggers, transactional workflows, or business rules. Those belong in tenant-guarded RPCs/Edge Functions and repository adapters. Audit, reports, metrics, import jobs, serial-number operations, payroll persistence and other domain modules must use the new table names and approved write paths.
 

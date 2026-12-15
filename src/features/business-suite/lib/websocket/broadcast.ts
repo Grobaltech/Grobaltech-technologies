@@ -8,12 +8,12 @@ export interface AccountBroadcastMessage{userId:string;entityType:EntityType;act
 export function broadcastChange(tenantId:string,entityType:EntityType,action:ActionType,id:string,data?:Record<string,unknown>):void {
  if(!client){console.warn('[Business Suite realtime] Configure Supabase broadcast client before publishing.');return;}
  const event:DataChangeEvent={type:entityType,action,tenantId,id,data,timestamp:Date.now()};
- void client.channel(getTenantChannel(tenantId,entityType),{config:{private:true}}).send({type:'broadcast',event:'data-change',payload:event}).then(({error})=>{if(error)console.warn('[Business Suite realtime] Broadcast failed:',error.message);});
+ void client.channel(getTenantChannel(tenantId,entityType),{config:{private:true}}).send({type:'broadcast',event:'data-change',payload:event}).then(status=>{if(status!=='ok')console.warn('[Business Suite realtime] Broadcast failed:',status);});
 }
 export function broadcastAccountChange(userId:string,entityType:EntityType,action:ActionType,id:string,data?:Record<string,unknown>):void {
  if(!client){console.warn('[Business Suite realtime] Configure Supabase broadcast client before publishing.');return;}
  const event:DataChangeEvent={type:entityType,action,userId,id,data,timestamp:Date.now()};
- void client.channel(getAccountChannel(userId),{config:{private:true}}).send({type:'broadcast',event:'data-change',payload:event}).then(({error})=>{if(error)console.warn('[Business Suite realtime] Account broadcast failed:',error.message);});
+ void client.channel(getAccountChannel(userId),{config:{private:true}}).send({type:'broadcast',event:'data-change',payload:event}).then(status=>{if(status!=='ok')console.warn('[Business Suite realtime] Account broadcast failed:',status);});
 }
 export interface LogAndBroadcastOptions{userId?:string|null;entityName?:string;activityAction?:'create'|'update'|'delete';metadata?:Record<string,unknown>;description?:string;}
 export function logAndBroadcast(tenantId:string,entityType:EntityType,action:ActionType,id:string,options?:LogAndBroadcastOptions,data?:Record<string,unknown>):void{

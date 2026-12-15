@@ -1,14 +1,15 @@
 /** Original Smart ERP sale integrity checks adapted to the current Business Suite sales/GL tables. */
 import { supabase } from '../../../../lib/supabase'
+import { readAuditResult } from './audit-data'
 import type { AuditModule,AuditFinding } from './types'
 export const saleAuditModule:AuditModule={category:'sales',label:'Sales',checkCount:7,run:runSaleAudit}
 async function runSaleAudit(tenantId:string):Promise<AuditFinding[]>{
  const findings:AuditFinding[]=[]
  const [sales,gl,items,payments]=await Promise.all([
-  supabase.from('business_suite_sales').select('id,receipt_number,status,subtotal,discount_total,tax_total,grand_total,paid_amount').eq('tenant_id',tenantId).neq('status','void').limit(10000),
-  supabase.from('business_suite_gl_entries').select('voucher_id,debit,credit').eq('tenant_id',tenantId).eq('voucher_type','sale').limit(10000),
-  supabase.from('business_suite_sale_items').select('sale_id,line_total').eq('tenant_id',tenantId).limit(20000),
-  supabase.from('business_suite_sale_payments').select('sale_id,amount,status').eq('tenant_id',tenantId).eq('status','confirmed').limit(20000)
+  readAuditResult(supabase.from('business_suite_sales').select('id,receipt_number,status,subtotal,discount_total,tax_total,grand_total,paid_amount').eq('tenant_id',tenantId).neq('status','void').limit(10000), { maxRows: 10000, label: 'business_suite_sales' }),
+  readAuditResult(supabase.from('business_suite_gl_entries').select('voucher_id,debit,credit').eq('tenant_id',tenantId).eq('voucher_type','sale').limit(10000), { maxRows: 10000, label: 'business_suite_gl_entries' }),
+  readAuditResult(supabase.from('business_suite_sale_items').select('sale_id,line_total').eq('tenant_id',tenantId).limit(20000), { maxRows: 20000, label: 'business_suite_sale_items' }),
+  readAuditResult(supabase.from('business_suite_sale_payments').select('sale_id,amount,status').eq('tenant_id',tenantId).eq('status','confirmed').limit(20000), { maxRows: 20000, label: 'business_suite_sale_payments' })
  ])
  if(sales.error)throw new Error(sales.error.message);if(gl.error)throw new Error(gl.error.message);if(items.error)throw new Error(items.error.message);if(payments.error)throw new Error(payments.error.message)
  const saleRows=sales.data??[]

@@ -25,7 +25,7 @@ export class LookupCache {
       const batch=missing.slice(i,i+this.options.batchSize)
       const {data,error}=await supabase.from(table).select(`id,${config.matchField}`).eq('tenant_id',tenantId).in(config.matchField,batch)
       if(error) throw new Error(`Lookup resolution failed for ${table}: ${error.message}`)
-      for(const row of data??[]){const match=String(row[config.matchField]??'').trim().toLowerCase();const id=String(row.id);entry.data.set(match,id);result.set(match,id)}
+      for(const row of (data??[]) as unknown as Array<Record<string,unknown>>){const match=String(row[config.matchField]??'').trim().toLowerCase();const id=String(row.id);entry.data.set(match,id);result.set(match,id)}
     }
     return result
   }

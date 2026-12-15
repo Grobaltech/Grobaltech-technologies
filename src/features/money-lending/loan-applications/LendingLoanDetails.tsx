@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../../../../lib/supabase'
+import { supabase } from '../../../lib/supabase'
 import { money } from '../shared/utils/format'
 
 type Props={loan:any;institutionId:string;installments:any[];repayments:any[];branches:any[];onBack:()=>void;onRepayment:()=>void;onStatement:()=>void}

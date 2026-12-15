@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft, Activity, BadgeCheck, BriefcaseBusiness, Building2, CalendarDays,
   CheckCircle2, Clock3, Globe2, Loader2, Mail, MapPin, ShieldAlert,
-  ShieldCheck, Smartphone, UserRound, XCircle
+  ShieldCheck, UserRound, XCircle
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
@@ -67,11 +67,24 @@ export default function PlatformGlobalUserDetail() {
         setAuthorized(false); setLoading(false); return
       }
       setAuthorized(true)
-      const { data, error: detailError } = await supabase.rpc('platform_get_user_detail', { p_user_id: userId })
+      const [detailResult, activityResult] = await Promise.all([
+        supabase.rpc('platform_get_user_detail', { p_user_id: userId }),
+        supabase.rpc('platform_get_user_activity_extra', { p_user_id: userId }),
+      ])
       if (!alive) return
-      if (detailError) setError(detailError.message)
-      else if (!data) setError('This user account could not be found.')
-      else setDetail(data as UserDetail)
+      if (detailResult.error) setError(detailResult.error.message)
+      else if (!detailResult.data) setError('This user account could not be found.')
+      else if (activityResult.error) setError(activityResult.error.message)
+      else {
+        const base = detailResult.data as UserDetail
+        const additional = (activityResult.data || []) as ActivityEvent[]
+        setDetail({
+          ...base,
+          activity: [...(base.activity || []), ...additional]
+            .sort((left, right) => new Date(right.occurred_at).getTime() - new Date(left.occurred_at).getTime())
+            .slice(0, 300),
+        })
+      }
       setLoading(false)
     }
     void load()

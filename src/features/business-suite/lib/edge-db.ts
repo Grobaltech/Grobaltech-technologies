@@ -5,7 +5,7 @@
  * This version accepts a repository adapter so the React app can use the
  * central Supabase client without hard-coding an unverified tenant table.
  */
-import { TenantCache } from '../../lib/platform/cache/tenant-cache';
+import { TenantCache } from '../../../lib/platform/cache/tenant-cache';
 
 export interface BusinessSuiteTenantRef { id: string; slug: string }
 export interface TenantLookupRepository {

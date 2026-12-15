@@ -12,7 +12,7 @@ This folder is the React/Supabase adaptation of the original
 | `payment-entry.ts` | `payment-entry.ts` | Payment posting, allocations, ledger movements, schedule calculation, and entry numbering adapted |
 | `reports.ts` | `reports.ts` | Trial balance, P&L, balance sheet, and paginated GL detail |
 | `validate-config.ts` | `validate-config.ts` | Client-safe preflight guard; replaces NextResponse with a typed thrown error |
-| `auto-post.ts` | — | Not yet ported; see constraints below |
+| `auto-post.ts` | `auto-post.ts` | All 18 posting workflows ported; source calculation rules retained, data access and ledger posting adapted to Supabase |
 
 ## Supabase foundation
 
@@ -27,21 +27,21 @@ All GL posting is performed by a database function in one transaction. The
 browser does not insert individual GL lines or update account balances itself.
 Tenant access is checked inside the database functions as well as through RLS.
 
-## Remaining source dependency: auto-post
+## Transaction integration constraints
 
-The original `auto-post.ts` contains 18 posting workflows for sales, purchases,
-payments, stock movements, work orders, gift cards, customer credit, POS shift
-variance, layaways, commissions, and related operations. It is not a browser
-module: it accepts a Drizzle transaction and reads/writes numerous original
-ERP tables (including sales, purchase, stock, work-order, gift-card, and
-commission records). Those original tables and their business-suite equivalents
-are not all present yet.
+All 18 source posting workflows are present in `auto-post.ts`. The original
+posting calculations, required-account checks, tax breakdown handling, payment
+method resolution, return reversals, and voucher types have been retained. Its
+Drizzle settings and payment-mode lookups now use the central Supabase client,
+and ledger writes call the atomic `business_suite_create_gl_entries` RPC.
 
-It must be ported as transaction-safe Supabase database/Edge Function logic and
-connected to each corresponding module workflow. Copying the Drizzle source into
-the React bundle or replacing it with a generic "post voucher" wrapper would
-break its security and business rules, so this file is deliberately not
-represented as complete.
+The posting functions still need to be wired to their corresponding sales,
+purchase, stock, work-order, gift-card, customer-credit, POS-shift, layaway,
+and commission workflows as those modules are converted. The current database
+foundation does not yet include every source ERP operational table. The GL RPC
+is deliberately limited to accounting-authorized roles; cashier-triggered
+posting must be invoked through a trusted workflow rather than granting cashiers
+arbitrary journal-entry privileges.
 
 ## Integration notes
 

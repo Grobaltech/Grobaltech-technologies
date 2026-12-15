@@ -71,7 +71,7 @@ export default function PlatformShell() {
     navigate('/schools/login?next=/platform', { replace: true })
   }
 
-  const page = groups.flatMap(group => group.items).find(item => item.to === location.pathname)?.label
+  const page = location.pathname.startsWith('/platform/users/') ? 'User account details' : groups.flatMap(group => group.items).find(item => item.to === location.pathname)?.label
     || (location.pathname.startsWith('/platform/') ? 'Platform workspace' : 'Dashboard')
   const filtered = groups.map(group => ({ ...group, items: group.items.filter(item => item.label.toLowerCase().includes(query.toLowerCase()) && (!['/platform/users','/platform/school-ai-knowledge','/platform/school-ai-feedback'].includes(item.to) || isSuperAdmin)) })).filter(group => group.items.length)
 

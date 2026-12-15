@@ -1,11 +1,12 @@
 /** Supplier balance reconciliation against tenant purchase commitments and payments. */
 import { supabase } from '../../../../lib/supabase'
+import { readAuditResult } from './audit-data'
 import type { AuditModule,AuditFinding } from './types'
 export const supplierAuditModule:AuditModule={category:'suppliers',label:'Suppliers',checkCount:1,run:runSupplierAudit}
 async function runSupplierAudit(tenantId:string):Promise<AuditFinding[]>{
  const [suppliers,purchases]=await Promise.all([
-  supabase.from('business_suite_suppliers').select('id,name,balance').eq('tenant_id',tenantId).limit(10000),
-  supabase.from('business_suite_purchases').select('supplier_id,grand_total,total,paid_amount,status,is_return').eq('tenant_id',tenantId).limit(30000)
+  readAuditResult(supabase.from('business_suite_suppliers').select('id,name,balance').eq('tenant_id',tenantId).limit(10000), { maxRows: 10000, label: 'business_suite_suppliers' }),
+  readAuditResult(supabase.from('business_suite_purchases').select('supplier_id,grand_total,total,paid_amount,status,is_return').eq('tenant_id',tenantId).limit(30000), { maxRows: 30000, label: 'business_suite_purchases' })
  ])
  if(suppliers.error)throw new Error(suppliers.error.message);if(purchases.error)throw new Error(purchases.error.message)
  const expected=new Map<string,number>()

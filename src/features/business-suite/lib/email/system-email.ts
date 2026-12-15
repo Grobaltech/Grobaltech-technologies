@@ -58,6 +58,7 @@ export async function sendStaffInviteEmail(options: {
   return invokeEmail({
     kind: 'staff_invite',
     tenantId,
+    inviteUrl,
     to: email,
     subject: `You've been invited to join ${companyName} - ${appName}`,
     text: `Hi there,\n\n${inviterName} has invited you to join ${companyName} as a ${role} on ${appName}.\n\nAccept your invitation here: ${inviteUrl}\n\nThis invitation expires in 7 days.\n\nIf you didn't expect this invite, you can safely ignore this email.\n\n- ${appName}`,

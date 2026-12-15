@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase'
 type Membership = { platform: string; organisation: string; role: string; active: boolean }
 type GlobalUser = {
   user_id: string; email: string | null; display_name: string; phone: string | null
-  created_at: string; email_confirmed_at: string | null; last_sign_in_at: string | null
+  created_at: string; email_confirmed_at: string | null; phone_confirmed_at: string | null; last_sign_in_at: string | null
   platforms: string[]; memberships: Membership[]
 }
 const formatDate = (value: string | null) => value
@@ -27,9 +27,17 @@ export default function PlatformGlobalUsers() {
 
   const loadUsers = useCallback(async (term = '') => {
     setError('')
-    const { data, error: listError } = await supabase.rpc('platform_list_all_users', { p_search: term.trim() || null })
-    if (listError) throw listError
-    setUsers((data || []) as GlobalUser[])
+    const [listResult, verificationResult] = await Promise.all([
+      supabase.rpc('platform_list_all_users', { p_search: term.trim() || null }),
+      supabase.rpc('platform_list_user_verification_status'),
+    ])
+    if (listResult.error) throw listResult.error
+    if (verificationResult.error) throw verificationResult.error
+    const phoneVerification = new Map((verificationResult.data || []).map((item: { user_id: string; phone_confirmed_at: string | null }) => [item.user_id, item.phone_confirmed_at]))
+    setUsers((listResult.data || []).map((user: Omit<GlobalUser, 'phone_confirmed_at'>) => ({
+      ...user,
+      phone_confirmed_at: phoneVerification.get(user.user_id) || null,
+    })))
   }, [])
 
   useEffect(() => {
@@ -123,7 +131,7 @@ export default function PlatformGlobalUsers() {
                 <td className="whitespace-nowrap px-4 py-4">{user.phone || '—'}</td>
                 <td className="max-w-[180px] px-4 py-4"><div className="flex flex-wrap gap-1">{user.platforms.length ? user.platforms.map(platform => <span key={platform} className="rounded-md bg-primary-50 px-2 py-1 text-[10px] font-semibold text-primary-700">{platform}</span>) : <span className="text-slate-400">No platform yet</span>}</div></td>
                 <td className="max-w-[230px] px-4 py-4">{user.memberships.length ? <div className="space-y-2">{user.memberships.map((membership,index) => <div key={membership.platform + membership.organisation + membership.role + index}><p className="font-semibold text-slate-800">{titleCase(membership.role)} <span className={membership.active ? 'text-emerald-700' : 'text-amber-700'}>· {membership.active ? 'Active' : 'Inactive'}</span></p><p className="mt-0.5 text-[10px] text-slate-500">{membership.organisation} · {membership.platform}</p></div>)}</div> : <span className="text-slate-400">No assigned role</span>}</td>
-                <td className="whitespace-nowrap px-4 py-4"><div className="space-y-2"><span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold ${user.email_confirmed_at ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>{user.email_confirmed_at ? <CheckCircle2 size={12}/> : <XCircle size={12}/>} Email {user.email_confirmed_at ? 'Verified' : 'Unverified'}</span><p className="inline-flex items-center gap-1 text-[10px] text-slate-500"><Smartphone size={12}/> Phone verification not available in directory</p></div></td>
+                <td className="whitespace-nowrap px-4 py-4"><div className="space-y-2"><span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold ${user.email_confirmed_at ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>{user.email_confirmed_at ? <CheckCircle2 size={12}/> : <XCircle size={12}/>} Email {user.email_confirmed_at ? 'Verified' : 'Unverified'}</span><p className="inline-flex items-center gap-1 text-[10px] text-slate-500"><Smartphone size={12}/> {user.phone ? `Phone ${user.phone_confirmed_at ? 'Verified' : 'Unverified'}` : 'No phone on record'}</p></div></td>
                 <td className="whitespace-nowrap px-4 py-4"><span className="inline-flex items-center gap-1 text-[10px] text-slate-500"><Clock3 size={12}/>{formatDate(user.last_sign_in_at)}</span></td>
                 <td className="whitespace-nowrap px-4 py-4"><div className="flex flex-col items-start gap-2"><Link to={`/platform/users/${user.user_id}`} className="inline-flex items-center gap-1 rounded-lg bg-primary-50 px-3 py-2 font-bold text-primary-700 hover:bg-primary-100">Manage account <ExternalLink size={12}/></Link>{!user.email_confirmed_at && <button type="button" onClick={() => void resendVerification(user)} disabled={busyUser === user.user_id || !user.email} className="inline-flex items-center gap-1 rounded-lg border border-amber-200 px-3 py-2 font-bold text-amber-800 hover:bg-amber-50 disabled:opacity-50">{busyUser === user.user_id ? <Loader2 className="animate-spin" size={12}/> : <Mail size={12}/>} Resend verification</button>}</div></td>
               </tr>)}

@@ -1,6 +1,6 @@
 # Business Suite integrity audit
 
-Port of the original 13-file Smart ERP audit folder. The 10 original categories and 42 check definitions are retained, with the migrated Supabase schema replacing Drizzle/Node database access.
+Port of the original 13-file Smart ERP audit folder. All 10 categories and their original 42-check inventory are represented. The checks listed below are the ones currently executable against the migrated schema; some source checks remain documented but are not yet implemented because their original source-of-truth fields or ledger semantics are absent.
 
 ## Modules
 - Accounting: ledger voucher balance, account balance reconciliation, orphan parent accounts, duplicate voucher numbers, posting-date checks and account-type consistency. Some legacy checks are not available in the current chart/ledger contract (for example `allow_negative`, journal/payment source-voucher reconciliation and closed accounting periods).

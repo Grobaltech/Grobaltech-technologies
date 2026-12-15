@@ -48,7 +48,8 @@ create or replace function public.platform_activate_tenant_subscription(
   p_plan_id uuid,
   p_billing_interval text,
   p_period_start timestamptz,
-  p_period_end timestamptz
+  p_period_end timestamptz,
+  p_payment_transaction_id uuid default null
 )
 returns table(tenant_id uuid, subscription_id uuid)
 language plpgsql
@@ -59,9 +60,10 @@ declare
   v_app public.grobaltech_applications%rowtype;
   v_tenant public.grobaltech_tenants%rowtype;
   v_plan public.platform_subscription_plans%rowtype;
+  v_payment public.platform_payment_transactions%rowtype;
   v_subscription_id uuid;
 begin
-  if not exists (
+  if coalesce(auth.role(),'') <> 'service_role' and not exists (
     select 1 from public.platform_admins pa
     where pa.user_id = auth.uid() and pa.active = true
   ) then raise exception 'Platform administrator access is required.' using errcode = '42501'; end if;
@@ -93,6 +95,17 @@ begin
     raise exception 'The selected billing interval does not match the subscription plan.';
   end if;
 
+  if p_payment_transaction_id is not null then
+    select * into v_payment from public.platform_payment_transactions
+      where id = p_payment_transaction_id for update;
+    if not found or v_payment.status <> 'succeeded' or v_payment.tenant_id <> v_tenant.id
+      or v_payment.feature_key <> v_tenant.feature_key or v_payment.currency_code <> v_plan.currency_code then
+      raise exception 'The supplied payment is not a successful payment for this tenant and feature.';
+    end if;
+  elsif v_plan.amount > 0 and coalesce(v_plan.trial_days,0) = 0 then
+    raise exception 'A successful payment transaction is required before activating this paid plan.';
+  end if;
+
   select id into v_subscription_id from public.platform_subscriptions
   where platform_subscriptions.tenant_id = v_tenant.id
     and status in ('trialing','active','past_due')
@@ -110,7 +123,7 @@ begin
      p_period_start, p_period_start, p_period_end,
      case when coalesce(v_plan.trial_days,0) > 0 then p_period_start + make_interval(days => v_plan.trial_days) else null end,
      v_plan.amount, v_plan.currency_code,
-     jsonb_build_object('locked_amount',v_plan.amount,'locked_currency',v_plan.currency_code,'billing_interval',p_billing_interval))
+     jsonb_build_object('locked_amount',v_plan.amount,'locked_currency',v_plan.currency_code,'billing_interval',p_billing_interval,'payment_transaction_id',p_payment_transaction_id))
   returning id into v_subscription_id;
 
   update public.grobaltech_tenants set status = 'active', updated_at = now()
@@ -163,9 +176,9 @@ begin
 end;
 $$;
 
-revoke all on function public.platform_activate_tenant_subscription(uuid,uuid,text,timestamptz,timestamptz) from public;
+revoke all on function public.platform_activate_tenant_subscription(uuid,uuid,text,timestamptz,timestamptz,uuid) from public;
 revoke all on function public.platform_reject_feature_application(uuid,text) from public;
 revoke all on function public.platform_close_tenant(uuid,text) from public;
-grant execute on function public.platform_activate_tenant_subscription(uuid,uuid,text,timestamptz,timestamptz) to authenticated;
+grant execute on function public.platform_activate_tenant_subscription(uuid,uuid,text,timestamptz,timestamptz,uuid) to authenticated, service_role;
 grant execute on function public.platform_reject_feature_application(uuid,text) to authenticated;
 grant execute on function public.platform_close_tenant(uuid,text) to authenticated;

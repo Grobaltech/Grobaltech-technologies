@@ -1,8 +1,9 @@
 import type { FormEvent } from 'react'
+import LocationPicker, { type UgandaLocationValue } from '../../../components/LocationPicker'
 
 type Branch = { id: string; name: string; branch_code?: string | null; district?: string | null; address?: string | null; phone?: string | null; email?: string | null; active: boolean; manager_staff_id?: string | null }
 type Staff = { id: string; full_name: string; role: string; active: boolean }
-type BranchForm = { name: string; branch_code: string; district: string; address: string; phone: string; email: string; opened_on: string; manager_staff_id: string }
+type BranchForm = { name: string; branch_code: string; district: string; address: string; location_details: UgandaLocationValue; phone: string; email: string; opened_on: string; manager_staff_id: string }
 type Props = {
   branches: Branch[]
   staff: Staff[]
@@ -28,13 +29,13 @@ export default function BranchManagement({ branches, staff, branchForm, busy, in
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <label className="text-xs font-bold">Branch name *<input required className={inputClass} value={branchForm.name} onChange={(e) => update('name', e.target.value)} /></label>
           <label className="text-xs font-bold">Branch code<input className={inputClass} value={branchForm.branch_code} onChange={(e) => update('branch_code', e.target.value)} /></label>
-          <label className="text-xs font-bold">District / town<input className={inputClass} value={branchForm.district} onChange={(e) => update('district', e.target.value)} /></label>
-          <label className="text-xs font-bold">Address<input className={inputClass} value={branchForm.address} onChange={(e) => update('address', e.target.value)} /></label>
+          
           <label className="text-xs font-bold">Phone<input className={inputClass} value={branchForm.phone} onChange={(e) => update('phone', e.target.value)} /></label>
           <label className="text-xs font-bold">Email<input type="email" className={inputClass} value={branchForm.email} onChange={(e) => update('email', e.target.value)} /></label>
           <label className="text-xs font-bold">Opening date<input type="date" className={inputClass} value={branchForm.opened_on} onChange={(e) => update('opened_on', e.target.value)} /></label>
           <label className="text-xs font-bold">Branch manager<select className={inputClass} value={branchForm.manager_staff_id} onChange={(e) => update('manager_staff_id', e.target.value)}><option value="">Not assigned</option>{staff.filter((person) => person.active && ['branch_manager', 'manager'].includes(String(person.role).toLowerCase())).map((person) => <option key={person.id} value={person.id}>{person.full_name}</option>)}</select></label>
         </div>
+        <div className="mt-4"><LocationPicker title="Branch physical location" value={branchForm.location_details} onChange={(location) => onFormChange({...branchForm,location_details:location,district:location.district,address:location.address_line})}/></div>
         <button disabled={Boolean(busy)} className="mt-3 rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-bold text-white">Save branch</button>
       </form>
       {branches.length ? (

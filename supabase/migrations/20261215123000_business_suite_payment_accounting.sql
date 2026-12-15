@@ -3,6 +3,9 @@ begin;
 
 alter table public.business_suite_sales
   add column if not exists paid_amount numeric(14,2) not null default 0 check (paid_amount >= 0);
+alter table public.business_suite_sales drop constraint if exists business_suite_sales_status_check;
+alter table public.business_suite_sales add constraint business_suite_sales_status_check
+  check (status in ('draft','completed','partial','void','refunded'));
 
 create table if not exists public.business_suite_purchases (
   id uuid primary key default gen_random_uuid(),
@@ -129,7 +132,7 @@ begin
     if v_type='sale' then
       update public.business_suite_sales set
         paid_amount=paid_amount+v_amount,
-        status=case when paid_amount+v_amount>=grand_total then 'completed' when paid_amount+v_amount>0 then 'draft' else status end,
+        status=case when paid_amount+v_amount>=grand_total then 'completed' when paid_amount+v_amount>0 then 'partial' else status end,
         updated_at=now()
       where tenant_id=p_tenant_id and id=v_id;
       if not found then raise exception 'Sale invoice not found: %',v_id; end if;

@@ -222,7 +222,7 @@ export const createCostCenterSchema = z.object({
 // ==================== UPDATE SCHEMAS (detail routes) ====================
 
 // PUT /api/accounting/accounts/[id]
-export const updateAccountSchema = z.object({
+export const updateLedgerAccountSchema = z.object({
   name: shortTextSchema.optional(),
   description: z.string().max(500).optional(),
   isActive: z.boolean().optional(),

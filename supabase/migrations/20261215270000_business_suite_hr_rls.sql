@@ -69,7 +69,7 @@ begin
  end loop;
 end $$;
 
--- An employee can view their own pay slip; payroll roles can view/process all tenant slips.
+-- An employee can view their own pay slip and its component breakdown; payroll roles can view/process all tenant slips.
 drop policy if exists business_suite_salary_slips_tenant_read on public.business_suite_salary_slips;
 drop policy if exists business_suite_salary_slips_tenant_insert on public.business_suite_salary_slips;
 drop policy if exists business_suite_salary_slips_tenant_update on public.business_suite_salary_slips;
@@ -95,6 +95,18 @@ create policy business_suite_salary_slips_update on public.business_suite_salary
  );
 create policy business_suite_salary_slips_delete on public.business_suite_salary_slips
  for delete to authenticated using (private.has_business_suite_access(tenant_id,array['owner','admin']));
+
+create policy business_suite_salary_slip_components_own_read
+ on public.business_suite_salary_slip_components
+ for select to authenticated using (
+   exists (
+     select 1 from public.business_suite_salary_slips s
+     where s.tenant_id = business_suite_salary_slip_components.tenant_id
+       and s.id = business_suite_salary_slip_components.salary_slip_id
+       and s.user_id = (select auth.uid())
+       and private.has_business_suite_access(s.tenant_id)
+   )
+ );
 
 -- Staff can submit and read their own advance requests; only authorized HR/finance roles approve and disburse.
 drop policy if exists business_suite_employee_advances_tenant_read on public.business_suite_employee_advances;

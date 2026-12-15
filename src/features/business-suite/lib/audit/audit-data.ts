@@ -10,9 +10,10 @@ export async function readAuditResult<T = Record<string, unknown>>(
   const pageSize = Math.max(1, Math.min(options.pageSize ?? 1000, 1000));
   const maxRows = Math.max(pageSize, Math.min(options.maxRows ?? 100000, 250000));
   const rows: T[] = [];
+  const orderedQuery = query.order('id', { ascending: true });
   for (let offset = 0; offset < maxRows; offset += pageSize) {
     const end = Math.min(offset + pageSize, maxRows) - 1;
-    const { data, error } = await query.range(offset, end);
+    const { data, error } = await orderedQuery.range(offset, end);
     if (error) throw new Error(`Business Suite audit query failed${options.label ? ` (${options.label})` : ''}: ${error.message}`);
     const page = (data ?? []) as T[];
     rows.push(...page);

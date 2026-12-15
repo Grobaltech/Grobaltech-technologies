@@ -94,7 +94,7 @@ end $$;
 alter table public.business_suite_accounting_settings
   add constraint business_suite_accounting_settings_fy_fk
   foreign key (tenant_id, current_fiscal_year_id)
-  references public.business_suite_fiscal_years(tenant_id, id) on delete set null;
+  references public.business_suite_fiscal_years(tenant_id, id) on delete restrict;
 
 create table if not exists public.business_suite_modes_of_payment (
   id uuid primary key default gen_random_uuid(),
@@ -163,6 +163,7 @@ declare
   v_account uuid;
   v_amount_debit numeric(15,2);
   v_amount_credit numeric(15,2);
+  v_new_id uuid;
 begin
   if auth.uid() is null or not private.has_business_suite_access(v_tenant, array['owner','admin','manager','accountant']) then
     raise exception 'Not authorized to post Business Suite accounting entries';
@@ -206,7 +207,8 @@ begin
       nullif(p_input->>'voucherNumber',''),nullif(v_entry->>'againstVoucherType',''),
       nullif(v_entry->>'againstVoucherId','')::uuid,nullif(v_entry->>'remarks',''),
       coalesce((p_input->>'isOpening')::boolean,false),v_fy
-    ) returning id into v_ids[array_length(v_ids,1)+1];
+    ) returning id into v_new_id;
+    v_ids := array_append(v_ids, v_new_id);
     update public.business_suite_chart_of_accounts
       set balance=balance+v_amount_debit-v_amount_credit,updated_at=now()
       where tenant_id=v_tenant and id=v_account;

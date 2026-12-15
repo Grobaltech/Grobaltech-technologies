@@ -1,5 +1,6 @@
 import { supabase } from '../../../../lib/supabase'
 import type { BusinessSuiteTenantContext } from '../../shared/types/businessSuite'
+import { getMyBusinessSuiteTenant } from '../../shared/services/businessSuiteTenantService'
 
 const BUCKET = 'business-suite-attachments'
 const MAX_FILE_SIZE = 10 * 1024 * 1024
@@ -104,16 +105,10 @@ function assertEntityType(entityType: string): void {
 }
 
 async function assertWorkspace(tenant: BusinessSuiteTenantContext): Promise<void> {
-  const { data, error } = await supabase
-    .from('grobaltech_tenants')
-    .select('id')
-    .eq('id', tenant.tenantId)
-    .eq('slug', tenant.tenantSlug)
-    .eq('feature_key', 'business_suite')
-    .eq('status', 'active')
-    .maybeSingle()
-
-  if (error || !data) throw new Error('The Business Suite workspace is unavailable or you do not have access.')
+  const accessible = await getMyBusinessSuiteTenant(tenant.tenantSlug)
+  if (!accessible || accessible.tenantId !== tenant.tenantId) {
+    throw new Error('The Business Suite workspace is unavailable or you do not have access.')
+  }
 }
 
 async function assertSignedIn(): Promise<string> {

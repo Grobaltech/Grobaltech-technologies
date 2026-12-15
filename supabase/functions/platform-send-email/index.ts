@@ -61,19 +61,19 @@ Deno.serve(async (req: Request) => {
       if (!tenantId) return json({ error: "Business Suite workspace is required." }, 400);
 
       const { data: tenant } = await admin.from("grobaltech_tenants")
-        .select("id,status,feature_key").eq("id", tenantId).maybeSingle();
-      if (!tenant || tenant.status !== "active" || tenant.feature_key !== "business_suite") {
+        .select("id,feature_key").eq("id", tenantId).maybeSingle();
+      if (!tenant || tenant.feature_key !== "business_suite") {
         return json({ error: "The Business Suite workspace is not active." }, 403);
       }
 
       const { data: membership } = await admin.from("business_suite_members")
-        .select("role,status").eq("tenant_id", tenantId)
+        .select("role,active").eq("tenant_id", tenantId)
         .eq("user_id", authData.user.id).maybeSingle();
       const { data: ownedTenant } = await admin.from("grobaltech_tenants")
         .select("id").eq("id", tenantId).eq("owner_user_id", authData.user.id).maybeSingle();
 
       const allowedRoles = ["owner", "admin", "manager"];
-      const hasMembership = membership?.status === "active" && allowedRoles.includes(membership.role || "");
+      const hasMembership = membership?.active === true && allowedRoles.includes(membership.role || "");
       if (!ownedTenant && !hasMembership) {
         return json({ error: "You are not authorized to invite members to this workspace." }, 403);
       }

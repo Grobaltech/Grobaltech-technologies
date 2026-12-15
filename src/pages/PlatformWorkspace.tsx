@@ -116,7 +116,7 @@ export default function PlatformWorkspace() {
 
   function beginEdit(row: Row) {
     setEditing(row)
-    setForm(Object.fromEntries((config?.editable || []).map(field => [field, field === 'value' && row.is_secret ? '' : row[field] ?? ''])))
+    setForm(Object.fromEntries((config?.editable || []).map(field => [field, field === 'value' && row.is_secret ? '' : field === 'feature_key' && !row[field] ? 'all_features' : row[field] ?? ''])))
     setError(''); setNotice('')
   }
 
@@ -149,6 +149,7 @@ export default function PlatformWorkspace() {
     const primary = key === 'admins' || key === 'staff' ? 'user_id' : key === 'settings' ? 'key' : 'id'
     const patch: Row = { ...form }
     if (key === 'settings' && editing.is_secret && patch.value === '') delete patch.value
+    if (key === 'plans' && patch.feature_key === 'all_features') patch.feature_key = null
     for (const field of Object.keys(patch)) {
       if (patch[field] === '') patch[field] = null
       if (['active','is_secret'].includes(field) && typeof patch[field] === 'string') patch[field] = patch[field] === 'true'

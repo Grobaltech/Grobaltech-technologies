@@ -108,7 +108,7 @@ create table if not exists public.business_suite_items (
   foreign key (tenant_id, supplier_id)
     references public.business_suite_suppliers(tenant_id, id) on delete set null,
   foreign key (tenant_id, superseded_by)
-    references public.business_suite_items(tenant_id, id) on delete set null,
+    references public.business_suite_items(tenant_id, id) on delete restrict,
   check (cost_price >= 0 and selling_price >= 0 and valuation_rate >= 0),
   check (weight is null or weight >= 0),
   check (lead_time_days is null or lead_time_days >= 0),
@@ -218,7 +218,7 @@ create table if not exists public.business_suite_stock_movements (
   tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
   warehouse_id uuid,
   item_id uuid not null,
-  movement_type text not null check (movement_type in ('in','out','adjustment')),
+  type text not null check (type in ('in','out','adjustment')),
   quantity numeric(12,3) not null,
   reference_type varchar(50),
   reference_id uuid,
@@ -297,7 +297,7 @@ create table if not exists public.business_suite_customer_credit_transactions (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.grobaltech_tenants(id) on delete cascade,
   customer_id uuid not null,
-  transaction_type varchar(20) not null check (transaction_type in ('add','use','refund','adjustment')),
+  type varchar(20) not null check (type in ('add','use','refund','adjustment')),
   amount numeric(12,2) not null,
   balance_after numeric(12,2) not null,
   reference_type varchar(50),

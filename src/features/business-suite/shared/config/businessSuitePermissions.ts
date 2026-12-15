@@ -11,7 +11,7 @@ const roleCapabilities: Record<BusinessSuiteMemberRole, readonly BusinessSuiteCa
   supervisor: ['workspace.view', 'members.view', 'products.view', 'sales.create', 'sales.manage', 'shifts.manage', 'reports.view'],
   cashier: ['workspace.view', 'products.view', 'sales.create', 'shifts.manage'],
   inventory_manager: ['workspace.view', 'products.view', 'products.manage', 'reports.view'],
-  accountant: ['workspace.view', 'sales.manage', 'accounting.view', 'reports.view'],
+  accountant: ['workspace.view', 'accounting.view', 'reports.view'],
 }
 
 export function hasBusinessSuiteCapability(role: BusinessSuiteMemberRole, capability: BusinessSuiteCapability): boolean {

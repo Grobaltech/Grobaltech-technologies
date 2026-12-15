@@ -11,15 +11,20 @@ import { supabase } from '../lib/supabase'
 const groups = [
   { title: 'Workspace', items: [
     { label: 'Dashboard', to: '/platform', icon: LayoutDashboard },
-    { label: 'Social Publisher', to: '/platform/social-publisher', icon: Activity },
-    { label: 'Money Lending', to: '/platform/money-lending', icon: Wallet },
-    { label: 'Schools directory', to: '/platform/schools', icon: GraduationCap },
-    { label: 'School applications', to: '/platform/applications', icon: BookOpen },
+  ]},
+  { title: 'Features', items: [
+    { label: 'School Management System', to: '/features/school-management-system', icon: GraduationCap },
+    { label: 'School directory', to: '/platform/schools', icon: BookOpen },
+    { label: 'School applications & approvals', to: '/platform/applications', icon: ClipboardList },
+    { label: 'Social Publisher', to: '/features/social-publisher', icon: Activity },
+    { label: 'Social Publisher approvals', to: '/platform/approvals?feature=social', icon: ClipboardCheck },
+    { label: 'Money Lending', to: '/features/money-lending', icon: Wallet },
+    { label: 'Money Lending approvals', to: '/platform/approvals?feature=lending', icon: ClipboardCheck },
+    { label: 'Hospital Management System', to: '/features/hospital-management-system', icon: Headset },
+    { label: 'Hospital Management approvals', to: '/platform/approvals?feature=hospital', icon: ClipboardCheck },
+    { label: 'Business Suite', to: '/features/business-suite', icon: BriefcaseBusiness },
     { label: 'National School AI', to: '/platform/school-ai-knowledge', icon: BrainCircuit },
     { label: 'School AI feedback', to: '/platform/school-ai-feedback', icon: ClipboardCheck },
-  ]},
-  { title: 'Approvals', items: [
-    { label: 'Feature approvals', to: '/platform/approvals', icon: ClipboardCheck },
   ]},
   { title: 'People & operations', items: [
     { label: 'All Grobaltech users', to: '/platform/users', icon: Users },

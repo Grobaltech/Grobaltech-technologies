@@ -37,9 +37,10 @@ interface AttachmentRow {
   file_path: string
   entity_type: string
   entity_id: string
+  category: string | null
+  description: string | null
   created_at: string
   uploaded_by: string | null
-  uploader?: { full_name: string | null } | null
 }
 
 interface AttachmentHandlerOptions {
@@ -68,10 +69,12 @@ function toAttachment(row: AttachmentRow): BusinessSuiteAttachment {
     fileType: row.file_type,
     fileSize: Number(row.file_size),
     filePath: row.file_path,
-    category: null,
-    description: null,
+    category: row.category,
+    description: row.description,
     createdAt: row.created_at,
-    uploadedByUser: row.uploader ?? null,
+    // The original API joined an application user table. No equivalent public
+    // profile relation is established yet, so keep the response field nullable.
+    uploadedByUser: null,
   }
 }
 
@@ -134,7 +137,7 @@ export function createAttachmentHandler(options: AttachmentHandlerOptions) {
 
     const { data, error } = await supabase
       .from('business_suite_attachments')
-      .select('id, file_name, file_type, file_size, file_path, entity_type, entity_id, uploaded_by, created_at, uploader:auth.users!business_suite_attachments_uploaded_by_fkey(full_name)')
+      .select('id, file_name, file_type, file_size, file_path, entity_type, entity_id, category, description, uploaded_by, created_at')
       .eq('tenant_id', tenant.tenantId)
       .eq('entity_type', options.entityType)
       .eq('entity_id', entityId)

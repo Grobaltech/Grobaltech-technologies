@@ -42,6 +42,19 @@ Deno.serve(async req=>{
   }
   if(action==="send_sms")return json(await deliverSms(admin,{...body,userId:user.id}));
   if(action==="send_email")return json(await deliverEmail(admin,{...body,userId:user.id}));
+  if(action==="get_sms_settings"){
+   const {data:s}=await admin.from("business_suite_sms_settings").select("is_enabled,provider,daily_limit,monthly_limit").eq("tenant_id",tenantId).maybeSingle();
+   return json({settings:s||{is_enabled:false,provider:"none",daily_limit:null,monthly_limit:null}});
+  }
+  if(action==="save_sms_settings"){
+   const {data:member}=await admin.from("business_suite_members").select("role,active").eq("tenant_id",tenantId).eq("user_id",user.id).eq("active",true).maybeSingle();
+   if(tenant.owner_user_id!==user.id && !["owner","admin"].includes(member?.role||""))return json({error:"Only workspace owners and admins can change SMS settings"},403);
+   const allowedProviders=["none","websms_lk","twilio","generic_http"];
+   if(!allowedProviders.includes(body.provider))return json({error:"Invalid SMS provider"},400);
+   const {error:saveError}=await admin.from("business_suite_sms_settings").upsert({tenant_id:tenantId,provider:body.provider,is_enabled:!!body.isEnabled,credentials:body.credentials||{},daily_limit:body.dailyLimit??null,monthly_limit:body.monthlyLimit??null,updated_at:new Date().toISOString()},{onConflict:"tenant_id"});
+   if(saveError)return json({error:saveError.message},400);
+   return json({success:true});
+  }
   if(action==="test_sms"){
    const {data:s}=await admin.from("business_suite_sms_settings").select("is_enabled,provider").eq("tenant_id",tenantId).maybeSingle();
    return json({success:!!s?.is_enabled,message:s?.is_enabled?("SMS provider configured: "+s.provider):"SMS is disabled or not configured"});

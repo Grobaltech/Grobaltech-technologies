@@ -21,15 +21,15 @@ begin
     raise exception 'Business Suite workspace access is required';
   end if;
 
-  case p_tool_name
-    when 'get_today_sales' then
+  case
+    when p_tool_name = 'get_today_sales' then
       select format('Today''s sales: %s from %s transactions',
         to_char(coalesce(sum(grand_total),0),'FM999,999,999,990.00'), count(*))
       into v_result from business_suite_sales
       where tenant_id=p_tenant_id and status='completed' and created_at>=v_today;
       return v_result;
 
-    when 'get_sales_summary' then
+    when p_tool_name = 'get_sales_summary' then
       select format('This week: %s (%s sales)%sThis month: %s (%s sales)',
         to_char(coalesce(sum(grand_total) filter(where created_at>=v_week),0),'FM999,999,999,990.00'),
         count(*) filter(where created_at>=v_week), E'\n',
@@ -39,7 +39,7 @@ begin
       where tenant_id=p_tenant_id and status='completed' and created_at>=least(v_week,v_month::timestamptz);
       return v_result;
 
-    when 'get_top_selling_items' then
+    when p_tool_name = 'get_top_selling_items' then
       select string_agg(format('%s. %s - %s units, %s', rn, item_name, qty, revenue), E'\n' order by rn)
       into v_result from (
         select row_number() over(order by sum(si.line_total) desc) rn,
@@ -55,7 +55,7 @@ begin
       ) ranked;
       return coalesce('Top selling items this month:'||E'\n'||v_result,'No sales data this month yet.');
 
-    when 'get_payment_method_breakdown' then
+    when p_tool_name = 'get_payment_method_breakdown' then
       select string_agg(format('- %s: %s (%s transactions)', method, amount, cnt), E'\n')
       into v_result from (
         select payment_method method, to_char(sum(sp.amount),'FM999,999,999,990.00') amount, count(*) cnt
@@ -66,7 +66,7 @@ begin
       ) x;
       return coalesce('Payment breakdown today:'||E'\n'||v_result,'No payment data today.');
 
-    when 'get_item_count' then
+    when p_tool_name = 'get_item_count' then
       select format('Active items: %s%sCategories: %s',
         (select count(*) from business_suite_products where tenant_id=p_tenant_id and active),
         E'\n',
@@ -74,7 +74,7 @@ begin
       into v_result;
       return v_result;
 
-    when 'search_items' then
+    when p_tool_name = 'search_items' then
       if length(trim(v_query))=0 then return 'Please provide a search term.'; end if;
       select string_agg(format('- %s%s%s - Sell: %s, Cost: %s%s',
         p.name,
@@ -93,8 +93,7 @@ begin
       ) p;
       return coalesce('Found matching items:'||E'\n'||v_result,format('No items found matching "%s".',v_query));
 
-    when 'get_revenue_expenses_today' then
-    when 'get_monthly_pnl' then
+    when p_tool_name in ('get_revenue_expenses_today','get_monthly_pnl') then
       select string_agg(format('- %s: %s', root_type, amount), E'\n')
       into v_result from (
         select coa.root_type,
@@ -111,7 +110,7 @@ begin
       ) totals;
       return coalesce(case when p_tool_name='get_monthly_pnl' then 'This month''s P&L:' else 'Today''s GL summary:' end||E'\n'||v_result,'No GL entries for this period.');
 
-    when 'get_company_info' then
+    when p_tool_name = 'get_company_info' then
       select company_name, slug into v_company from grobaltech_tenants where id=p_tenant_id;
       return format('Company: %s%sBusiness Type: %s%sPlan: %s%sCurrency: %s%sSlug: %s',
         coalesce(v_company.company_name,p_params->>'companyName','Not set'), E'\n',

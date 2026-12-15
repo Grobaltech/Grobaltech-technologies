@@ -21,18 +21,23 @@ export async function logAdminAction({
   if (!tenantId) throw new Error('A Business Suite tenant is required to record an admin action.')
   if (!resource.trim()) throw new Error('An audit resource is required.')
 
-  const { data: authData, error: authError } = await supabase.auth.getUser()
-  if (authError || !authData.user) throw new Error('A valid Grobaltech session is required to record an admin action.')
+  try {
+    const { data: authData, error: authError } = await supabase.auth.getUser()
+    if (authError || !authData.user) return
 
-  const { error } = await supabase.from('business_suite_admin_audit_logs').insert({
-    tenant_id: tenantId,
-    actor_user_id: authData.user.id,
-    action,
-    resource,
-    resource_id: resourceId || null,
-    details,
-  })
-  if (error) throw new Error(error.message || 'Unable to record the administrator audit event.')
+    const { error } = await supabase.from('business_suite_admin_audit_logs').insert({
+      tenant_id: tenantId,
+      actor_user_id: authData.user.id,
+      action,
+      resource,
+      resource_id: resourceId || null,
+      details,
+    })
+    if (error) console.error('Failed to log Business Suite admin action:', error)
+  } catch (error) {
+    // Preserve the source behaviour: audit failures must not break the main operation.
+    console.error('Failed to log Business Suite admin action:', error)
+  }
 }
 
 /** Convenience helpers matching the original Smart ERP audit actions. */

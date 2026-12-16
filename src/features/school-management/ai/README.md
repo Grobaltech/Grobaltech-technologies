@@ -35,12 +35,12 @@ Grobaltech School AI is a shared education intelligence layer inside the existin
 
 ## Current provider configuration
 
-The assistant Edge Function reads server-side secrets:
-- `SCHOOL_AI_API_KEY` (or `OPENAI_API_KEY`)
-- `SCHOOL_AI_BASE_URL` (optional; defaults to OpenAI)
-- `SCHOOL_AI_MODEL` (optional; defaults to `gpt-4o-mini`)
+The School AI assistant and knowledge-base services use the centrally managed Gemini API key:
+- `GEMINI_API_KEY` — Supabase Edge Function secret; never expose it in browser code.
+- Chat model defaults to `gemini-3.8-flash`, with `gemini-3.5-flash-lite` as fallback. An optional `SCHOOL_AI_GEMINI_MODEL` may override the primary model.
+- Knowledge embeddings use `gemini-embedding-001` with 1,536 dimensions to match the existing pgvector schema. Query embeddings use `RETRIEVAL_QUERY`; stored document chunks use `RETRIEVAL_DOCUMENT`.
 
-Knowledge embeddings will additionally require a server-side OpenAI embedding model setting; use `text-embedding-3-small` initially. Never expose API keys in browser code or repository files.
+The School AI services are independent from Business Suite AI entitlements. Keep their role checks, school isolation and knowledge approval workflow intact. Never expose API keys in browser code or repository files.
 
 ## Knowledge-base workflow
 

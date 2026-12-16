@@ -260,11 +260,10 @@ Deno.serve(async (req: Request) => {
       ? JSON.stringify(schoolOperationalSettings.academics.subject_selection).slice(0, 5000)
       : "";
 
-    const apiKey = Deno.env.get("SCHOOL_AI_API_KEY") || Deno.env.get("OPENAI_API_KEY") || "";
-    if (!apiKey) return json({ error: "The AI provider is not configured yet. The secure server connection is ready, but Grobaltech must add the AI provider key to Supabase Edge Function secrets before assistants can respond." }, 503);
+    const apiKey = Deno.env.get("GEMINI_API_KEY") || "";
+    if (!apiKey) return json({ error: "The Grobaltech Gemini service is not configured. Add GEMINI_API_KEY to Supabase Edge Function secrets." }, 503);
 
-    const baseUrl = (Deno.env.get("SCHOOL_AI_BASE_URL") || "https://api.openai.com/v1").replace(/\/$/, "");
-    const model = Deno.env.get("SCHOOL_AI_MODEL") || "gpt-4o-mini";
+    const models = [Deno.env.get("SCHOOL_AI_GEMINI_MODEL") || "gemini-3.8-flash", "gemini-3.5-flash-lite"];
     const safeHistory = history.filter((item: any) =>
       item && (item.role === "user" || item.role === "assistant") &&
       typeof item.content === "string" && item.content.length <= 5000
@@ -272,14 +271,19 @@ Deno.serve(async (req: Request) => {
 
     let retrievedKnowledge = "";
     try {
-      const embeddingResponse = await fetch(`${baseUrl}/embeddings`, {
+      const embeddingResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent", {
         method: "POST",
-        headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: Deno.env.get("SCHOOL_AI_EMBEDDING_MODEL") || "text-embedding-3-small", input: message }),
+        headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "models/gemini-embedding-001",
+          content: { parts: [{ text: message }] },
+          taskType: "RETRIEVAL_QUERY",
+          outputDimensionality: 1536,
+        }),
       });
       if (embeddingResponse.ok) {
         const embeddingPayload = await embeddingResponse.json();
-        const queryEmbedding = embeddingPayload?.data?.[0]?.embedding;
+        const queryEmbedding = embeddingPayload?.embedding?.values;
         if (Array.isArray(queryEmbedding) && queryEmbedding.length === 1536) {
           const audience = isPublic || actorRole === "applicant" ? "public" :
             ["student"].includes(actorRole) ? "learners" :
@@ -319,30 +323,53 @@ Deno.serve(async (req: Request) => {
       "Generated guidance is advisory. A qualified human school official remains responsible for official decisions."
     ].join("\n\n");
 
-    const response = await fetch(`${baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        messages: [{ role: "system", content: systemPrompt }, ...safeHistory, { role: "user", content: message }],
-        temperature: 0.35,
-        max_tokens: isPublic ? 700 : capability === "a-level-combination-assistant" ? 2600 : 1200,
-        ...(capability === "a-level-combination-assistant" ? { response_format: { type: "json_object" } } : {}),
-      }),
-    });
-    if (!response.ok) {
-      const detail = await response.text();
-      console.error("School AI provider error", response.status, detail.slice(0, 1000));
-      return json({ error: response.status === 429 ? "The AI service is busy. Please try again shortly." : "The AI provider could not complete this request. Please try again later." }, 502);
+    const contents = [
+      ...safeHistory.map((item: any) => ({ role: item.role === "assistant" ? "model" : "user", parts: [{ text: item.content }] })),
+      { role: "user", parts: [{ text: message }] },
+    ];
+    let result: any = null;
+    let model = "";
+    let lastProviderStatus = 0;
+    for (const candidateModel of models) {
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${candidateModel}:generateContent`, {
+        method: "POST",
+        headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: {
+            maxOutputTokens: isPublic ? 700 : capability === "a-level-combination-assistant" ? 2600 : 1200,
+            ...(capability === "a-level-combination-assistant" ? { responseMimeType: "application/json" } : {}),
+          },
+        }),
+        signal: AbortSignal.timeout(45000),
+      });
+      if (!response.ok) {
+        const detail = (await response.text()).slice(0, 1000);
+        console.error("School AI Gemini provider error", candidateModel, response.status, detail);
+        lastProviderStatus = response.status;
+        if ([404, 429, 503].includes(response.status)) continue;
+        return json({ error: response.status === 429 ? "The AI service is busy. Please try again shortly." : "The AI provider could not complete this request. Please try again later." }, 502);
+      }
+      result = await response.json();
+      model = candidateModel;
+      break;
     }
-    const result = await response.json();
-    const reply = result?.choices?.[0]?.message?.content;
+    if (!result) return json({ error: lastProviderStatus === 429 ? "The AI service is busy. Please try again shortly." : "The AI provider is temporarily unavailable. Please try again later." }, 502);
+    const reply = result?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("");
     if (typeof reply !== "string" || !reply.trim()) return json({ error: "The AI provider returned no answer." }, 502);
     let academicOptionsPayload: any[] = [];
     if (capability === "a-level-combination-assistant" && academicOptions.startsWith("[")) {
       try { academicOptionsPayload = JSON.parse(academicOptions); } catch { academicOptionsPayload = []; }
     }
-    return json({ reply: reply.trim(), capability, model, ...(capability === "a-level-combination-assistant" ? { academic_options: academicOptionsPayload } : {}) });
+    return json({
+      reply: reply.trim(), capability, model,
+      usage: {
+        input_tokens: Number(result?.usageMetadata?.promptTokenCount || 0),
+        output_tokens: Number(result?.usageMetadata?.candidatesTokenCount || 0),
+      },
+      ...(capability === "a-level-combination-assistant" ? { academic_options: academicOptionsPayload } : {}),
+    });
   } catch (error) {
     console.error("School AI request failed", error);
     return json({ error: "Unable to process this AI request right now." }, 500);

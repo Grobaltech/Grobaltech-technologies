@@ -70,3 +70,11 @@ export async function saveBusinessSuiteSetting(
   }, { onConflict: 'tenant_id,key' })
   if (error) throw new Error(error.message)
 }
+
+export async function getBusinessSuiteSetting<T>(workspace: BusinessSuiteTenantContext, key: string, fallback: T): Promise<T> {
+  ensureConfigured()
+  const { data, error } = await supabase.from('business_suite_settings').select('value').eq('tenant_id', workspace.tenantId).eq('key', key).maybeSingle()
+  if (error) throw new Error(error.message)
+  if (!data?.value) return fallback
+  try { return JSON.parse(data.value) as T } catch { return fallback }
+}

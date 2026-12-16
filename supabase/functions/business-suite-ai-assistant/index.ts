@@ -105,10 +105,6 @@ Deno.serve(async (req: Request) => {
 
     const geminiKey = Deno.env.get("GEMINI_API_KEY");
     if (!geminiKey) return json({ error: "The Grobaltech AI service is not configured yet." }, 503, origin);
-    const { data: quota, error: quotaError } = await supabase.rpc("business_suite_ai_reserve_prompt", { p_tenant_id: tenant.id });
-    if (quotaError || !quota) return json({ error: "Unable to verify your AI allowance. Please try again." }, 503, origin);
-    if (quota.allowed !== true) return json({ error: "You have used all your AI prompts for this month. Your free allowance resets next month.", quota }, 429, origin);
-
     const selectedTools = selectDataTools(prompt);
     const isDataQuestion = selectedTools.length > 0;
     if (isDataQuestion && !DATA_ROLES.has(memberRole)) {
@@ -127,6 +123,10 @@ Deno.serve(async (req: Request) => {
       }
       toolResults.push({ tool: toolName, result: String(data ?? "") });
     }
+
+    const { data: quota, error: quotaError } = await supabase.rpc("business_suite_ai_reserve_prompt", { p_tenant_id: tenant.id });
+    if (quotaError || !quota) return json({ error: "Unable to verify your AI allowance. Please try again." }, 503, origin);
+    if (quota.allowed !== true) return json({ error: "You have used all your AI prompts for this month. Your free allowance resets next month.", quota }, 429, origin);
 
     const systemPrompt = [
       "You are Grobaltech Business Suite Assistant.",

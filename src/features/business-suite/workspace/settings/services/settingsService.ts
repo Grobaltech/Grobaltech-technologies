@@ -78,3 +78,41 @@ export async function getBusinessSuiteSetting<T>(workspace: BusinessSuiteTenantC
   if (!data?.value) return fallback
   try { return JSON.parse(data.value) as T } catch { return fallback }
 }
+
+export interface BusinessSuiteBranchRow {
+  id: string
+  name: string
+  code: string | null
+  address: string | null
+  phone: string | null
+  is_default: boolean
+  active: boolean
+}
+export async function getBusinessSuiteBranches(workspace: BusinessSuiteTenantContext): Promise<BusinessSuiteBranchRow[]> {
+  ensureConfigured()
+  const { data, error } = await supabase.from('business_suite_branches')
+    .select('id,name,code,address,phone,is_default,active')
+    .eq('tenant_id', workspace.tenantId).order('created_at')
+  if (error) throw new Error(error.message)
+  return (data ?? []) as BusinessSuiteBranchRow[]
+}
+export async function createBusinessSuiteBranch(
+  workspace: BusinessSuiteTenantContext,
+  input: { name: string; code: string; address: string; phone: string },
+) {
+  ensureConfigured()
+  const { count, error: countError } = await supabase.from('business_suite_branches')
+    .select('id', { count: 'exact', head: true }).eq('tenant_id', workspace.tenantId)
+  if (countError) throw new Error(countError.message)
+  const { data, error } = await supabase.from('business_suite_branches').insert({
+    tenant_id: workspace.tenantId,
+    name: input.name.trim(),
+    code: input.code.trim() || null,
+    address: input.address.trim() || null,
+    phone: input.phone.trim() || null,
+    is_default: (count ?? 0) === 0,
+    active: true,
+  }).select('id').single()
+  if (error) throw new Error(error.message)
+  return data
+}

@@ -30,7 +30,7 @@ Deno.serve(async(req:Request)=>{
  const folder=`companies/${slug}`,accessUrl=app.feature_key==="business_suite"? `https://grobaltech-technologies.grobaltechtechnologies.workers.dev/features/business-suite/${slug}/dashboard` : `https://grobaltech-technologies.grobaltechtechnologies.workers.dev/tenant/${slug}`;
  await db.from("grobaltech_applications").update({provisioning_status:"provisioning",provisioning_error:null,approved_at:new Date().toISOString()}).eq("id",app.id);
  try{
-  const {data:tenant,error:tenantError}=await db.from("grobaltech_tenants").upsert({application_id:app.id,owner_user_id:app.user_id,feature_key:app.feature_key,company_name:company,slug,status:app.feature_key==="business_suite"?"provisioning":"active",updated_at:new Date().toISOString()},{onConflict:"application_id"}).select("id,slug").single();
+  const {data:tenant,error:tenantError}=await db.from("grobaltech_tenants").upsert({application_id:app.id,owner_user_id:app.user_id,feature_key:app.feature_key,company_name:company,slug,status:app.feature_key==="business_suite"?"pending":"active",updated_at:new Date().toISOString()},{onConflict:"application_id"}).select("id,slug").single();
 
   if(tenantError||!tenant)throw new Error(tenantError?.message||"Tenant record could not be created.");
   if(app.feature_key==="business_suite"){
@@ -106,7 +106,7 @@ Deno.serve(async(req:Request)=>{
   const message=error instanceof Error?error.message:"Tenant provisioning failed.";
   if(app.feature_key==="business_suite"){
    const {data:failedTenant}=await db.from("grobaltech_tenants").select("id").eq("application_id",app.id).maybeSingle();
-   if(failedTenant?.id)await db.from("grobaltech_tenants").update({status:"provisioning_failed",updated_at:new Date().toISOString()}).eq("id",failedTenant.id);
+   if(failedTenant?.id)await db.from("grobaltech_tenants").update({status:"pending",updated_at:new Date().toISOString()}).eq("id",failedTenant.id);
   }
   await db.from("grobaltech_applications").update({provisioning_status:"failed",provisioning_error:message}).eq("id",app.id);
   return reply({error:message,retryable:true},500);

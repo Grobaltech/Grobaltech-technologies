@@ -85,3 +85,41 @@ export async function createInventoryItem(workspace: BusinessSuiteTenantContext,
   if (error) throw new Error(error.message)
   return data
 }
+
+export interface InventoryWarehouseOption { id: string; name: string; code: string }
+export interface InventoryMovementRow {
+  id: string; type: 'in' | 'out' | 'adjustment'; quantity: number; notes: string | null;
+  created_at: string; item_id: string; warehouse_id: string;
+}
+export async function getInventoryMovementData(workspace: BusinessSuiteTenantContext) {
+  ensureConfigured()
+  const [items, warehouses, movements] = await Promise.all([
+    supabase.from('business_suite_items').select('id,name,unit').eq('tenant_id', workspace.tenantId).eq('is_active', true).eq('track_stock', true).order('name'),
+    supabase.from('business_suite_warehouses').select('id,name,code').eq('tenant_id', workspace.tenantId).eq('is_active', true).order('name'),
+    supabase.from('business_suite_stock_movements').select('id,type,quantity,notes,created_at,item_id,warehouse_id').eq('tenant_id', workspace.tenantId).order('created_at', { ascending: false }).limit(50),
+  ])
+  if (items.error) throw new Error(items.error.message)
+  if (warehouses.error) throw new Error(warehouses.error.message)
+  if (movements.error) throw new Error(movements.error.message)
+  return {
+    items: items.data ?? [],
+    warehouses: warehouses.data ?? [],
+    movements: (movements.data ?? []).map(row => ({ ...row, quantity: Number(row.quantity) })) as InventoryMovementRow[],
+  }
+}
+export async function postInventoryMovement(
+  workspace: BusinessSuiteTenantContext,
+  input: { warehouseId: string; itemId: string; type: 'in' | 'out' | 'adjustment'; quantity: number; notes: string }
+) {
+  ensureConfigured()
+  const { data, error } = await supabase.rpc('business_suite_post_stock_movement', {
+    p_tenant_id: workspace.tenantId,
+    p_warehouse_id: input.warehouseId,
+    p_item_id: input.itemId,
+    p_type: input.type,
+    p_quantity: input.quantity,
+    p_notes: input.notes.trim() || null,
+  })
+  if (error) throw new Error(error.message)
+  return data
+}

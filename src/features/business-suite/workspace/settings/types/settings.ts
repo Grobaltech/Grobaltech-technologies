@@ -59,4 +59,4 @@ export interface BusinessSuiteSettings {
   tax: TaxSettings
   preferences: WorkspacePreferenceSettings
 }
-export type SettingsSectionKey = 'company' | 'regional' | 'business' | 'branches' | 'receipt' | 'tax' | 'preferences'
+export type SettingsSectionKey = 'company' | 'regional' | 'business' | 'branches' | 'receipt' | 'tax' | 'efris' | 'preferences'

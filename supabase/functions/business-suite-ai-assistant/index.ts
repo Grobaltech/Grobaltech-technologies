@@ -128,6 +128,22 @@ Deno.serve(async (req: Request) => {
     if (quotaError || !quota) return json({ error: "Unable to verify your AI allowance. Please try again." }, 503, origin);
     if (quota.allowed !== true) return json({ error: "You have used all your AI prompts for this month. Your free allowance resets next month.", quota }, 429, origin);
 
+    const periodStart = String(quota.periodStart ?? new Date().toISOString().slice(0, 10));
+    const settleUsage = async (success: boolean, inputTokens = 0, outputTokens = 0) => {
+      const { data, error } = await supabase.rpc("business_suite_ai_settle_usage", {
+        p_tenant_id: tenant.id,
+        p_period_start: periodStart,
+        p_success: success,
+        p_input_tokens: inputTokens,
+        p_output_tokens: outputTokens,
+      });
+      if (error) {
+        console.error("Business Suite AI usage settlement failed:", error.message);
+        return null;
+      }
+      return data;
+    };
+
     const systemPrompt = [
       "You are Grobaltech Business Suite Assistant.",
       "Be concise, accurate, practical and professional. Help users understand operations and navigate the system.",
@@ -164,13 +180,20 @@ Deno.serve(async (req: Request) => {
           }
           const result = await response.json();
           const text = result.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text ?? "").join("") ?? "";
+          if (!text.trim()) {
+            lastFailure = "Gemini returned an empty response.";
+            continue;
+          }
+          const inputTokens = Number(result.usageMetadata?.promptTokenCount ?? 0);
+          const outputTokens = Number(result.usageMetadata?.candidatesTokenCount ?? 0);
+          const settledQuota = await settleUsage(true, inputTokens, outputTokens);
           return json({
             text,
             model,
-            inputTokens: result.usageMetadata?.promptTokenCount ?? 0,
-            outputTokens: result.usageMetadata?.candidatesTokenCount ?? 0,
+            inputTokens,
+            outputTokens,
             sources: toolResults.map((item) => item.tool),
-            quota,
+            quota: settledQuota ? { ...quota, ...settledQuota, allowed: true, planCode: quota.planCode } : quota,
           }, 200, origin);
         } catch {
           lastFailure = "Gemini could not be reached.";
@@ -178,7 +201,8 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    return json({ error: lastFailure, quota }, 503, origin);
+    const refundedQuota = await settleUsage(false);
+    return json({ error: lastFailure, quota: refundedQuota ? { ...quota, ...refundedQuota, allowed: true, planCode: quota.planCode } : quota }, 503, origin);
   } catch {
     return json({ error: "The Business Suite assistant encountered an unexpected error." }, 500, origin);
   }

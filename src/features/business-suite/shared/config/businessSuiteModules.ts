@@ -23,4 +23,5 @@ export const businessSuiteCoreModules: readonly BusinessSuiteModuleDefinition[] 
   { key: 'reports', label: 'Reports', description: 'Review operational and financial reports.' },
   { key: 'team', label: 'Team Management', description: 'Manage workspace members and access.' },
   { key: 'settings', label: 'Business Settings', description: 'Configure workspace preferences.' },
+  { key: 'assistant', label: 'AI Assistant', description: 'Ask questions about business performance and learn how to use the workspace.' },
 ]

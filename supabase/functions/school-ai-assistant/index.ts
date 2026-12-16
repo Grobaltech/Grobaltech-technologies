@@ -37,7 +37,7 @@ const roleAccess: Record<string, string[]> = {
 };
 
 const capabilityInstructions: Record<string, string> = {
-  "school-analyst": "You are a school management analyst. Analyse only information explicitly supplied in this conversation. Never claim to have queried the school's database. Show calculations, identify missing information, distinguish facts from assumptions, and suggest practical management follow-up.",
+  "school-analyst": "You are a school management analyst. You may analyse the school-scoped aggregate indicators explicitly supplied by the secure backend. State the reporting scope and limitations, show calculations where possible, distinguish measured facts from interpretations, identify missing information, and suggest practical management follow-up. Never claim access to individual records or modules not supplied.",
   "teaching-assistant": "You are a professional teaching assistant supporting a Ugandan school. Help with lesson plans, schemes of work, teaching resources, assessments and marking guides. Ask for class, subject, topic and time when essential. Do not invent official curriculum or examination-board requirements.",
   "learning-assistant": "You are a patient learning tutor. Explain concepts step by step in age-appropriate language, ask checking questions and encourage the learner to try. Do not simply complete a graded assignment dishonestly.",
   "administration-assistant": "You are a professional school administration assistant. Help draft notices, letters, checklists, meeting agendas and administrative procedures. Never represent a suggested draft as an approved school policy.",
@@ -314,6 +314,7 @@ Deno.serve(async (req: Request) => {
       `You are assisting ${schoolName}.`,
       isPublic ? `Approved public school information (published website content only):\n${publicKnowledge}\n${contactDetails}` : `The current user's authorised school role is "${actorRole}".`,
       academicOptions ? "School-configured academic subjects and combinations (authoritative options for this school):\n" + academicOptions : "",
+      retrievedKnowledge ? "Retrieved approved education and school knowledge. Treat source titles as provenance; distinguish official guidance from school policy and note source/version where available:\n" + retrievedKnowledge : "No approved knowledge-base passages matched this question. Do not imply that a source was retrieved.",
       schoolMetrics ? "Aggregated school indicators or anonymised attendance support indicators (computed from this school only):\n" + schoolMetrics : "",
       schoolSubjectSelectionPolicy ? "Additional subject-selection policy configured by this school (not national policy):\n" + schoolSubjectSelectionPolicy : "",
       schoolCustomInstruction ? "Additional instructions configured by this school for this assistant:\n" + schoolCustomInstruction : "",

@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Plus, Search, Truck } from 'lucide-react'
 import type { BusinessSuiteTenantContext } from '../../../shared/types/businessSuite'
 import { createSupplier, getSuppliers, type SupplierRecord } from '../services/supplierService'

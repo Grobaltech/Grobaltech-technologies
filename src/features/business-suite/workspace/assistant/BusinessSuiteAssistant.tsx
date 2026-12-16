@@ -19,6 +19,7 @@ export default function BusinessSuiteAssistant({ workspace }: { workspace: Busin
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [quotaRemaining, setQuotaRemaining] = useState<number | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, sending])
@@ -43,6 +44,7 @@ export default function BusinessSuiteAssistant({ workspace }: { workspace: Busin
         },
       )
       if (!result?.text) throw new Error(getLastError() || 'The assistant could not complete this request.')
+      if (result.quota) setQuotaRemaining(result.quota.remaining)
       setMessages((current) => [...current, { role: 'assistant', content: result.text }])
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Something went wrong. Please try again.')
@@ -58,7 +60,7 @@ export default function BusinessSuiteAssistant({ workspace }: { workspace: Busin
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-700 text-white"><Sparkles className="h-5 w-5" /></div>
           <div>
             <h2 className="text-lg font-extrabold text-slate-900">Business Suite Assistant</h2>
-            <p className="text-sm text-slate-500">{workspace.companyName} · Workspace intelligence</p>
+            <p className="text-sm text-slate-500">{workspace.companyName} · Workspace intelligence · Free plan · 100 prompts/month{quotaRemaining !== null ? ` · ${quotaRemaining} remaining` : ""}</p>
           </div>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800"><ShieldCheck className="h-3.5 w-3.5" /> Tenant-protected</span>

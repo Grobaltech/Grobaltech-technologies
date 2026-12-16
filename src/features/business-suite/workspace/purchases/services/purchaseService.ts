@@ -1,11 +1,11 @@
 import { supabase, isSupabaseConfigured } from '../../../../../lib/supabase'
 import type { BusinessSuiteTenantContext } from '../../../shared/types/businessSuite'
-export interface PurchaseRegisterRow { id:string; purchase_number:string; supplier_id:string|null; supplier_name:string; status:string; grand_total:number; created_at:string; is_return:boolean; supplier_invoice_no:string|null; warehouse_id:string|null }
+export interface PurchaseRegisterRow { id:string; purchase_number:string; supplier_id:string|null; supplier_name:string; status:string; grand_total:number; created_at:string; is_return:boolean; supplier_invoice_no:string|null; warehouse_id:string|null; receiving_status:string }
 export interface PurchaseOption { id:string; name:string }
 export interface PurchaseProductOption { id:string; name:string; cost_price:number; unit:string|null }
 export async function getPurchaseRegister(workspace:BusinessSuiteTenantContext) {
  if(!isSupabaseConfigured) throw new Error('Business Suite database connection is not configured.')
- const {data,error}=await supabase.from('business_suite_purchases').select('id,purchase_number,supplier_id,status,grand_total,created_at,is_return,supplier_invoice_no,warehouse_id').eq('tenant_id',workspace.tenantId).order('created_at',{ascending:false}).limit(100)
+ const {data,error}=await supabase.from('business_suite_purchases').select('id,purchase_number,supplier_id,status,grand_total,created_at,is_return,supplier_invoice_no,warehouse_id,receiving_status').eq('tenant_id',workspace.tenantId).order('created_at',{ascending:false}).limit(100)
  if(error) throw new Error(error.message)
  const ids=[...new Set((data??[]).map(r=>r.supplier_id).filter((v):v is string=>!!v))]
  let names=new Map<string,string>()

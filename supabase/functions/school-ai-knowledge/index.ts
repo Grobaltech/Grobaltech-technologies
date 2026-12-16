@@ -34,14 +34,42 @@ function splitText(text: string, maxChars = 4200): string[] {
   return chunks;
 }
 
+
+async function embedDocuments(texts: string[], apiKey: string): Promise<number[][]> {
+  const vectors: number[][] = [];
+  for (let offset = 0; offset < texts.length; offset += 32) {
+    const batch = texts.slice(offset, offset + 32);
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:batchEmbedContents", {
+      method: "POST",
+      headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        requests: batch.map((text) => ({
+          model: "models/gemini-embedding-001",
+          content: { parts: [{ text }] },
+          taskType: "RETRIEVAL_DOCUMENT",
+          outputDimensionality: 1536,
+        })),
+      }),
+    });
+    if (!response.ok) throw new Error(`Gemini embedding provider returned ${response.status}: ${(await response.text()).slice(0, 500)}`);
+    const payload = await response.json();
+    const batchVectors = (payload.embeddings || []).map((item: any) => item?.values);
+    if (batchVectors.length !== batch.length || batchVectors.some((vector: any) => !Array.isArray(vector) || vector.length !== 1536)) {
+      throw new Error("Gemini embedding response did not match the expected 1536 dimensions.");
+    }
+    vectors.push(...batchVectors);
+  }
+  return vectors;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-    const apiKey = Deno.env.get("SCHOOL_AI_API_KEY") || Deno.env.get("OPENAI_API_KEY") || "";
-    if (!supabaseUrl || !serviceKey || !apiKey) return json({ error: "Knowledge service is not fully configured." }, 503);
+    const apiKey = Deno.env.get("GEMINI_API_KEY") || "";
+    if (!supabaseUrl || !serviceKey) return json({ error: "Knowledge service is not fully configured." }, 503);
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "Sign in is required." }, 401);
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -52,6 +80,7 @@ Deno.serve(async (req: Request) => {
     const isSuperAdmin = platformAdmin?.active === true && platformAdmin.role === "super_admin";
     const body = await req.json();
     const action = String(body.action || "ingest");
+    if (["ingest", "sync_national_curriculum"].includes(action) && !apiKey) return json({ error: "Add GEMINI_API_KEY to Supabase Edge Function secrets before processing School AI knowledge." }, 503);
     const scopeType = body.scope_type === "national" ? "national" : "school";
     const schoolId = scopeType === "school" ? String(body.school_id || "") : null;
     let actorRole = "";
@@ -166,13 +195,8 @@ Deno.serve(async (req: Request) => {
         }).select("id").single();
         if (sourceError || !source) { results.push({ framework: framework.code, status: "failed" }); continue; }
         try {
-          const response = await fetch("https://api.openai.com/v1/embeddings", {
-            method: "POST", headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ model: Deno.env.get("SCHOOL_AI_EMBEDDING_MODEL") || "text-embedding-3-small", input: chunks }),
-          });
-          if (!response.ok) throw new Error(`Embedding provider returned ${response.status}`);
-          const payload = await response.json();
-          const ordered = (payload.data || []).sort((a: any, b: any) => a.index - b.index);
+          const vectors = await embedDocuments(chunks, apiKey);
+          const ordered = vectors.map((embedding, index) => ({ index, embedding }));
           if (ordered.length !== chunks.length || ordered.some((entry: any) => !Array.isArray(entry.embedding) || entry.embedding.length !== 1536)) throw new Error("Invalid embedding response");
           const rows = ordered.map((entry: any, index: number) => ({
             source_id: source.id, school_id: null, scope_type: "national", chunk_index: index,
@@ -234,16 +258,11 @@ Deno.serve(async (req: Request) => {
     }).select("id").single();
     if (sourceError || !source) return json({ error: sourceError?.code === "23505" ? "This exact document is already registered in this knowledge scope." : "Could not register the knowledge source." }, 409);
     try {
-      const embeddingResponse = await fetch("https://api.openai.com/v1/embeddings", {
-        method: "POST", headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: Deno.env.get("SCHOOL_AI_EMBEDDING_MODEL") || "text-embedding-3-small", input: chunks }),
-      });
-      if (!embeddingResponse.ok) throw new Error(`Embedding provider returned ${embeddingResponse.status}: ${(await embeddingResponse.text()).slice(0, 400)}`);
-      const payload = await embeddingResponse.json();
-      const rows = (payload.data || []).sort((a: any, b: any) => a.index - b.index).map((item: any, index: number) => ({
+      const vectors = await embedDocuments(chunks, apiKey);
+      const rows = vectors.map((embedding, index) => ({
         source_id: source.id, school_id: schoolId, scope_type: scopeType, chunk_index: index,
-        content: chunks[index], token_count: item?.usage?.total_tokens || null, embedding: item.embedding,
-        metadata: { title, audience, source_type: sourceType, language_code: body.language_code || "en" },
+        content: chunks[index], token_count: null, embedding,
+        metadata: { title, audience, source_type: sourceType, language_code: body.language_code || "en", embedding_model: "gemini-embedding-001" },
       }));
       if (rows.length !== chunks.length || rows.some((row: any) => !Array.isArray(row.embedding) || row.embedding.length !== 1536)) throw new Error("Embedding response did not match the expected 1536 dimensions.");
       const { error: chunkError } = await admin.from("school_ai_knowledge_chunks").insert(rows);

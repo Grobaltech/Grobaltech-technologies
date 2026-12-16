@@ -123,3 +123,27 @@ export async function postInventoryMovement(
   if (error) throw new Error(error.message)
   return data
 }
+
+export async function getInventorySummary(workspace: BusinessSuiteTenantContext) {
+  ensureConfigured()
+  const [items, stock] = await Promise.all([
+    supabase.from('business_suite_items').select('id,track_stock').eq('tenant_id', workspace.tenantId).eq('is_active', true),
+    supabase.from('business_suite_warehouse_stock').select('item_id,current_stock,min_stock').eq('tenant_id', workspace.tenantId),
+  ])
+  if (items.error) throw new Error(items.error.message)
+  if (stock.error) throw new Error(stock.error.message)
+  const balances = new Map<string,{quantity:number;minimum:number}>()
+  for (const row of stock.data ?? []) {
+    const current=balances.get(row.item_id) ?? {quantity:0,minimum:0}
+    current.quantity += Number(row.current_stock)
+    current.minimum += Number(row.min_stock)
+    balances.set(row.item_id,current)
+  }
+  const tracked=(items.data ?? []).filter(item=>item.track_stock)
+  return {
+    catalogueCount:(items.data ?? []).length,
+    inStock:tracked.filter(item=>(balances.get(item.id)?.quantity ?? 0)>0).length,
+    lowStock:tracked.filter(item=>{const b=balances.get(item.id);return !!b && b.minimum>0 && b.quantity>0 && b.quantity<=b.minimum}).length,
+    outOfStock:tracked.filter(item=>(balances.get(item.id)?.quantity ?? 0)<=0).length,
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "tenant_id": "ae167160-8227-441e-a02e-e68029efa689",
+  "application_id": "b5f46d7b-15ac-418b-bcaf-521bb323822a",
+  "owner_user_id": "d08e8e75-99ab-4ce1-809f-e87b74fb323d",
+  "feature_key": "business_suite",
+  "company_name": "Dotcom",
+  "slug": "dotcom-b5f46d7",
+  "access_url": "https://grobaltech-technologies.grobaltechtechnologies.workers.dev/features/business-suite/dotcom-b5f46d7/dashboard",
+  "public_website_url": null,
+  "employee_portal_url": null,
+  "borrower_portal_url": null,
+  "source_table": null,
+  "source_record_id": null,
+  "created_at": "2026-12-16T04:11:22.750Z",
+  "domain_strategy": "A future verified public domain maps to this same tenant ID. No data migration or application rebuild is required."
+}

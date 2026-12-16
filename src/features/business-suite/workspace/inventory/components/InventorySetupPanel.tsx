@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Boxes, Plus, Warehouse } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '../../../../../lib/supabase'
 import type { BusinessSuiteTenantContext } from '../../../shared/types/businessSuite'
@@ -29,7 +29,7 @@ export default function InventorySetupPanel({ workspace }: { workspace: Business
 
   useEffect(() => { void load().catch((e) => setError(e instanceof Error ? e.message : 'Unable to load inventory setup.')) }, [workspace.tenantId])
 
-  async function addCategory(event: React.FormEvent<HTMLFormElement>) {
+  async function addCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(''); setNotice('')
     try {
       const { error: insertError } = await supabase.from('business_suite_categories').insert({ tenant_id: workspace.tenantId, name: categoryName.trim(), is_active: true })

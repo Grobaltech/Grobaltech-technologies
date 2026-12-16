@@ -5,6 +5,7 @@ export interface AIResponse {
   model?: string
   inputTokens?: number
   outputTokens?: number
+  quota?: { limit: number; used: number; remaining: number; periodStart: string; planCode: string }
 }
 
 export interface AIGenerationOptions {
@@ -61,6 +62,7 @@ export async function generateText(
       model: data.model,
       inputTokens: Number(data.inputTokens ?? 0),
       outputTokens: Number(data.outputTokens ?? 0),
+      quota: data.quota,
     }
     const today = new Date().toISOString().slice(0, 10)
     if (tokenUsage.date !== today) tokenUsage = { input: 0, output: 0, date: today }

@@ -20,10 +20,10 @@ const teachers = [...academicLeaders,'class_teacher','subject_teacher','teacher'
 const capabilities: Capability[] = [
   { id:'school-analyst', title:'School Analyst', description:'Interpret school indicators, identify trends and prepare management insights.', prompt:'Analyse the school information I provide. Separate facts from assumptions, show calculations where possible, and identify practical follow-up actions.', roles:leadership, icon:ChartNoAxesCombined, examples:['Help me interpret our term performance figures','What should a school management report include?'] },
   { id:'teaching-assistant', title:'Teaching Assistant', description:'Prepare lesson plans, schemes of work, assessments and marking guides.', prompt:'Act as a professional Ugandan school teaching assistant. Align suggestions to the class, subject, term and learning objectives I provide. Do not invent official curriculum requirements.', roles:teachers, icon:BookOpen, examples:['Prepare a lesson plan for P5 fractions','Create a revision exercise for Senior Two Biology'] },
-  { id:'learning-assistant', title:'Learning Assistant', description:'Explain topics, create practice exercises and support independent revision.', prompt:'Act as a supportive tutor. Explain concepts step by step, check understanding, and encourage the learner to attempt questions before revealing solutions.', roles:['student','learner','parent','guardian',...teachers], icon:GraduationCap, examples:['Explain photosynthesis in simple terms','Give me five mathematics practice questions'] },
+  { id:'learning-assistant', title:'Learning Assistant', description:'Explain topics, create practice exercises and support independent revision.', prompt:'Act as a supportive tutor. Explain concepts step by step, check understanding, and encourage the learner to attempt questions before revealing solutions.', roles:['student','guardian',...teachers], icon:GraduationCap, examples:['Explain photosynthesis in simple terms','Give me five mathematics practice questions'] },
   { id:'administration-assistant', title:'Administration Assistant', description:'Draft school communications, organise administrative work and explain procedures.', prompt:'Assist with school administration. Draft clear professional documents and distinguish suggested wording from approved school policy.', roles:[...leadership,'secretary','assistant_secretary','registrar'], icon:Users, examples:['Draft a parent meeting notice','Create a checklist for opening a new term'] },
   { id:'early-warning', title:'Early Warning', description:'Review information supplied about attendance or performance and suggest human follow-up.', prompt:'Review the supplied, preferably de-identified indicators for possible attendance or academic concerns. Do not diagnose, label or make disciplinary decisions. Explain uncertainty and recommend supportive human review.', roles:academicLeaders, icon:ShieldCheck, examples:['What indicators can help identify learners needing support?','Help me review this anonymised attendance trend'] },
-  { id:'o-level-subject-advisor', title:'O-Level Subject Advisor', description:'Help Senior Two learners compare subject choices for the ten-subject O-Level programme.', prompt:'Advise a learner choosing subjects after Senior Two in Uganda. Use only the school subject options and rules provided. Explore interests, strengths and future goals. Explain trade-offs; do not make the final choice for the learner.', roles:['student','learner','parent','guardian',...academicLeaders], icon:Lightbulb, examples:['How should I choose my ten subjects after S2?','Compare these subject options with my career interests'] },
+  { id:'o-level-subject-advisor', title:'O-Level Subject Advisor', description:'Help Senior Two learners compare subject choices for the ten-subject O-Level programme.', prompt:'Advise a learner choosing subjects after Senior Two in Uganda. Use only the school subject options and rules provided. Explore interests, strengths and future goals. Explain trade-offs; do not make the final choice for the learner.', roles:['student','guardian',...academicLeaders], icon:Lightbulb, examples:['How should I choose my ten subjects after S2?','Compare these subject options with my career interests'] },
   { id:'a-level-combination-assistant', title:'A-Level Combination Assistant', description:'Explain Senior Five combinations and compare them with learner interests and goals.', prompt:'Help a learner entering Senior Five understand A-Level combinations. Use only combinations and entry rules provided by the school. Explain subject pathways and uncertainties; do not guarantee university admission.', roles:['student','learner','parent','guardian',...academicLeaders], icon:Sparkles, examples:['What should I consider before choosing an A-Level combination?','Compare PCM and PCB using my interests'] },
 ]
 
@@ -31,13 +31,30 @@ type Message = { role:'user'|'assistant'; content:string }
 
 export default function SchoolAIHub({ schoolId, schoolName, role, primaryColor }: { schoolId:string; schoolName:string; role:string; primaryColor:string }) {
   const [assistantConfig,setAssistantConfig] = useState<Record<string, any> | null>(null)
-  useEffect(()=>{let live=true;loadSchoolOperationalConfig(schoolId).then(config=>{if(live)setAssistantConfig(config.ai?.assistants||{})}).catch(()=>{if(live)setAssistantConfig({})});return()=>{live=false}},[schoolId])
+  const [schoolCategory,setSchoolCategory] = useState<string | null>(null)
+  const [configuredLevels,setConfiguredLevels] = useState<string[]>([])
+  useEffect(()=>{
+    let live=true
+    Promise.all([
+      loadSchoolOperationalConfig(schoolId),
+      supabase.from('schools').select('school_category').eq('id',schoolId).maybeSingle(),
+      supabase.from('classes').select('level_code').eq('school_id',schoolId)
+    ]).then(([config,schoolResult,classResult])=>{
+      if(!live)return
+      setAssistantConfig(config.ai?.assistants||{})
+      setSchoolCategory(schoolResult.data?.school_category||null)
+      setConfiguredLevels([...new Set((classResult.data||[]).map((row:any)=>String(row.level_code||'').toUpperCase()))])
+    }).catch(()=>{if(live){setAssistantConfig({});setSchoolCategory(null)}})
+    return()=>{live=false}
+  },[schoolId])
   const allowed = useMemo(()=>capabilities.filter(item=>{
     if(!item.roles.includes(role))return false
+    if(item.id==='o-level-subject-advisor' && (schoolCategory!=='secondary' || !configuredLevels.some(level=>['S3','S4'].includes(level))))return false
+    if(item.id==='a-level-combination-assistant' && (schoolCategory!=='secondary' || !configuredLevels.some(level=>['S5','S6'].includes(level))))return false
     const setting=assistantConfig?.[item.id]
     if(setting===false||setting?.enabled===false)return false
     return true
-  }),[role,assistantConfig])
+  }),[role,assistantConfig,schoolCategory,configuredLevels])
   const [activeId,setActiveId] = useState(allowed[0]?.id || '')
   const [messages,setMessages] = useState<Message[]>([])
   const [input,setInput] = useState('')
@@ -81,7 +98,7 @@ export default function SchoolAIHub({ schoolId, schoolName, role, primaryColor }
 
   return <div>{leadership.includes(role)&&<SchoolAIKnowledgeManager schoolId={schoolId} primaryColor={primaryColor}/>}<div className="grid gap-5 xl:grid-cols-[280px_minmax(0,1fr)]">
     <aside className="rounded-3xl border border-slate-200 bg-white p-4">
-      <div className="mb-4 flex items-center gap-3 px-2 py-2"><span className="grid h-11 w-11 place-items-center rounded-2xl text-white" style={{background:primaryColor}}><BrainCircuit size={22}/></span><div><h2 className="font-extrabold">School AI</h2><p className="text-xs text-slate-500">Assistive tools for {schoolName}</p></div></div>
+      <div className="mb-4 flex items-center gap-3 px-2 py-2"><span className="grid h-11 w-11 place-items-center rounded-2xl text-white" style={{background:primaryColor}}><BrainCircuit size={22}/></span><div><h2 className="font-extrabold">School AI</h2><p className="text-xs text-slate-500">{schoolCategory==='secondary'?'Secondary school':'Nursery and Primary school'} · Assistive tools for {schoolName}</p></div></div>
       <div className="space-y-2">{allowed.map(item=>{const Icon=item.icon;return <button key={item.id} onClick={()=>{setActiveId(item.id);setMessages([]);setError('');setFeedbackGiven(false)}} className={'flex w-full items-start gap-3 rounded-2xl p-3 text-left transition '+(active?.id===item.id?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-50')}><Icon size={18} className="mt-0.5 shrink-0"/><span><strong className="block text-sm">{item.title}</strong><small className={'mt-1 block leading-5 '+(active?.id===item.id?'text-white/65':'text-slate-400')}>{item.description}</small></span></button>})}</div>
     </aside>
     <section className="flex min-h-[620px] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">

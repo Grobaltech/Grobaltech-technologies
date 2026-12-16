@@ -10,11 +10,13 @@ This layer grounds the eight School AI assistants in verified education material
 
 ## Ingestion lifecycle
 
-1. An authorised administrator uploads a PDF, DOCX, spreadsheet or approved text resource to a controlled Storage location.
-2. The ingestion service extracts text, records the source and content hash, and splits text into searchable chunks.
+1. An authorised school leader enters or pastes an approved text resource in the School AI Knowledge Manager.
+2. The ingestion service records its title, scope, audience, source type and content hash, then splits the text into searchable chunks.
 3. Gemini embeddings are generated server-side and stored in the Supabase vector column.
-4. A reviewer checks the source, its scope, audience and extracted text.
+4. A reviewer checks the draft source and publishes it through the approval workflow.
 5. Only approved/published sources are available to assistants.
+
+The current School AI screen supports text-based ingestion. Direct PDF, DOCX and spreadsheet upload with automatic extraction is not yet implemented; do not present it as an available feature.
 
 Never publish an unverified or copyrighted source merely because it was uploaded. Record source title, issuing organisation, publication date/version and provenance.
 

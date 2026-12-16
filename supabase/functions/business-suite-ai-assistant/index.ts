@@ -103,6 +103,12 @@ Deno.serve(async (req: Request) => {
       memberRole = String(membership.role ?? "").toLowerCase();
     }
 
+    const geminiKey = Deno.env.get("GEMINI_API_KEY");
+    if (!geminiKey) return json({ error: "The Grobaltech AI service is not configured yet." }, 503, origin);
+    const { data: quota, error: quotaError } = await supabase.rpc("business_suite_ai_reserve_prompt", { p_tenant_id: tenant.id });
+    if (quotaError || !quota) return json({ error: "Unable to verify your AI allowance. Please try again." }, 503, origin);
+    if (quota.allowed !== true) return json({ error: "You have used all your AI prompts for this month. Your free allowance resets next month.", quota }, 429, origin);
+
     const selectedTools = selectDataTools(prompt);
     const isDataQuestion = selectedTools.length > 0;
     if (isDataQuestion && !DATA_ROLES.has(memberRole)) {
@@ -122,10 +128,6 @@ Deno.serve(async (req: Request) => {
       toolResults.push({ tool: toolName, result: String(data ?? "") });
     }
 
-    const deepseekKey = Deno.env.get("DEEPSEEK_API_KEY");
-    const geminiKey = Deno.env.get("GEMINI_API_KEY");
-    if (!deepseekKey && !geminiKey) return json({ error: "No AI provider is configured for Business Suite. Workspace data has not been sent to an AI provider." }, 503, origin);
-
     const systemPrompt = [
       "You are Grobaltech Business Suite Assistant.",
       "Be concise, accurate, practical and professional. Help users understand operations and navigate the system.",
@@ -137,42 +139,12 @@ Deno.serve(async (req: Request) => {
       "Workspace: " + String(tenant.company_name ?? "Business Suite"),
       "Verified workspace data: " + (toolResults.length ? JSON.stringify(toolResults) : "No live business-data query was executed for this message."),
     ].join("\n\n");
-
     const maxTokens = Math.min(1600, Math.max(128, Number(body.maxTokens ?? 1000) || 1000));
     const temperature = Math.min(0.5, Math.max(0, Number(body.temperature ?? 0.2) || 0.2));
     const conversation = prompt.slice(0, 6000);
     let lastFailure = "The AI provider is temporarily unavailable.";
 
-    if (deepseekKey) {
-      try {
-        const response = await fetch("https://api.deepseek.com/chat/completions", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${deepseekKey}` },
-          body: JSON.stringify({
-            model: "deepseek-chat",
-            messages: [{ role: "system", content: systemPrompt }, { role: "user", content: conversation }],
-            max_tokens: maxTokens,
-            temperature,
-          }),
-          signal: AbortSignal.timeout(30000),
-        });
-        if (response.ok) {
-          const result = await response.json();
-          return json({
-            text: result.choices?.[0]?.message?.content ?? "",
-            model: "deepseek-chat",
-            inputTokens: result.usage?.prompt_tokens ?? 0,
-            outputTokens: result.usage?.completion_tokens ?? 0,
-            sources: toolResults.map((item) => item.tool),
-          }, 200, origin);
-        }
-        lastFailure = `DeepSeek returned HTTP ${response.status}.`;
-      } catch {
-        lastFailure = "DeepSeek could not be reached.";
-      }
-    }
-
-    if (geminiKey) {
+    {
       for (const model of GEMINI_MODELS) {
         try {
           const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`, {
@@ -198,6 +170,7 @@ Deno.serve(async (req: Request) => {
             inputTokens: result.usageMetadata?.promptTokenCount ?? 0,
             outputTokens: result.usageMetadata?.candidatesTokenCount ?? 0,
             sources: toolResults.map((item) => item.tool),
+            quota,
           }, 200, origin);
         } catch {
           lastFailure = "Gemini could not be reached.";
@@ -205,7 +178,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    return json({ error: lastFailure }, 503, origin);
+    return json({ error: lastFailure, quota }, 503, origin);
   } catch {
     return json({ error: "The Business Suite assistant encountered an unexpected error." }, 500, origin);
   }

@@ -2,7 +2,7 @@
 
 ## Do not train a foundation model from scratch
 
-The initial product uses an OpenAI model with retrieval-augmented generation (RAG). Verified knowledge is retrieved at request time. This keeps curriculum updates manageable and lets schools maintain their own policies without training a new model for every change.
+The product uses Gemini with retrieval-augmented generation (RAG). Verified knowledge is retrieved at request time. This keeps curriculum updates manageable and lets schools maintain their own policies without training a new model for every change.
 
 ## Improvement pipeline
 

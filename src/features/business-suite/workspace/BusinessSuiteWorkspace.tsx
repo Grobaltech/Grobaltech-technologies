@@ -11,6 +11,7 @@ import {
   Package,
   Settings,
   ShoppingCart,
+  Sparkles,
   Truck,
   Users,
 } from 'lucide-react'

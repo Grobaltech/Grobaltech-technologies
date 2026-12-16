@@ -27,12 +27,31 @@ Deno.serve(async(req:Request)=>{
  const suffix=app.id.replace(/-/g,"").slice(0,7),slug=body.tenant_slug?slugify(String(body.tenant_slug)):`${slugify(company)}-${suffix}`;
  let publicWebsiteSlug="";
  const owner=Deno.env.get("GITHUB_REPOSITORY_OWNER")||"Grobaltech",repo=Deno.env.get("GITHUB_REPOSITORY_NAME")||"Grobaltech-technologies",branch=Deno.env.get("GITHUB_DEFAULT_BRANCH")||"main";
- const folder=`companies/${slug}`,accessUrl=`https://grobaltech-technologies.grobaltechtechnologies.workers.dev/tenant/${slug}`;
+ const folder=`companies/${slug}`,accessUrl=app.feature_key==="business_suite"? `https://grobaltech-technologies.grobaltechtechnologies.workers.dev/features/business-suite/${slug}/dashboard` : `https://grobaltech-technologies.grobaltechtechnologies.workers.dev/tenant/${slug}`;
  await db.from("grobaltech_applications").update({provisioning_status:"provisioning",provisioning_error:null,approved_at:new Date().toISOString()}).eq("id",app.id);
  try{
-  const {data:tenant,error:tenantError}=await db.from("grobaltech_tenants").upsert({application_id:app.id,owner_user_id:app.user_id,feature_key:app.feature_key,company_name:company,slug,status:"active",updated_at:new Date().toISOString()},{onConflict:"application_id"}).select("id,slug").single();
+  const {data:tenant,error:tenantError}=await db.from("grobaltech_tenants").upsert({application_id:app.id,owner_user_id:app.user_id,feature_key:app.feature_key,company_name:company,slug,status:app.feature_key==="business_suite"?"provisioning":"active",updated_at:new Date().toISOString()},{onConflict:"application_id"}).select("id,slug").single();
 
   if(tenantError||!tenant)throw new Error(tenantError?.message||"Tenant record could not be created.");
+  if(app.feature_key==="business_suite"){
+   const {data:ownerAuth,error:ownerAuthError}=await db.auth.admin.getUserById(app.user_id);
+   if(ownerAuthError||!ownerAuth?.user)throw new Error("The applicant's Grobaltech account could not be verified: "+(ownerAuthError?.message||"User not found."));
+   const ownerEmail=String(ownerAuth.user.email||details.contact_email||"").trim().toLowerCase();
+   if(!ownerEmail)throw new Error("The applicant account does not have an email address for the initial workspace profile.");
+   const ownerName=String(details.contact_name||ownerAuth.user.user_metadata?.full_name||company).trim()||company;
+   const {error:membershipError}=await db.from("business_suite_members").upsert(
+    {tenant_id:tenant.id,user_id:app.user_id,role:"owner",active:true},
+    {onConflict:"tenant_id,user_id"}
+   );
+   if(membershipError)throw new Error("The Business Suite owner membership could not be created: "+membershipError.message);
+   // The source-compatible staff profile uses auth user ID as its primary key.
+   // Keep an existing profile intact when the same Grobaltech account owns another tenant.
+   const {error:profileError}=await db.from("business_suite_users").upsert(
+    {id:app.user_id,tenant_id:tenant.id,email:ownerEmail,full_name:ownerName,role:"owner",is_active:true,updated_at:new Date().toISOString()},
+    {onConflict:"id",ignoreDuplicates:true}
+   );
+   if(profileError)throw new Error("The initial Business Suite user profile could not be created: "+profileError.message);
+  }
   if(app.feature_key==="money_lending"){
    const sourceId=String(app.source_record_id||"");
    const {data:lendingApp,error:lendingAppError}=await db.from("lending_applications").select("id,institution_id,desired_subdomain").eq("id",sourceId).maybeSingle();
@@ -76,11 +95,19 @@ Deno.serve(async(req:Request)=>{
    if(!response.ok)throw new Error(result?.message||`GitHub rejected ${file.path} (${response.status}).`);
    written++;
   }
+  if(app.feature_key==="business_suite"){
+   const {error:activateError}=await db.from("grobaltech_tenants").update({status:"active",updated_at:new Date().toISOString()}).eq("id",tenant.id);
+   if(activateError)throw new Error("The owner is provisioned but the workspace could not be activated: "+activateError.message);
+  }
   const {error:finishError}=await db.from("grobaltech_applications").update({provisioning_status:"provisioned",tenant_id:tenant.id,tenant_slug:tenant.slug,access_url:accessUrl,github_folder_path:folder,provisioned_at:new Date().toISOString(),provisioning_error:null,approved_at:new Date().toISOString()}).eq("id",app.id);
   if(finishError)throw new Error(finishError.message);
   return reply({success:true,tenant_id:tenant.id,tenant_slug:tenant.slug,access_url:accessUrl,path:folder,files_written:written});
  }catch(error){
   const message=error instanceof Error?error.message:"Tenant provisioning failed.";
+  if(app.feature_key==="business_suite"){
+   const {data:failedTenant}=await db.from("grobaltech_tenants").select("id").eq("application_id",app.id).maybeSingle();
+   if(failedTenant?.id)await db.from("grobaltech_tenants").update({status:"provisioning_failed",updated_at:new Date().toISOString()}).eq("id",failedTenant.id);
+  }
   await db.from("grobaltech_applications").update({provisioning_status:"failed",provisioning_error:message}).eq("id",app.id);
   return reply({error:message,retryable:true},500);
  }

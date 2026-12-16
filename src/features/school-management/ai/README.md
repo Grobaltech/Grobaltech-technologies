@@ -23,9 +23,9 @@ Grobaltech School AI is a shared education intelligence layer inside the existin
 
 ## Architecture
 
-- OpenAI is the model provider, called only from Supabase Edge Functions.
+- Google Gemini is the model provider, called only from Supabase Edge Functions.
 - Supabase remains the single central database and storage platform.
-- Supabase pgvector stores 1536-dimensional embeddings for OpenAI `text-embedding-3-small`.
+- Supabase pgvector stores 1536-dimensional embeddings for Gemini `gemini-embedding-001`.
 - `school_ai_knowledge_sources` tracks provenance, scope, audience and publication status.
 - `school_ai_knowledge_chunks` stores text chunks and embeddings.
 - `school_ai_feedback` collects optional ratings and corrections for review.

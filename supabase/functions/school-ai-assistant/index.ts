@@ -33,7 +33,7 @@ const roleAccess: Record<string, string[]> = {
   "administration-assistant": ["owner", "school_director", "admin", "headteacher", "secretary", "assistant_secretary", "registrar"],
   "early-warning": ["owner", "school_director", "admin", "headteacher", "deputy_headteacher", "director_of_studies", "assistant_director_of_studies"],
   "o-level-subject-advisor": ["owner", "school_director", "admin", "headteacher", "deputy_headteacher", "director_of_studies", "assistant_director_of_studies", "student", "guardian"],
-  "a-level-combination-assistant": ["owner", "school_director", "admin", "headteacher", "deputy_headteacher", "director_of_studies", "assistant_director_of_studies", "student", "guardian", "applicant"],
+  "a-level-combination-assistant": ["owner", "school_director", "admin", "headteacher", "deputy_headteacher", "director_of_studies", "assistant_director_of_studies", "student", "guardian"],
 };
 
 const capabilityInstructions: Record<string, string> = {
@@ -138,7 +138,6 @@ Deno.serve(async (req: Request) => {
           }
         }
       }
-      if (!actorRole && capability === "a-level-combination-assistant" && !isSuperAdmin) actorRole = "applicant";
       if (!isSuperAdmin && (!actorRole || !roleAccess[capability].includes(actorRole))) {
         return json({ error: "Your active school role or learner/guardian link is not permitted to use this AI capability." }, 403);
       }

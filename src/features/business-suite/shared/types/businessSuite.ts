@@ -44,3 +44,4 @@ export type BusinessSuiteModuleKey =
   | 'reports'
   | 'team'
   | 'settings'
+  | 'assistant'

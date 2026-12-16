@@ -30,6 +30,7 @@ import { HumanResourcesPage } from './human-resources'
 import { ReportsPage } from './reports'
 import { TeamPage } from './team'
 import { SettingsPage } from './settings'
+import BusinessSuiteAssistant from './assistant/BusinessSuiteAssistant'
 import { useBusinessSuiteWorkspaces } from '../shared/hooks/useBusinessSuiteWorkspaces'
 import {
   BusinessSuiteAsyncState,
@@ -49,6 +50,7 @@ const moduleIcons: Record<BusinessSuiteModuleKey, typeof LayoutDashboard> = {
   reports: BarChart3,
   team: Users,
   settings: Settings,
+  assistant: Sparkles,
 }
 
 function BusinessSuiteModulePage({ moduleKey }: { moduleKey: BusinessSuiteModuleKey }) {
@@ -202,6 +204,8 @@ export default function BusinessSuiteWorkspace() {
               <TeamPage workspace={resolvedWorkspace} />
             ) : validModule === 'settings' ? (
               <SettingsPage workspace={resolvedWorkspace} />
+            ) : validModule === 'assistant' ? (
+              <BusinessSuiteAssistant workspace={resolvedWorkspace} />
             ) : (
               <BusinessSuiteModulePage moduleKey={validModule} />
             )}

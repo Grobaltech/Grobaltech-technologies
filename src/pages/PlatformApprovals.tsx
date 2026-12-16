@@ -107,8 +107,9 @@ export default function PlatformApprovals() {
       failure = error?.message || null
       if (!failure && decision === 'approved') await provisionFromSource('hospital_applications', row)
     } else if (active === 'business') {
+      const { data: auth } = await supabase.auth.getUser()
       const { error } = await supabase.from('grobaltech_applications').update({
-        status: decision, details: { ...(row.details || {}), review_notes: notes[row.id] || null, reviewed_at: new Date().toISOString() }, updated_at: new Date().toISOString(),
+        status: decision, details: { ...(row.details || {}), review_notes: notes[row.id] || null, reviewed_by: auth.user?.id || null, reviewed_at: new Date().toISOString() }, updated_at: new Date().toISOString(),
       }).eq('id', row.id)
       failure = error?.message || null
       if (!failure && decision === 'approved') await provisionCentral(row.id)
@@ -137,8 +138,9 @@ export default function PlatformApprovals() {
       const { error } = await supabase.rpc('review_hospital_application', { p_application_id: row.id, p_decision: 'under_review', p_review_notes: notes[row.id] || null })
       failure = error?.message || null
     } else if (active === 'business') {
+      const { data: auth } = await supabase.auth.getUser()
       const { error } = await supabase.from('grobaltech_applications').update({
-        status: 'under_review', details: { ...(row.details || {}), review_notes: notes[row.id] || null }, updated_at: new Date().toISOString(),
+        status: 'under_review', details: { ...(row.details || {}), review_notes: notes[row.id] || null, reviewed_by: auth.user?.id || null, reviewed_at: new Date().toISOString() }, updated_at: new Date().toISOString(),
       }).eq('id', row.id)
       failure = error?.message || null
     } else {
@@ -175,9 +177,9 @@ export default function PlatformApprovals() {
           {active === 'social' && <div className="mt-3 grid gap-2 text-xs text-slate-500 sm:grid-cols-2"><p>Channels: {(row.channels || []).join(', ') || 'Not specified'}</p><p>Monthly volume: {row.monthly_volume || 'Not specified'}</p>{row.website_url && <a href={row.website_url} target="_blank" rel="noreferrer" className="text-primary-600 underline">Website</a>}{row.message && <p className="sm:col-span-2">{row.message}</p>}</div>}
           {active === 'lending' && <div className="mt-3 text-xs text-slate-500">Institution type: {row.institution_type || 'Money lender'} · Requested workspace: {row.desired_subdomain || 'Auto generated'}</div>}
           {active === 'hospital' && <div className="mt-3 text-xs text-slate-500">Requested workspace: {row.requested_slug} · {row.notes || 'No additional notes'}</div>}
-          {active === 'business' && <div className="mt-3 text-xs text-slate-500">Central application ID: {row.id} · Feature: Business Suite</div>}
+          {active === 'business' && <div className="mt-3 grid gap-1 text-xs text-slate-500 sm:grid-cols-2"><p>Category: {details.business_category_name || details.business_category || 'Not specified'}</p><p>Registration: {details.registration_number || 'Not supplied'}</p><p className="sm:col-span-2">Application ID: {row.id}</p>{row.provisioning_status && <p className="sm:col-span-2">Workspace provisioning: {statusLabel(row.provisioning_status)}</p>}{row.provisioning_error && <p className="sm:col-span-2 text-rose-700">Provisioning issue: {row.provisioning_error}</p>}</div>}
           {(row.review_notes || details.review_notes) && <p className="mt-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-500">Review note: {row.review_notes || details.review_notes}</p>}
-          {!closed && <><label className="mt-4 block text-xs font-semibold text-slate-600">Internal review note<textarea value={notes[row.id] || ''} onChange={e => setNotes(current => ({ ...current, [row.id]: e.target.value }))} rows={2} className="mt-1.5 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-primary-400" placeholder="Optional note for this applicant"/></label><div className="mt-4 flex flex-wrap justify-end gap-2"><button disabled={busy === String(row.id)} onClick={() => void markReviewing(row)} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50">Mark reviewing</button><button disabled={busy === String(row.id)} onClick={() => void decide(row, 'rejected')} className="inline-flex items-center gap-2 rounded-xl border border-rose-200 px-4 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"><X size={14}/> Reject</button><button disabled={busy === String(row.id)} onClick={() => void decide(row, 'approved')} className="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700 disabled:opacity-50"><Check size={14}/>{busy === String(row.id) ? 'Processing…' : 'Approve & activate'}</button></div></>}
+          {!closed && <><label className="mt-4 block text-xs font-semibold text-slate-600">Internal review note<textarea value={notes[row.id] || ''} onChange={e => setNotes(current => ({ ...current, [row.id]: e.target.value }))} rows={2} className="mt-1.5 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-primary-400" placeholder="Optional note for this applicant"/></label><div className="mt-4 flex flex-wrap justify-end gap-2"><button disabled={busy === String(row.id)} onClick={() => void markReviewing(row)} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50">Mark reviewing</button><button disabled={busy === String(row.id)} onClick={() => void decide(row, 'rejected')} className="inline-flex items-center gap-2 rounded-xl border border-rose-200 px-4 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"><X size={14}/> Reject</button><button disabled={busy === String(row.id)} onClick={() => void decide(row, 'approved')} className="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700 disabled:opacity-50"><Check size={14}/>{busy === String(row.id) ? 'Processing…' : active === 'business' ? 'Approve & provision' : 'Approve & activate'}</button></div></>}
           {status === 'approved' && active === 'business' && <button disabled={busy === String(row.id)} onClick={() => void provisionCentral(row.id)} className="mt-4 rounded-full border border-primary-200 px-4 py-2 text-xs font-bold text-primary-700 disabled:opacity-50">Create / retry company workspace</button>}
         </article>
       })}</div>}

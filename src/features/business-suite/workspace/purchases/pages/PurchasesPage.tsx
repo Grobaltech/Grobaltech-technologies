@@ -3,7 +3,6 @@ import type { BusinessSuiteTenantContext } from '../../../shared/types/businessS
 import PurchaseSummaryCards from '../components/PurchaseSummaryCards'
 import PurchaseWorkflow from '../components/PurchaseWorkflow'
 import PurchaseOrderTable from '../components/PurchaseOrderTable'
-import SupplierInvoicePanel from '../components/SupplierInvoicePanel'
 
 interface PurchasesPageProps { workspace: BusinessSuiteTenantContext }
 
@@ -13,8 +12,7 @@ export default function PurchasesPage({ workspace }: PurchasesPageProps) {
     <PurchaseSummaryCards />
     <PurchaseWorkflow />
     <PurchaseOrderTable workspace={workspace} />
-    <SupplierInvoicePanel />
-    <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" /><p><strong>Purchase register is connected.</strong> Existing purchase records are tenant-scoped and searchable. Creating purchase documents and receiving goods remain disabled until the atomic purchase-to-stock workflow is implemented.</p></div>
+    <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" /><p><strong>Purchasing controls are connected.</strong> Purchase orders, goods receipts, supplier invoice details and instalment payments use tenant-scoped database operations. Invoice details do not change stock; only verified goods receipt does. Payments cannot exceed the outstanding purchase balance.</p></div>
     <p className="flex items-center gap-2 text-xs text-slate-400"><ClipboardList className="h-3.5 w-3.5" /> No sample suppliers, orders, invoices, balances or payments have been fabricated.</p>
   </div>
 }

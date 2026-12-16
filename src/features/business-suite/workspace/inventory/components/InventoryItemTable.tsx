@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Boxes, CirclePlus, Search } from 'lucide-react'
 import type { BusinessSuiteTenantContext } from '../../../shared/types/businessSuite'
 import { createInventoryItem, getInventoryCatalogue, type InventoryCatalogueRow, type InventoryCategoryOption } from '../services/inventoryService'
@@ -42,7 +42,7 @@ export default function InventoryItemTable({ workspace }: InventoryItemTableProp
 
   const categoryNames = useMemo(() => new Map(categories.map((category) => [category.id, category.name])), [categories])
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
     setNotice('')

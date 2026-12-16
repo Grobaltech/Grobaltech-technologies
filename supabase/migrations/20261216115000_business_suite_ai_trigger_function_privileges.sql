@@ -1,0 +1,1 @@
+revoke all on function public.business_suite_ai_create_free_entitlement() from public, anon, authenticated;

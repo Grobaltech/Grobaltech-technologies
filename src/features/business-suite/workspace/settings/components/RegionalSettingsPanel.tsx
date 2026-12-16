@@ -4,12 +4,12 @@ import type { BusinessSuiteTenantContext } from '../../../shared/types/businessS
 import type { RegionalSettings } from '../types/settings'
 import { getBusinessSuiteSetupData, saveBusinessSuiteSetting } from '../services/settingsService'
 
-export default function RegionalSettingsPanel({workspace}:{workspace:BusinessSuiteTenantContext}) {
+export default function RegionalSettingsPanel({workspace,onSaved}:{workspace:BusinessSuiteTenantContext;onSaved?:()=>void}) {
   const [form,setForm]=useState<RegionalSettings>({currencyCode:'UGX',locale:'en-UG',timeZone:'Africa/Kampala',dateFormat:'dd/MM/yyyy',numberFormat:'1,234.56'})
   const [loading,setLoading]=useState(true);const [saving,setSaving]=useState(false);const [error,setError]=useState('');const [saved,setSaved]=useState(false)
   useEffect(()=>{let live=true;getBusinessSuiteSetupData(workspace).then(data=>{if(live)setForm(data.regional)}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load regional settings')}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[workspace.tenantId])
   const update=(key:keyof RegionalSettings,value:string)=>{setForm(current=>({...current,[key]:value}));setSaved(false)}
-  const submit=async(event:FormEvent)=>{event.preventDefault();setSaving(true);setError('');setSaved(false);try{if(!/^[A-Z]{3}$/.test(form.currencyCode))throw new Error('Enter a valid three-letter currency code, such as UGX.');await saveBusinessSuiteSetting(workspace,'workspace.regional',form);setSaved(true)}catch(e){setError(e instanceof Error?e.message:'Unable to save regional settings')}finally{setSaving(false)}}
+  const submit=async(event:FormEvent)=>{event.preventDefault();setSaving(true);setError('');setSaved(false);try{if(!/^[A-Z]{3}$/.test(form.currencyCode))throw new Error('Enter a valid three-letter currency code, such as UGX.');await saveBusinessSuiteSetting(workspace,'workspace.regional',form);setSaved(true);onSaved?.()}catch(e){setError(e instanceof Error?e.message:'Unable to save regional settings')}finally{setSaving(false)}}
   const inputClass='w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100'
   return <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center gap-2"><Globe2 className="h-5 w-5 text-primary-700"/><div><h3 className="font-bold text-slate-900">Regional preferences</h3><p className="text-xs text-slate-500">Set the currency, language, time zone and display formats.</p></div></div>
   {loading?<p className="mt-5 text-sm text-slate-500">Loading regional preferences…</p>:<form onSubmit={submit} className="mt-5 space-y-4"><div className="grid gap-4 sm:grid-cols-2">

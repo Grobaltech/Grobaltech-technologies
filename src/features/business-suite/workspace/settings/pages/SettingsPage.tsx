@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Settings2, LockKeyhole } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { CheckCircle2, Circle, Settings2 } from 'lucide-react'
 import type { BusinessSuiteTenantContext } from '../../../shared/types/businessSuite'
 import type { SettingsSectionKey } from '../types/settings'
 import SettingsSectionNavigation from '../components/SettingsSectionNavigation'
@@ -10,14 +10,33 @@ import BranchesSettingsPanel from '../components/BranchesSettingsPanel'
 import ReceiptSettingsPanel from '../components/ReceiptSettingsPanel'
 import TaxSettingsPanel from '../components/TaxSettingsPanel'
 import WorkspacePreferencesPanel from '../components/WorkspacePreferencesPanel'
+import { getBusinessSuiteSetupData } from '../services/settingsService'
+
 interface SettingsPageProps { workspace: BusinessSuiteTenantContext }
 export default function SettingsPage({workspace}:SettingsPageProps) {
   const [active,setActive]=useState<SettingsSectionKey>('company')
+  const [category,setCategory]=useState('')
+  const [savedKeys,setSavedKeys]=useState<string[]>([])
+  const [loading,setLoading]=useState(true)
+  const [loadError,setLoadError]=useState('')
+  useEffect(()=>{
+    let live=true
+    setLoading(true);setLoadError('')
+    getBusinessSuiteSetupData(workspace).then(data=>{
+      if(!live)return
+      setCategory(data.category)
+      setSavedKeys(data.savedKeys)
+    }).catch(error=>{
+      if(live)setLoadError(error instanceof Error?error.message:'Unable to load workspace setup')
+    }).finally(()=>{if(live)setLoading(false)})
+    return()=>{live=false}
+  },[workspace.tenantId])
+  const completed=Number(savedKeys.includes('workspace.company_profile'))+Number(savedKeys.includes('workspace.regional'))
   return <div className="space-y-5">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-primary-700">Workspace configuration</p><h2 className="mt-1 text-2xl font-extrabold text-slate-900">Business settings</h2><p className="mt-1 text-sm text-slate-500">{workspace.companyName}</p></div><span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800"><Settings2 className="h-3.5 w-3.5"/> Workspace active</span></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-primary-700">Workspace configuration</p><h2 className="mt-1 text-2xl font-extrabold text-slate-900">Business setup & settings</h2><p className="mt-1 text-sm text-slate-500">{workspace.companyName}</p></div><span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800"><Settings2 className="h-3.5 w-3.5"/> Workspace active</span></div>
+    <section className="rounded-2xl border border-primary-100 bg-primary-50 p-4 sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-bold text-primary-950">Complete your business setup</h3><p className="mt-1 text-sm text-primary-800">Save the company identity and regional settings before configuring daily operations.</p></div><p className="text-sm font-bold text-primary-900">{loading?'Checking…':`${completed} of 2 saved`}</p></div><div className="mt-4 grid gap-2 sm:grid-cols-2"><div className="flex items-center gap-2 rounded-xl bg-white/80 px-3 py-2 text-sm">{savedKeys.includes('workspace.company_profile')?<CheckCircle2 className="h-4 w-4 text-emerald-600"/>:<Circle className="h-4 w-4 text-slate-400"/>}Company profile</div><div className="flex items-center gap-2 rounded-xl bg-white/80 px-3 py-2 text-sm">{savedKeys.includes('workspace.regional')?<CheckCircle2 className="h-4 w-4 text-emerald-600"/>:<Circle className="h-4 w-4 text-slate-400"/>}Regional preferences</div></div>{loadError&&<p role="alert" className="mt-3 text-sm text-red-700">{loadError}</p>}</section>
     <div className="grid gap-5 xl:grid-cols-[280px_minmax(0,1fr)]"><SettingsSectionNavigation active={active} onSelect={setActive}/><div className="min-w-0">
-      {active==='company'?<CompanyProfilePanel/>:active==='regional'?<RegionalSettingsPanel/>:active==='business'?<BusinessConfigurationPanel category=""/>:active==='branches'?<BranchesSettingsPanel/>:active==='receipt'?<ReceiptSettingsPanel/>:active==='tax'?<TaxSettingsPanel/>:<WorkspacePreferencesPanel/>}
+      {active==='company'?<CompanyProfilePanel workspace={workspace}/>:active==='regional'?<RegionalSettingsPanel workspace={workspace}/>:active==='business'?<BusinessConfigurationPanel category={category}/>:active==='branches'?<BranchesSettingsPanel/>:active==='receipt'?<ReceiptSettingsPanel/>:active==='tax'?<TaxSettingsPanel/>:<WorkspacePreferencesPanel/>}
     </div></div>
-    <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><LockKeyhole className="mt-0.5 h-4 w-4 shrink-0"/><p><strong>Settings changes are disabled.</strong> The page is a configuration foundation only. Saving requires tenant-scoped settings storage, permission checks, validation, audit history and integration testing with affected modules.</p></div>
   </div>
 }

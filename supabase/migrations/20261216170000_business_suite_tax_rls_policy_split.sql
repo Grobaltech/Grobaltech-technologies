@@ -1,0 +1,10 @@
+begin;
+drop policy if exists business_suite_tax_obligations_write on public.business_suite_tax_obligations;
+create policy business_suite_tax_obligations_insert on public.business_suite_tax_obligations for insert to authenticated with check(private.has_business_suite_access(tenant_id,array['owner','admin','manager','accountant']::text[]));
+create policy business_suite_tax_obligations_update on public.business_suite_tax_obligations for update to authenticated using(private.has_business_suite_access(tenant_id,array['owner','admin','manager','accountant']::text[])) with check(private.has_business_suite_access(tenant_id,array['owner','admin','manager','accountant']::text[]));
+create policy business_suite_tax_obligations_delete on public.business_suite_tax_obligations for delete to authenticated using(private.has_business_suite_access(tenant_id,array['owner','admin']::text[]));
+drop policy if exists business_suite_tax_reserves_write on public.business_suite_tax_reserve_entries;
+create policy business_suite_tax_reserves_insert on public.business_suite_tax_reserve_entries for insert to authenticated with check(private.has_business_suite_access(tenant_id,array['owner','admin','manager','accountant']::text[]));
+create policy business_suite_tax_reserves_update on public.business_suite_tax_reserve_entries for update to authenticated using(private.has_business_suite_access(tenant_id,array['owner','admin','manager','accountant']::text[])) with check(private.has_business_suite_access(tenant_id,array['owner','admin','manager','accountant']::text[]));
+create policy business_suite_tax_reserves_delete on public.business_suite_tax_reserve_entries for delete to authenticated using(private.has_business_suite_access(tenant_id,array['owner','admin']::text[]));
+commit;

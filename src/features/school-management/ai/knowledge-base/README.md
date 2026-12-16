@@ -12,7 +12,7 @@ This layer grounds the eight School AI assistants in verified education material
 
 1. An authorised administrator uploads a PDF, DOCX, spreadsheet or approved text resource to a controlled Storage location.
 2. The ingestion service extracts text, records the source and content hash, and splits text into searchable chunks.
-3. OpenAI embeddings are generated server-side and stored in the Supabase vector column.
+3. Gemini embeddings are generated server-side and stored in the Supabase vector column.
 4. A reviewer checks the source, its scope, audience and extracted text.
 5. Only approved/published sources are available to assistants.
 
@@ -22,11 +22,11 @@ Never publish an unverified or copyrighted source merely because it was uploaded
 
 - Knowledge tables have RLS enabled and deny direct `anon` and `authenticated` access.
 - Only trusted server-side service-role code can ingest or retrieve chunks.
-- Never place a service-role key or OpenAI API key in the browser.
+- Never place a service-role key or Gemini API key in the browser.
 - The public website assistant may retrieve only public national knowledge and published public content for the matching school.
 - Learner/guardian requests must not retrieve staff-only, leadership-only or school-private content outside their own school.
 - Do not index learner names, NINs, guardian contacts, medical details or identifiable academic records as shared national knowledge.
 
 ## Embeddings
 
-The initial vector dimension is 1536, matching OpenAI `text-embedding-3-small` at its default dimensions. If the embedding model or dimensions change, migrate the vector column and regenerate all embeddings consistently.
+The vector dimension is 1536, matching the configured Gemini `gemini-embedding-001` output dimensionality. Query embeddings use `RETRIEVAL_QUERY`; stored document chunks use `RETRIEVAL_DOCUMENT`. If the embedding model or dimensions change, migrate the vector column and regenerate all embeddings consistently.

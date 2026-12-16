@@ -7,6 +7,7 @@ export const settingsSections: Array<{ key: SettingsSectionKey; label: string; d
   { key: 'branches', label: 'Branches & locations', description: 'Business locations, branch codes and operating status.' },
   { key: 'receipt', label: 'Receipts & documents', description: 'Receipt identity, print layout and footer details.' },
   { key: 'tax', label: 'Tax configuration', description: 'Tax registration, pricing mode and configured rates.' },
+  { key: 'efris', label: 'URA EFRIS integration', description: 'Fiscal invoice connection, taxpayer setup and compliance status.' },
   { key: 'preferences', label: 'Workspace preferences', description: 'Notifications and operational approval controls.' },
 ]
 export const businessCategoryOptions = businessSuiteCategories.map(({ key, name, summary }) => ({ key, name, summary }))

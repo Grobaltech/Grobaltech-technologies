@@ -83,16 +83,6 @@ export default function SchoolSyllabusWorkflow({ schoolId, primaryColor, role }:
       const rows = (syllabusResult.data || []) as unknown as Syllabus[]
       setAssignments(ownAssignments)
       setSyllabuses(rows)
-      if (!isDos) {
-        const ownDraft = rows.find(row => row.teacher_user_id === auth.user.id && row.status === 'draft')
-        if (ownDraft) {
-          setSelectedSyllabus(ownDraft.id)
-          setTitle(ownDraft.title)
-          setContent(ownDraft.content)
-          const assignment = ownAssignments.find(item => item.academic_year_id === ownDraft.academic_year_id && item.class_id === ownDraft.class_id && item.subject_id === ownDraft.subject_id)
-          setSelectedAssignment(assignment?.id || '')
-        }
-      }
     } catch (err) {
       setError(errorMessage(err))
     } finally {

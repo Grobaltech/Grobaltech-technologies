@@ -234,7 +234,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   const nextLevel=currentLevel?.next_level_code?levelProgression.find(x=>x.code===currentLevel.next_level_code):undefined
   const nextClass=nextLevel?classes.find(x=>x.level_code===nextLevel.code):undefined
   // P7 is the only class that does not progress automatically; other levels follow the configured progression.
-  const isP7Class=/\\bp7\\b/i.test(String(selectedLevel||'')+' '+String(currentLevel?.name||'')+' '+String(className(reportEnrolment?.class_id||'')))
+  const isP7Class=/\bp7\b/i.test(String(selectedLevel||'')+' '+String(currentLevel?.name||'')+' '+String(className(reportEnrolment?.class_id||'')))
   useEffect(()=>{
    if(!finalTerm||promotionRules.calculation_method==='third_term'||!reportStudent||!reportEnrolment){setAnnualAssessmentData(null);setAnnualPromotionLoading(false);return}
    let active=true

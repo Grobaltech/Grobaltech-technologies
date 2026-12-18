@@ -23,9 +23,11 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Type-check and build
         run: npm run build
-      - name: Deploy to Cloudflare Workers
+      - name: Upload production build for direct Cloudflare deployment
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: npx wrangler deploy
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: grobaltech-production-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1

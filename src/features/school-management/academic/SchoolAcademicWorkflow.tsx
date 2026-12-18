@@ -11,7 +11,8 @@ import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAss
 import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
 import { autoAllocateClassStreams, DEFAULT_STREAM_NAMES, saveClassStreams } from './services/academic-streams.service'
 import { recordLearnerPromotion } from './services/promotion.service'
-import { insertAcademicTimetableLesson } from '../timetable/services/timetable.service'
+import { insertAcademicTimetableLesson, insertGeneratedTimetableLessons } from '../timetable/services/timetable.service'
+import { buildTeachingSlots, generateTeachingTimetable, type GeneratedLesson } from '../timetable/services/timetable-generator.service'
 import { loadSchoolOperationalConfig } from '../settings/operationalSettings.service'
 
 type Props={section:'timetable'|'examinations'|'report-cards';schoolId:string;primaryColor:string;role:string}
@@ -24,7 +25,7 @@ type Assignment={id:string;teacher_user_id:string;class_id:string;subject_id:str
 type Assessment={id:string;class_id:string;subject_id:string;academic_year_id:string;term_id:string;title:string;assessment_type:string;max_score:number;weight:number;status:string}
 type Enrolment={id:string;student_id:string;class_id:string;stream_id:string|null;academic_year_id:string;term_id:string;status:string}
 type Mark={id:string;assessment_id:string;student_id:string;score:number;remarks:string|null}
-type Lesson={id:string;class_id:string;subject_id:string;teacher_user_id:string;term_id:string;day_of_week:number;starts_at:string;ends_at:string;room:string|null;is_demo_data?:boolean}
+type Lesson={id:string;class_id:string;stream_id?:string|null;subject_id:string;teacher_user_id:string;term_id:string;day_of_week:number;starts_at:string;ends_at:string;room:string|null;is_demo_data?:boolean}
 type Term={id:string;academic_year_id:string;number:number;starts_on:string;ends_on:string}
 type GradeBand={grade:string;min:number;max:number;remark?:string;profile_id?:string}
 type Attendance={id:string;student_id:string;attendance_date:string;session_type:string;status:string;remarks:string|null;is_demo_data?:boolean}
@@ -60,9 +61,13 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const [streamAllocationResult,setStreamAllocationResult]=useState<{stream:string;count:number}[]>([])
  const [students,setStudents]=useState<Student[]>([]),[staff,setStaff]=useState<Staff[]>([]),[subjects,setSubjects]=useState<Subject[]>([])
  const [assignments,setAssignments]=useState<Assignment[]>([]),[assessments,setAssessments]=useState<Assessment[]>([])
- const [timetablePolicy,setTimetablePolicy]=useState({schoolStart:'08:30',periodMinutes:40,breaks:[{start:'10:30',end:'11:00'}]})
+ const [timetablePolicy,setTimetablePolicy]=useState({schoolStart:'08:30',schoolEnd:'16:00',periodMinutes:40,breaks:[{start:'10:30',end:'11:00'}]})
+ const [generatorRules,setGeneratorRules]=useState({lessonsPerSubjectPerWeek:3,maxTeacherPeriodsPerWeek:30,maxConsecutiveSubjectPeriods:2})
+ const [reservedLessons,setReservedLessons]=useState<GeneratedLesson[]>([]),[generatedDraft,setGeneratedDraft]=useState<GeneratedLesson[]>([]),[generatorWarnings,setGeneratorWarnings]=useState<string[]>([]),[generatorLoads,setGeneratorLoads]=useState<{teacherUserId:string;periods:number}[]>([])
+ const [reservedAssignment,setReservedAssignment]=useState(''),[reservedDay,setReservedDay]=useState('1'),[reservedStart,setReservedStart]=useState('08:30'),[reservedDuration,setReservedDuration]=useState('40'),[reservedStream,setReservedStream]=useState('')
  const [timetableTerm,setTimetableTerm]=useState('')
  const [timetableClass,setTimetableClass]=useState('')
+ const [timetableStream,setTimetableStream]=useState('')
  const [enrolments,setEnrolments]=useState<Enrolment[]>([]),[marks,setMarks]=useState<Mark[]>([]),[lessons,setLessons]=useState<Lesson[]>([])
  const [enrolmentClassFilter,setEnrolmentClassFilter]=useState('')
  const [reports,setReports]=useState<TermReport[]>([]),[gradeBands,setGradeBands]=useState<GradeBand[]>([])
@@ -77,7 +82,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const [nextTermStarts,setNextTermStarts]=useState(''),[nextTermEnds,setNextTermEnds]=useState(''),[nextTermFeesNote,setNextTermFeesNote]=useState('')
  const [enrol,setEnrol]=useState({student_id:'',class_id:'',stream_id:'',academic_year_id:'',term_id:''})
  const [teacher,setTeacher]=useState({teacher_user_id:'',class_id:'',subject_id:'',academic_year_id:'',is_class_teacher:false})
- const [lesson,setLesson]=useState({assignment_id:'',term_id:'',day_of_week:'1',starts_at:'08:30',ends_at:'09:10',room:''})
+ const [lesson,setLesson]=useState({assignment_id:'',term_id:'',day_of_week:'1',starts_at:'08:30',ends_at:'09:10',room:'',stream_id:''})
  const [exam,setExam]=useState({class_id:'',subject_id:'',academic_year_id:'',term_id:'',title:'',assessment_type:'beginning_of_term',max_score:'100',weight:'100',scheduled_on:''})
  const [assessmentId,setAssessmentId]=useState(''),[assessmentEnrolments,setAssessmentEnrolments]=useState<Enrolment[]>([]),[scores,setScores]=useState<Record<string,{score:string;remarks:string}>>({})
  const [reportPhotoUrl,setReportPhotoUrl]=useState('')
@@ -93,8 +98,9 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    const timetableSettings=operationalConfig.timetable?.settings||{}
    const configuredStart=typeof timetableSettings.school_start==='string'?timetableSettings.school_start:'08:30'
    const configuredPeriod=Number(timetableSettings.period_minutes)||40
+   const configuredEnd=typeof timetableSettings.school_end==='string'?timetableSettings.school_end:'16:00'
    const configuredBreaks=Array.isArray(operationalConfig.timetable?.breaks)?operationalConfig.timetable.breaks.filter((x:any)=>x&&typeof x.start==='string'&&typeof x.end==='string').map((x:any)=>({start:x.start,end:x.end})):[]
-   setTimetablePolicy({schoolStart:configuredStart,periodMinutes:configuredPeriod,breaks:configuredBreaks.length?configuredBreaks:[{start:'10:30',end:'11:00'}]})
+   setTimetablePolicy({schoolStart:configuredStart,schoolEnd:configuredEnd,periodMinutes:configuredPeriod,breaks:configuredBreaks.length?configuredBreaks:[{start:'10:30',end:'11:00'}]})
    setLesson(current=>{if(current.starts_at!=='08:30'||current.ends_at!=='09:10')return current;const [h,m]=configuredStart.split(':').map(Number);const end=h*60+m+configuredPeriod;return {...current,starts_at:configuredStart,ends_at:String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0')}})
    const configuredAcademic=operationalConfig.academics||{}
    const savedCandidatePolicy=configuredAcademic.candidate_assessment_policy||{}
@@ -460,7 +466,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   if(duration!==timetablePolicy.periodMinutes&&duration!==timetablePolicy.periodMinutes*2)throw new Error('A lesson must be '+timetablePolicy.periodMinutes+' minutes or a double lesson of '+(timetablePolicy.periodMinutes*2)+' minutes, according to this school timetable.')
   const [startHour,startMinute]=timetablePolicy.schoolStart.split(':').map(Number);if(startMinutes<startHour*60+startMinute)throw new Error('Lessons cannot start before '+timetablePolicy.schoolStart+'.')
   if(timetablePolicy.breaks.some(period=>startMinutes<Number(period.end.slice(0,2))*60+Number(period.end.slice(3,5))&&endMinutes>Number(period.start.slice(0,2))*60+Number(period.start.slice(3,5))))throw new Error('This lesson overlaps a configured school break.')
-  await insertAcademicTimetableLesson({schoolId,classId:a.class_id,subjectId:a.subject_id,teacherUserId:a.teacher_user_id,academicYearId:a.academic_year_id,termId:lesson.term_id,dayOfWeek:Number(lesson.day_of_week),startsAt:lesson.starts_at,endsAt:lesson.ends_at,room:lesson.room})
+  await insertAcademicTimetableLesson({schoolId,classId:a.class_id,subjectId:a.subject_id,teacherUserId:a.teacher_user_id,academicYearId:a.academic_year_id,termId:lesson.term_id,dayOfWeek:Number(lesson.day_of_week),startsAt:lesson.starts_at,endsAt:lesson.ends_at,room:lesson.room,streamId:lesson.stream_id||null})
   setNotice('Lesson added to the timetable.');await load()
  }
  async function createAssessment(){
@@ -505,12 +511,12 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    {tab==='timetable'&&<div className="space-y-5">
     <Panel title="Add timetable lesson" detail="Lessons inherit class, subject and teacher from an approved teacher allocation.">
      <form onSubmit={e=>void perform(e,addLesson)} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
-      <Field label="Teacher allocation"><select required className={input} value={lesson.assignment_id} onChange={e=>setLesson(x=>({...x,assignment_id:e.target.value,term_id:''}))}><option value="">Choose allocation</option>{assignments.map(x=><option key={x.id} value={x.id}>{staffName(x.teacher_user_id)} · {className(x.class_id)} · {subjectName(x.subject_id)}{x.is_demo_data?' · DEMO':''}</option>)}</select></Field>
+      <Field label="Teacher allocation"><select required className={input} value={lesson.assignment_id} onChange={e=>setLesson(x=>({...x,assignment_id:e.target.value,term_id:'',stream_id:''}))}><option value="">Choose allocation</option>{assignments.map(x=><option key={x.id} value={x.id}>{staffName(x.teacher_user_id)} · {className(x.class_id)} · {subjectName(x.subject_id)}{x.is_demo_data?' · DEMO':''}</option>)}</select></Field>
       <Field label="Term"><select required className={input} value={lesson.term_id} onChange={e=>setLesson(x=>({...x,term_id:e.target.value}))}><option value="">Choose term</option>{termsFor(assignments.find(x=>x.id===lesson.assignment_id)?.academic_year_id||'').map(x=><option key={x.id} value={x.id}>{termName(x.id)}</option>)}</select></Field>
       <Field label="Day"><select className={input} value={lesson.day_of_week} onChange={e=>setLesson(x=>({...x,day_of_week:e.target.value}))}>{days.slice(0,5).map((d,i)=><option key={d} value={i+1}>{d}</option>)}</select></Field>
       <Field label="Starts"><input required type="time" className={input} value={lesson.starts_at} onChange={e=>setLesson(x=>({...x,starts_at:e.target.value}))}/></Field>
       <Field label="Ends"><input required type="time" className={input} value={lesson.ends_at} onChange={e=>setLesson(x=>({...x,ends_at:e.target.value}))}/></Field>
-      <Field label="Room / venue"><input className={input} value={lesson.room} onChange={e=>setLesson(x=>({...x,room:e.target.value}))} placeholder="Room 4 / Science Lab"/></Field>
+      <Field label="Stream (optional)"><select className={input} value={lesson.stream_id} onChange={e=>setLesson(x=>({...x,stream_id:e.target.value}))}><option value="">Whole class</option>{streamsForClassYear(assignments.find(x=>x.id===lesson.assignment_id)?.class_id||'',assignments.find(x=>x.id===lesson.assignment_id)?.academic_year_id||'').map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>\n      <Field label="Room / venue"><input className={input} value={lesson.room} onChange={e=>setLesson(x=>({...x,room:e.target.value}))} placeholder="Room 4 / Science Lab"/></Field>
       <div className="sm:col-span-2 xl:col-span-6"><button disabled={saving||!assignments.length} className={btn}><CalendarDays size={15}/> Add lesson</button></div>
      </form>
     </Panel>
@@ -524,17 +530,17 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
        <div className="grid grid-cols-[76px_repeat(5,minmax(0,1fr))] gap-1 bg-slate-50 p-2 text-center text-xs font-extrabold text-slate-500">
         <div></div>{['Monday','Tuesday','Wednesday','Thursday','Friday'].map(d=><div key={d} className="py-2">{d}</div>)}
        </div>
-       {(()=>{const rows=lessons.filter(x=>x.class_id===timetableClass&&(!timetableTerm||x.term_id===timetableTerm)&&x.day_of_week>=1&&x.day_of_week<=5).sort((a,b)=>a.starts_at.localeCompare(b.starts_at));const times=[...new Set([...rows.map(x=>x.starts_at.slice(0,5)),'10:30','13:00'])].sort();const initials=(id:string)=>staffName(id).split(/\s+/).filter(Boolean).slice(0,2).map(v=>v[0]?.toUpperCase()||'').join('');return times.length?<div className="space-y-1 p-2">
+       {(()=>{const rows=lessons.filter(x=>x.class_id===timetableClass&&(!timetableTerm||x.term_id===timetableTerm)&&(!timetableStream||!x.stream_id||x.stream_id===timetableStream)&&x.day_of_week>=1&&x.day_of_week<=5).sort((a,b)=>a.starts_at.localeCompare(b.starts_at));const times=[...new Set([...rows.map(x=>x.starts_at.slice(0,5)),'10:30','13:00'])].sort();const initials=(id:string)=>staffName(id).split(/\s+/).filter(Boolean).slice(0,2).map(v=>v[0]?.toUpperCase()||'').join('');return times.length?<div className="space-y-1 p-2">
         {times.map(time=>{return time==='10:30'||time==='13:00'?<div key={time} className="grid grid-cols-[76px_repeat(5,minmax(0,1fr))] gap-1"><div className="flex items-center justify-center text-xs font-bold tabular-nums text-slate-500">{time}</div><div className={`col-span-5 flex min-h-[54px] items-center justify-center rounded-xl text-xs font-extrabold tracking-wide ${time==='10:30'?'bg-amber-50 text-amber-800':'bg-sky-50 text-sky-800'}`}>{time==='10:30'?'MORNING BREAK · 10:30–11:00':'LUNCH BREAK · 1:00–2:00'}</div></div>:<div key={time} className="grid grid-cols-[76px_repeat(5,minmax(0,1fr))] gap-1">
          <div className="flex items-center justify-center text-xs font-bold tabular-nums text-slate-500">{time}</div>
          {[1,2,3,4,5].map(day=>{const entry=rows.find(x=>x.day_of_week===day&&x.starts_at.slice(0,5)===time);const palette=['bg-blue-50 text-blue-800 border-blue-100','bg-emerald-50 text-emerald-800 border-emerald-100','bg-orange-50 text-orange-800 border-orange-100','bg-violet-50 text-violet-800 border-violet-100'];const color=palette[Math.max(0,subjects.findIndex(x=>x.id===entry?.subject_id))%palette.length];return <div key={day} className={`flex min-h-[76px] flex-col items-center justify-center rounded-xl border p-2 text-center ${entry?color:'border-dashed border-slate-200 bg-slate-50/60'}`}>
-          {entry?<><span className="text-sm font-extrabold">{subjectName(entry.subject_id)}</span><span className="mt-1 text-[11px] font-bold opacity-75">{initials(entry.teacher_user_id)}{entry.room?' · '+entry.room:''}</span>{entry.is_demo_data&&<span className="mt-1 text-[9px] font-black uppercase tracking-wide opacity-60">Demo</span>}</>:<span className="text-xs text-slate-300">—</span>}
+          {entry?<><span className="text-sm font-extrabold">{subjectName(entry.subject_id)}</span><span className="mt-1 text-[11px] font-bold opacity-75">{initials(entry.teacher_user_id)}{entry.stream_id?' · '+(streams.find(s=>s.id===entry.stream_id)?.name||'Stream'):''}{entry.room?' · '+entry.room:''}</span>{entry.is_demo_data&&<span className="mt-1 text-[9px] font-black uppercase tracking-wide opacity-60">Demo</span>}</>:<span className="text-xs text-slate-300">—</span>}
          </div>})}
         </div>})}
        </div>:<p className="p-8 text-center text-sm text-slate-500">No lessons are scheduled for this class and term.</p>})()}
       </div>
      </div>:<p className="rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-500">Choose a class to view its weekly timetable.</p>}
-     <p className="mt-3 text-[11px] text-slate-500">School starts at 8:30 AM. Lessons are 40 minutes or 80-minute doubles, with morning break from 10:30 to 11:00 AM and lunch from 1:00 to 2:00 PM. Teacher initials appear beneath each subject. DEMO marks identify sample lessons, not approved teaching schedules.</p>
+     <p className="mt-3 text-[11px] text-slate-500">Configured school hours and breaks are applied. A lesson may be one period or a double period; no teacher can be in two places at once. Stream-specific lessons are shown in the selected stream view. DEMO marks identify sample lessons, not approved teaching schedules.</p>
     </Panel>
    </div>}
    {tab==='assessments'&&<div className="grid gap-5 xl:grid-cols-2"><Panel title="Create examination / assessment" detail="Tests, coursework, practicals, mocks and end-of-term examinations."><form onSubmit={e=>void perform(e,createAssessment)} className="grid gap-3 sm:grid-cols-2">

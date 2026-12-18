@@ -488,7 +488,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   for(const a of selectedAssignments){const key=a.class_id+'|'+a.subject_id;if(seen.has(key))throw new Error('Resolve duplicate teacher allocations for '+className(a.class_id)+' · '+subjectName(a.subject_id)+' before generating.');seen.add(key)}
   const slots=buildTeachingSlots(timetablePolicy.schoolStart,timetablePolicy.schoolEnd,timetablePolicy.periodMinutes,timetablePolicy.breaks,generatorRules.days)
   const result=generateTeachingTimetable({assignments:selectedAssignments,streams,existing:lessons.filter(x=>x.term_id===term.id),slots,periodMinutes:timetablePolicy.periodMinutes,rules:{...generatorRules,fixedLessons:reservedLessons}})
-  setGeneratedDraft(result.lessons);setGeneratorWarnings(result.warnings);setGeneratorLoads(result.teacherLoads)
+  const allocatedTeachers=new Set(selectedAssignments.map(x=>x.teacher_user_id));const unallocatedTeachers=staff.filter(x=>['teacher','subject_teacher','class_teacher','general_teacher'].includes(x.role)&&!allocatedTeachers.has(x.user_id));setGeneratedDraft(result.lessons);setGeneratorWarnings([...result.warnings,...unallocatedTeachers.map(x=>x.full_name+' has no active subject allocation and was not scheduled.')]);setGeneratorLoads(result.teacherLoads)
   setNotice('Draft generated with '+result.lessons.length+' proposed lessons. Existing lessons are preserved; nothing has been published.')
  }
  async function publishGeneratedTimetable(){

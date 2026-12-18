@@ -3,6 +3,8 @@
 drop policy if exists "Parents read linked learner promotion decisions"
   on public.school_learner_promotion_decisions;
 
+grant select on public.school_learner_promotion_decisions to authenticated;
+
 create policy "Parents read linked learner promotion decisions"
   on public.school_learner_promotion_decisions
   for select to authenticated

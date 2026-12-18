@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { CheckCircle2, FileText, LockKeyhole, RotateCcw, Send, ShieldCheck, XCircle } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 
@@ -166,10 +167,9 @@ export default function SchoolSyllabusWorkflow({ schoolId, primaryColor, role }:
 
   const ownRows = syllabuses.filter(row => row.teacher_user_id === userId)
   const queue = syllabuses.filter(row => row.status === 'submitted')
-  const visibleRows = isDos ? queue : ownRows
   const countRows = isDos ? syllabuses : ownRows
 
-  return <div className="space-y-5" style={{ '--school-primary': primaryColor } as React.CSSProperties}>
+  return <div className="space-y-5" style={{ '--school-primary': primaryColor } as CSSProperties}>
     <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><p className="text-xs font-extrabold uppercase tracking-wider text-[var(--school-primary)]">{isDos ? 'Academic quality control' : 'Teaching workspace'}</p>

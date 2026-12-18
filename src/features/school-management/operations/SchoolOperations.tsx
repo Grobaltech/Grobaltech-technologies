@@ -23,7 +23,7 @@ type CatalogueSubject = { id:string; code:string; name:string; category:string }
 type LearningArea = { id:string; code:string; name:string }
 type NurseryObservation = { id:string; student_id:string; learning_area_id:string; competency:string; observation:string|null; progress_level:string; observed_on:string }
 type SchoolCombination = { id:string; code:string; name:string }
-type AcademicYear = { id:string; name:string; starts_on:string; ends_on:string }
+type AcademicYear = { id:string; name:string; starts_on:string; ends_on:string; status:'open'|'closed' }
 type Term = { id:string; academic_year_id:string; number:number; starts_on:string; ends_on:string; status:string }
 const expenseCategories=[['salaries','Staff salaries & wages'],['feeding','Feeding & kitchen'],['transport','Transport & fuel'],['utilities','Water & electricity'],['learning_materials','Books & learning materials'],['maintenance','Repairs & maintenance'],['medical','Medical & first aid'],['rent','Rent & property'],['security','Security'],['administration','Administration'],['other','Other expenses']] as const
 type Props = { section:Section; schoolId:string; primaryColor:string; canManageTerms:boolean }
@@ -163,7 +163,7 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
    if(section==='academics'){
     const [classResult,yearResult,termResult,schoolLevelResult,levelResult,subjectResult,offeringResult,settingsResult,combinationResult,schoolCategoryResult]=await Promise.all([
      supabase.from('classes').select('id,name,level_code').eq('school_id',schoolId).order('level_code'),
-     supabase.from('academic_years').select('id,name,starts_on,ends_on').eq('school_id',schoolId).order('starts_on',{ascending:false}),
+     supabase.from('academic_years').select('id,name,starts_on,ends_on,status').eq('school_id',schoolId).order('starts_on',{ascending:false}),
      supabase.from('terms').select('id,academic_year_id,number,starts_on,ends_on,status').eq('school_id',schoolId).order('number'),
      supabase.from('school_levels').select('level_code').eq('school_id',schoolId),
      supabase.from('levels').select('code,cycle_code'),
@@ -419,9 +419,29 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
 
  async function addYear(event:FormEvent){
   event.preventDefault();setSaving(true);setError('');setNotice('')
-  const {error:actionError}=await supabase.from('academic_years').insert({school_id:schoolId,name:yearForm.name.trim(),starts_on:yearForm.starts_on,ends_on:yearForm.ends_on})
+  const {error:actionError}=await supabase.from('academic_years').insert({school_id:schoolId,name:yearForm.name.trim(),starts_on:yearForm.starts_on,ends_on:yearForm.ends_on,status:'closed'})
   if(actionError)setError(actionError.message);else{setYearForm({name:'',starts_on:'',ends_on:''});setNotice('Academic year created.');}
   await load();setSaving(false)
+ }
+ async function setAcademicYearStatus(year:AcademicYear){
+  const nextStatus=year.status==='open'?'closed':'open'
+  const confirmed=window.confirm(nextStatus==='closed'
+   ? 'Close academic year '+year.name+'? New admission applications will stop immediately. Existing term records will remain unchanged.'
+   : 'Open academic year '+year.name+' for admissions? Public applications will become available immediately.')
+  if(!confirmed)return
+  setSaving(true);setError('');setNotice('')
+  try{
+   const {data:auth}=await supabase.auth.getUser()
+   const now=new Date().toISOString()
+   const updates=nextStatus==='open'
+    ? {status:'open',opened_at:now,opened_by:auth.user?.id||null,closed_at:null,closed_by:null}
+    : {status:'closed',closed_at:now,closed_by:auth.user?.id||null}
+   const {error:actionError}=await supabase.from('academic_years').update(updates).eq('id',year.id).eq('school_id',schoolId).eq('status',year.status)
+   if(actionError)throw actionError
+   setNotice('Academic year '+year.name+' '+nextStatus+'.')
+   await load()
+  }catch(err){setError(err instanceof Error?err.message:'Unable to update academic year status.')}
+  finally{setSaving(false)}
  }
  async function addTerm(event:FormEvent){
   event.preventDefault();setSaving(true);setError('');setNotice('')
@@ -634,10 +654,10 @@ const money=(value:number,currency:string)=>new Intl.NumberFormat(undefined,{sty
      </form>
      <div className="mt-4 space-y-2">{combinations.length?combinations.map(item=><div key={item.id} className="flex items-center justify-between rounded-xl bg-slate-50 p-3"><strong className="text-sm">{item.code}</strong><span className="text-xs text-slate-500">{item.name}</span></div>):<Empty title="No combinations yet" detail="Build the first combination from the subjects offered by this school."/>}</div>
     </Panel>}
-    <Panel title="Create academic year" detail="Define the school year and its date range."><form onSubmit={addYear} className="grid gap-3 sm:grid-cols-2"><Field label="Year label"><input required value={yearForm.name} onChange={e=>setYearForm(v=>({...v,name:e.target.value}))} placeholder="2027" className={inputClass}/></Field><Field label="Starts on"><input required type="date" value={yearForm.starts_on} onChange={e=>setYearForm(v=>({...v,starts_on:e.target.value}))} className={inputClass}/></Field><Field label="Ends on"><input required type="date" value={yearForm.ends_on} onChange={e=>setYearForm(v=>({...v,ends_on:e.target.value}))} className={inputClass}/></Field><button disabled={saving} className={buttonClass}><CalendarDays size={16}/> Save academic year</button></form></Panel>
+    <Panel title="Create academic year" detail="New academic years start closed. Open a year when the school is ready to accept admissions, even before Term 1 begins."><form onSubmit={addYear} className="grid gap-3 sm:grid-cols-2"><Field label="Year label"><input required value={yearForm.name} onChange={e=>setYearForm(v=>({...v,name:e.target.value}))} placeholder="2027" className={inputClass}/></Field><Field label="Starts on"><input required type="date" value={yearForm.starts_on} onChange={e=>setYearForm(v=>({...v,starts_on:e.target.value}))} className={inputClass}/></Field><Field label="Ends on"><input required type="date" value={yearForm.ends_on} onChange={e=>setYearForm(v=>({...v,ends_on:e.target.value}))} className={inputClass}/></Field><button disabled={saving} className={buttonClass}><CalendarDays size={16}/> Save academic year</button></form></Panel>
     <Panel title="Create a term" detail="Connect each term to an academic year."><form onSubmit={addTerm} className="grid gap-3 sm:grid-cols-2"><Field label="Academic year"><select required value={termForm.academic_year_id} onChange={e=>setTermForm(v=>({...v,academic_year_id:e.target.value}))} className={inputClass}><option value="">Select year</option>{years.map(year=><option key={year.id} value={year.id}>{year.name}</option>)}</select></Field><Field label="Term number"><select value={termForm.number} onChange={e=>setTermForm(v=>({...v,number:e.target.value}))} className={inputClass}><option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option></select></Field><Field label="Starts on"><input required type="date" value={termForm.starts_on} onChange={e=>setTermForm(v=>({...v,starts_on:e.target.value}))} className={inputClass}/></Field><Field label="Ends on"><input required type="date" value={termForm.ends_on} onChange={e=>setTermForm(v=>({...v,ends_on:e.target.value}))} className={inputClass}/></Field><button disabled={saving||!years.length} className={buttonClass}><Plus size={16}/> Add term</button></form></Panel>
     <Panel title="Configured classes" detail="Automatically generated classes available to admissions and enrolment.">{classes.length?<div className="space-y-2">{classes.map(item=><div key={item.id} className="flex items-center justify-between rounded-xl bg-slate-50 p-3"><strong className="text-sm text-slate-800">{item.name}</strong><span className="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-slate-500">{item.level_code}</span></div>)}</div>:<Empty title="No classes configured" detail="Select the education sections above to generate the standard classes."/>}</Panel>
-    <Panel title="Academic calendar" detail="Years and terms configured for this school.">{years.length?<div className="space-y-3">{years.map(year=><div key={year.id} className="rounded-xl bg-slate-50 p-3"><div className="flex justify-between gap-2"><strong className="text-sm">{year.name}</strong><span className="text-xs text-slate-500">{date(year.starts_on)} – {date(year.ends_on)}</span></div><div className="mt-2 flex flex-wrap gap-2">{terms.filter(term=>term.academic_year_id===year.id).map(term=><div key={term.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-white px-2.5 py-1.5"><span className="text-xs font-semibold text-slate-600">Term {term.number}: {date(term.starts_on)} – {date(term.ends_on)}</span><span className={'rounded-full px-2 py-0.5 text-[10px] font-extrabold '+(term.status==='closed'?'bg-slate-200 text-slate-700':'bg-emerald-50 text-emerald-700')}>{term.status==='closed'?'Locked':'Open'}</span>{term.status==='open'&&canManageTerms&&<button type="button" disabled={saving} onClick={()=>void closeTerm(term)} className="rounded-lg border border-amber-200 px-2 py-1 text-[10px] font-bold text-amber-800 hover:bg-amber-50 disabled:opacity-50">Close & lock term</button>}</div>)}</div></div>)}</div>:<Empty title="No academic years configured" detail="Create the first academic year above."/>}</Panel>
+    <Panel title="Academic calendar" detail="Open or close each academic year independently of its terms. Closing a year stops admissions but does not change term records.">{years.length?<div className="space-y-3">{years.map(year=><div key={year.id} className="rounded-xl bg-slate-50 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><strong className="text-sm">{year.name}</strong><span className="ml-2 rounded-full bg-white px-2 py-1 text-[10px] font-extrabold uppercase tracking-wide text-slate-600">{year.status}</span><p className="mt-1 text-xs text-slate-500">{date(year.starts_on)} – {date(year.ends_on)}</p></div>{canManageTerms&&<button type="button" disabled={saving} onClick={()=>void setAcademicYearStatus(year)} className={"rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-50 "+(year.status==="open"?"border-amber-200 text-amber-800 hover:bg-amber-50":"border-emerald-200 text-emerald-800 hover:bg-emerald-50")}>{year.status==="open"?"Close academic year":"Open for admissions"}</button>}</div><div className="mt-2 flex flex-wrap gap-2">{terms.filter(term=>term.academic_year_id===year.id).map(term=><div key={term.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-white px-2.5 py-1.5"><span className="text-xs font-semibold text-slate-600">Term {term.number}: {date(term.starts_on)} – {date(term.ends_on)}</span><span className={'rounded-full px-2 py-0.5 text-[10px] font-extrabold '+(term.status==='closed'?'bg-slate-200 text-slate-700':'bg-emerald-50 text-emerald-700')}>{term.status==='closed'?'Locked':'Open'}</span>{term.status==='open'&&canManageTerms&&<button type="button" disabled={saving} onClick={()=>void closeTerm(term)} className="rounded-lg border border-amber-200 px-2 py-1 text-[10px] font-bold text-amber-800 hover:bg-amber-50 disabled:opacity-50">Close & lock term</button>}</div>)}</div></div>)}</div>:<Empty title="No academic years configured" detail="Create the first academic year above."/>}</Panel>
    </div>
   </>}
 

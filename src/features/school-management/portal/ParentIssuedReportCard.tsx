@@ -34,7 +34,6 @@ export default function ParentIssuedReportCard({ report, child, yearName, termNa
   const learnerName = [learner.first_name, learner.other_names, learner.last_name].filter(Boolean).join(' ') || child.name
   const isTermThree = /term\s*3/i.test(termName) || Number(report.term_number) === 3
   const verificationUrl = report.qr_token ? window.location.origin + '/reports/verify/' + report.qr_token : ''
-  const column = (subject: any, key: string, fallback?: string) => subject?.[key] ?? subject?.[fallback || ''] ?? '—'
   return <>
     <style>{'@page { size: A4 portrait; margin: 8mm; } @media print { html, body { width: 210mm !important; min-height: 297mm !important; } body * { visibility: hidden !important; } .parent-issued-report-card, .parent-issued-report-card * { visibility: visible !important; } .parent-issued-report-card { position: absolute !important; left: 0 !important; top: 0 !important; width: 194mm !important; max-width: none !important; margin: 0 !important; padding: 5mm !important; box-shadow: none !important; } .parent-report-actions { display: none !important; } .parent-issued-report-card table { min-width: 0 !important; font-size: 8pt !important; } .parent-issued-report-card th, .parent-issued-report-card td { padding: 3pt !important; } }'}</style>
     <div className="parent-report-actions mb-3 flex flex-wrap items-center justify-between gap-2 print:hidden">

@@ -17,6 +17,13 @@ const modules = [
   { icon: MessageSquare, title: 'School communication', text: 'Share announcements and important updates with the right school communities.' },
 ]
 
+const overviewCards = [
+  { label: 'Learners', icon: Users },
+  { label: 'Academics', icon: BookOpen },
+  { label: 'Finance', icon: Wallet },
+  { label: 'Communication', icon: MessageSquare },
+]
+
 const portals = [
   ['Administrators', 'School leadership and authorised administrators oversee operations and approvals.'],
   ['Teachers', 'Teachers access their assigned classes, subjects, attendance and assessment tools.'],
@@ -54,9 +61,7 @@ export default function SchoolManagementFeature() {
                   <span className="rounded-xl bg-primary-400/15 p-3 text-primary-200"><GraduationCap className="h-6 w-6" /></span>
                 </div>
                 <div className="mt-5 grid grid-cols-2 gap-3">
-                  {[
-                    ['Learners', Users], ['Academics', BookOpen], ['Finance', Wallet], ['Communication', MessageSquare],
-                  ].map(([label, Icon]) => <div key={label as string} className="rounded-2xl border border-white/10 bg-slate-950/30 p-4"><span className="inline-flex rounded-xl bg-white/10 p-2.5 text-primary-200"><Icon className="h-5 w-5" /></span><p className="mt-3 font-semibold">{label as string}</p><p className="mt-1 text-xs text-slate-400">Connected school tools</p></div>)}
+                  {overviewCards.map(({ label, icon: Icon }) => <div key={label} className="rounded-2xl border border-white/10 bg-slate-950/30 p-4"><span className="inline-flex rounded-xl bg-white/10 p-2.5 text-primary-200"><Icon className="h-5 w-5" /></span><p className="mt-3 font-semibold">{label}</p><p className="mt-1 text-xs text-slate-400">Connected school tools</p></div>)}
                 </div>
                 <div className="mt-3 rounded-2xl border border-primary-300/20 bg-primary-400/10 p-4">
                   <div className="flex items-center gap-3"><LockKeyhole className="h-5 w-5 text-primary-200" /><p className="text-sm font-semibold">A dedicated space for every institution</p></div>

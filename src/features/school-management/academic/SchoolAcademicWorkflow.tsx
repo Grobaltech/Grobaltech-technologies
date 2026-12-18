@@ -233,6 +233,8 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   const currentLevel=levelProgression.find(x=>x.code===selectedLevel)
   const nextLevel=currentLevel?.next_level_code?levelProgression.find(x=>x.code===currentLevel.next_level_code):undefined
   const nextClass=nextLevel?classes.find(x=>x.level_code===nextLevel.code):undefined
+  // P7 is the only class that does not progress automatically; other levels follow the configured progression.
+  const isP7Class=/\\bp7\\b/i.test(String(selectedLevel||'')+' '+String(currentLevel?.name||'')+' '+String(className(reportEnrolment?.class_id||'')))
   useEffect(()=>{
    if(!finalTerm||promotionRules.calculation_method==='third_term'||!reportStudent||!reportEnrolment){setAnnualAssessmentData(null);setAnnualPromotionLoading(false);return}
    let active=true
@@ -266,7 +268,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    const everySubjectPass=promotionRules.calculation_method==='third_term'?reportRows.every(row=>{const values=[row.beginning_of_term,row.midterm,row.end_of_term].filter((value):value is number=>value!==null);return values.length>0&&values.reduce((sum,value)=>sum+value,0)/values.length>=promotionRules.minimum_average}):annualTermAverages.length===3&&reportSubjectIds.every(subjectId=>{const values=annualTermAverages.flatMap(term=>{const row=term.rows.find(item=>item.subject_id===subjectId);return row?[row.beginning_of_term,row.midterm,row.end_of_term]:[]}).filter((value):value is number=>value!==null);return values.length>0&&values.reduce((sum,value)=>sum+value,0)/values.length>=promotionRules.minimum_average})
   const promotionRulePass=promotionAverage!==null&&promotionAverage>=promotionRules.minimum_average&&(!promotionRules.require_all_subjects||everySubjectPass)
   const belowPassmarkText=promotionRules.below_passmark_action==='auto_repeat'?'Below passmark — repeat under school policy':promotionRules.below_passmark_action==='auto_promote'?'Below passmark — promote under school policy':promotionRules.below_passmark_action==='hold_for_review'?'Below passmark — hold for special review':'Below passmark — school decision required'
-  const promotionRecommendation=finalTerm?(reportMissingMarks.length||promotionAverage===null?(annualPromotionLoading?'Calculating annual result…':'Awaiting complete marks'):currentLevel?.is_cycle_final?'Completed final level':promotionRulePass?'Meets the school passmark — eligible for promotion':belowPassmarkText):''
+  const promotionRecommendation=finalTerm?(reportMissingMarks.length||promotionAverage===null?(annualPromotionLoading?'Calculating annual result…':'Awaiting complete marks'):isP7Class?'Completed P7 — final primary class':promotionRulePass?'Meets the school passmark — eligible for promotion':belowPassmarkText):''
   const displaySchool:any=null
  const yearTerms=terms.filter(x=>x.academic_year_id===reportYear).sort((a,b)=>a.number-b.number)
  const reportStreams=streamsForClassYear(reportClass,reportYear,true)
@@ -387,10 +389,10 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   if(finalTerm){
    const promotionResult=await recordLearnerPromotion({
     schoolId,studentId:reportStudent,fromYearId:reportYear,fromTermId:reportTerm,fromClassId:reportEnrolment.class_id,
-    toClassId:currentLevel?.is_cycle_final?null:(nextClass?.id||null),
+    toClassId:isP7Class?null:(nextClass?.id||null),
     annualAverage:promotionAverage,calculationMethod:promotionRules.calculation_method,
     passmark:promotionRules.minimum_average,createdBy:userId,belowPassmarkAction:promotionRules.below_passmark_action,
-    cycleFinal:!!currentLevel?.is_cycle_final
+    cycleFinal:isP7Class
    })
    const recommendation=promotionResult.decision==='promoted'?'Promoted to '+(nextClass?.name||'the next class'):promotionResult.decision==='repeated'?'Repeating '+className(reportEnrolment.class_id):promotionResult.recommendation
    finalPromotion={decision:promotionResult.decision,recommendation,average:promotionAverage,calculation_method:promotionRules.calculation_method,minimum_average:promotionRules.minimum_average,next_class:nextClass?.name||null,next_academic_year:promotionResult.toYearName,confirmed:promotionResult.decision==='promoted'||promotionResult.decision==='repeated'||promotionResult.decision==='completed'}

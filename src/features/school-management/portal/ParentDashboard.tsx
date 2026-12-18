@@ -1,0 +1,277 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { supabase } from '../../../lib/supabase'
+import { Swiper, SwiperSlide } from 'swiper/react'
+import { Autoplay } from 'swiper/modules'
+import 'swiper/css'
+import {
+  Activity, AlertCircle, ArrowDownRight, ArrowRight, Bell, BookOpen, CalendarDays,
+  CheckCircle2, ChevronDown, CircleDollarSign, ClipboardList, GraduationCap,
+  Heart, Home, Library, LogOut, Mail, Menu, MessageSquare, Settings, ShieldCheck,
+  UserRound, Users, Wallet, X, Megaphone, TrendingUp
+} from 'lucide-react'
+
+type Child = {
+  id: string; school_id: string; person_id: string; admission_no: string | null
+  learner_id: string | null; boarding: boolean; name: string; schoolName: string
+  schoolSlug: string; logoUrl: string | null; primaryColor: string | null
+  className: string; levelCode: string; yearName: string; rollNumber: string | null
+  classId: string | null
+}
+type Announcement = { id: string; title: string; body: string; priority: string; created_at: string }
+type Mark = { id: string; title: string; score: number; maxScore: number; date: string | null; studentId: string; studentName: string }
+type Fee = { id: string; amount: number; currency_code: string; due_date: string | null; student_id: string; studentName: string }
+type Attendance = { studentId: string; studentName: string; present: number; total: number }
+type Upcoming = { id: string; title: string; date: string; studentName: string }
+
+const navItems = [
+  { id: 'dashboard', label: 'Dashboard', icon: Home },
+  { id: 'children', label: 'My Children', icon: Users },
+  { id: 'grades', label: 'Grades', icon: GraduationCap },
+  { id: 'attendance', label: 'Attendance', icon: Activity },
+  { id: 'calendar', label: 'Calendar', icon: CalendarDays },
+  { id: 'messages', label: 'Messages', icon: MessageSquare },
+  { id: 'fees', label: 'Fees & Payments', icon: Wallet },
+  { id: 'resources', label: 'Resources', icon: Library },
+  { id: 'settings', label: 'Settings', icon: Settings },
+]
+
+const money = (value: number, currency = 'UGX') => new Intl.NumberFormat('en-UG', {
+  style: 'currency', currency: currency || 'UGX', maximumFractionDigits: 0,
+}).format(value || 0)
+const shortDate = (value: string | null | undefined) => value
+  ? new Date(value + (value.length === 10 ? 'T00:00:00' : '')).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })
+  : 'Date pending'
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase()
+
+export default function ParentDashboard() {
+  const { slug } = useParams<{ slug: string }>()
+  const navigate = useNavigate()
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [parentName, setParentName] = useState('Parent')
+  const [email, setEmail] = useState('')
+  const [children, setChildren] = useState<Child[]>([])
+  const [selectedId, setSelectedId] = useState('')
+  const [announcements, setAnnouncements] = useState<Announcement[]>([])
+  const [marks, setMarks] = useState<Mark[]>([])
+  const [fees, setFees] = useState<Fee[]>([])
+  const [attendance, setAttendance] = useState<Attendance[]>([])
+  const [upcoming, setUpcoming] = useState<Upcoming[]>([])
+  const [mobileNav, setMobileNav] = useState(false)
+  const [activeNav, setActiveNav] = useState('dashboard')
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    async function load() {
+      setLoading(true); setError('')
+      const { data: auth, error: authError } = await supabase.auth.getUser()
+      if (authError || !auth.user) { navigate(`/school/${slug || ''}/login`, { replace: true }); return }
+      setEmail(auth.user.email || '')
+      const { data: guardians, error: guardianError } = await supabase
+        .from('guardians').select('id,school_id,person_id').eq('auth_user_id', auth.user.id)
+      if (guardianError) { if (alive) { setError('We could not verify your parent account. Please contact the school office.'); setLoading(false) }; return }
+      const guardianRows = guardians || []
+      if (!guardianRows.length) { if (alive) { setError('This account is not linked to a parent or guardian record.'); setLoading(false) }; return }
+      const entrySchool = slug
+        ? await supabase.from('schools').select('id').eq('slug', slug).is('deleted_at', null).maybeSingle()
+        : null
+      if (slug && (!entrySchool || entrySchool.error || !entrySchool.data || !guardianRows.some(g => g.school_id === entrySchool.data!.id))) {
+        if (alive) { setError('This parent account is not linked to the school in this address. Open the portal from the correct school website.'); setLoading(false) }
+        return
+      }
+      const personIds = [...new Set(guardianRows.map(g => g.person_id))]
+      const [{ data: parentPeople }, { data: links, error: linksError }] = await Promise.all([
+        supabase.from('persons').select('id,first_name,last_name,other_names').in('id', personIds),
+        supabase.from('student_guardians').select('student_id,guardian_id').in('guardian_id', guardianRows.map(g => g.id)),
+      ])
+      if (linksError) { if (alive) { setError('We could not load the learners linked to your account.'); setLoading(false) }; return }
+      const studentIds = [...new Set((links || []).map(x => x.student_id))]
+      if (!studentIds.length) { if (alive) { setParentName(parentPeople?.[0] ? [parentPeople[0].first_name, parentPeople[0].other_names, parentPeople[0].last_name].filter(Boolean).join(' ') : 'Parent'); setLoading(false) }; return }
+      const [{ data: studentRows, error: studentsError }, { data: schoolRows }, { data: personRows }] = await Promise.all([
+        supabase.from('students').select('id,school_id,person_id,admission_no,learner_id,boarding').in('id', studentIds),
+        supabase.from('schools').select('id,name,slug').in('id', guardianRows.map(g => g.school_id)),
+        supabase.from('persons').select('id,first_name,last_name,other_names').in('id', studentIds.length ? (await supabase.from('students').select('person_id').in('id', studentIds)).data?.map(x => x.person_id) || [] : []),
+      ])
+      if (studentsError) { if (alive) { setError('We could not load your children. Please contact the school office.'); setLoading(false) }; return }
+      const schoolMap = new Map((schoolRows || []).map(s => [s.id, s]))
+      const peopleMap = new Map((personRows || []).map(p => [p.id, [p.first_name, p.other_names, p.last_name].filter(Boolean).join(' ')]))
+      const schoolIds = [...new Set((studentRows || []).map(s => s.school_id))]
+      const [{ data: branding }, { data: enrolments }] = await Promise.all([
+        supabase.from('school_branding').select('school_id,logo_url,primary_color').in('school_id', schoolIds),
+        supabase.from('school_student_enrolments').select('student_id,school_id,class_id,academic_year_id,roll_number,enrolled_on').in('student_id', studentIds).order('enrolled_on', { ascending: false }),
+      ])
+      const brandingMap = new Map((branding || []).map(b => [b.school_id, b]))
+      const enrolmentMap = new Map<string, any>()
+      for (const row of enrolments || []) if (!enrolmentMap.has(row.student_id)) enrolmentMap.set(row.student_id, row)
+      const classIds = [...new Set((enrolments || []).map(e => e.class_id).filter(Boolean))]
+      const yearIds = [...new Set((enrolments || []).map(e => e.academic_year_id).filter(Boolean))]
+      const [{ data: classes }, { data: years }] = await Promise.all([
+        classIds.length ? supabase.from('classes').select('id,name,level_code').in('id', classIds) : Promise.resolve({ data: [] as any[] }),
+        yearIds.length ? supabase.from('academic_years').select('id,name').in('id', yearIds) : Promise.resolve({ data: [] as any[] }),
+      ])
+      const classMap = new Map((classes || []).map(c => [c.id, c]))
+      const yearMap = new Map((years || []).map(y => [y.id, y.name]))
+      const mapped: Child[] = (studentRows || []).map(s => {
+        const school = schoolMap.get(s.school_id) as any
+        const brand = brandingMap.get(s.school_id) as any
+        const current = enrolmentMap.get(s.id)
+        const klass = classMap.get(current?.class_id) as any
+        return {
+          ...s, name: peopleMap.get(s.person_id) || 'Learner',
+          schoolName: school?.name || 'School', schoolSlug: school?.slug || '',
+          logoUrl: brand?.logo_url || null, primaryColor: brand?.primary_color || null,
+          className: klass?.name || 'Not yet enrolled', levelCode: klass?.level_code || '',
+          yearName: yearMap.get(current?.academic_year_id) || 'Not assigned',
+          rollNumber: current?.roll_number || null, classId: current?.class_id || null,
+        }
+      })
+      const parent = parentPeople?.[0]
+      const parentFullName = parent ? [parent.first_name, parent.other_names, parent.last_name].filter(Boolean).join(' ') : 'Parent'
+      const currentStudentIds = mapped.map(x => x.id)
+      const currentClassIds = [...new Set(mapped.map(x => x.classId).filter(Boolean))] as string[]
+      const [
+        { data: attendanceRows }, { data: feeRows }, { data: paymentRows },
+        { data: announcementRows }, { data: markRows }, { data: assessmentRows },
+      ] = await Promise.all([
+        supabase.from('student_attendance_records').select('student_id,status,attendance_date').in('student_id', currentStudentIds).order('attendance_date', { ascending: false }).limit(500),
+        supabase.from('school_fee_assessments').select('id,student_id,amount,currency_code,due_date,status').in('student_id', currentStudentIds),
+        supabase.from('school_fee_payments').select('student_id,amount,currency_code').in('student_id', currentStudentIds),
+        supabase.from('school_communication_announcements').select('id,title,body,priority,created_at,audience_type,class_id,publish_at,expires_at').in('school_id', schoolIds).eq('status', 'published').order('publish_at', { ascending: false }).limit(30),
+        supabase.from('school_assessment_marks').select('id,student_id,score,assessment_id').in('student_id', currentStudentIds).order('updated_at', { ascending: false }).limit(80),
+        supabase.from('school_assessments').select('id,title,max_score,scheduled_on,status,class_id').in('school_id', schoolIds).limit(300),
+      ])
+      const assessmentMap = new Map((assessmentRows || []).map(a => [a.id, a]))
+      const studentNameMap = new Map(mapped.map(c => [c.id, c.name]))
+      const publishedMarks: Mark[] = (markRows || []).flatMap(m => {
+        const a = assessmentMap.get(m.assessment_id) as any
+        if (!a || a.status !== 'published') return []
+        return [{ id: m.id, title: a.title, score: Number(m.score || 0), maxScore: Number(a.max_score || 0), date: a.scheduled_on, studentId: m.student_id, studentName: studentNameMap.get(m.student_id) || 'Learner' }]
+      })
+      const announcementsVisible: Announcement[] = (announcementRows || []).filter(a => {
+        if (a.expires_at && new Date(a.expires_at) < new Date()) return false
+        return !a.class_id || currentClassIds.includes(a.class_id)
+      }).map(a => ({ id: a.id, title: a.title, body: a.body, priority: a.priority, created_at: a.publish_at || a.created_at }))
+      const attendanceByStudent = new Map<string, Attendance>()
+      for (const child of mapped) {
+        const rows = (attendanceRows || []).filter(a => a.student_id === child.id)
+        const present = rows.filter(a => ['present', 'late'].includes(String(a.status).toLowerCase())).length
+        attendanceByStudent.set(child.id, { studentId: child.id, studentName: child.name, present, total: rows.length })
+      }
+      const assessed = (feeRows || []).map(f => ({ ...f, amount: Number(f.amount || 0) }))
+      const paidByStudent = new Map<string, number>()
+      for (const payment of paymentRows || []) paidByStudent.set(payment.student_id, (paidByStudent.get(payment.student_id) || 0) + Number(payment.amount || 0))
+      const outstandingFees: Fee[] = assessed.map(f => ({
+        id: f.id, amount: f.amount, currency_code: f.currency_code || 'UGX',
+        due_date: f.due_date, student_id: f.student_id, studentName: studentNameMap.get(f.student_id) || 'Learner',
+      })).filter(f => f.amount > 0)
+      const upcomingItems: Upcoming[] = (assessmentRows || []).filter(a => a.scheduled_on && new Date(a.scheduled_on) >= new Date() && a.status !== 'cancelled')
+        .filter(a => !a.class_id || currentClassIds.includes(a.class_id))
+        .map(a => ({ id: a.id, title: a.title, date: a.scheduled_on, studentName: mapped.find(c => c.classId === a.class_id)?.name || 'School assessment' }))
+      if (!alive) return
+      setParentName(parentFullName)
+      setChildren(mapped)
+      setSelectedId(current => current && mapped.some(x => x.id === current) ? current : mapped[0]?.id || '')
+      setAnnouncements(announcementsVisible.slice(0, 8))
+      setMarks(publishedMarks.slice(0, 10))
+      setFees(outstandingFees)
+      setAttendance([...attendanceByStudent.values()])
+      setUpcoming(upcomingItems.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6))
+      setLoading(false)
+    }
+    void load()
+    return () => { alive = false }
+  }, [navigate, slug])
+
+  const selected = children.find(c => c.id === selectedId) || children[0]
+  const childAttendance = attendance.find(a => a.studentId === selected?.id)
+  const attendancePercent = childAttendance?.total ? Math.round(childAttendance.present / childAttendance.total * 100) : null
+  const childMarks = marks.filter(m => m.studentId === selected?.id)
+  const childFees = fees.filter(f => f.student_id === selected?.id)
+  const totalDue = childFees.reduce((sum, f) => sum + f.amount, 0)
+  const schoolName = selected?.schoolName || children[0]?.schoolName || 'School'
+  const visibleAnnouncements = useMemo(() => announcements.filter(a => !selected || true), [announcements, selected])
+  const notificationCount = visibleAnnouncements.length + upcoming.length
+
+  function goToSection(id: string) {
+    setActiveNav(id); setMobileNav(false)
+    const element = document.getElementById('parent-section-' + id)
+    if (element) element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    else if (id === 'messages') navigate(`/school/${selected?.schoolSlug || slug}/portal/parents/messages`)
+    else if (id === 'settings') navigate(`/school/${selected?.schoolSlug || slug}/portal/parents/settings`)
+    else if (id === 'fees') document.getElementById('parent-section-fees')?.scrollIntoView({ behavior: 'smooth' })
+    else if (id === 'resources') document.getElementById('parent-section-resources')?.scrollIntoView({ behavior: 'smooth' })
+  }
+  async function signOut() { await supabase.auth.signOut(); navigate('/', { replace: true }) }
+
+  if (loading) return <main className="grid min-h-screen place-items-center bg-slate-50"><div className="text-center"><span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-100 text-blue-700"><GraduationCap size={28}/></span><p className="mt-4 text-sm font-bold text-slate-600">Preparing your family dashboard…</p></div></main>
+  if (error) return <main className="grid min-h-screen place-items-center bg-slate-50 px-5"><div className="max-w-lg rounded-3xl border border-amber-200 bg-white p-7 text-center shadow-sm"><ShieldCheck size={34} className="mx-auto text-amber-600"/><h1 className="mt-3 text-xl font-black text-slate-900">Parent portal access</h1><p className="mt-2 text-sm leading-6 text-slate-600">{error}</p><button onClick={signOut} className="mt-5 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white">Sign out</button></div></main>
+
+  const nav = <nav className="space-y-1">{navItems.map(item => {
+    const Icon = item.icon
+    return <button key={item.id} onClick={() => goToSection(item.id)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition ${activeNav === item.id ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}><Icon size={19}/><span>{item.label}</span>{item.id === 'messages' && <span className="ml-auto rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-black text-white">•</span>}</button>
+  })}</nav>
+
+  return <div className="min-h-screen bg-[#f5f7fb] text-slate-900">
+    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
+      <div className="flex h-[72px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-3">
+          <button onClick={() => setMobileNav(true)} className="rounded-xl p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Open navigation"><Menu size={22}/></button>
+          {selected?.logoUrl ? <img src={selected.logoUrl} alt="" className="h-11 w-11 rounded-xl object-contain"/> : <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><GraduationCap size={25}/></span>}
+          <div className="min-w-0"><p className="truncate text-base font-black tracking-tight text-slate-900 sm:text-lg">{schoolName}</p><p className="text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">Parent & family portal</p></div>
+        </div>
+        <div className="flex shrink-0 items-center gap-3 sm:gap-5">
+          <span className="hidden text-sm font-bold text-slate-700 md:block">{parentName}</span>
+          <div className="relative"><button onClick={() => setNotificationsOpen(!notificationsOpen)} className="relative rounded-xl p-2 text-slate-600 hover:bg-slate-100" aria-label="Notifications"><Bell size={21}/>{notificationCount > 0 && <span className="absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-emerald-600 px-1 text-[10px] font-black text-white">{Math.min(notificationCount, 9)}</span>}</button>
+            {notificationsOpen && <div className="absolute right-0 top-12 z-50 w-72 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl"><p className="font-extrabold">Your updates</p><p className="mt-2 text-sm text-slate-600">{upcoming.length} upcoming assessments and {visibleAnnouncements.length} school announcements.</p><button onClick={() => { setNotificationsOpen(false); goToSection('calendar') }} className="mt-3 text-xs font-bold text-blue-700">View updates <ArrowRight size={13} className="inline"/></button></div>}
+          </div>
+          <button onClick={signOut} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50"><LogOut size={15}/><span className="hidden sm:inline">Sign out</span></button>
+        </div>
+      </div>
+    </header>
+
+    <div className="mx-auto flex max-w-[1600px]">
+      <aside className="sticky top-[72px] hidden h-[calc(100vh-72px)] w-[250px] shrink-0 flex-col border-r border-slate-200 bg-white p-4 lg:flex">
+        {nav}
+        <div className="mt-auto rounded-2xl border border-emerald-100 bg-emerald-50 p-4"><Heart size={22} className="text-emerald-700"/><p className="mt-2 text-sm font-extrabold text-slate-800">We're here to help</p><p className="mt-1 text-xs leading-5 text-slate-600">Contact the school office for assistance with your family account.</p><a href="mailto:grobaltechtechnologies@gmail.com" className="mt-3 inline-flex items-center gap-2 text-xs font-black text-emerald-800">Contact support <ArrowRight size={14}/></a></div>
+      </aside>
+      {mobileNav && <div className="fixed inset-0 z-50 bg-slate-950/40 lg:hidden" onClick={() => setMobileNav(false)}><aside className="h-full w-[min(85vw,320px)] bg-white p-4 shadow-2xl" onClick={e => e.stopPropagation()}><div className="mb-5 flex items-center justify-between"><span className="font-black">Family navigation</span><button onClick={() => setMobileNav(false)} className="rounded-lg p-2 hover:bg-slate-100"><X size={20}/></button></div>{nav}</aside></div>}
+
+      <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-7">
+        <section id="parent-section-dashboard" className="scroll-mt-24">
+          <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-r from-blue-50 via-sky-50 to-indigo-100 px-5 py-6 sm:px-8 sm:py-7">
+            <div className="pointer-events-none absolute -right-8 -top-16 h-56 w-56 rounded-full border-[30px] border-white/40"/><div className="pointer-events-none absolute -bottom-24 right-1/4 h-48 w-48 rounded-full bg-white/30"/>
+            <div className="relative flex flex-wrap items-center justify-between gap-4"><div className="flex items-center gap-4"><span className="grid h-14 w-14 place-items-center rounded-full bg-white text-emerald-600 shadow-sm"><Heart size={27} fill="currentColor"/></span><div><p className="text-xs font-bold uppercase tracking-[.16em] text-blue-700">Family engagement</p><h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Welcome back, {parentName.split(' ')[0]}!</h1><p className="mt-1 text-sm text-slate-600">Here’s what’s happening with your family at {schoolName}.</p></div></div><div className="rounded-xl border border-white bg-white/90 px-4 py-3 text-sm font-bold text-slate-700 shadow-sm"><CalendarDays size={17} className="mr-2 inline text-blue-700"/>{new Date().toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}</div></div>
+          </div>
+        </section>
+
+        {!children.length ? <div className="mt-5 rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center"><Users size={34} className="mx-auto text-slate-400"/><h2 className="mt-3 text-lg font-black">No learners linked yet</h2><p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">Your parent account is active, but no learner records are linked to it yet. Please contact the school office.</p></div> : <>
+          {children.length > 1 && <section id="parent-section-children" className="mt-5 scroll-mt-24"><div className="mb-3 flex items-center justify-between"><h2 className="font-black">My Children</h2><span className="text-xs font-semibold text-slate-500">{children.length} linked learners</span></div><Swiper modules={[Autoplay]} spaceBetween={12} slidesPerView={1.15} autoplay={{ delay: 5000, disableOnInteraction: true }} breakpoints={{ 640: { slidesPerView: 2.1 }, 1024: { slidesPerView: 3.1 } }} className="!pb-2">{children.map(child => <SwiperSlide key={child.id}><button onClick={() => setSelectedId(child.id)} className={`flex w-full items-center gap-3 rounded-2xl border p-4 text-left transition ${selected?.id === child.id ? 'border-blue-400 bg-blue-50 shadow-sm' : 'border-slate-200 bg-white hover:border-blue-200'}`}><span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-100 font-black text-blue-800">{initials(child.name)}</span><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{child.name}</strong><span className="block truncate text-xs text-slate-500">{child.className} · {child.schoolName}</span></span><ChevronDown size={16} className="rotate-[-90deg] text-slate-400"/></button></SwiperSlide>)}</Swiper></section>}
+
+          <section className="mt-5 rounded-[24px] border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <div className="flex flex-wrap items-start gap-4"><div className="grid h-28 w-28 shrink-0 place-items-center overflow-hidden rounded-2xl bg-gradient-to-br from-blue-100 to-sky-50 text-3xl font-black text-blue-800">{initials(selected?.name || 'Learner')}</div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h2 className="text-2xl font-black tracking-tight">{selected?.name}</h2><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">Linked learner</span></div><p className="mt-1 text-sm text-slate-600">{selected?.levelCode || selected?.className} · {selected?.className}</p><p className="mt-1 text-xs text-slate-500">Admission no. {selected?.admission_no || selected?.learner_id || 'Pending'} · {selected?.boarding ? 'Boarding' : 'Day scholar'}</p><p className="mt-1 text-xs font-semibold text-blue-700">{selected?.schoolName} · {selected?.yearName}</p></div><div className="min-w-[180px] border-l border-slate-100 pl-4"><div className="flex items-center gap-2 text-sm font-bold"><UserRound size={18} className="text-blue-600"/> Class placement</div><p className="mt-2 text-lg font-black">{selected?.className}</p><p className="text-xs text-slate-500">Roll number: {selected?.rollNumber || 'Pending'}</p></div></div>
+          </section>
+
+          <section className="mt-5 grid gap-4 xl:grid-cols-3">
+            <article id="parent-section-attendance" className="scroll-mt-24 rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><h3 className="flex items-center gap-2 font-extrabold"><CalendarDays size={19} className="text-blue-600"/> Attendance summary</h3><span className="text-xs text-slate-500">Recorded</span></div><div className="mt-5 flex items-center justify-center"><div className="relative grid h-36 w-36 place-items-center rounded-full" style={{ background: attendancePercent === null ? '#e2e8f0' : `conic-gradient(#22a45a ${attendancePercent}%, #e5e7eb 0)` }}><div className="grid h-28 w-28 place-items-center rounded-full bg-white text-center"><div><p className="text-3xl font-black text-emerald-700">{attendancePercent === null ? '—' : attendancePercent + '%'}</p><p className="text-xs font-semibold text-slate-500">Present</p></div></div></div></div><p className="mt-3 text-center text-sm font-bold text-slate-700">{childAttendance?.present ?? 0} of {childAttendance?.total ?? 0} recorded sessions</p><p className="mt-1 text-center text-xs text-slate-500">Based on attendance records available to the school portal.</p></article>
+            <article id="parent-section-grades" className="scroll-mt-24 rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><h3 className="flex items-center gap-2 font-extrabold"><TrendingUp size={19} className="text-emerald-600"/> Recent grades</h3><button onClick={() => goToSection('grades')} className="text-xs font-bold text-blue-700">View all <ArrowRight size={13} className="inline"/></button></div><div className="mt-3 space-y-2">{childMarks.slice(0, 3).map(mark => <div key={mark.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3"><div className="min-w-0"><p className="truncate text-sm font-bold">{mark.title}</p><p className="text-[11px] text-slate-500">{shortDate(mark.date)}</p></div><span className="rounded-lg bg-emerald-50 px-3 py-1.5 text-sm font-black text-emerald-700">{mark.score}{mark.maxScore ? ' / ' + mark.maxScore : ''}</span></div>)}{!childMarks.length && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No published grades are available yet.</p>}</div><p className="mt-3 text-xs text-slate-500">Only results published by the school are shown.</p></article>
+            <article id="parent-section-calendar" className="scroll-mt-24 rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><h3 className="flex items-center gap-2 font-extrabold"><CalendarDays size={19} className="text-blue-600"/> Upcoming assessments</h3><span className="text-xs font-bold text-blue-700">{upcoming.length} scheduled</span></div><div className="mt-3 space-y-2">{upcoming.slice(0, 3).map(item => <div key={item.id} className="flex items-center gap-3 rounded-xl border border-slate-100 p-3"><div className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-blue-600 text-center text-white"><span className="text-[9px] font-black uppercase">{new Date(item.date).toLocaleDateString('en', { month: 'short' })}</span><span className="text-lg font-black leading-5">{new Date(item.date).getDate()}</span></div><div className="min-w-0"><p className="truncate text-sm font-bold">{item.title}</p><p className="text-[11px] text-slate-500">{item.studentName}</p></div></div>)}{!upcoming.length && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No upcoming assessments have been published.</p>}</div></article>
+          </section>
+
+          <section className="mt-4 grid gap-4 xl:grid-cols-3">
+            <article className="rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm xl:col-span-1"><div className="flex items-center justify-between"><h3 className="flex items-center gap-2 font-extrabold"><Megaphone size={19} className="text-blue-600"/> Latest announcements</h3><span className="text-xs text-slate-500">{visibleAnnouncements.length} updates</span></div><div className="mt-3 space-y-3">{visibleAnnouncements.slice(0, 3).map(a => <div key={a.id} className="rounded-xl bg-blue-50/70 p-3"><div className="flex items-center justify-between gap-2"><span className="text-[10px] font-black uppercase tracking-wider text-blue-700">{a.priority || 'School notice'}</span><span className="text-[10px] text-slate-500">{shortDate(a.created_at)}</span></div><p className="mt-1 text-sm font-extrabold">{a.title}</p><p className="mt-1 line-clamp-3 text-xs leading-5 text-slate-600">{a.body}</p></div>)}{!visibleAnnouncements.length && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No current announcements for this learner.</p>}</div></article>
+            <article id="parent-section-fees" className="scroll-mt-24 rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><h3 className="flex items-center gap-2 font-extrabold"><CircleDollarSign size={19} className="text-blue-600"/> Fees & payments</h3><Wallet size={18} className="text-slate-400"/></div><p className="mt-4 text-xs font-semibold text-slate-500">Assessed fees (before payment allocation)</p><p className="mt-1 text-2xl font-black text-rose-600">{money(totalDue, childFees[0]?.currency_code || 'UGX')}</p><div className="mt-3 space-y-2">{childFees.slice(0, 3).map(f => <div key={f.id} className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs"><span className="text-slate-600">Fee assessment · due {shortDate(f.due_date)}</span><strong>{money(f.amount, f.currency_code)}</strong></div>)}{!childFees.length && <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-500">No fee assessments are currently available.</p>}</div><p className="mt-3 text-[11px] leading-5 text-slate-500">Please confirm the current balance with the school bursar before making payment. The portal does not yet calculate allocations or outstanding balances.</p></article>
+            <article id="parent-section-resources" className="scroll-mt-24 rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><h3 className="flex items-center gap-2 font-extrabold"><BookOpen size={19} className="text-emerald-600"/> Learning resources</h3><Library size={18} className="text-slate-400"/></div><div className="mt-4 rounded-xl bg-emerald-50 p-4"><ClipboardList size={23} className="text-emerald-700"/><p className="mt-2 text-sm font-extrabold">School library</p><p className="mt-1 text-xs leading-5 text-slate-600">Library loans, reading materials and digital resources will appear here when made available to parent accounts.</p></div><div className="mt-3 rounded-xl bg-slate-50 p-4"><MessageSquare size={21} className="text-blue-700"/><p className="mt-2 text-sm font-extrabold">Homework & classwork</p><p className="mt-1 text-xs leading-5 text-slate-500">Homework publishing is not yet connected to this parent dashboard.</p></div></article>
+          </section>
+
+          <section className="mt-4 grid gap-4 lg:grid-cols-2">
+            <article className="rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm"><h3 className="font-extrabold">All linked learners</h3><div className="mt-3 divide-y divide-slate-100">{children.map(child => <button key={child.id} onClick={() => { setSelectedId(child.id); goToSection('dashboard') }} className="flex w-full items-center gap-3 py-3 text-left"><span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-sm font-black text-blue-700">{initials(child.name)}</span><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{child.name}</strong><span className="text-xs text-slate-500">{child.schoolName} · {child.className}</span></span><ArrowRight size={16} className="text-slate-400"/></button>)}</div></article>
+            <article className="rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm"><h3 className="font-extrabold">Account details</h3><div className="mt-4 space-y-3 text-sm"><p className="flex items-center gap-3 text-slate-600"><UserRound size={17} className="text-slate-400"/>{parentName}</p><p className="flex items-center gap-3 break-all text-slate-600"><Mail size={17} className="shrink-0 text-slate-400"/>{email}</p><p className="flex items-center gap-3 text-slate-600"><ShieldCheck size={17} className="text-emerald-600"/> Verified school portal session</p></div></article>
+          </section>
+        </>}
+        <footer className="mt-8 border-t border-slate-200 py-5 text-center text-xs text-slate-500">© {new Date().getFullYear()} Grobaltech Technologies · Secure school-family portal</footer>
+      </main>
+    </div>
+  </div>
+}

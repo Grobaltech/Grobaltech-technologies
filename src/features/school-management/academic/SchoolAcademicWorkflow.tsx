@@ -100,7 +100,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    const configuredPeriod=Number(timetableSettings.period_minutes)||40
    const configuredEnd=typeof timetableSettings.school_end==='string'?timetableSettings.school_end:'16:00'
    const configuredBreaks=Array.isArray(operationalConfig.timetable?.breaks)?operationalConfig.timetable.breaks.filter((x:any)=>x&&typeof x.start==='string'&&typeof x.end==='string').map((x:any)=>({start:x.start,end:x.end})):[]
-   setTimetablePolicy({schoolStart:configuredStart,schoolEnd:configuredEnd,periodMinutes:configuredPeriod,breaks:configuredBreaks.length?configuredBreaks:[{start:'10:30',end:'11:00'}]});setReservedStart(configuredStart);setReservedDuration(String(configuredPeriod))
+   setTimetablePolicy({schoolStart:configuredStart,schoolEnd:configuredEnd,periodMinutes:configuredPeriod,breaks:configuredBreaks.length?configuredBreaks:[{start:'10:30',end:'11:00'},{start:'13:00',end:'14:00'}]});setReservedStart(configuredStart);setReservedDuration(String(configuredPeriod))
    setLesson(current=>{if(current.starts_at!=='08:30'||current.ends_at!=='09:10')return current;const [h,m]=configuredStart.split(':').map(Number);const end=h*60+m+configuredPeriod;return {...current,starts_at:configuredStart,ends_at:String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0')}})
    const configuredAcademic=operationalConfig.academics||{}
    const savedCandidatePolicy=configuredAcademic.candidate_assessment_policy||{}

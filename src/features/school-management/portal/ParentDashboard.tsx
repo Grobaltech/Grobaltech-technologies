@@ -64,6 +64,7 @@ export default function ParentDashboard() {
   const [marks, setMarks] = useState<Mark[]>([])
   const [allReportMarks, setAllReportMarks] = useState<Mark[]>([])
   const [termReports, setTermReports] = useState<any[]>([])
+  const [promotionDecisions, setPromotionDecisions] = useState<any[]>([])
   const [fees, setFees] = useState<Fee[]>([])
   const [attendance, setAttendance] = useState<Attendance[]>([])
   const [attendanceHistory, setAttendanceHistory] = useState<any[]>([])
@@ -152,7 +153,7 @@ export default function ParentDashboard() {
       const currentClassIds = [...new Set(mapped.map(x => x.classId).filter(Boolean))] as string[]
       const [
         { data: attendanceRows }, { data: feeRows }, { data: feePaymentRows },
-        { data: announcementRows }, { data: markRows }, { data: competencyRows }, { data: reportRows },
+        { data: announcementRows }, { data: markRows }, { data: competencyRows }, { data: reportRows }, { data: promotionRows },
       ] = await Promise.all([
         // Parent history must cover the learner's complete record, not an arbitrary recent window.
         supabase.from('student_attendance_records').select('student_id,status,attendance_date,academic_year_id,term_id,class_id,session_type,remarks').in('student_id', currentStudentIds).order('attendance_date', { ascending: false }),
@@ -170,6 +171,8 @@ export default function ParentDashboard() {
           .order('updated_at', { ascending: false }),
         supabase.from('student_competency_observations').select('id,student_id,observed_on,competency,observation,progress_level,learning_area_id').in('student_id', currentStudentIds).order('observed_on', { ascending: false }),
         supabase.from('school_term_reports').select('id,student_id,academic_year_id,term_id,class_id,stream_id,report_number,qr_token,status,results_snapshot,learner_snapshot,school_snapshot,exam_column_totals,competency_snapshot,overall_percentage,overall_grade,class_teacher_remarks,director_of_studies_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,next_term_fees_note,attendance_snapshot,stream_position,stream_population,class_position,class_population,published_at').in('student_id', currentStudentIds).eq('status', 'published').order('published_at', { ascending: false }),
+        // Promotion history is read only for the learners already verified as linked to this guardian.
+        supabase.from('school_learner_promotion_decisions').select('student_id,from_academic_year_id,decision,to_class_id,decision_note').in('student_id', currentStudentIds),
       ])
       const studentNameMap = new Map(mapped.map(c => [c.id, c.name]))
       const reportAssessmentRows = (markRows || []).flatMap(m => {
@@ -273,6 +276,7 @@ export default function ParentDashboard() {
         return new Date(b.published_at || 0).getTime() - new Date(a.published_at || 0).getTime()
       })
       setTermReports(orderedReports)
+      setPromotionDecisions(promotionRows || [])
       setUpcoming(upcomingItems.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6))
       setLoading(false)
     }
@@ -403,16 +407,16 @@ export default function ParentDashboard() {
             </div>
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-base font-black">Official school report cards</h3><p className="text-xs text-slate-500">Only report cards actually issued and published by the school appear here.</p></div>
-              {termReports.filter((r: any) => r.student_id === selected?.id).map((report: any) => <details key={report.id} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              {termReports.filter((r: any) => r.student_id === selected?.id).map((report: any) => { const promotion = promotionDecisions.find((item: any) => item.student_id === report.student_id && item.from_academic_year_id === report.academic_year_id && item.decision === 'promoted' && item.to_class_id); const nextClassName = promotion ? (historicalEnrolments.find((item: any) => item.academic_year_id !== report.academic_year_id && item.class_id === promotion.to_class_id)?.className || classMapFallback(promotion.to_class_id)) : ''; return <details key={report.id} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
-                  <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-black text-blue-700">{report.yearName}</span><span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">{report.termName}</span></div><h3 className="mt-2 text-base font-black">{report.className} · {report.report_number || 'Term report'}</h3><p className="mt-1 text-xs text-slate-500">Officially published {shortDate(report.published_at ? report.published_at.slice(0, 10) : null)}</p></div>
+                  <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-black text-blue-700">{report.yearName}</span><span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">{report.termName}</span>{report.term_number === 3 && promotion && <span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-black uppercase text-emerald-700">Promoted{nextClassName ? ' to ' + nextClassName : ''}</span>}</div><h3 className="mt-2 text-base font-black">{report.className} · {report.report_number || 'Term report'}</h3><p className="mt-1 text-xs text-slate-500">Officially published {shortDate(report.published_at ? report.published_at.slice(0, 10) : null)}</p></div>
                   <div className="flex items-center gap-3"><div className="text-right"><p className="text-xl font-black text-emerald-700">{report.overall_percentage == null ? '—' : Number(report.overall_percentage).toFixed(1) + '%'}</p><p className="text-xs font-bold text-slate-500">Grade {report.overall_grade || '—'}</p></div><ChevronDown className="text-slate-400 transition group-open:rotate-180" size={20}/></div>
                 </summary>
                 <div className="border-t border-slate-100 bg-slate-50 p-3 sm:p-5">
                   
-                  <ParentIssuedReportCard report={report} child={selected} yearName={report.yearName} termName={report.termName} className={report.className} assessmentMarks={allReportMarks.filter((mark: Mark) => mark.studentId === report.student_id && mark.academicYearId === report.academic_year_id && mark.termId === report.term_id)}/>
+                  <ParentIssuedReportCard report={report} child={selected} yearName={report.yearName} termName={report.termName} className={report.className} promotionDecision={report.term_number === 3 ? promotion : null} nextClassName={nextClassName} assessmentMarks={allReportMarks.filter((mark: Mark) => mark.studentId === report.student_id && mark.academicYearId === report.academic_year_id && mark.termId === report.term_id)}/>
                 </div>
-              </details>)}
+              </details>})}
               {!termReports.some((r: any) => r.student_id === selected?.id) && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center"><FileText size={30} className="mx-auto text-slate-400"/><h3 className="mt-3 font-black">No official report cards issued yet</h3><p className="mt-1 text-sm leading-6 text-slate-500">An official report card will appear here only after the school generates, issues and publishes it. Published assessment results remain available above even when no report card exists for a term.</p></div>}
             </div>
           </section>

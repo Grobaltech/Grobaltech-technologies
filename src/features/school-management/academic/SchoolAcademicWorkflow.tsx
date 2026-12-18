@@ -578,7 +578,8 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
       <Field label="Day"><select className={input} value={lesson.day_of_week} onChange={e=>setLesson(x=>({...x,day_of_week:e.target.value}))}>{days.slice(0,5).map((d,i)=><option key={d} value={i+1}>{d}</option>)}</select></Field>
       <Field label="Starts"><input required type="time" className={input} value={lesson.starts_at} onChange={e=>setLesson(x=>({...x,starts_at:e.target.value}))}/></Field>
       <Field label="Ends"><input required type="time" className={input} value={lesson.ends_at} onChange={e=>setLesson(x=>({...x,ends_at:e.target.value}))}/></Field>
-      <Field label="Stream (optional)"><select className={input} value={lesson.stream_id} onChange={e=>setLesson(x=>({...x,stream_id:e.target.value}))}><option value="">Whole class</option>{streamsForClassYear(assignments.find(x=>x.id===lesson.assignment_id)?.class_id||'',assignments.find(x=>x.id===lesson.assignment_id)?.academic_year_id||'').map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>\n      <Field label="Room / venue"><input className={input} value={lesson.room} onChange={e=>setLesson(x=>({...x,room:e.target.value}))} placeholder="Room 4 / Science Lab"/></Field>
+      <Field label="Stream (optional)"><select className={input} value={lesson.stream_id} onChange={e=>setLesson(x=>({...x,stream_id:e.target.value}))}><option value="">Whole class</option>{streamsForClassYear(assignments.find(x=>x.id===lesson.assignment_id)?.class_id||'',assignments.find(x=>x.id===lesson.assignment_id)?.academic_year_id||'').map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+      <Field label="Room / venue"><input className={input} value={lesson.room} onChange={e=>setLesson(x=>({...x,room:e.target.value}))} placeholder="Room 4 / Science Lab"/></Field>
       <div className="sm:col-span-2 xl:col-span-6"><button disabled={saving||!assignments.length} className={btn}><CalendarDays size={15}/> Add lesson</button></div>
      </form>
     </Panel>
@@ -586,6 +587,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
      <div className="mb-4 grid gap-3 sm:grid-cols-2">
       <Field label="Class"><select className={input} value={timetableClass} onChange={e=>setTimetableClass(e.target.value)}><option value="">Choose class</option>{classes.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
       <Field label="Academic term"><select className={input} value={timetableTerm} onChange={e=>{setTimetableTerm(e.target.value);setGeneratedDraft([])}}><option value="">Choose term</option>{terms.map(term=><option key={term.id} value={term.id}>{years.find(year=>year.id===term.academic_year_id)?.name||'Academic year'} · Term {term.number}</option>)}</select></Field>
+      <Field label="Stream view"><select className={input} value={timetableStream} onChange={e=>setTimetableStream(e.target.value)}><option value="">All streams / shared</option>{streamsForClassYear(timetableClass,terms.find(term=>term.id===timetableTerm)?.academic_year_id||'').map(stream=><option key={stream.id} value={stream.id}>{stream.name}</option>)}</select></Field>
      </div>
      {timetableClass ? <div className="overflow-x-auto rounded-2xl border border-slate-200">
       <div className="min-w-[760px]">

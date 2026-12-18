@@ -245,7 +245,8 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
   finally{setGuardianInviteBusy(null)}
  }
 
- const filteredStudents=useMemo(()=>students.filter(student=>[student.admission_no,student.learner_id,student.person?.first_name,student.person?.last_name,student.person?.other_names].join(' ').toLowerCase().includes(search.toLowerCase())),[students,search])
+ const normalizeSearchText=(value:unknown)=>String(value??'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ')
+ const filteredStudents=useMemo(()=>{const query=normalizeSearchText(search);if(!query)return students;const compactQuery=query.replace(/\\s/g,'');return students.filter(student=>{const person=student.person;const values=[student.admission_no,student.learner_id,[person?.first_name,person?.other_names,person?.last_name].filter(Boolean).join(' '),[person?.first_name,person?.last_name,person?.other_names].filter(Boolean).join(' '),person?.phone,person?.email];return values.some(value=>{const normalized=normalizeSearchText(value);return normalized.includes(query)||normalized.replace(/\\s/g,'').includes(compactQuery)})})},[students,search])
  const filteredStaff=useMemo(()=>staff.filter(member=>[member.full_name,member.email,member.role].join(' ').toLowerCase().includes(search.toLowerCase())),[staff,search])
  const totalByCurrency=useMemo(()=>payments.reduce<Record<string,number>>((totals,payment)=>{totals[payment.currency_code]=(totals[payment.currency_code]||0)+Number(payment.amount);return totals},{}),[payments])
  const paidByAssessment=useMemo(()=>termPaymentTotals.reduce<Record<string,number>>((totals,row)=>{totals[row.assessment_id]=Number(row.paid_total)||0;return totals},{}),[termPaymentTotals])

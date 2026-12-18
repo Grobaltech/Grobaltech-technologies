@@ -222,7 +222,15 @@ export default function ParentDashboard() {
       setChildren(mapped)
       setSelectedId(current => current && mapped.some(x => x.id === current) ? current : mapped[0]?.id || '')
       setAnnouncements(announcementsVisible.slice(0, 8))
-      setMarks(publishedMarks)
+      // Standalone parent results must never expose assessments from a future academic year.
+      // Academic-year labels may be single years (2026) or ranges (2025/2026).
+      const currentCalendarYear = new Date().getFullYear()
+      const visiblePublishedMarks = publishedMarks.filter(mark => {
+        const years = String(mark.academicYearName || '').match(/\\d{4}/g)
+        const assessmentYear = years?.length ? Number(years[years.length - 1]) : mark.date ? new Date(mark.date).getFullYear() : 0
+        return assessmentYear > 0 && assessmentYear <= currentCalendarYear
+      })
+      setMarks(visiblePublishedMarks)
       setFees(outstandingFees)
       setAttendance([...attendanceByStudent.values()])
       setAttendanceHistory(attendanceRows || [])
@@ -360,7 +368,7 @@ export default function ParentDashboard() {
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
               <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
-                <div><h3 className="text-base font-black">Published term results</h3><p className="mt-1 text-xs leading-5 text-slate-500">Beginning-of-Term, Midterm and End-of-Term results appear here as soon as the school publishes them. These results do not require an official report card.</p></div>
+                <div><h3 className="text-base font-black">Published term results</h3><p className="mt-1 text-xs leading-5 text-slate-500">Published Beginning-of-Term, Midterm and End-of-Term results are shown up to the current calendar year. Future-year results are not displayed here; official report cards are listed separately.</p></div>
                 <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">{marks.filter((m) => m.studentId === selected?.id).length} published results</span>
               </div>
               {(() => {
@@ -385,7 +393,7 @@ export default function ParentDashboard() {
                 </summary>
                 <div className="border-t border-slate-100 bg-slate-50 p-3 sm:p-5">
                   
-                  <ParentIssuedReportCard report={{ ...report, published_assessment_results: marks.filter((mark: Mark) => mark.studentId === report.student_id && mark.academicYearId === report.academic_year_id && mark.termId === report.term_id) }} child={selected} yearName={report.yearName} termName={report.termName} className={report.className}/>
+                  <ParentIssuedReportCard report={report} child={selected} yearName={report.yearName} termName={report.termName} className={report.className}/>
                 </div>
               </details>)}
               {!termReports.some((r: any) => r.student_id === selected?.id) && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center"><FileText size={30} className="mx-auto text-slate-400"/><h3 className="mt-3 font-black">No official report cards issued yet</h3><p className="mt-1 text-sm leading-6 text-slate-500">An official report card will appear here only after the school generates, issues and publishes it. Published assessment results remain available above even when no report card exists for a term.</p></div>}

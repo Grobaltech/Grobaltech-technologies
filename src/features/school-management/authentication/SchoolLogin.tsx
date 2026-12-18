@@ -48,13 +48,21 @@ export default function SchoolLogin({schoolSlug:schoolSlugOverride}:{schoolSlug?
       // the student route. Keep the school filter only for school-specific login
       // pages so a parent using the general login can see children across schools.
       if(guardian.data){
-        const schoolQuery=school?.id?'?schoolId='+encodeURIComponent(school.id):''
-        navigate('/schools/parents'+schoolQuery,{replace:true})
+        const {data:guardianSchool}=await supabase.from('schools').select('slug').eq('id',guardian.data.school_id).is('deleted_at',null).maybeSingle()
+        if(guardianSchool?.slug){
+          navigate('/school/'+encodeURIComponent(guardianSchool.slug)+'/portal/parents',{replace:true})
+          return
+        }
+        navigate('/schools/parents',{replace:true})
         return
       }
       if(student.data){
-        const schoolQuery=school?.id?'?schoolId='+encodeURIComponent(school.id):''
-        navigate('/schools/students'+schoolQuery,{replace:true})
+        const {data:studentSchool}=await supabase.from('schools').select('slug').eq('id',student.data.school_id).is('deleted_at',null).maybeSingle()
+        if(studentSchool?.slug){
+          navigate('/school/'+encodeURIComponent(studentSchool.slug)+'/portal/students',{replace:true})
+          return
+        }
+        navigate('/schools/students',{replace:true})
         return
       }
       const destination=await resolveDashboardDestination(data.user.id)

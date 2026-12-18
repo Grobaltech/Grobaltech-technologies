@@ -193,7 +193,7 @@ export default function ParentDashboard() {
       })).filter(f => f.amount > 0)
       const upcomingItems: Upcoming[] = [...new Map((markRows || [])
         .flatMap(m => {
-          const related = Array.isArray(m.assessment) ? m.assessment[0] : m.assessment
+          const related: any = Array.isArray(m.assessment) ? (m.assessment as any[])[0] : m.assessment
           if (!related || related.status !== 'published' || !related.scheduled_on || new Date(related.scheduled_on) < new Date()) return []
           return [[related.id, { id: related.id, title: related.title, date: related.scheduled_on, studentName: studentNameMap.get(m.student_id) || 'Learner' }] as const]
         })).values()]

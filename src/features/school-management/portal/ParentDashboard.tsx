@@ -190,7 +190,7 @@ export default function ParentDashboard() {
       const allReportMarks: Mark[] = reportAssessmentRows.map(({ mark, assessment: a }) => {
         const dateYear = a.scheduled_on ? new Date(String(a.scheduled_on).slice(0, 10) + 'T00:00:00').getFullYear() : null
         const storedYearName = String(assessmentYearMap.get(a.academic_year_id) || 'Academic year not recorded')
-        const storedYearNumbers = storedYearName.match(/\\d{4}/g) || []
+        const storedYearNumbers = storedYearName.match(/\d{4}/g) || []
         const resolvedYearName = dateYear && !storedYearNumbers.includes(String(dateYear)) ? String(dateYear) : storedYearName
         return {
           id: mark.id, title: a.title, score: Number(mark.score || 0), maxScore: Number(a.max_score || 0),

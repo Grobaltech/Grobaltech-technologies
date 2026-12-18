@@ -39,7 +39,7 @@ export function generateTeachingTimetable(input:{
   return (yearStreams.length?yearStreams:[null]).map(stream=>({assignment:a,streamId:stream?.id||null}))
  })
  const fixed=[...rules.fixedLessons]
- const all:GeneratedLesson[]=existing.map(x=>({classId:x.class_id,streamId:x.stream_id||null,subjectId:x.subject_id,teacherUserId:x.teacher_user_id,dayOfWeek:x.day_of_week,startsAt:x.starts_at,endsAt:x.ends_at,room:''}))
+ const all:GeneratedLesson[]=existing.map(x=>({assignmentId:'',classId:x.class_id,streamId:x.stream_id||null,subjectId:x.subject_id,teacherUserId:x.teacher_user_id,dayOfWeek:x.day_of_week,startsAt:x.starts_at,endsAt:x.ends_at,room:''}))
  const teacherWeek=new Map<string,number>(),teacherDay=new Map<string,number>(),cohortDay=new Map<string,number>(),subjectDay=new Map<string,number>()
  const cohortKey=(classId:string,streamId:string|null)=>classId+':'+(streamId||'__all__')
  const key=(...parts:(string|number|null)[])=>parts.map(x=>x??'').join(':')

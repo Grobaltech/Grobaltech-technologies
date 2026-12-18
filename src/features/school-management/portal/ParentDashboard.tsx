@@ -226,7 +226,7 @@ export default function ParentDashboard() {
       // Academic-year labels may be single years (2026) or ranges (2025/2026).
       const currentCalendarYear = new Date().getFullYear()
       const visiblePublishedMarks = publishedMarks.filter(mark => {
-        const years = String(mark.academicYearName || '').match(/\\d{4}/g)
+        const years = String(mark.academicYearName || '').match(/\d{4}/g)
         const assessmentYear = years?.length ? Number(years[years.length - 1]) : mark.date ? new Date(mark.date).getFullYear() : 0
         return assessmentYear > 0 && assessmentYear <= currentCalendarYear
       })

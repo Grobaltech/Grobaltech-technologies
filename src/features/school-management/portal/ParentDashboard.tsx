@@ -19,7 +19,7 @@ type Child = {
   className: string; levelCode: string; yearName: string; rollNumber: string | null
   classId: string | null
 }
-type Announcement = { id: string; title: string; body: string; priority: string; created_at: string }
+type Announcement = { id: string; title: string; body: string; priority: string; created_at: string; class_id: string | null }
 type Mark = { id: string; title: string; score: number; maxScore: number; date: string | null; studentId: string; studentName: string }
 type Fee = { id: string; amount: number; currency_code: string; due_date: string | null; student_id: string; studentName: string }
 type Attendance = { studentId: string; studentName: string; present: number; total: number }
@@ -152,8 +152,10 @@ export default function ParentDashboard() {
       })
       const announcementsVisible: Announcement[] = (announcementRows || []).filter(a => {
         if (a.expires_at && new Date(a.expires_at) < new Date()) return false
+        const audience = String(a.audience_type || '').toLowerCase()
+        if (!['all', 'everyone', 'parent', 'parents', 'guardian', 'guardians'].includes(audience)) return false
         return !a.class_id || currentClassIds.includes(a.class_id)
-      }).map(a => ({ id: a.id, title: a.title, body: a.body, priority: a.priority, created_at: a.publish_at || a.created_at }))
+      }).map(a => ({ id: a.id, title: a.title, body: a.body, priority: a.priority, created_at: a.publish_at || a.created_at, class_id: a.class_id }))
       const attendanceByStudent = new Map<string, Attendance>()
       for (const child of mapped) {
         const rows = (attendanceRows || []).filter(a => a.student_id === child.id)
@@ -192,7 +194,7 @@ export default function ParentDashboard() {
   const childFees = fees.filter(f => f.student_id === selected?.id)
   const totalDue = childFees.reduce((sum, f) => sum + f.amount, 0)
   const schoolName = selected?.schoolName || children[0]?.schoolName || 'School'
-  const visibleAnnouncements = announcements
+  const visibleAnnouncements = announcements.filter(a => !a.class_id || a.class_id === selected?.classId)
   const notificationCount = visibleAnnouncements.length + upcoming.length
 
   function goToSection(id: string) {

@@ -68,9 +68,9 @@ export default function ParentIssuedReportCard({ report, child, yearName, termNa
   const isTermThree = /term\s*3/i.test(termName) || Number(report.term_number) === 3
   const verificationUrl = report.qr_token ? window.location.origin + '/reports/verify/' + report.qr_token : ''
   const examColumns = [
-    { key: 'beginning_of_term', label: 'Beginning-of-Term' },
-    { key: 'midterm', label: 'Mid-Term' },
-    { key: 'end_of_term', label: 'End-of-Term' },
+    { key: 'beginning_of_term', label: 'Beginning-of-Term (/100)' },
+    { key: 'midterm', label: 'Mid-Term (/100)' },
+    { key: 'end_of_term', label: 'End-of-Term (/100)' },
   ] as const
   const summary = report.exam_column_totals || {}
   const columnValues = (key: typeof examColumns[number]['key']) => subjects.map((subject: any) => subject[key]).filter((value: any) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))).map(Number)

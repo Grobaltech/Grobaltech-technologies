@@ -69,6 +69,7 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
  const [saving,setSaving]=useState(false)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
+ const [guardianInviteBusy,setGuardianInviteBusy]=useState<string|null>(null)
  const [search,setSearch]=useState('')
  const [students,setStudents]=useState<Student[]>([])
  const [selectedLearner,setSelectedLearner]=useState<Student|null>(null)
@@ -219,6 +220,16 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
  },[section,schoolId,loadStudents,loadTermEnrolments])
 
  useEffect(()=>{void load()},[load])
+ async function inviteGuardianAccount(guardian:LearnerGuardian){
+  setGuardianInviteBusy(guardian.id);setError('');setNotice('')
+  try{
+   const {data,error:inviteError}=await supabase.functions.invoke('invite-school-guardian',{body:{school_id:schoolId,guardian_id:guardian.id}})
+   if(inviteError||data?.error)throw new Error(data?.error||inviteError?.message||'Unable to send the parent invitation.')
+   setNotice(data?.message||'Parent portal invitation prepared successfully.')
+  }catch(err){setError(err instanceof Error?err.message:'Unable to send the parent invitation.')}
+  finally{setGuardianInviteBusy(null)}
+ }
+
  const filteredStudents=useMemo(()=>students.filter(student=>[student.admission_no,student.learner_id,student.person?.first_name,student.person?.last_name,student.person?.other_names].join(' ').toLowerCase().includes(search.toLowerCase())),[students,search])
  const filteredStaff=useMemo(()=>staff.filter(member=>[member.full_name,member.email,member.role].join(' ').toLowerCase().includes(search.toLowerCase())),[staff,search])
  const totalByCurrency=useMemo(()=>payments.reduce<Record<string,number>>((totals,payment)=>{totals[payment.currency_code]=(totals[payment.currency_code]||0)+Number(payment.amount);return totals},{}),[payments])
@@ -549,7 +560,7 @@ const money=(value:number,currency:string)=>new Intl.NumberFormat(undefined,{sty
        {learnerProfile.enrolments.length?<div className="overflow-x-auto"><table className="w-full min-w-[580px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-400"><th className="px-3 py-2">Enrolment date</th><th className="px-3 py-2">Academic year</th><th className="px-3 py-2">Class</th><th className="px-3 py-2">Term</th><th className="px-3 py-2">Roll no.</th><th className="px-3 py-2">Status</th></tr></thead><tbody>{learnerProfile.enrolments.map(item=><tr key={item.id} className="border-b border-slate-50"><td className="px-3 py-3">{date(item.enrolled_on)}</td><td className="px-3 py-3">{item.academic_year}</td><td className="px-3 py-3">{item.class_name}</td><td className="px-3 py-3">{item.term_label||'—'}</td><td className="px-3 py-3">{item.roll_number||'—'}</td><td className="px-3 py-3 capitalize">{item.status}</td></tr>)}</tbody></table></div>:<Empty title="No enrolment history" detail="The learner has not yet been enrolled into a class and academic year."/>}
       </Panel>
       <Panel title="Parents & guardians" detail="Contact details and communication responsibilities recorded by the school.">
-       {learnerProfile.guardians.length?<div className="grid gap-3 md:grid-cols-2">{learnerProfile.guardians.map(item=><div key={item.id} className="rounded-2xl border border-slate-100 p-4"><div className="flex items-start justify-between gap-2"><div><h3 className="font-extrabold text-slate-900">{item.name}</h3><p className="mt-1 text-xs capitalize text-slate-500">{item.relationship.replaceAll('_',' ')}</p></div>{item.primary_sms&&<span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700">Primary contact</span>}</div><p className="mt-3 text-sm text-slate-700">{item.phone||'No phone recorded'}</p><p className="mt-1 break-all text-xs text-slate-500">{item.email||'No email recorded'}</p><div className="mt-3 flex flex-wrap gap-2 text-[10px] font-bold text-slate-500">{item.pays_fees&&<span className="rounded-lg bg-slate-50 px-2 py-1">Fee payer</span>}{item.primary_sms&&<span className="rounded-lg bg-slate-50 px-2 py-1">SMS recipient</span>}</div></div>)}</div>:<Empty title="No parent or guardian contacts" detail="Guardian records can be added through learner admission and registration."/>}
+       {learnerProfile.guardians.length?<div className="grid gap-3 md:grid-cols-2">{learnerProfile.guardians.map(item=><div key={item.id} className="rounded-2xl border border-slate-100 p-4"><div className="flex items-start justify-between gap-2"><div><h3 className="font-extrabold text-slate-900">{item.name}</h3><p className="mt-1 text-xs capitalize text-slate-500">{item.relationship.replaceAll('_',' ')}</p></div>{item.primary_sms&&<span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700">Primary contact</span>}</div><p className="mt-3 text-sm text-slate-700">{item.phone||'No phone recorded'}</p><p className="mt-1 break-all text-xs text-slate-500">{item.email||'No email recorded'}</p>{canManageTerms&&(item.email?<div className="mt-3"><button type="button" disabled={guardianInviteBusy===item.id} onClick={()=>void inviteGuardianAccount(item)} className="rounded-xl border border-blue-200 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-50 disabled:opacity-50">{guardianInviteBusy===item.id?'Sending invitation…':'Invite parent to portal'}</button><p className="mt-1 text-[10px] leading-4 text-slate-400">Confirm this is the parent's real email address before sending.</p></div>:<p className="mt-3 text-[10px] text-amber-700">Add the parent's email address before creating portal access.</p>)}<div className="mt-3 flex flex-wrap gap-2 text-[10px] font-bold text-slate-500">{item.pays_fees&&<span className="rounded-lg bg-slate-50 px-2 py-1">Fee payer</span>}{item.primary_sms&&<span className="rounded-lg bg-slate-50 px-2 py-1">SMS recipient</span>}</div></div>)}</div>:<Empty title="No parent or guardian contacts" detail="Guardian records can be added through learner admission and registration."/>}
       </Panel>
       <Panel title="Term-by-term report summaries" detail="Subject totals are calculated from recorded marks. Overall average is total score divided by total possible marks, not a separately configured grading policy.">
        {learnerProfile.reports.length?<div className="space-y-4">{learnerProfile.reports.map(report=><div key={report.key} className="overflow-hidden rounded-2xl border border-slate-200">

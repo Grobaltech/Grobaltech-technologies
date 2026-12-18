@@ -1,7 +1,8 @@
 import { useParams } from 'react-router-dom'
 import SchoolPortal from './SchoolPortal'
 
-export default function SchoolParentPortal() {\n  const { slug } = useParams<{ slug: string }>()
+export default function SchoolParentPortal() {
+  const { slug } = useParams<{ slug: string }>()
   return (
     <>
       <section className="border-b border-slate-200 bg-gradient-to-r from-rose-950 via-slate-900 to-purple-950 px-5 py-6 text-white sm:px-8">

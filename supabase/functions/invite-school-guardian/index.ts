@@ -24,7 +24,7 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Supabase function environment is incomplete." }, 500);
     }
 
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "Sign in is required." }, 401);
 
     const admin = createClient(url, serviceKey, {
@@ -74,7 +74,7 @@ Deno.serve(async (req: Request) => {
 
     const email = String(person.email || "").trim().toLowerCase();
     const generatedSchoolAlias = email.endsWith("@dotcomprimary.com") || email.endsWith("@dotcomsecondary.com");
-    if (!/^\\S+@\\S+\\.\\S+$/.test(email) || email.endsWith("@example.invalid") || generatedSchoolAlias) {
+    if (!/^\S+@\S+\.\S+$/.test(email) || email.endsWith("@example.invalid") || generatedSchoolAlias) {
       return json({ error: "Replace the generated school email with the parent's real, accessible email address before sending a login invitation." }, 400);
     }
 

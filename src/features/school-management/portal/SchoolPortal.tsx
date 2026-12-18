@@ -48,6 +48,7 @@ export default function SchoolPortal({ audience = 'auto', schoolSlug }: { audien
   if(!alive)return
   if(ownStudents.error||guardians.error){setError('We could not verify your school portal profile. Please contact the school office.');setLoading(false);return}
   const guardianRows=guardians.data||[]
+  if(schoolSlug && audience === 'parent' && !guardianRows.some(g=>g.school_id===schoolId)){setError('This parent account is not linked to the selected school. Please open the portal from the correct school website.');setLoading(false);return}
   setIsParent(audience === 'parent' ? true : audience === 'student' ? false : guardianRows.length>0)
   let studentRows=(audience === 'parent' ? [] : (ownStudents.data||[])) as any[]
   if(guardianRows.length && audience !== 'student'){

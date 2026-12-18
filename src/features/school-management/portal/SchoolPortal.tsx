@@ -120,7 +120,7 @@ export default function SchoolPortal({ audience = 'auto', schoolSlug }: { audien
    if(selectionFailure)setSelectionError(selectionFailure.error||'Unable to load subject-selection options.')
   }
   setLoading(false)
- }void load();return()=>{alive=false}},[navigate,schoolId])
+ }void load();return()=>{alive=false}},[navigate,legacySchoolId,schoolSlug,audience])
  async function signOut(){await supabase.auth.signOut();navigate('/',{replace:true})}
  async function submitSubjectSelection(studentId:string){
   const selection=subjectSelections[studentId]

@@ -192,8 +192,11 @@ export default function ParentDashboard() {
         due_date: f.due_date, student_id: f.student_id, studentName: studentNameMap.get(f.student_id) || 'Learner',
       })).filter(f => f.amount > 0)
       const upcomingItems: Upcoming[] = [...new Map((markRows || [])
-        .filter(m => m.assessment?.status === 'published' && m.assessment?.scheduled_on && new Date(m.assessment.scheduled_on) >= new Date())
-        .map(m => [m.assessment.id, { id: m.assessment.id, title: m.assessment.title, date: m.assessment.scheduled_on, studentName: studentNameMap.get(m.student_id) || 'Learner' }])).values()]
+        .flatMap(m => {
+          const related = Array.isArray(m.assessment) ? m.assessment[0] : m.assessment
+          if (!related || related.status !== 'published' || !related.scheduled_on || new Date(related.scheduled_on) < new Date()) return []
+          return [[related.id, { id: related.id, title: related.title, date: related.scheduled_on, studentName: studentNameMap.get(m.student_id) || 'Learner' }] as const]
+        })).values()]
       if (!alive) return
       setParentName(parentFullName)
       setChildren(mapped)

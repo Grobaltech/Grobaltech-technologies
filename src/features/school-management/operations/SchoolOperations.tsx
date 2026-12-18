@@ -227,7 +227,18 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
   setGuardianInviteBusy(guardian.id);setError('');setNotice('')
   try{
    const {data,error:createError}=await supabase.functions.invoke('invite-school-guardian',{body:{school_id:schoolId,guardian_id:guardian.id,password}})
-   if(createError||data?.error)throw new Error(data?.error||createError?.message||'Unable to create the parent login account.')
+   if(createError){
+    let serverMessage=''
+    try{
+     const response=(createError as any).context
+     if(response&&typeof response.clone==='function'){
+      const payload=await response.clone().json()
+      serverMessage=typeof payload?.error==='string'?payload.error:''
+     }
+    }catch{}
+    throw new Error(serverMessage||createError.message||'Unable to create the parent login account.')
+   }
+   if(data?.error)throw new Error(data.error)
    setGuardianPasswords(values=>({...values,[guardian.id]:''}))
    setNotice(data?.message||'Parent login account created and linked successfully.')
   }catch(err){setError(err instanceof Error?err.message:'Unable to create the parent login account.')}

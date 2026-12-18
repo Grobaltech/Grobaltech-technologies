@@ -256,9 +256,9 @@ export default function SchoolDashboard({ portalType, schoolSlug }: { portalType
     }
     void init()
     return()=>{active=false}
-  },[navigate,loadSchoolData])
+  },[navigate,loadSchoolData,schoolSlug])
 
-  async function changeSchool(id:string){setSchoolId(id);setSelectedRole(null);setLoading(true);setNotice('');try{const {error:clearError}=await supabase.rpc('set_active_school_role',{p_school_id:id,p_role:null});if(clearError)throw clearError;await loadSchoolData(id)}catch(err){setError(err instanceof Error?err.message:'Unable to load this school.')}finally{setLoading(false)}}
+  async function changeSchool(id:string){setSchoolId(id);setSelectedRole(null);setLoading(true);setNotice('');try{const {error:clearError}=await supabase.rpc('set_active_school_role',{p_school_id:id,p_role:null});if(clearError)throw clearError;await loadSchoolData(id);const nextSlug=memberships.find(item=>item.school_id===id)?.school?.slug;if(portalType&&nextSlug)navigate('/school/'+encodeURIComponent(nextSlug)+'/portal/'+portalType,{replace:true})}catch(err){setError(err instanceof Error?err.message:'Unable to load this school.')}finally{setLoading(false)}}
   async function chooseRole(role:string){
     if(!schoolId||!assignedRoles.includes(role))return
     setSaving(true);setError('')

@@ -61,6 +61,8 @@ export default function ParentDashboard() {
   const [marks, setMarks] = useState<Mark[]>([])
   const [fees, setFees] = useState<Fee[]>([])
   const [attendance, setAttendance] = useState<Attendance[]>([])
+  const [historicalEnrolments, setHistoricalEnrolments] = useState<any[]>([])
+  const [competencies, setCompetencies] = useState<any[]>([])
   const [upcoming, setUpcoming] = useState<Upcoming[]>([])
   const [mobileNav, setMobileNav] = useState(false)
   const [activeNav, setActiveNav] = useState('dashboard')
@@ -144,13 +146,15 @@ export default function ParentDashboard() {
       const currentClassIds = [...new Set(mapped.map(x => x.classId).filter(Boolean))] as string[]
       const [
         { data: attendanceRows }, { data: feeRows }, { data: feePaymentRows },
-        { data: announcementRows }, { data: assessmentRows },
+        { data: announcementRows }, { data: assessmentRows }, { data: competencyRows },
       ] = await Promise.all([
-        supabase.from('student_attendance_records').select('student_id,status,attendance_date').in('student_id', currentStudentIds).order('attendance_date', { ascending: false }).limit(500),
+        // Parent history must cover the learner's complete record, not an arbitrary recent window.
+        supabase.from('student_attendance_records').select('student_id,status,attendance_date,academic_year_id,term_id,class_id,session_type,remarks').in('student_id', currentStudentIds).order('attendance_date', { ascending: false }),
         supabase.from('school_fee_assessments').select('id,student_id,amount,currency_code,due_date,status').in('student_id', currentStudentIds),
         supabase.from('school_fee_payments').select('assessment_id,amount').in('student_id', currentStudentIds),
         supabase.from('school_communication_announcements').select('id,title,body,priority,created_at,audience_type,class_id,publish_at,expires_at').in('school_id', schoolIds).eq('status', 'published').order('publish_at', { ascending: false }).limit(30),
-        supabase.from('school_assessments').select('id,title,max_score,scheduled_on,status,class_id').in('school_id', schoolIds).limit(1000),
+        supabase.from('school_assessments').select('id,title,max_score,scheduled_on,status,class_id,academic_year_id,term_id,assessment_type').in('school_id', schoolIds),
+        supabase.from('student_competency_observations').select('id,student_id,observed_on,competency,observation,progress_level,learning_area_id').in('student_id', currentStudentIds).order('observed_on', { ascending: false }),
       ])
       // Fetch marks only for published assessments. A recent-mark limit applied before
       // filtering was hiding every published result when the newest rows were drafts.
@@ -195,6 +199,10 @@ export default function ParentDashboard() {
       setMarks(publishedMarks.slice(0, 10))
       setFees(outstandingFees)
       setAttendance([...attendanceByStudent.values()])
+      const historicalClassMap = new Map((classes || []).map((row: any) => [row.id, row.name]))
+      const historicalYearMap = new Map((years || []).map((row: any) => [row.id, row.name]))
+      setHistoricalEnrolments((enrolments || []).map((row: any) => ({ ...row, className: historicalClassMap.get(row.class_id) || 'Class not recorded', yearName: historicalYearMap.get(row.academic_year_id) || 'Academic year not assigned' })))
+      setCompetencies(competencyRows || [])
       setUpcoming(upcomingItems.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6))
       setLoading(false)
     }
@@ -290,6 +298,18 @@ export default function ParentDashboard() {
             <article id="parent-section-attendance" className="scroll-mt-24 rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><h3 className="flex items-center gap-2 font-extrabold"><CalendarDays size={19} className="text-blue-600"/> Attendance summary</h3><span className="text-xs text-slate-500">Recorded</span></div><div className="mt-5 flex items-center justify-center"><div className="relative grid h-36 w-36 place-items-center rounded-full" style={{ background: attendancePercent === null ? '#e2e8f0' : `conic-gradient(#22a45a ${attendancePercent}%, #e5e7eb 0)` }}><div className="grid h-28 w-28 place-items-center rounded-full bg-white text-center"><div><p className="text-3xl font-black text-emerald-700">{attendancePercent === null ? '—' : attendancePercent + '%'}</p><p className="text-xs font-semibold text-slate-500">Present</p></div></div></div></div><p className="mt-3 text-center text-sm font-bold text-slate-700">{childAttendance?.present ?? 0} of {childAttendance?.total ?? 0} recorded sessions</p><p className="mt-1 text-center text-xs text-slate-500">Based on attendance records available to the school portal.</p></article>
             <article id="parent-section-grades" className="scroll-mt-24 rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><h3 className="flex items-center gap-2 font-extrabold"><TrendingUp size={19} className="text-emerald-600"/> Recent grades</h3><button onClick={() => goToSection('grades')} className="text-xs font-bold text-blue-700">View all <ArrowRight size={13} className="inline"/></button></div><div className="mt-3 space-y-2">{childMarks.slice(0, 3).map(mark => <div key={mark.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3"><div className="min-w-0"><p className="truncate text-sm font-bold">{mark.title}</p><p className="text-[11px] text-slate-500">{shortDate(mark.date)}</p></div><span className="rounded-lg bg-emerald-50 px-3 py-1.5 text-sm font-black text-emerald-700">{mark.score}{mark.maxScore ? ' / ' + mark.maxScore : ''}</span></div>)}{!childMarks.length && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No published grades are available yet.</p>}</div><p className="mt-3 text-xs text-slate-500">Only results published by the school are shown.</p></article>
             <article id="parent-section-calendar" className="scroll-mt-24 rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><h3 className="flex items-center gap-2 font-extrabold"><CalendarDays size={19} className="text-blue-600"/> Upcoming events & homework</h3><span className="text-xs font-bold text-blue-700">{upcoming.length} scheduled</span></div><div className="mt-3 space-y-2">{upcoming.slice(0, 3).map(item => <div key={item.id} className="flex items-center gap-3 rounded-xl border border-slate-100 p-3"><div className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-blue-600 text-center text-white"><span className="text-[9px] font-black uppercase">{new Date(item.date).toLocaleDateString('en', { month: 'short' })}</span><span className="text-lg font-black leading-5">{new Date(item.date).getDate()}</span></div><div className="min-w-0"><p className="truncate text-sm font-bold">{item.title}</p><p className="text-[11px] text-slate-500">{item.studentName}</p></div></div>)}{!upcoming.length && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No upcoming assessments have been published. Homework will appear here when the school publishes it.</p>}</div></article>
+          </section>
+
+          <section id="parent-section-history" className="mt-5 scroll-mt-24 rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div><h2 className="text-lg font-black">Your child’s school journey</h2><p className="mt-1 text-xs text-slate-500">Historical enrolments, published academic results and learning progress across school years.</p></div>
+              <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">{historicalEnrolments.filter((e: any) => e.student_id === selected?.id).length} enrolment records</span>
+            </div>
+            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+              <div><h3 className="mb-2 text-sm font-extrabold">Academic-year and class history</h3><div className="max-h-72 space-y-2 overflow-y-auto">{historicalEnrolments.filter((e: any) => e.student_id === selected?.id).map((e: any) => <div key={e.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3"><div><p className="text-sm font-bold">{e.className}</p><p className="text-xs text-slate-500">{e.yearName}</p></div><span className="text-[11px] text-slate-500">{e.status || 'Enrolled'}</span></div>)}{!historicalEnrolments.some((e: any) => e.student_id === selected?.id) && <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-500">No historical enrolment records are available.</p>}</div></div>
+              <div><h3 className="mb-2 text-sm font-extrabold">Learning and competency progress</h3><div className="max-h-72 space-y-2 overflow-y-auto">{competencies.filter((x: any) => x.student_id === selected?.id).map((x: any) => <div key={x.id} className="rounded-xl bg-slate-50 p-3"><div className="flex items-center justify-between gap-2"><p className="text-sm font-bold">{x.competency}</p><span className="text-[10px] font-bold uppercase text-emerald-700">{x.progress_level || 'Progress recorded'}</span></div><p className="mt-1 text-xs leading-5 text-slate-600">{x.observation || 'Learning observation recorded.'}</p><p className="mt-1 text-[10px] text-slate-400">{shortDate(x.observed_on)}</p></div>)}{!competencies.some((x: any) => x.student_id === selected?.id) && <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-500">No competency observations are available.</p>}</div></div>
+            </div>
+            <div className="mt-4 border-t border-slate-100 pt-4"><h3 className="mb-2 text-sm font-extrabold">Published assessment history</h3><div className="grid gap-2 sm:grid-cols-2">{childMarks.map(mark => <div key={mark.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 p-3"><div className="min-w-0"><p className="truncate text-sm font-bold">{mark.title}</p><p className="text-[11px] text-slate-500">{shortDate(mark.date)}</p></div><strong className="shrink-0 text-sm text-emerald-700">{mark.score}{mark.maxScore ? ' / ' + mark.maxScore : ''}</strong></div>)}{!childMarks.length && <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-500">No published assessment results are available.</p>}</div><p className="mt-2 text-[11px] text-slate-500">Unpublished or draft results are intentionally not shown to parents.</p></div>
           </section>
 
           <section className="mt-4 grid gap-4 xl:grid-cols-3">

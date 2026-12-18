@@ -32,7 +32,7 @@ export default function ParentIssuedReportCard({ report, child, yearName, termNa
   const schoolLogo = school.logo_url || school.logoUrl || child.logoUrl
   const hasSimulatedMarks = subjects.some((subject: any) => /simulated historical mark|not an actual examination result/i.test(String(subject.remarks || '')))
   const learnerName = [learner.first_name, learner.other_names, learner.last_name].filter(Boolean).join(' ') || child.name
-  const isTermThree = /term\\s*3/i.test(termName) || Number(report.term_number) === 3
+  const isTermThree = /term\s*3/i.test(termName) || Number(report.term_number) === 3
   const verificationUrl = report.qr_token ? window.location.origin + '/reports/verify/' + report.qr_token : ''
   const column = (subject: any, key: string, fallback?: string) => subject?.[key] ?? subject?.[fallback || ''] ?? '—'
   return <>
@@ -113,4 +113,5 @@ export default function ParentIssuedReportCard({ report, child, yearName, termNa
       <p className="mt-2 text-[9px]">This report is generated from the school’s approved assessment records. Scan the QR code to verify authenticity.</p>
     </footer>
   </article>
+  </>
 }

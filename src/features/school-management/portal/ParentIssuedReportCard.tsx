@@ -14,6 +14,13 @@ const displayDate = (value: string | null | undefined) => value
   ? new Date(value + (value.length === 10 ? 'T00:00:00' : '')).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' })
   : '—'
 const scoreText = (value: unknown) => value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? '—' : Number(value).toLocaleString('en', { maximumFractionDigits: 1 })
+const subjectKey = (value: unknown) => {
+  const name = String(value || '').toLowerCase().replace(/\\([^)]*\\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\\s+/g, ' ')
+  // Treat common naming variants as the same curriculum subject.
+  if (name === 'english language' || name === 'language english') return 'english'
+  if (name === 'social studies' || name === 'social studies sst' || name === 'sst') return 'sst'
+  return name
+}
 const examColumn = (type: unknown, title: unknown): 'beginning_of_term' | 'midterm' | 'end_of_term' | null => {
   const value = (String(type || '') + ' ' + String(title || '')).toLowerCase().replace(/[-_]+/g, ' ')
   if (value.includes('beginning')) return 'beginning_of_term'
@@ -30,12 +37,30 @@ export default function ParentIssuedReportCard({ report, child, yearName, termNa
   // Use the issued snapshot first, then fill any missing exam columns from the
   // learner's actual published assessments for this exact year and term.
   const subjectRows = new Map<string, any>()
-  snapshotSubjects.forEach((subject: any, index: number) => {
-    const name = subject.subject_name || subject.subject || subject.learning_area || 'Subject'
-    const key = String(subject.subject_id || subject.subject_code || name || index)
-    subjectRows.set(key, {
-      subject_id: key,
+  const mergeSubject = (name: string, id: unknown, values: Record<string, any>) => {
+    const key = subjectKey(name)
+    if (!key) return
+    const existing = subjectRows.get(key) || {
+      subject_id: id || key,
       subject_name: name,
+      beginning_of_term: null,
+      midterm: null,
+      end_of_term: null,
+    }
+    // Prefer a fuller curriculum label when two records describe the same subject.
+    if (name.length > String(existing.subject_name || '').length) existing.subject_name = name
+    if (!existing.subject_id && id) existing.subject_id = id
+    for (const column of ['beginning_of_term', 'midterm', 'end_of_term']) {
+      if ((existing[column] === null || existing[column] === undefined || existing[column] === '') &&
+          values[column] !== null && values[column] !== undefined && values[column] !== '') {
+        existing[column] = values[column]
+      }
+    }
+    subjectRows.set(key, existing)
+  }
+  snapshotSubjects.forEach((subject: any) => {
+    const name = subject.subject_name || subject.subject || subject.learning_area || 'Subject'
+    mergeSubject(name, subject.subject_id || subject.subject_code, {
       beginning_of_term: subject.beginning_of_term ?? null,
       midterm: subject.midterm ?? null,
       end_of_term: subject.end_of_term ?? null,
@@ -45,10 +70,7 @@ export default function ParentIssuedReportCard({ report, child, yearName, termNa
     const column = examColumn(mark.assessmentType, mark.title)
     if (!column) return
     const name = mark.subjectName || mark.subject_name || mark.title || 'Subject'
-    const key = String(mark.subjectId || mark.subject_id || name)
-    const row = subjectRows.get(key) || { subject_id: key, subject_name: name, beginning_of_term: null, midterm: null, end_of_term: null }
-    if (row[column] === null || row[column] === undefined) row[column] = mark.score
-    subjectRows.set(key, row)
+    mergeSubject(name, mark.subjectId || mark.subject_id, { [column]: mark.score })
   })
   const subjects = [...subjectRows.values()]
   const attendanceRows = Array.isArray(report.attendance_snapshot)

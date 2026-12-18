@@ -23,7 +23,7 @@ type CatalogueSubject = { id:string; code:string; name:string; category:string }
 type LearningArea = { id:string; code:string; name:string }
 type NurseryObservation = { id:string; student_id:string; learning_area_id:string; competency:string; observation:string|null; progress_level:string; observed_on:string }
 type SchoolCombination = { id:string; code:string; name:string }
-type AcademicYear = { id:string; name:string; starts_on:string; ends_on:string; status:'open'|'closed' }
+type AcademicYear = { id:string; name:string; starts_on:string; ends_on:string; status?:'open'|'closed' }
 type Term = { id:string; academic_year_id:string; number:number; starts_on:string; ends_on:string; status:string }
 const expenseCategories=[['salaries','Staff salaries & wages'],['feeding','Feeding & kitchen'],['transport','Transport & fuel'],['utilities','Water & electricity'],['learning_materials','Books & learning materials'],['maintenance','Repairs & maintenance'],['medical','Medical & first aid'],['rent','Rent & property'],['security','Security'],['administration','Administration'],['other','Other expenses']] as const
 type Props = { section:Section; schoolId:string; primaryColor:string; canManageTerms:boolean }
@@ -424,7 +424,8 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
   await load();setSaving(false)
  }
  async function setAcademicYearStatus(year:AcademicYear){
-  const nextStatus=year.status==='open'?'closed':'open'
+  const currentStatus=year.status||'closed'
+  const nextStatus=currentStatus==='open'?'closed':'open'
   const confirmed=window.confirm(nextStatus==='closed'
    ? 'Close academic year '+year.name+'? New admission applications will stop immediately. Existing term records will remain unchanged.'
    : 'Open academic year '+year.name+' for admissions? Public applications will become available immediately.')
@@ -436,7 +437,7 @@ export default function SchoolOperations({section,schoolId,primaryColor,canManag
    const updates=nextStatus==='open'
     ? {status:'open',opened_at:now,opened_by:auth.user?.id||null,closed_at:null,closed_by:null}
     : {status:'closed',closed_at:now,closed_by:auth.user?.id||null}
-   const {error:actionError}=await supabase.from('academic_years').update(updates).eq('id',year.id).eq('school_id',schoolId).eq('status',year.status)
+   const {error:actionError}=await supabase.from('academic_years').update(updates).eq('id',year.id).eq('school_id',schoolId).eq('status',currentStatus)
    if(actionError)throw actionError
    setNotice('Academic year '+year.name+' '+nextStatus+'.')
    await load()

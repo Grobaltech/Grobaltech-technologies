@@ -161,7 +161,7 @@ export default function SchoolSyllabusWorkflow({ schoolId, primaryColor, role }:
       const result = await supabase.from('school_syllabuses').update({
         status: outcome === 'approved' ? 'locked' : 'draft',
         last_review_outcome: outcome,
-        review_comment: reviewComment.trim() || null,
+        review_comment: outcome === 'approved' ? null : reviewComment.trim(),
       }).eq('id', selected.id).eq('school_id', schoolId).eq('status', 'submitted')
       if (result.error) throw result.error
       setNotice(outcome === 'approved' ? 'Syllabus approved and locked.' : 'Syllabus returned to the teacher’s draft with your feedback.')
@@ -177,6 +177,7 @@ export default function SchoolSyllabusWorkflow({ schoolId, primaryColor, role }:
   const ownRows = syllabuses.filter(row => row.teacher_user_id === userId)
   const queue = syllabuses.filter(row => row.status === 'submitted')
   const visibleRows = isDos ? queue : ownRows
+  const countRows = isDos ? syllabuses : ownRows
 
   return <div className="space-y-5" style={{ '--school-primary': primaryColor } as React.CSSProperties}>
     <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
@@ -185,7 +186,7 @@ export default function SchoolSyllabusWorkflow({ schoolId, primaryColor, role }:
           <h2 className="mt-2 text-xl font-extrabold text-slate-900">{isDos ? 'Syllabus review & approval' : 'My subject syllabuses'}</h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">{isDos ? 'Review syllabuses submitted by subject teachers. Approval locks the syllabus; rejection or failure returns it to the teacher for correction.' : 'Prepare a syllabus for each assigned subject and class. Save it as a draft, then submit it to the Director of Studies.'}</p>
         </div>
-        <div className="flex gap-2 text-xs font-bold"><span className="rounded-full bg-slate-100 px-3 py-1.5">{visibleRows.filter(row => row.status === 'draft').length} drafts</span><span className="rounded-full bg-amber-50 px-3 py-1.5 text-amber-800">{visibleRows.filter(row => row.status === 'submitted').length} awaiting review</span><span className="rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-800">{visibleRows.filter(row => row.status === 'locked').length} locked</span></div>
+        <div className="flex gap-2 text-xs font-bold"><span className="rounded-full bg-slate-100 px-3 py-1.5">{countRows.filter(row => row.status === 'draft').length} drafts</span><span className="rounded-full bg-amber-50 px-3 py-1.5 text-amber-800">{countRows.filter(row => row.status === 'submitted').length} awaiting review</span><span className="rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-800">{countRows.filter(row => row.status === 'locked').length} locked</span></div>
       </div>
     </section>
 

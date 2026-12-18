@@ -233,7 +233,21 @@ export default function ParentDashboard() {
       const reportTermIds = [...new Set((reportRows || []).map((r: any) => r.term_id).filter(Boolean))]
       const { data: reportTerms } = reportTermIds.length ? await supabase.from('terms').select('id,number').in('id', reportTermIds) : { data: [] as any[] }
       const reportTermMap = new Map((reportTerms || []).map((t: any) => [t.id, t.number]))
-      setTermReports((reportRows || []).map((r: any) => ({ ...r, yearName: historicalYearMap.get(r.academic_year_id) || yearMap.get(r.academic_year_id) || 'Academic year', className: historicalClassMap.get(r.class_id) || classMap.get(r.class_id)?.name || 'Class', term_number: reportTermMap.get(r.term_id) || null, termName: reportTermMap.has(r.term_id) ? 'Term ' + reportTermMap.get(r.term_id) : 'Term report' })))
+      const orderedReports = (reportRows || []).map((r: any) => {
+        const yearName = historicalYearMap.get(r.academic_year_id) || yearMap.get(r.academic_year_id) || 'Academic year'
+        return { ...r, yearName, className: historicalClassMap.get(r.class_id) || classMap.get(r.class_id)?.name || 'Class', term_number: reportTermMap.get(r.term_id) || null, termName: reportTermMap.has(r.term_id) ? 'Term ' + reportTermMap.get(r.term_id) : 'Term report' }
+      }).sort((a: any, b: any) => {
+        const yearValue = (value: string) => {
+          const matches = String(value || '').match(/\\d{4}/g)
+          return matches?.length ? Number(matches[0]) : 0
+        }
+        const yearDifference = yearValue(b.yearName) - yearValue(a.yearName)
+        if (yearDifference) return yearDifference
+        const termDifference = Number(b.term_number || 0) - Number(a.term_number || 0)
+        if (termDifference) return termDifference
+        return new Date(b.published_at || 0).getTime() - new Date(a.published_at || 0).getTime()
+      })
+      setTermReports(orderedReports)
       setUpcoming(upcomingItems.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6))
       setLoading(false)
     }

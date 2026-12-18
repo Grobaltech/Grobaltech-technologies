@@ -1,4 +1,4 @@
-import { Activity, BookOpen, CalendarDays, ClipboardList, GraduationCap, ShieldCheck, Users, Wallet, Globe2, ArrowUpRight, CalendarClock, CheckCircle2, ClipboardCheck } from 'lucide-react'
+import { Activity, BookOpen, CalendarDays, ClipboardList, GraduationCap, ShieldCheck, Users, Wallet, Globe2, ArrowUpRight, CalendarClock, ClipboardCheck } from 'lucide-react'
 
 type Section='students'|'staff'|'academics'|'syllabuses'|'timetable'|'examinations'|'finance'|'users'|'website'|'themes'|'brand'|'settings'
 type Props={schoolName:string;role:string;roles:string[];metrics:{students:number;staff:number;classes:number;academicYears:number};onNavigate:(section:Section)=>void}

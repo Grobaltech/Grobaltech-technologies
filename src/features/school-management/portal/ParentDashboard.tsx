@@ -22,7 +22,7 @@ type Child = {
   classId: string | null; passportPhotoPath: string | null; passportPhotoUrl: string | null
 }
 type Announcement = { id: string; title: string; body: string; priority: string; created_at: string; class_id: string | null }
-type Mark = { id: string; title: string; score: number; maxScore: number; date: string | null; studentId: string; studentName: string; subjectId: string | null; subjectName: string; academicYearId: string | null; termId: string | null; academicYearName: string; termName: string; assessmentType: string; assessmentStatus: string }
+type Mark = { id: string; title: string; score: number; maxScore: number; date: string | null; studentId: string; studentName: string; subjectId: string | null; subjectName: string; academicYearId: string | null; termId: string | null; academicYearName: string; termName: string; assessmentType: string; assessmentStatus: string; remarks?: string | null }
 type Fee = { id: string; amount: number; currency_code: string; due_date: string | null; student_id: string; studentName: string }
 type Attendance = { studentId: string; studentName: string; present: number; total: number }
 type Upcoming = { id: string; title: string; date: string; studentName: string }
@@ -165,7 +165,7 @@ export default function ParentDashboard() {
         // One learner-scoped query returns each child's marks and the matching
         // assessment metadata through the FK. No school-wide results query is used.
         supabase.from('school_assessment_marks')
-          .select('id,student_id,score,assessment_id,updated_at,assessment:school_assessments!school_assessment_marks_assessment_id_fkey(id,title,subject_id,max_score,scheduled_on,status,class_id,academic_year_id,term_id,assessment_type)')
+          .select('id,student_id,score,remarks,assessment_id,updated_at,assessment:school_assessments!school_assessment_marks_assessment_id_fkey(id,title,subject_id,max_score,scheduled_on,status,class_id,academic_year_id,term_id,assessment_type)')
           .in('student_id', currentStudentIds)
           .order('updated_at', { ascending: false }),
         supabase.from('student_competency_observations').select('id,student_id,observed_on,competency,observation,progress_level,learning_area_id').in('student_id', currentStudentIds).order('observed_on', { ascending: false }),
@@ -200,7 +200,7 @@ export default function ParentDashboard() {
           academicYearName: resolvedYearName,
           termName: assessmentTermMap.has(a.term_id) ? 'Term ' + assessmentTermMap.get(a.term_id) : 'Term not recorded',
           assessmentType: String(a.assessment_type || 'Assessment').replace(/[_-]+/g, ' '),
-          assessmentStatus: String(a.status || ''),
+          assessmentStatus: String(a.status || ''), remarks: mark.remarks || null,
         }
       })
       // The standalone results feed is restricted to approved, published assessments.

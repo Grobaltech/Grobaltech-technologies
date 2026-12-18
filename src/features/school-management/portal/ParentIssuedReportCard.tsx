@@ -16,7 +16,8 @@ const displayDate = (value: string | null | undefined) => value
 export default function ParentIssuedReportCard({ report, child, yearName, termName, className }: Props) {
   const learner = report.learner_snapshot || {}
   const school = report.school_snapshot || {}
-  const subjects = Array.isArray(report.results_snapshot) ? report.results_snapshot : []
+  const rawResults = report.results_snapshot
+  const subjects = Array.isArray(rawResults) ? rawResults : Array.isArray(rawResults?.subjects) ? rawResults.subjects : Array.isArray(rawResults?.results) ? rawResults.results : []
   const attendanceRows = Array.isArray(report.attendance_snapshot)
     ? report.attendance_snapshot
     : report.attendance_snapshot ? [report.attendance_snapshot] : []
@@ -28,18 +29,26 @@ export default function ParentIssuedReportCard({ report, child, yearName, termNa
     days: total.days + Number(row.days_recorded ?? row.total ?? 0),
   }), { present: 0, absent: 0, late: 0, sick: 0, days: 0 })
   const schoolName = school.name || child.schoolName || 'School'
+  const schoolLogo = school.logo_url || school.logoUrl || child.logoUrl
+  const hasSimulatedMarks = subjects.some((subject: any) => /simulated historical mark|not an actual examination result/i.test(String(subject.remarks || '')))
   const learnerName = [learner.first_name, learner.other_names, learner.last_name].filter(Boolean).join(' ') || child.name
   const isTermThree = /term\\s*3/i.test(termName) || Number(report.term_number) === 3
   const verificationUrl = report.qr_token ? window.location.origin + '/reports/verify/' + report.qr_token : ''
   const column = (subject: any, key: string, fallback?: string) => subject?.[key] ?? subject?.[fallback || ''] ?? '—'
-  return <article className="parent-issued-report-card mx-auto w-full max-w-4xl overflow-hidden border-2 border-slate-800 bg-white p-4 text-slate-900 shadow-sm sm:p-6 print:max-w-none print:border-2 print:p-4 print:shadow-none">
+  return <>
+    <style>{'@page { size: A4 portrait; margin: 8mm; } @media print { html, body { width: 210mm !important; min-height: 297mm !important; } body * { visibility: hidden !important; } .parent-issued-report-card, .parent-issued-report-card * { visibility: visible !important; } .parent-issued-report-card { position: absolute !important; left: 0 !important; top: 0 !important; width: 194mm !important; max-width: none !important; margin: 0 !important; padding: 5mm !important; box-shadow: none !important; } .parent-report-actions { display: none !important; } .parent-issued-report-card table { min-width: 0 !important; font-size: 8pt !important; } .parent-issued-report-card th, .parent-issued-report-card td { padding: 3pt !important; } }'}</style>
+    <div className="parent-report-actions mb-3 flex flex-wrap items-center justify-between gap-2 print:hidden">
+      <p className="text-xs text-slate-600">A4 portrait · Zoomable once saved as PDF · Printable</p>
+      <button type="button" onClick={() => window.print()} className="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white">Open / Print A4 PDF</button>
+    </div>
+    <article className="parent-issued-report-card mx-auto w-full max-w-[794px] min-h-[1123px] overflow-hidden border border-slate-800 bg-white p-5 text-slate-900 shadow-sm sm:p-6 print:max-w-none print:p-3 print:shadow-none">
     <header className="grid grid-cols-[82px_1fr_76px] items-center gap-2 border-b-2 border-slate-800 pb-3 sm:grid-cols-[104px_1fr_82px] sm:gap-3 sm:pb-4">
       <div className="flex flex-col items-center gap-1">
         {verificationUrl ? <QRCodeSVG value={verificationUrl} size={88} level="H" includeMargin/> : <div className="grid h-[88px] w-[88px] place-items-center border border-dashed border-slate-400 text-center text-[10px]">QR unavailable</div>}
         <span className="text-center text-[8px] font-bold uppercase">Report verification</span>
       </div>
       <div className="min-w-0 text-center">
-        {(school.logo_url || child.logoUrl) && <img src={school.logo_url || child.logoUrl} alt="" className="mx-auto mb-1 h-10 w-10 object-contain"/>}
+        {schoolLogo && <img src={schoolLogo} alt={schoolName + ' logo'} className="mx-auto mb-1 h-16 w-16 object-contain"/>}
         <h2 className="text-base font-black uppercase tracking-wide sm:text-xl">{schoolName}</h2>
         <p className="mt-1 text-[10px] font-semibold uppercase tracking-widest sm:text-xs">Learner academic report</p>
         <p className="mt-1 text-[9px] sm:text-xs">{[school.address || child.schoolAddress, school.district || child.schoolDistrict, school.country || child.schoolCountry].filter(Boolean).join(', ')}</p>
@@ -56,14 +65,14 @@ export default function ParentIssuedReportCard({ report, child, yearName, termNa
       <div><b>Sex</b><p className="capitalize">{learner.sex || child.sex || '—'}</p></div><div><b>Report No.</b><p>{report.report_number || '—'}</p></div>
     </div>
     <div className="mt-3 border border-emerald-700 px-3 py-2 text-center text-[10px] font-black uppercase text-emerald-800">Official published report · {displayDate(report.published_at)}</div>
+    {hasSimulatedMarks && <div className="mt-3 border-2 border-amber-600 bg-amber-50 px-3 py-2 text-center text-[10px] font-black uppercase text-amber-900">Demonstration data — these marks are simulated and are not genuine examination results.</div>}
     <div className="mt-4 overflow-x-auto">
       <table className="w-full min-w-[560px] border-collapse text-left text-[10px] sm:text-xs">
-        <thead><tr className="border-y-2 border-slate-800"><th className="py-2 pr-2">Subject / learning area</th><th className="px-2 text-center">Beginning of term</th><th className="px-2 text-center">Midterm</th><th className="px-2 text-center">End of term</th><th className="px-2 text-center">Average</th><th className="px-2 text-center">Grade</th><th className="px-2">Achievement</th></tr></thead>
+        <thead><tr className="border-y-2 border-slate-800"><th className="py-2 pr-2">Subject / learning area</th><th className="px-2 text-center">Score</th><th className="px-2 text-center">Out of</th><th className="px-2 text-center">Grade</th><th className="px-2">Teacher’s remarks</th></tr></thead>
         <tbody>{subjects.map((subject: any, index: number) => <tr key={(subject.subject_code || subject.subject || 'subject') + index} className="border-b border-slate-300">
           <td className="py-2 pr-2 font-bold">{subject.subject_name || subject.subject || subject.learning_area || 'Subject'}</td>
-          <td className="px-2 text-center">{column(subject, 'beginning_of_term', 'bot')}</td><td className="px-2 text-center">{column(subject, 'midterm')}</td>
-          <td className="px-2 text-center">{column(subject, 'end_of_term', 'score')}</td><td className="px-2 text-center font-semibold">{subject.average == null ? '—' : Number(subject.average).toFixed(1)}</td>
-          <td className="px-2 text-center font-bold">{subject.grade || '—'}</td><td className="px-2">{subject.achievement || subject.achievement_level || '—'}</td>
+          <td className="px-2 text-center font-semibold">{subject.score ?? subject.total_score ?? subject.marks ?? '—'}</td><td className="px-2 text-center">{subject.max_score ?? subject.out_of ?? subject.maximum_score ?? '—'}</td>
+          <td className="px-2 text-center font-bold">{subject.grade || '—'}</td><td className="px-2">{subject.remarks || subject.achievement || subject.achievement_level || '—'}</td>
         </tr>)}</tbody>
         {report.exam_column_totals && <tfoot><tr className="border-t-2 border-slate-800 font-black"><th className="py-2 pr-2">Column totals</th><td className="px-2 text-center">{report.exam_column_totals.beginning_of_term?.total ?? '—'}</td><td className="px-2 text-center">{report.exam_column_totals.midterm?.total ?? '—'}</td><td className="px-2 text-center">{report.exam_column_totals.end_of_term?.total ?? '—'}</td><td colSpan={3}></td></tr></tfoot>}
       </table>

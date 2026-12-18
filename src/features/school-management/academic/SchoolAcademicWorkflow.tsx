@@ -7,7 +7,7 @@ import Code39Barcode from '../reports/Code39Barcode'
 import { UGANDA_GRADING_PROFILES, gradingProfileForLevel } from './grading'
 import { buildTermReportRows, canonicalReportAssessments, indexReportMarks, examColumn, ordinal, overallTermAverage, rankWithinCohort, summarizeExamColumns } from './report-calculations'
 import { approveSchoolAssessment, insertSchoolAssessment, publishSchoolAssessment, returnSchoolAssessmentForCorrection, reviewSchoolAssessment, saveAcademicTermReport, saveSchoolAssessmentMarks, submitSchoolAssessment } from '../examinations/services/examinations.service'
-import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentEnrolments, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicReportCohort, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
+import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentEnrolments, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicReportCohort, loadAcademicTimetable, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
 import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
 import { autoAllocateClassStreams, DEFAULT_STREAM_NAMES, saveClassStreams } from './services/academic-streams.service'
 import { recordLearnerPromotion } from './services/promotion.service'
@@ -126,7 +126,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    setStaff((data.staff as Staff[]).filter(x=>x.active&&['teacher','subject_teacher','class_teacher','general_teacher','director_of_studies','assistant_director_of_studies'].includes(x.role)))
    setSubjects(availableSubjects);setAssignments(data.assignments as Assignment[])
    // Large academic histories are loaded only for the selected year and term below.
-   setAssessments([]);setEnrolments([]);setMarks([]);setLessons([]);setReports([])
+   setAssessments([]);setEnrolments([]);setMarks([]);setReports([])
    setAttendanceRecords([]);setCompetencyRecords([])
    const initialYear=loadedYears[0]?.id||''
    setStreamConfig(current=>({...current,academic_year_id:current.academic_year_id||initialYear,class_id:current.class_id||availableClasses[0]?.id||''}))
@@ -166,7 +166,6 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
     setReportStream('')
    setAssessments(periodData.assessments as Assessment[])
    setMarks(periodData.marks as Mark[])
-   setLessons(periodData.lessons as Lesson[])
    setReports(periodData.reports as TermReport[])
    setAttendanceRecords(periodData.attendance as Attendance[])
    setCompetencyRecords(periodData.competencies as Competency[])
@@ -183,6 +182,17 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   }).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load assessment marks.')})
   return()=>{live=false}
  },[schoolId,assessmentId,reportTerm])
+
+
+ useEffect(()=>{
+  const selected=terms.find(term=>term.id===timetableTerm)
+  if(!schoolId||!selected||!timetableTerm)return
+  let live=true
+  void loadAcademicTimetable(schoolId,selected.academic_year_id,timetableTerm).then(rows=>{
+   if(live)setLessons(rows as Lesson[])
+  }).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load the selected timetable.')})
+  return()=>{live=false}
+ },[schoolId,timetableTerm,terms])
 
  const streamsForClassYear=(classId:string,yearId:string,includeInactive=false)=>{const rows=streams.filter(stream=>stream.class_id===classId&&(includeInactive||stream.active!==false));const yearRows=rows.filter(stream=>stream.academic_year_id===yearId);return yearRows.length?yearRows:rows.filter(stream=>!stream.academic_year_id)}
  const learnerName=(id:string)=>{const s=students.find(x=>x.id===id);return s?.person?[s.person.first_name,s.person.other_names,s.person.last_name].filter(Boolean).join(' '):'Learner'}

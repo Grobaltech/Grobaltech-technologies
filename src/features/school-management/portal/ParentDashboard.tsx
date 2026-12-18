@@ -183,7 +183,7 @@ export default function ParentDashboard() {
       const [{ data: assessmentYears }, { data: assessmentTerms }, { data: assessmentSubjects }] = await Promise.all([
         assessmentYearIds.length ? supabase.from('academic_years').select('id,name').in('id', assessmentYearIds) : Promise.resolve({ data: [] as any[] }),
         assessmentTermIds.length ? supabase.from('terms').select('id,number,academic_year_id').in('id', assessmentTermIds) : Promise.resolve({ data: [] as any[] }),
-        assessmentSubjectIds.length ? supabase.from('subjects').select('id,name').in('id', assessmentSubjectIds) : Promise.resolve({ data: [] as any[] }),
+        assessmentSubjectIds.length ? supabase.from('curriculum_subjects').select('id,name').in('id', assessmentSubjectIds) : Promise.resolve({ data: [] as any[] }),
       ])
       const assessmentYearMap = new Map((assessmentYears || []).map((year: any) => [year.id, year.name]))
       const assessmentTermMap = new Map((assessmentTerms || []).map((term: any) => [term.id, term.number]))

@@ -30,7 +30,7 @@ const navItems = [
   { id: 'dashboard', label: 'Dashboard', icon: Home },
   { id: 'children', label: 'My Children', icon: Users },
   { id: 'grades', label: 'Grades', icon: GraduationCap },
-  { id: 'reports', label: 'Academic Reports', icon: FileText },
+  { id: 'reports', label: 'Reports', icon: FileText },
   { id: 'attendance', label: 'Attendance', icon: Activity },
   { id: 'calendar', label: 'Calendar', icon: CalendarDays },
   { id: 'messages', label: 'Messages', icon: MessageSquare },
@@ -296,8 +296,8 @@ export default function ParentDashboard() {
           </div>
         </section>
 
-        <section aria-label="Quick actions" className={activeNav === 'dashboard' ? 'mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4' : 'hidden'}>
-          {[{label:'Attendance',icon:Activity,target:'attendance'},{label:'Grades',icon:GraduationCap,target:'grades'},{label:'Fees',icon:Wallet,target:'fees'},{label:'School updates',icon:Bell,target:'calendar'}].map(action => { const Icon = action.icon; return <button key={action.target} onClick={() => goToSection(action.target)} className="flex min-w-0 items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 text-left text-xs font-bold text-slate-700 shadow-sm transition hover:border-blue-200 hover:bg-blue-50"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><Icon size={18}/></span><span className="min-w-0 truncate">{action.label}</span></button> })}
+        <section aria-label="Quick actions" className={activeNav === 'dashboard' ? 'mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5' : 'hidden'}>
+          {[{label:'Attendance',icon:Activity,target:'attendance'},{label:'Grades',icon:GraduationCap,target:'grades'},{label:'Reports',icon:FileText,target:'reports'},{label:'Fees',icon:Wallet,target:'fees'},{label:'School updates',icon:Bell,target:'calendar'}].map(action => { const Icon = action.icon; return <button key={action.target} onClick={() => goToSection(action.target)} className="flex min-w-0 items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 text-left text-xs font-bold text-slate-700 shadow-sm transition hover:border-blue-200 hover:bg-blue-50"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><Icon size={18}/></span><span className="min-w-0 truncate">{action.label}</span></button> })}
         </section>
 
         {!children.length ? <div className="mt-5 rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center"><Users size={34} className="mx-auto text-slate-400"/><h2 className="mt-3 text-lg font-black">No learners linked yet</h2><p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">Your parent account is active, but no learner records are linked to it yet. Please contact the school office.</p></div> : <>

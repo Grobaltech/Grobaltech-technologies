@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../../lib/supabase'
+import ParentIssuedReportCard from './ParentIssuedReportCard'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import { Autoplay } from 'swiper/modules'
 import 'swiper/css'
@@ -167,7 +168,7 @@ export default function ParentDashboard() {
           .in('student_id', currentStudentIds)
           .order('updated_at', { ascending: false }),
         supabase.from('student_competency_observations').select('id,student_id,observed_on,competency,observation,progress_level,learning_area_id').in('student_id', currentStudentIds).order('observed_on', { ascending: false }),
-        supabase.from('school_term_reports').select('id,student_id,academic_year_id,term_id,class_id,report_number,status,results_snapshot,overall_percentage,overall_grade,class_teacher_remarks,director_of_studies_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,next_term_fees_note,attendance_snapshot,stream_position,stream_population,class_position,class_population,published_at').in('student_id', currentStudentIds).eq('status', 'published').order('published_at', { ascending: false }),
+        supabase.from('school_term_reports').select('id,student_id,academic_year_id,term_id,class_id,stream_id,report_number,qr_token,status,results_snapshot,learner_snapshot,school_snapshot,exam_column_totals,competency_snapshot,overall_percentage,overall_grade,class_teacher_remarks,director_of_studies_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,next_term_fees_note,attendance_snapshot,stream_position,stream_population,class_position,class_population,published_at').in('student_id', currentStudentIds).eq('status', 'published').order('published_at', { ascending: false }),
       ])
       const studentNameMap = new Map(mapped.map(c => [c.id, c.name]))
       const publishedAssessmentRows = (markRows || []).flatMap(m => {
@@ -232,7 +233,7 @@ export default function ParentDashboard() {
       const reportTermIds = [...new Set((reportRows || []).map((r: any) => r.term_id).filter(Boolean))]
       const { data: reportTerms } = reportTermIds.length ? await supabase.from('terms').select('id,number').in('id', reportTermIds) : { data: [] as any[] }
       const reportTermMap = new Map((reportTerms || []).map((t: any) => [t.id, t.number]))
-      setTermReports((reportRows || []).map((r: any) => ({ ...r, yearName: historicalYearMap.get(r.academic_year_id) || yearMap.get(r.academic_year_id) || 'Academic year', className: historicalClassMap.get(r.class_id) || classMap.get(r.class_id)?.name || 'Class', termName: reportTermMap.has(r.term_id) ? 'Term ' + reportTermMap.get(r.term_id) : 'Term report' })))
+      setTermReports((reportRows || []).map((r: any) => ({ ...r, yearName: historicalYearMap.get(r.academic_year_id) || yearMap.get(r.academic_year_id) || 'Academic year', className: historicalClassMap.get(r.class_id) || classMap.get(r.class_id)?.name || 'Class', term_number: reportTermMap.get(r.term_id) || null, termName: reportTermMap.has(r.term_id) ? 'Term ' + reportTermMap.get(r.term_id) : 'Term report' })))
       setUpcoming(upcomingItems.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6))
       setLoading(false)
     }
@@ -363,33 +364,16 @@ export default function ParentDashboard() {
             </div>
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-base font-black">Official school report cards</h3><p className="text-xs text-slate-500">Only report cards actually issued and published by the school appear here.</p></div>
-              {termReports.filter((r: any) => r.student_id === selected?.id).map((report: any) => {
-                const subjects = Array.isArray(report.results_snapshot) ? report.results_snapshot : []
-                const attendanceSummary = Array.isArray(report.attendance_snapshot) ? report.attendance_snapshot[0] : report.attendance_snapshot
-                return <details key={report.id} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                  <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
-                    <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-black text-blue-700">{report.yearName}</span><span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">{report.termName}</span></div><h3 className="mt-2 text-base font-black">{report.className} · {report.report_number || 'Term report'}</h3><p className="mt-1 text-xs text-slate-500">Published {shortDate(report.published_at ? report.published_at.slice(0, 10) : null)}</p></div>
-                    <div className="flex items-center gap-3"><div className="text-right"><p className="text-xl font-black text-emerald-700">{report.overall_percentage == null ? '—' : Number(report.overall_percentage).toFixed(1) + '%'}</p><p className="text-xs font-bold text-slate-500">Grade {report.overall_grade || '—'}</p></div><ChevronDown className="text-slate-400 transition group-open:rotate-180" size={20}/></div>
-                  </summary>
-                  <div className="border-t border-slate-100 p-4 sm:p-5">
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] font-bold uppercase text-slate-500">Class position</p><p className="mt-1 text-lg font-black">{report.class_position ? report.class_position + (report.class_population ? ' / ' + report.class_population : '') : '—'}</p></div>
-                      <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] font-bold uppercase text-slate-500">Stream position</p><p className="mt-1 text-lg font-black">{report.stream_position ? report.stream_position + (report.stream_population ? ' / ' + report.stream_population : '') : '—'}</p></div>
-                      <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] font-bold uppercase text-slate-500">Overall score</p><p className="mt-1 text-lg font-black">{report.overall_percentage == null ? '—' : Number(report.overall_percentage).toFixed(1) + '%'}</p></div>
-                      <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] font-bold uppercase text-slate-500">Attendance</p><p className="mt-1 text-lg font-black">{attendanceSummary?.attendance_percent == null ? '—' : attendanceSummary.attendance_percent + '%'}</p></div>
-                    </div>
-                    <h4 className="mb-2 mt-5 text-sm font-black">Subject results</h4>
-                    {subjects.length ? <div className="overflow-x-auto rounded-xl border border-slate-200"><table className="w-full min-w-[420px] text-left text-sm"><thead className="bg-slate-50 text-[11px] uppercase text-slate-500"><tr><th className="px-3 py-3">Learning area / subject</th><th className="px-3 py-3 text-right">Score</th><th className="px-3 py-3 text-right">Maximum</th><th className="px-3 py-3">Remarks</th></tr></thead><tbody>{subjects.map((subject: any, index: number) => <tr key={(subject.subject_code || subject.subject || 'subject') + '-' + index} className="border-t border-slate-100"><td className="px-3 py-3 font-semibold">{subject.subject || subject.learning_area || 'Subject'}</td><td className="px-3 py-3 text-right font-black">{subject.score ?? '—'}</td><td className="px-3 py-3 text-right text-slate-500">{subject.max_score ?? '—'}</td><td className="px-3 py-3 text-xs text-slate-600">{subject.remarks || '—'}</td></tr>)}</tbody></table></div> : <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-500">This report does not contain a subject breakdown.</p>}
-                    {attendanceSummary && <div className="mt-4 rounded-xl bg-sky-50 p-4"><h4 className="text-sm font-black">Attendance summary</h4><p className="mt-1 text-xs text-slate-600">{attendanceSummary.days_recorded ?? '—'} recorded days · {attendanceSummary.present ?? 0} present · {attendanceSummary.absent ?? 0} absent · {attendanceSummary.late ?? 0} late{attendanceSummary.sick != null ? ' · ' + attendanceSummary.sick + ' sick' : ''}</p></div>}
-                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                      {report.class_teacher_remarks && <div className="rounded-xl border border-slate-100 p-4"><p className="text-xs font-black uppercase text-slate-500">Class teacher’s remarks</p><p className="mt-2 text-sm leading-6 text-slate-700">{report.class_teacher_remarks}</p></div>}
-                      {report.director_of_studies_remarks && <div className="rounded-xl border border-slate-100 p-4"><p className="text-xs font-black uppercase text-slate-500">Director of studies’ remarks</p><p className="mt-2 text-sm leading-6 text-slate-700">{report.director_of_studies_remarks}</p></div>}
-                      {report.headteacher_remarks && <div className="rounded-xl border border-slate-100 p-4"><p className="text-xs font-black uppercase text-slate-500">Headteacher’s remarks</p><p className="mt-2 text-sm leading-6 text-slate-700">{report.headteacher_remarks}</p></div>}
-                    </div>
-                    {(report.next_term_starts_on || report.next_term_ends_on || report.next_term_fees_note) && <div className="mt-4 rounded-xl bg-amber-50 p-4"><h4 className="text-sm font-black">Next term information</h4><p className="mt-1 text-xs leading-5 text-slate-700">{report.next_term_starts_on ? 'Starts ' + shortDate(report.next_term_starts_on) : ''}{report.next_term_ends_on ? ' · Ends ' + shortDate(report.next_term_ends_on) : ''}{report.next_term_fees_note ? ' · ' + report.next_term_fees_note : ''}</p></div>}
-                  </div>
-                </details>
-              })}
+              {termReports.filter((r: any) => r.student_id === selected?.id).map((report: any) => <details key={report.id} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+                  <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-black text-blue-700">{report.yearName}</span><span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">{report.termName}</span></div><h3 className="mt-2 text-base font-black">{report.className} · {report.report_number || 'Term report'}</h3><p className="mt-1 text-xs text-slate-500">Officially published {shortDate(report.published_at ? report.published_at.slice(0, 10) : null)}</p></div>
+                  <div className="flex items-center gap-3"><div className="text-right"><p className="text-xl font-black text-emerald-700">{report.overall_percentage == null ? '—' : Number(report.overall_percentage).toFixed(1) + '%'}</p><p className="text-xs font-bold text-slate-500">Grade {report.overall_grade || '—'}</p></div><ChevronDown className="text-slate-400 transition group-open:rotate-180" size={20}/></div>
+                </summary>
+                <div className="border-t border-slate-100 bg-slate-50 p-3 sm:p-5">
+                  <div className="mb-3 flex justify-end print:hidden"><button type="button" onClick={() => window.print()} className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white">Print / Save as PDF</button></div>
+                  <ParentIssuedReportCard report={report} child={selected} yearName={report.yearName} termName={report.termName} className={report.className}/>
+                </div>
+              </details>)}
               {!termReports.some((r: any) => r.student_id === selected?.id) && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center"><FileText size={30} className="mx-auto text-slate-400"/><h3 className="mt-3 font-black">No official report cards issued yet</h3><p className="mt-1 text-sm leading-6 text-slate-500">An official report card will appear here only after the school generates, issues and publishes it. Published assessment results remain available above even when no report card exists for a term.</p></div>}
             </div>
           </section>

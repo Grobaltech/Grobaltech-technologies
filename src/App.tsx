@@ -17,6 +17,7 @@ const SchoolTeachersPortal = lazy(() => import('./features/school-management/por
 const SchoolNonTeachingPortal = lazy(() => import('./features/school-management/portal/SchoolNonTeachingPortal'))
 const SchoolStudentPortal = lazy(() => import('./features/school-management/portal/SchoolStudentPortal'))
 const SchoolParentPortal = lazy(() => import('./features/school-management/portal/SchoolParentPortal'))
+const SchoolPortalLegacyRedirect = lazy(() => import('./features/school-management/portal/SchoolPortalLegacyRedirect'))
 const SchoolStatus = lazy(() => import('./pages/SchoolStatus'))
 const SchoolAdmin = lazy(() => import('./pages/SchoolAdmin'))
 const PlatformDashboard = lazy(() => import('./pages/PlatformDashboard'))
@@ -184,7 +185,7 @@ function ApplicationRoutes() {
       <Route path="/schools/administrators/*" element={<SchoolAdministratorPortal />} />
       <Route path="/schools/teachers/*" element={<SchoolTeachersPortal />} />
       <Route path="/schools/non-teaching/*" element={<SchoolNonTeachingPortal />} />
-      <Route path="/schools/students/*" element={<SchoolStudentPortal />} />
+      <Route path="/schools/students/*" element={<SchoolPortalLegacyRedirect audience="student" />} />
       {/* Canonical school-scoped portal URLs keep every workspace under its school's identity. */}
       <Route path="/school/:slug/portal/parents/*" element={<SchoolParentPortal />} />
       <Route path="/school/:slug/portal/students/*" element={<SchoolStudentPortal />} />
@@ -192,7 +193,7 @@ function ApplicationRoutes() {
       <Route path="/school/:slug/portal/teachers/*" element={<SchoolTeachersPortal />} />
       <Route path="/school/:slug/portal/non-teaching/*" element={<SchoolNonTeachingPortal />} />
       {/* Legacy global portal URLs remain available for accounts spanning multiple schools. */}
-      <Route path="/schools/parents/*" element={<SchoolParentPortal />} />
+      <Route path="/schools/parents/*" element={<SchoolPortalLegacyRedirect audience="parent" />} />
       <Route path="/schools/:slug/admissions" element={<SchoolWebsite />} />
       <Route path="/school/:slug/admissions" element={<SchoolWebsite />} />
       <Route path="/:slug/admissions" element={<SchoolWebsite />} />

@@ -4,8 +4,9 @@ The school reports module consolidates operational data from existing school fea
 
 ## Module structure
 
-- `SchoolReports.tsx`: report filters, summary cards, report views, CSV export and print action
+- `SchoolReports.tsx`: school-wide management analytics, historical report-card archive, CSV export and print action
 - `services/reports.service.ts`: tenant-scoped report queries and aggregations
+- Official individual learner report generation and publication lives in `../academic/SchoolAcademicWorkflow.tsx` and uses the school's academic configuration and `school_term_reports` snapshots
 - `index.ts`: public module exports
 
 ## Current reports
@@ -36,6 +37,10 @@ Reports are filtered by academic year and term. A class filter narrows learner, 
 - Outstanding fees are a management estimate of selected-term assessments less payments recorded during the selected term period. It is not a replacement for the learner account ledger or cashbook.
 - Inventory receipt value is the value of receipts recorded during the selected period, not a valuation of current on-hand stock.
 
+## Official learner report cards
+
+The academic workflow provides the universal individual report-card generator for every school tenant. It selects the school's own academic year, term, class, stream and learner; uses the configured grading profile for that learner's level; and saves issued results and learner/school identity snapshots in `school_term_reports`. The printable card includes the school's branding, learner identity, subject assessment columns, per-subject average and grade, achievement descriptors, overall grade, configured grading scale, class/stream position, teacher and leadership remarks, attendance, learner development, term dates, QR verification and barcode serial when issued. The same component serves nursery/primary and secondary schools; school category and academic configuration determine the data and grading profile. Dotcom records are reference/test data only and are not hardcoded into the shared feature.
+
 ## Future extensions
 
-Individual learner report cards, official term report PDFs with QR verification, promotion and cohort trends, printable class registers, reconciliation and scheduled report distribution.
+Batch PDF generation for whole classes/streams, configurable layout templates, electronic signature assets, and scheduled report distribution.

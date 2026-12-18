@@ -77,7 +77,7 @@ export async function loadAcademicPeriodData(schoolId:string,yearId:string,termI
     .eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId)
     .order('created_at',{ascending:false}).range(from,to)),
   readPaged<any>((from,to)=>supabase.from('school_timetable_entries')
-    .select('id,class_id,subject_id,teacher_user_id,term_id,day_of_week,starts_at,ends_at,room,is_demo_data')
+    .select('id,class_id,stream_id,subject_id,teacher_user_id,term_id,day_of_week,starts_at,ends_at,room,is_demo_data')
     .eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId)
     .order('day_of_week').order('starts_at').range(from,to)),
   readPaged<any>((from,to)=>supabase.from('school_term_reports')

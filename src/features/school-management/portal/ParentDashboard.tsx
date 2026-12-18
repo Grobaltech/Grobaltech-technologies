@@ -17,7 +17,7 @@ type Child = {
   id: string; school_id: string; person_id: string; admission_no: string | null
   learner_id: string | null; boarding: boolean; name: string; schoolName: string
   schoolSlug: string; logoUrl: string | null; primaryColor: string | null
-  className: string; levelCode: string; yearName: string; rollNumber: string | null
+  className: string; levelCode: string; yearName: string; rollNumber: string | null; sex: string | null
   classId: string | null; passportPhotoPath: string | null; passportPhotoUrl: string | null
 }
 type Announcement = { id: string; title: string; body: string; priority: string; created_at: string; class_id: string | null }
@@ -96,11 +96,11 @@ export default function ParentDashboard() {
       const [{ data: studentRows, error: studentsError }, { data: schoolRows }, { data: personRows }] = await Promise.all([
         supabase.from('students').select('id,school_id,person_id,admission_no,learner_id,boarding,passport_photo_path').in('id', studentIds),
         supabase.from('schools').select('id,name,slug').in('id', guardianRows.map(g => g.school_id)),
-        supabase.from('persons').select('id,first_name,last_name,other_names').in('id', studentIds.length ? (await supabase.from('students').select('person_id').in('id', studentIds)).data?.map(x => x.person_id) || [] : []),
+        supabase.from('persons').select('id,first_name,last_name,other_names,sex').in('id', studentIds.length ? (await supabase.from('students').select('person_id').in('id', studentIds)).data?.map(x => x.person_id) || [] : []),
       ])
       if (studentsError) { if (alive) { setError('We could not load your children. Please contact the school office.'); setLoading(false) }; return }
       const schoolMap = new Map((schoolRows || []).map(s => [s.id, s]))
-      const peopleMap = new Map((personRows || []).map(p => [p.id, [p.first_name, p.other_names, p.last_name].filter(Boolean).join(' ')]))
+      const peopleMap = new Map((personRows || []).map(p => [p.id, { name: [p.first_name, p.other_names, p.last_name].filter(Boolean).join(' '), sex: p.sex || null }]))
       const schoolIds = [...new Set((studentRows || []).map(s => s.school_id))]
       const [{ data: branding }, { data: enrolments }] = await Promise.all([
         supabase.from('school_branding').select('school_id,logo_url,primary_color').in('school_id', schoolIds),
@@ -123,7 +123,7 @@ export default function ParentDashboard() {
         const current = enrolmentMap.get(s.id)
         const klass = classMap.get(current?.class_id) as any
         return {
-          ...s, name: peopleMap.get(s.person_id) || 'Learner',
+          ...s, name: peopleMap.get(s.person_id)?.name || 'Learner', sex: peopleMap.get(s.person_id)?.sex || null,
           schoolName: school?.name || 'School', schoolSlug: school?.slug || '',
           logoUrl: brand?.logo_url || null, primaryColor: brand?.primary_color || null,
           className: klass?.name || 'Not yet enrolled', levelCode: klass?.level_code || '',
@@ -266,7 +266,7 @@ export default function ParentDashboard() {
         <section id="parent-section-dashboard" className="scroll-mt-24">
           <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-r from-blue-50 via-sky-50 to-indigo-100 px-5 py-6 sm:px-8 sm:py-7">
             <div className="pointer-events-none absolute -right-8 -top-16 h-56 w-56 rounded-full border-[30px] border-white/40"/><div className="pointer-events-none absolute -bottom-24 right-1/4 h-48 w-48 rounded-full bg-white/30"/>
-            <div className="relative flex flex-wrap items-center justify-between gap-4 animate__animated animate__fadeInUp"><div className="flex items-center gap-4"><span className="grid h-14 w-14 place-items-center rounded-full bg-white text-emerald-600 shadow-sm"><Heart size={27} fill="currentColor"/></span><div><p className="text-xs font-bold uppercase tracking-[.16em] text-blue-700">Family engagement</p><h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Welcome back, {parentName.split(' ')[0]}!</h1><p className="mt-1 text-sm text-slate-600">Here’s what’s happening with your family at {schoolName}.</p></div></div><div className="rounded-xl border border-white bg-white/90 px-4 py-3 text-sm font-bold text-slate-700 shadow-sm"><CalendarDays size={17} className="mr-2 inline text-blue-700"/>{new Date().toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}</div></div>
+            <div className="relative flex flex-wrap items-center justify-between gap-4 animate__animated animate__fadeInUp"><div className="flex items-center gap-4"><span className="grid h-14 w-14 place-items-center rounded-full bg-white text-emerald-600 shadow-sm"><Heart size={27} fill="currentColor"/></span><div><p className="text-xs font-bold uppercase tracking-[.16em] text-blue-700">Family engagement</p><h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Welcome back, {parentName.split(' ')[0]}!</h1><p className="mt-1 text-sm text-slate-600">Here’s what’s happening with {selected?.name || 'your child'}{selected?.sex?.toLowerCase() === 'female' || selected?.sex?.toLowerCase() === 'f' ? ', your daughter' : selected?.sex?.toLowerCase() === 'male' || selected?.sex?.toLowerCase() === 'm' ? ', your son' : ''} at {selected?.schoolName || schoolName}.</p></div></div><div className="rounded-xl border border-white bg-white/90 px-4 py-3 text-sm font-bold text-slate-700 shadow-sm"><CalendarDays size={17} className="mr-2 inline text-blue-700"/>{new Date().toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}</div></div>
           </div>
         </section>
 

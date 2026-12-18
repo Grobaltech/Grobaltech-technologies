@@ -83,7 +83,20 @@ Deno.serve(async (req: Request) => {
       if (linkedUserError || !linkedUser.user || linkedUser.user.email?.toLowerCase() !== email) {
         return json({ error: "This parent is linked to a different account. Contact Grobaltech support before changing it." }, 409);
       }
-      return json({ success: true, invited: false, linked: true, email, message: "This parent already has a linked login account." });
+      if (linkedUser.user.email_confirmed_at) {
+        return json({ success: true, invited: false, linked: true, email, message: "This parent already has a verified login account." });
+      }
+      const publicClient = createClient(url, publicKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const origin = req.headers.get("origin") || "https://grobaltech-technologies.grobaltechtechnologies.workers.dev";
+      const { error: resendError } = await publicClient.auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: new URL("/auth/complete", origin).toString() },
+      });
+      if (resendError) throw resendError;
+      return json({ success: true, invited: true, linked: true, email, message: "A fresh parent account activation email has been sent." });
     }
 
     let targetUser: { id: string; email?: string; email_confirmed_at?: string | null } | null = null;

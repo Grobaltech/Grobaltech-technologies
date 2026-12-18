@@ -10,7 +10,7 @@ type Application = { id:string; school_id:string; application_reference:string; 
 type Option = {id:string;name:string}
 type UceResult = {subject:string;grade:string}
 type UceSubjectOption = {id:string;code:string;name:string;category:string;isCompulsory?:boolean}
-type AcademicYearOption = Option & {starts_on:string;ends_on:string}
+type AcademicYearOption = Option & {starts_on:string;ends_on:string;status:'open'|'closed'}
 type ALevelGuidance = {available_combinations?:Array<{code:string;name:string;subjects?:Array<{code?:string;name?:string}>}>;recommendations?:Array<{code:string;name:string;reason:string;strengths?:string[];considerations?:string[]}>;manual_assessment?:Array<{combination:string;assessment:string;offered?:boolean}>;summary?:string}
 const statuses:Record<string,string>={submitted:'Submitted',under_review:'Under review',assessment:'Assessment / interview',offered:'Admission offered',waitlisted:'Waitlisted',rejected:'Not admitted',accepted:'Offer accepted',enrolled:'Enrolled',withdrawn:'Withdrawn'}
 const field='w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-400'
@@ -113,7 +113,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
     supabase.from('schools').select('name').eq('id',activeSchoolId).maybeSingle(),
     mode==='staff'?supabase.from('school_admission_applications').select('*').eq('school_id',activeSchoolId).order('submitted_at',{ascending:false}):Promise.resolve({data:[],error:null}),
     supabase.from('classes').select('id,name').eq('school_id',activeSchoolId).order('name'),
-    supabase.from('academic_years').select('id,name,starts_on,ends_on').eq('school_id',activeSchoolId).order('starts_on',{ascending:false}),
+    supabase.from('academic_years').select('id,name,starts_on,ends_on,status').eq('school_id',activeSchoolId).order('starts_on',{ascending:false}),
     supabase.from('terms').select('id,academic_year_id,number,starts_on,status').eq('school_id',activeSchoolId).order('number'),
     supabase.from('streams').select('id,name,class_id').eq('school_id',activeSchoolId).order('name'),
     supabase.from('curriculum_subjects').select('id,code,name,category').eq('is_active',true).order('name'),
@@ -144,13 +144,9 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
    setSeniorFiveSubjectOptions(aLevelMerged.length?aLevelMerged:catalogue.filter(subject=>['core','elective','language','religious_education','a_level','subsidiary'].includes(subject.category)).map(subject=>({...subject,isCompulsory:subject.category==='subsidiary'})))
    const academicYearRows=(yearRows.data||[]) as AcademicYearOption[]
    setYears(academicYearRows)
-   // A year is open for admissions when at least one of its terms is explicitly open.
-   // Do not check the term's start date: applications may be accepted before Term 1 begins.
-   // Closed years must never be selected merely because today's date falls within their date range.
-   const openAcademicYearIds=new Set((termRows.data||[])
-    .filter((term:any)=>term.status==='open')
-    .map((term:any)=>term.academic_year_id))
-   const currentYear=academicYearRows.find(y=>openAcademicYearIds.has(y.id))
+   // Admissions availability is controlled only by the academic-year status.
+   // Term status and term start dates do not determine whether applications are accepted.
+   const currentYear=academicYearRows.find(y=>y.status==='open')
    setCurrentAcademicYearId(currentYear?.id||'')
    const academicYearStart = currentYear?.starts_on ? new Date(currentYear.starts_on + 'T00:00:00').getFullYear() : new Date().getFullYear()
    const previousExamYear = academicYearStart - 1

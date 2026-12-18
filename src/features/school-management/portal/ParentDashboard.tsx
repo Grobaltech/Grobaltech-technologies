@@ -22,7 +22,7 @@ type Child = {
   classId: string | null; passportPhotoPath: string | null; passportPhotoUrl: string | null
 }
 type Announcement = { id: string; title: string; body: string; priority: string; created_at: string; class_id: string | null }
-type Mark = { id: string; title: string; score: number; maxScore: number; date: string | null; studentId: string; studentName: string; academicYearId: string | null; termId: string | null; academicYearName: string; termName: string; assessmentType: string }
+type Mark = { id: string; title: string; score: number; maxScore: number; date: string | null; studentId: string; studentName: string; subjectId: string | null; subjectName: string; academicYearId: string | null; termId: string | null; academicYearName: string; termName: string; assessmentType: string }
 type Fee = { id: string; amount: number; currency_code: string; due_date: string | null; student_id: string; studentName: string }
 type Attendance = { studentId: string; studentName: string; present: number; total: number }
 type Upcoming = { id: string; title: string; date: string; studentName: string }
@@ -62,6 +62,7 @@ export default function ParentDashboard() {
   const [selectedId, setSelectedId] = useState('')
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [marks, setMarks] = useState<Mark[]>([])
+  const [allPublishedMarks, setAllPublishedMarks] = useState<Mark[]>([])
   const [termReports, setTermReports] = useState<any[]>([])
   const [fees, setFees] = useState<Fee[]>([])
   const [attendance, setAttendance] = useState<Attendance[]>([])
@@ -164,7 +165,7 @@ export default function ParentDashboard() {
         // One learner-scoped query returns each child's marks and the matching
         // assessment metadata through the FK. No school-wide results query is used.
         supabase.from('school_assessment_marks')
-          .select('id,student_id,score,assessment_id,updated_at,assessment:school_assessments!school_assessment_marks_assessment_id_fkey(id,title,max_score,scheduled_on,status,class_id,academic_year_id,term_id,assessment_type)')
+          .select('id,student_id,score,assessment_id,updated_at,assessment:school_assessments!school_assessment_marks_assessment_id_fkey(id,title,subject_id,max_score,scheduled_on,status,class_id,academic_year_id,term_id,assessment_type)')
           .in('student_id', currentStudentIds)
           .order('updated_at', { ascending: false }),
         supabase.from('student_competency_observations').select('id,student_id,observed_on,competency,observation,progress_level,learning_area_id').in('student_id', currentStudentIds).order('observed_on', { ascending: false }),
@@ -178,20 +179,30 @@ export default function ParentDashboard() {
       })
       const assessmentYearIds = [...new Set(publishedAssessmentRows.map(x => x.assessment.academic_year_id).filter(Boolean))]
       const assessmentTermIds = [...new Set(publishedAssessmentRows.map(x => x.assessment.term_id).filter(Boolean))]
-      const [{ data: assessmentYears }, { data: assessmentTerms }] = await Promise.all([
+      const assessmentSubjectIds = [...new Set(publishedAssessmentRows.map(x => x.assessment.subject_id).filter(Boolean))]
+      const [{ data: assessmentYears }, { data: assessmentTerms }, { data: assessmentSubjects }] = await Promise.all([
         assessmentYearIds.length ? supabase.from('academic_years').select('id,name').in('id', assessmentYearIds) : Promise.resolve({ data: [] as any[] }),
         assessmentTermIds.length ? supabase.from('terms').select('id,number,academic_year_id').in('id', assessmentTermIds) : Promise.resolve({ data: [] as any[] }),
+        assessmentSubjectIds.length ? supabase.from('subjects').select('id,name').in('id', assessmentSubjectIds) : Promise.resolve({ data: [] as any[] }),
       ])
       const assessmentYearMap = new Map((assessmentYears || []).map((year: any) => [year.id, year.name]))
       const assessmentTermMap = new Map((assessmentTerms || []).map((term: any) => [term.id, term.number]))
-      const publishedMarks: Mark[] = publishedAssessmentRows.map(({ mark, assessment: a }) => ({
-        id: mark.id, title: a.title, score: Number(mark.score || 0), maxScore: Number(a.max_score || 0),
-        date: a.scheduled_on, studentId: mark.student_id, studentName: studentNameMap.get(mark.student_id) || 'Learner',
-        academicYearId: a.academic_year_id || null, termId: a.term_id || null,
-        academicYearName: assessmentYearMap.get(a.academic_year_id) || 'Academic year not recorded',
-        termName: assessmentTermMap.has(a.term_id) ? 'Term ' + assessmentTermMap.get(a.term_id) : 'Term not recorded',
-        assessmentType: String(a.assessment_type || 'Assessment').replace(/[_-]+/g, ' '),
-      }))
+      const assessmentSubjectMap = new Map((assessmentSubjects || []).map((subject: any) => [subject.id, subject.name]))
+      const publishedMarks: Mark[] = publishedAssessmentRows.map(({ mark, assessment: a }) => {
+        const dateYear = a.scheduled_on ? new Date(String(a.scheduled_on).slice(0, 10) + 'T00:00:00').getFullYear() : null
+        const storedYearName = String(assessmentYearMap.get(a.academic_year_id) || 'Academic year not recorded')
+        const storedYearNumbers = storedYearName.match(/\d{4}/g) || []
+        const resolvedYearName = dateYear && !storedYearNumbers.includes(String(dateYear)) ? String(dateYear) : storedYearName
+        return {
+          id: mark.id, title: a.title, score: Number(mark.score || 0), maxScore: Number(a.max_score || 0),
+          date: a.scheduled_on, studentId: mark.student_id, studentName: studentNameMap.get(mark.student_id) || 'Learner',
+          subjectId: a.subject_id || null, subjectName: assessmentSubjectMap.get(a.subject_id) || a.title || 'Subject',
+          academicYearId: a.academic_year_id || null, termId: a.term_id || null,
+          academicYearName: resolvedYearName,
+          termName: assessmentTermMap.has(a.term_id) ? 'Term ' + assessmentTermMap.get(a.term_id) : 'Term not recorded',
+          assessmentType: String(a.assessment_type || 'Assessment').replace(/[_-]+/g, ' '),
+        }
+      })
       const announcementsVisible: Announcement[] = (announcementRows || []).filter(a => {
         if (a.expires_at && new Date(a.expires_at) < new Date()) return false
         const audience = String(a.audience_type || '').toLowerCase()
@@ -226,10 +237,13 @@ export default function ParentDashboard() {
       // On 1 January, the previous year's results disappear until new-year results are published.
       const currentCalendarYear = new Date().getFullYear()
       const visiblePublishedMarks = publishedMarks.filter(mark => {
-        const years = String(mark.academicYearName || '').match(/\d{4}/g)
-        const assessmentYear = years?.length ? Number(years[0]) : mark.date ? new Date(mark.date).getFullYear() : 0
+        // The assessment date is authoritative; migrated academic-year labels can be stale.
+        const assessmentYear = mark.date
+          ? new Date(String(mark.date).slice(0, 10) + 'T00:00:00').getFullYear()
+          : Number((String(mark.academicYearName || '').match(/\d{4}/) || [])[0] || 0)
         return assessmentYear === currentCalendarYear
       })
+      setAllPublishedMarks(publishedMarks)
       setMarks(visiblePublishedMarks)
       setFees(outstandingFees)
       setAttendance([...attendanceByStudent.values()])
@@ -393,7 +407,7 @@ export default function ParentDashboard() {
                 </summary>
                 <div className="border-t border-slate-100 bg-slate-50 p-3 sm:p-5">
                   
-                  <ParentIssuedReportCard report={report} child={selected} yearName={report.yearName} termName={report.termName} className={report.className}/>
+                  <ParentIssuedReportCard report={report} child={selected} yearName={report.yearName} termName={report.termName} className={report.className} assessmentMarks={allPublishedMarks.filter((mark: Mark) => mark.studentId === report.student_id && mark.academicYearId === report.academic_year_id && mark.termId === report.term_id)}/>
                 </div>
               </details>)}
               {!termReports.some((r: any) => r.student_id === selected?.id) && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center"><FileText size={30} className="mx-auto text-slate-400"/><h3 className="mt-3 font-black">No official report cards issued yet</h3><p className="mt-1 text-sm leading-6 text-slate-500">An official report card will appear here only after the school generates, issues and publishes it. Published assessment results remain available above even when no report card exists for a term.</p></div>}

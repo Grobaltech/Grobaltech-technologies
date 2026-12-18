@@ -62,7 +62,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const [students,setStudents]=useState<Student[]>([]),[staff,setStaff]=useState<Staff[]>([]),[subjects,setSubjects]=useState<Subject[]>([])
  const [assignments,setAssignments]=useState<Assignment[]>([]),[assessments,setAssessments]=useState<Assessment[]>([])
  const [timetablePolicy,setTimetablePolicy]=useState({schoolStart:'08:30',schoolEnd:'16:00',periodMinutes:40,breaks:[{start:'10:30',end:'11:00'}]})
- const [generatorRules,setGeneratorRules]=useState({lessonsPerSubjectPerWeek:3,maxTeacherPeriodsPerWeek:30,maxConsecutiveSubjectPeriods:2})
+ const [generatorRules,setGeneratorRules]=useState({lessonsPerSubjectPerWeek:3,maxTeacherPeriodsPerWeek:30,maxConsecutiveSubjectPeriods:2,days:[1,2,3,4,5]})
  const [reservedLessons,setReservedLessons]=useState<GeneratedLesson[]>([]),[generatedDraft,setGeneratedDraft]=useState<GeneratedLesson[]>([]),[generatorWarnings,setGeneratorWarnings]=useState<string[]>([]),[generatorLoads,setGeneratorLoads]=useState<{teacherUserId:string;periods:number}[]>([])
  const [reservedAssignment,setReservedAssignment]=useState(''),[reservedDay,setReservedDay]=useState('1'),[reservedStart,setReservedStart]=useState('08:30'),[reservedDuration,setReservedDuration]=useState('40'),[reservedStream,setReservedStream]=useState('')
  const [timetableTerm,setTimetableTerm]=useState('')
@@ -100,7 +100,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    const configuredPeriod=Number(timetableSettings.period_minutes)||40
    const configuredEnd=typeof timetableSettings.school_end==='string'?timetableSettings.school_end:'16:00'
    const configuredBreaks=Array.isArray(operationalConfig.timetable?.breaks)?operationalConfig.timetable.breaks.filter((x:any)=>x&&typeof x.start==='string'&&typeof x.end==='string').map((x:any)=>({start:x.start,end:x.end})):[]
-   setTimetablePolicy({schoolStart:configuredStart,schoolEnd:configuredEnd,periodMinutes:configuredPeriod,breaks:configuredBreaks.length?configuredBreaks:[{start:'10:30',end:'11:00'}]})
+   setTimetablePolicy({schoolStart:configuredStart,schoolEnd:configuredEnd,periodMinutes:configuredPeriod,breaks:configuredBreaks.length?configuredBreaks:[{start:'10:30',end:'11:00'}]});setReservedStart(configuredStart);setReservedDuration(String(configuredPeriod))
    setLesson(current=>{if(current.starts_at!=='08:30'||current.ends_at!=='09:10')return current;const [h,m]=configuredStart.split(':').map(Number);const end=h*60+m+configuredPeriod;return {...current,starts_at:configuredStart,ends_at:String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0')}})
    const configuredAcademic=operationalConfig.academics||{}
    const savedCandidatePolicy=configuredAcademic.candidate_assessment_policy||{}
@@ -472,6 +472,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   if(!a)throw new Error('Choose a teacher allocation.')
   const start=Number(reservedStart.slice(0,2))*60+Number(reservedStart.slice(3,5)),duration=Number(reservedDuration),end=start+duration
   if(duration!==timetablePolicy.periodMinutes&&duration!==timetablePolicy.periodMinutes*2)throw new Error('Reserved lessons must be one period or a double period.')
+  if(start<Number(timetablePolicy.schoolStart.slice(0,2))*60+Number(timetablePolicy.schoolStart.slice(3,5))||end>Number(timetablePolicy.schoolEnd.slice(0,2))*60+Number(timetablePolicy.schoolEnd.slice(3,5)))throw new Error('Reserved lesson must fit within configured school hours.')
   if(timetablePolicy.breaks.some(p=>start<Number(p.end.slice(0,2))*60+Number(p.end.slice(3,5))&&end>Number(p.start.slice(0,2))*60+Number(p.start.slice(3,5))))throw new Error('Reserved lesson overlaps a break.')
   setReservedLessons(rows=>[...rows,{assignmentId:a.id,classId:a.class_id,streamId:reservedStream||null,subjectId:a.subject_id,teacherUserId:a.teacher_user_id,dayOfWeek:Number(reservedDay),startsAt:reservedStart,endsAt:String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0'),room:'',fixed:true}])
   setGeneratedDraft([])
@@ -482,10 +483,11 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   if(!term)throw new Error('Choose an academic term.')
   const selectedAssignments=assignments.filter(x=>x.academic_year_id===term.academic_year_id&&x.active!==false)
   if(!selectedAssignments.length)throw new Error('No active teacher-subject allocations exist for this academic year.')
+  if(generatorRules.lessonsPerSubjectPerWeek<1||generatorRules.lessonsPerSubjectPerWeek>10||generatorRules.maxTeacherPeriodsPerWeek<1||generatorRules.maxConsecutiveSubjectPeriods<1||generatorRules.maxConsecutiveSubjectPeriods>2||!generatorRules.days.length)throw new Error('Set valid weekly lesson, teacher workload, subject double and school-day rules.')
   const seen=new Set<string>()
   for(const a of selectedAssignments){const key=a.class_id+'|'+a.subject_id;if(seen.has(key))throw new Error('Resolve duplicate teacher allocations for '+className(a.class_id)+' · '+subjectName(a.subject_id)+' before generating.');seen.add(key)}
-  const slots=buildTeachingSlots(timetablePolicy.schoolStart,timetablePolicy.schoolEnd,timetablePolicy.periodMinutes,timetablePolicy.breaks,[1,2,3,4,5])
-  const result=generateTeachingTimetable({assignments:selectedAssignments,streams,existing:lessons.filter(x=>x.term_id===term.id),slots,periodMinutes:timetablePolicy.periodMinutes,rules:{...generatorRules,days:[1,2,3,4,5],fixedLessons:reservedLessons}})
+  const slots=buildTeachingSlots(timetablePolicy.schoolStart,timetablePolicy.schoolEnd,timetablePolicy.periodMinutes,timetablePolicy.breaks,generatorRules.days)
+  const result=generateTeachingTimetable({assignments:selectedAssignments,streams,existing:lessons.filter(x=>x.term_id===term.id),slots,periodMinutes:timetablePolicy.periodMinutes,rules:{...generatorRules,fixedLessons:reservedLessons}})
   setGeneratedDraft(result.lessons);setGeneratorWarnings(result.warnings);setGeneratorLoads(result.teacherLoads)
   setNotice('Draft generated with '+result.lessons.length+' proposed lessons. Existing lessons are preserved; nothing has been published.')
  }
@@ -561,7 +563,8 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
       <Field label="Maximum teacher periods / week"><input type="number" min="1" max="45" className={input} value={generatorRules.maxTeacherPeriodsPerWeek} onChange={e=>setGeneratorRules(x=>({...x,maxTeacherPeriodsPerWeek:Number(e.target.value)}))}/></Field>
       <Field label="Maximum consecutive subject periods"><select className={input} value={generatorRules.maxConsecutiveSubjectPeriods} onChange={e=>setGeneratorRules(x=>({...x,maxConsecutiveSubjectPeriods:Number(e.target.value)}))}><option value={1}>Single only</option><option value={2}>Allow double (maximum 2)</option></select></Field>
      </div>
-     <div className="mt-4 rounded-2xl bg-slate-50 p-4">
+          <div className="mt-3"><span className="mb-2 block text-xs font-bold text-slate-600">Teaching days</span><div className="flex flex-wrap gap-3">{days.map((day,index)=><label key={day} className="flex items-center gap-1.5 text-xs text-slate-700"><input type="checkbox" checked={generatorRules.days.includes(index+1)} onChange={e=>setGeneratorRules(x=>({...x,days:e.target.checked?[...x.days,index+1]:x.days.filter(d=>d!==index+1)}))}/>{day}</label>)}</div></div>
+<div className="mt-4 rounded-2xl bg-slate-50 p-4">
       <b className="text-sm">Reserve a lesson / DOS commitment</b><p className="mt-1 text-xs text-slate-500">Reserved lessons are placed first, for example a promised period or fixed practical session.</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
        <Field label="Teacher allocation"><select className={input} value={reservedAssignment} onChange={e=>{setReservedAssignment(e.target.value);setReservedStream('')}}><option value="">Choose allocation</option>{assignments.filter(x=>x.academic_year_id===terms.find(t=>t.id===timetableTerm)?.academic_year_id).map(x=><option key={x.id} value={x.id}>{staffName(x.teacher_user_id)} · {className(x.class_id)} · {subjectName(x.subject_id)}</option>)}</select></Field>

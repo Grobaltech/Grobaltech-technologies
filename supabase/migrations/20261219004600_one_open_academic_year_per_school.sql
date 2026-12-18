@@ -1,0 +1,1 @@
+create unique index if not exists academic_years_one_open_per_school_idx on public.academic_years (school_id) where status='open';

@@ -11,7 +11,7 @@ import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAss
 import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
 import { autoAllocateClassStreams, DEFAULT_STREAM_NAMES, saveClassStreams } from './services/academic-streams.service'
 import { recordLearnerPromotion } from './services/promotion.service'
-import { insertAcademicTimetableLesson, insertGeneratedTimetableLessons } from '../timetable/services/timetable.service'
+import { insertAcademicTimetableLesson, insertGeneratedTimetableLessons, publishSchoolTimetableDraft } from '../timetable/services/timetable.service'
 import { buildTeachingSlots, generateTeachingTimetable, type GeneratedLesson } from '../timetable/services/timetable-generator.service'
 import { loadSchoolOperationalConfig } from '../settings/operationalSettings.service'
 
@@ -25,7 +25,7 @@ type Assignment={id:string;teacher_user_id:string;class_id:string;subject_id:str
 type Assessment={id:string;class_id:string;subject_id:string;academic_year_id:string;term_id:string;title:string;assessment_type:string;max_score:number;weight:number;status:string}
 type Enrolment={id:string;student_id:string;class_id:string;stream_id:string|null;academic_year_id:string;term_id:string;status:string}
 type Mark={id:string;assessment_id:string;student_id:string;score:number;remarks:string|null}
-type Lesson={id:string;class_id:string;stream_id?:string|null;subject_id:string;teacher_user_id:string;term_id:string;day_of_week:number;starts_at:string;ends_at:string;room:string|null;is_demo_data?:boolean}
+type Lesson={id:string;class_id:string;stream_id?:string|null;subject_id:string;teacher_user_id:string;term_id:string;day_of_week:number;starts_at:string;ends_at:string;room:string|null;status?:'draft'|'published';is_demo_data?:boolean}
 type Term={id:string;academic_year_id:string;number:number;starts_on:string;ends_on:string}
 type GradeBand={grade:string;min:number;max:number;remark?:string;profile_id?:string}
 type Attendance={id:string;student_id:string;attendance_date:string;session_type:string;status:string;remarks:string|null;is_demo_data?:boolean}
@@ -188,11 +188,11 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   const selected=terms.find(term=>term.id===timetableTerm)
   if(!schoolId||!selected||!timetableTerm)return
   let live=true
-  void loadAcademicTimetable(schoolId,selected.academic_year_id,timetableTerm).then(rows=>{
+  void loadAcademicTimetable(schoolId,selected.academic_year_id,timetableTerm,role==='director_of_studies').then(rows=>{
    if(live)setLessons(rows as Lesson[])
   }).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load the selected timetable.')})
   return()=>{live=false}
- },[schoolId,timetableTerm,terms])
+ },[schoolId,timetableTerm,terms,role])
 
  const streamsForClassYear=(classId:string,yearId:string,includeInactive=false)=>{const rows=streams.filter(stream=>stream.class_id===classId&&(includeInactive||stream.active!==false));const yearRows=rows.filter(stream=>stream.academic_year_id===yearId);return yearRows.length?yearRows:rows.filter(stream=>!stream.academic_year_id)}
  const learnerName=(id:string)=>{const s=students.find(x=>x.id===id);return s?.person?[s.person.first_name,s.person.other_names,s.person.last_name].filter(Boolean).join(' '):'Learner'}
@@ -489,12 +489,19 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   setGeneratedDraft(result.lessons);setGeneratorWarnings(result.warnings);setGeneratorLoads(result.teacherLoads)
   setNotice('Draft generated with '+result.lessons.length+' proposed lessons. Existing lessons are preserved; nothing has been published.')
  }
+ async function publishGeneratedTimetable(){
+  const term=terms.find(x=>x.id===timetableTerm)
+  if(role!=='director_of_studies'||!term)throw new Error('Only the Director of Studies can publish this timetable.')
+  await publishSchoolTimetableDraft({schoolId,academicYearId:term.academic_year_id,termId:term.id})
+  const rows=await loadAcademicTimetable(schoolId,term.academic_year_id,term.id,true);setLessons(rows as Lesson[])
+  setNotice('The timetable has been published for staff and class timetable views.')
+ }
  async function saveGeneratedTimetable(){
   const term=terms.find(x=>x.id===timetableTerm)
   if(!term||!generatedDraft.length)throw new Error('Generate a draft first.')
   await insertGeneratedTimetableLessons({schoolId,academicYearId:term.academic_year_id,termId:term.id,lessons:generatedDraft})
-  setGeneratedDraft([]);setReservedLessons([]);setGeneratorWarnings([]);setNotice('Draft lessons saved. The timetable remains unpublished.')
-  await load()
+  const rows=await loadAcademicTimetable(schoolId,term.academic_year_id,term.id,true);setLessons(rows as Lesson[])
+  setGeneratedDraft([]);setReservedLessons([]);setGeneratorWarnings([]);setNotice('Draft lessons saved. Publish them only after reviewing the timetable.')
  }
  async function addLesson(){
   const a=assignments.find(x=>x.id===lesson.assignment_id)
@@ -583,6 +590,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
       <div className="sm:col-span-2 xl:col-span-6"><button disabled={saving||!assignments.length} className={btn}><CalendarDays size={15}/> Add lesson</button></div>
      </form>
     </Panel>
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4"><div><b className="text-sm">Publication status</b><p className="mt-1 text-xs text-slate-500">{lessons.filter(x=>x.term_id===timetableTerm&&x.status==='draft').length} saved draft lessons awaiting DOS approval</p></div>{role==='director_of_studies'&&lessons.some(x=>x.term_id===timetableTerm&&x.status==='draft')&&<button type="button" disabled={saving} onClick={()=>void perform({preventDefault:()=>{}} as FormEvent,publishGeneratedTimetable)} className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white">Publish timetable</button>}</div>
     <Panel title="Weekly timetable" detail="A class-by-class Monday to Friday timetable. Each lesson displays the subject and the assigned teacher’s initials.">
      <div className="mb-4 grid gap-3 sm:grid-cols-2">
       <Field label="Class"><select className={input} value={timetableClass} onChange={e=>setTimetableClass(e.target.value)}><option value="">Choose class</option>{classes.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>

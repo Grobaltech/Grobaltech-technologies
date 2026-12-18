@@ -184,7 +184,7 @@ export default function ParentDashboard() {
         id: f.id, amount: Math.max(0, f.amount - (paidByAssessment.get(f.id) || 0)), currency_code: f.currency_code || 'UGX',
         due_date: f.due_date, student_id: f.student_id, studentName: studentNameMap.get(f.student_id) || 'Learner',
       })).filter(f => f.amount > 0)
-      const upcomingItems: Upcoming[] = (assessmentRows || []).filter(a => a.scheduled_on && new Date(a.scheduled_on) >= new Date() && a.status !== 'cancelled')
+      const upcomingItems: Upcoming[] = (assessmentRows || []).filter(a => a.status === 'published' && a.scheduled_on && new Date(a.scheduled_on) >= new Date())
         .filter(a => !a.class_id || currentClassIds.includes(a.class_id))
         .map(a => ({ id: a.id, title: a.title, date: a.scheduled_on, studentName: mapped.find(c => c.classId === a.class_id)?.name || 'School assessment' }))
       if (!alive) return

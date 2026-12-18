@@ -145,8 +145,9 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
    const academicYearRows=(yearRows.data||[]) as AcademicYearOption[]
    setYears(academicYearRows)
    const today=new Date().toISOString().slice(0,10)
-   const openTermYearIds=new Set((termRows.data||[]).filter((term:any)=>term.status==='open').map((term:any)=>term.academic_year_id))
-   const currentYear=academicYearRows.find(y=>y.starts_on<=today&&y.ends_on>=today&&openTermYearIds.has(y.id))
+   // Admissions follow the academic year calendar, not the status or start date of Term 1.
+   // A school may accept applications as soon as its academic year is in progress.
+   const currentYear=academicYearRows.find(y=>y.starts_on<=today&&y.ends_on>=today)
    setCurrentAcademicYearId(currentYear?.id||'')
    const academicYearStart = currentYear?.starts_on ? new Date(currentYear.starts_on + 'T00:00:00').getFullYear() : new Date().getFullYear()
    const previousExamYear = academicYearStart - 1
@@ -168,8 +169,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
  const upcomingAcademicYear=years.filter(y=>y.starts_on>todayIso).sort((a,b)=>a.starts_on.localeCompare(b.starts_on))[0]
  const displayAcademicYear=years.find(y=>y.id===currentAcademicYearId)||upcomingAcademicYear
  const firstTerm=terms.filter(t=>t.academic_year_id===displayAcademicYear?.id&&t.number===1).sort((a,b)=>a.starts_on.localeCompare(b.starts_on))[0]
- const termNotStarted=Boolean(currentAcademicYearId&&firstTerm?.starts_on&&firstTerm.starts_on>todayIso)
- const showPreTermNotice=mode==='apply'&&(!currentAcademicYearId||termNotStarted)
+ const showPreTermNotice=mode==='apply'&&!currentAcademicYearId
  const visibleStreams=streams.filter(s=>s.class_id===classId)
  const isSecondarySchool=classes.some(x=>getSecondaryAdmissionLevel(x.name)!==null)
  const admissionClasses=isSecondarySchool?classes.filter(x=>getSecondaryAdmissionLevel(x.name)===admissionLevel):classes

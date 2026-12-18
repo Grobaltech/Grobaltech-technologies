@@ -457,6 +457,35 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  async function allocateTeacher(){
   await saveAcademicTeacherAssignment(schoolId,teacher);setNotice('Teacher allocation saved.');await load()
  }
+  async function addReservedLesson(){
+  const a=assignments.find(x=>x.id===reservedAssignment)
+  if(!a)throw new Error('Choose a teacher allocation.')
+  const start=Number(reservedStart.slice(0,2))*60+Number(reservedStart.slice(3,5)),duration=Number(reservedDuration),end=start+duration
+  if(duration!==timetablePolicy.periodMinutes&&duration!==timetablePolicy.periodMinutes*2)throw new Error('Reserved lessons must be one period or a double period.')
+  if(timetablePolicy.breaks.some(p=>start<Number(p.end.slice(0,2))*60+Number(p.end.slice(3,5))&&end>Number(p.start.slice(0,2))*60+Number(p.start.slice(3,5))))throw new Error('Reserved lesson overlaps a break.')
+  setReservedLessons(rows=>[...rows,{assignmentId:a.id,classId:a.class_id,streamId:reservedStream||null,subjectId:a.subject_id,teacherUserId:a.teacher_user_id,dayOfWeek:Number(reservedDay),startsAt:reservedStart,endsAt:String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0'),room:'',fixed:true}])
+  setGeneratedDraft([])
+ }
+ function generateTimetableDraft(){
+  if(role!=='director_of_studies')throw new Error('Only the Director of Studies can generate timetable drafts.')
+  const term=terms.find(x=>x.id===timetableTerm)
+  if(!term)throw new Error('Choose an academic term.')
+  const selectedAssignments=assignments.filter(x=>x.academic_year_id===term.academic_year_id&&x.active!==false)
+  if(!selectedAssignments.length)throw new Error('No active teacher-subject allocations exist for this academic year.')
+  const seen=new Set<string>()
+  for(const a of selectedAssignments){const key=a.class_id+'|'+a.subject_id;if(seen.has(key))throw new Error('Resolve duplicate teacher allocations for '+className(a.class_id)+' · '+subjectName(a.subject_id)+' before generating.');seen.add(key)}
+  const slots=buildTeachingSlots(timetablePolicy.schoolStart,timetablePolicy.schoolEnd,timetablePolicy.periodMinutes,timetablePolicy.breaks,[1,2,3,4,5])
+  const result=generateTeachingTimetable({assignments:selectedAssignments,streams,existing:lessons.filter(x=>x.term_id===term.id),slots,periodMinutes:timetablePolicy.periodMinutes,rules:{...generatorRules,days:[1,2,3,4,5],fixedLessons:reservedLessons}})
+  setGeneratedDraft(result.lessons);setGeneratorWarnings(result.warnings);setGeneratorLoads(result.teacherLoads)
+  setNotice('Draft generated with '+result.lessons.length+' proposed lessons. Existing lessons are preserved; nothing has been published.')
+ }
+ async function saveGeneratedTimetable(){
+  const term=terms.find(x=>x.id===timetableTerm)
+  if(!term||!generatedDraft.length)throw new Error('Generate a draft first.')
+  await insertGeneratedTimetableLessons({schoolId,academicYearId:term.academic_year_id,termId:term.id,lessons:generatedDraft})
+  setGeneratedDraft([]);setReservedLessons([]);setGeneratorWarnings([]);setNotice('Draft lessons saved. The timetable remains unpublished.')
+  await load()
+ }
  async function addLesson(){
   const a=assignments.find(x=>x.id===lesson.assignment_id)
   if(!a)throw new Error('Choose a teacher allocation.')
@@ -509,6 +538,29 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
     <button disabled={saving||!staff.length||!subjects.length} className={btn}><GraduationCap size={15}/> Save allocation</button></form></Panel>
     <Panel title="Teacher workload" detail="Current active teacher-to-class assignments.">{assignments.length?assignments.map(x=><div key={x.id} className="mb-2 rounded-xl bg-slate-50 p-3"><b className="text-sm">{staffName(x.teacher_user_id)}</b><p className="mt-1 text-xs text-slate-500">{className(x.class_id)} · {subjectName(x.subject_id)}{x.is_class_teacher?' · Class teacher':''}</p></div>):<p className="py-8 text-center text-sm text-slate-400">No teacher allocations yet.</p>}</Panel></div>}
    {tab==='timetable'&&<div className="space-y-5">
+    {role==='director_of_studies'&&<Panel title="Generate a draft timetable" detail="Distributes lessons across classes and streams, balances teacher workloads, and checks teacher and class/stream clashes. School hours and breaks are respected.">
+     <div className="grid gap-3 sm:grid-cols-3">
+      <Field label="Lessons per subject / stream each week"><input type="number" min="1" max="10" className={input} value={generatorRules.lessonsPerSubjectPerWeek} onChange={e=>setGeneratorRules(x=>({...x,lessonsPerSubjectPerWeek:Number(e.target.value)}))}/></Field>
+      <Field label="Maximum teacher periods / week"><input type="number" min="1" max="45" className={input} value={generatorRules.maxTeacherPeriodsPerWeek} onChange={e=>setGeneratorRules(x=>({...x,maxTeacherPeriodsPerWeek:Number(e.target.value)}))}/></Field>
+      <Field label="Maximum consecutive subject periods"><select className={input} value={generatorRules.maxConsecutiveSubjectPeriods} onChange={e=>setGeneratorRules(x=>({...x,maxConsecutiveSubjectPeriods:Number(e.target.value)}))}><option value={1}>Single only</option><option value={2}>Allow double (maximum 2)</option></select></Field>
+     </div>
+     <div className="mt-4 rounded-2xl bg-slate-50 p-4">
+      <b className="text-sm">Reserve a lesson / DOS commitment</b><p className="mt-1 text-xs text-slate-500">Reserved lessons are placed first, for example a promised period or fixed practical session.</p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+       <Field label="Teacher allocation"><select className={input} value={reservedAssignment} onChange={e=>{setReservedAssignment(e.target.value);setReservedStream('')}}><option value="">Choose allocation</option>{assignments.filter(x=>x.academic_year_id===terms.find(t=>t.id===timetableTerm)?.academic_year_id).map(x=><option key={x.id} value={x.id}>{staffName(x.teacher_user_id)} · {className(x.class_id)} · {subjectName(x.subject_id)}</option>)}</select></Field>
+       <Field label="Stream"><select className={input} value={reservedStream} onChange={e=>setReservedStream(e.target.value)}><option value="">Whole class</option>{streamsForClassYear(assignments.find(x=>x.id===reservedAssignment)?.class_id||'',assignments.find(x=>x.id===reservedAssignment)?.academic_year_id||'').map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+       <Field label="Day"><select className={input} value={reservedDay} onChange={e=>setReservedDay(e.target.value)}>{days.slice(0,5).map((d,i)=><option key={d} value={i+1}>{d}</option>)}</select></Field>
+       <Field label="Starts"><input type="time" className={input} value={reservedStart} onChange={e=>setReservedStart(e.target.value)}/></Field>
+       <Field label="Duration"><select className={input} value={reservedDuration} onChange={e=>setReservedDuration(e.target.value)}><option value={timetablePolicy.periodMinutes}>Single period</option><option value={timetablePolicy.periodMinutes*2}>Double period</option></select></Field>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2"><button type="button" onClick={()=>void perform({preventDefault:()=>{}} as FormEvent,async()=>addReservedLesson())} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold">Add reserved lesson</button><span className="text-xs text-slate-500">{reservedLessons.length} reserved</span></div>
+      {reservedLessons.map((x,i)=><div key={i} className="mt-2 flex items-center justify-between rounded-lg bg-white p-2 text-xs"><span>{days[x.dayOfWeek-1]} {x.startsAt}–{x.endsAt} · {className(x.classId)} · {subjectName(x.subjectId)} · {staffName(x.teacherUserId)}</span><button type="button" onClick={()=>setReservedLessons(rows=>rows.filter((_,n)=>n!==i))} className="text-red-600">Remove</button></div>)}
+     </div>
+     <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={saving||!timetableTerm} onClick={()=>void perform({preventDefault:()=>{}} as FormEvent,async()=>generateTimetableDraft())} className={btn}><CalendarDays size={15}/> Generate draft timetable</button><button type="button" disabled={saving||!generatedDraft.length} onClick={()=>void perform({preventDefault:()=>{}} as FormEvent,saveGeneratedTimetable)} className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white">Save draft lessons</button><button type="button" disabled={!generatedDraft.length} onClick={()=>setGeneratedDraft([])} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold">Discard preview</button></div>
+     {generatedDraft.length>0&&<div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4"><b className="text-sm">Draft preview · {generatedDraft.length} lessons · not published</b><div className="mt-3 grid gap-2 sm:grid-cols-3">{generatorLoads.map(x=><div key={x.teacherUserId} className="rounded-lg bg-white p-2 text-xs"><b>{staffName(x.teacherUserId)}</b><p>{x.periods} periods per week</p></div>)}</div><div className="mt-3 max-h-56 space-y-1 overflow-y-auto">{generatedDraft.map((x,i)=><div key={i} className="rounded-lg bg-white p-2 text-xs">{days[x.dayOfWeek-1]} {x.startsAt}–{x.endsAt} · {className(x.classId)} / {streams.find(s=>s.id===x.streamId)?.name||'Whole class'} · {subjectName(x.subjectId)} · {staffName(x.teacherUserId)}{x.fixed?' · Reserved':''}</div>)}</div></div>}
+     {generatorWarnings.map((x,i)=><p key={i} className="mt-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{x}</p>)}
+    </Panel>}
+
     <Panel title="Add timetable lesson" detail="Lessons inherit class, subject and teacher from an approved teacher allocation.">
      <form onSubmit={e=>void perform(e,addLesson)} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
       <Field label="Teacher allocation"><select required className={input} value={lesson.assignment_id} onChange={e=>setLesson(x=>({...x,assignment_id:e.target.value,term_id:'',stream_id:''}))}><option value="">Choose allocation</option>{assignments.map(x=><option key={x.id} value={x.id}>{staffName(x.teacher_user_id)} · {className(x.class_id)} · {subjectName(x.subject_id)}{x.is_demo_data?' · DEMO':''}</option>)}</select></Field>
@@ -523,7 +575,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
     <Panel title="Weekly timetable" detail="A class-by-class Monday to Friday timetable. Each lesson displays the subject and the assigned teacher’s initials.">
      <div className="mb-4 grid gap-3 sm:grid-cols-2">
       <Field label="Class"><select className={input} value={timetableClass} onChange={e=>setTimetableClass(e.target.value)}><option value="">Choose class</option>{classes.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
-      <Field label="Academic term"><select className={input} value={timetableTerm} onChange={e=>setTimetableTerm(e.target.value)}><option value="">All terms</option>{terms.map(term=><option key={term.id} value={term.id}>{years.find(year=>year.id===term.academic_year_id)?.name||'Academic year'} · Term {term.number}</option>)}</select></Field>
+      <Field label="Academic term"><select className={input} value={timetableTerm} onChange={e=>{setTimetableTerm(e.target.value);setGeneratedDraft([])}}><option value="">Choose term</option>{terms.map(term=><option key={term.id} value={term.id}>{years.find(year=>year.id===term.academic_year_id)?.name||'Academic year'} · Term {term.number}</option>)}</select></Field>
      </div>
      {timetableClass ? <div className="overflow-x-auto rounded-2xl border border-slate-200">
       <div className="min-w-[760px]">

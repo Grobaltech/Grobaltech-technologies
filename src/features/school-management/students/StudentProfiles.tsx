@@ -16,7 +16,7 @@ export default function StudentProfiles({schoolId,primaryColor,canUpload}:Props)
  const [loading,setLoading]=useState(false),[uploading,setUploading]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const [academicHistory,setAcademicHistory]=useState<HistoryRow[]>([]),[historyLoading,setHistoryLoading]=useState(false),[historyError,setHistoryError]=useState('')
  async function load(query=search,currentPage=page){
-  const normalized=query.trim().replace(/\\./g,'').replace(/\\s+/g,' ')
+  const normalized=query.trim().replace(/\./g,'').replace(/\s+/g,' ')
   if(normalized.length<2){setRows([]);setTotal(0);setLoading(false);return}
   setLoading(true);setError('')
   try{

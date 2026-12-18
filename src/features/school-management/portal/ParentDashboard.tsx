@@ -9,7 +9,8 @@ import {
   Activity, ArrowRight, Bell, BookOpen, CalendarDays,
   ChevronDown, CircleDollarSign, ClipboardList, GraduationCap,
   Heart, Home, Library, LogOut, Mail, Menu, MessageSquare, Settings, ShieldCheck,
-  UserRound, Users, Wallet, X, Megaphone, TrendingUp
+  UserRound, Users, Wallet, X, Megaphone, TrendingUp,
+  UserCircle2, ChevronRight, Globe2, HelpCircle, LockKeyhole, BellRing, Link2, Languages
 } from 'lucide-react'
 
 type Child = {
@@ -17,7 +18,7 @@ type Child = {
   learner_id: string | null; boarding: boolean; name: string; schoolName: string
   schoolSlug: string; logoUrl: string | null; primaryColor: string | null
   className: string; levelCode: string; yearName: string; rollNumber: string | null
-  classId: string | null
+  classId: string | null; passportPhotoPath: string | null; passportPhotoUrl: string | null
 }
 type Announcement = { id: string; title: string; body: string; priority: string; created_at: string; class_id: string | null }
 type Mark = { id: string; title: string; score: number; maxScore: number; date: string | null; studentId: string; studentName: string }
@@ -52,6 +53,8 @@ export default function ParentDashboard() {
   const [error, setError] = useState('')
   const [parentName, setParentName] = useState('Parent')
   const [email, setEmail] = useState('')
+  const [parentPhone, setParentPhone] = useState('')
+  const [mobileTab, setMobileTab] = useState<'home' | 'children' | 'updates' | 'profile'>('home')
   const [children, setChildren] = useState<Child[]>([])
   const [selectedId, setSelectedId] = useState('')
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
@@ -84,14 +87,14 @@ export default function ParentDashboard() {
       }
       const personIds = [...new Set(guardianRows.map(g => g.person_id))]
       const [{ data: parentPeople }, { data: links, error: linksError }] = await Promise.all([
-        supabase.from('persons').select('id,first_name,last_name,other_names').in('id', personIds),
+        supabase.from('persons').select('id,first_name,last_name,other_names,phone,email').in('id', personIds),
         supabase.from('student_guardians').select('student_id,guardian_id').in('guardian_id', guardianRows.map(g => g.id)),
       ])
       if (linksError) { if (alive) { setError('We could not load the learners linked to your account.'); setLoading(false) }; return }
       const studentIds = [...new Set((links || []).map(x => x.student_id))]
       if (!studentIds.length) { if (alive) { setParentName(parentPeople?.[0] ? [parentPeople[0].first_name, parentPeople[0].other_names, parentPeople[0].last_name].filter(Boolean).join(' ') : 'Parent'); setLoading(false) }; return }
       const [{ data: studentRows, error: studentsError }, { data: schoolRows }, { data: personRows }] = await Promise.all([
-        supabase.from('students').select('id,school_id,person_id,admission_no,learner_id,boarding').in('id', studentIds),
+        supabase.from('students').select('id,school_id,person_id,admission_no,learner_id,boarding,passport_photo_path').in('id', studentIds),
         supabase.from('schools').select('id,name,slug').in('id', guardianRows.map(g => g.school_id)),
         supabase.from('persons').select('id,first_name,last_name,other_names').in('id', studentIds.length ? (await supabase.from('students').select('person_id').in('id', studentIds)).data?.map(x => x.person_id) || [] : []),
       ])
@@ -126,10 +129,17 @@ export default function ParentDashboard() {
           className: klass?.name || 'Not yet enrolled', levelCode: klass?.level_code || '',
           yearName: yearMap.get(current?.academic_year_id) || 'Not assigned',
           rollNumber: current?.roll_number || null, classId: current?.class_id || null,
+          passportPhotoPath: s.passport_photo_path || null, passportPhotoUrl: null,
         }
       })
+      await Promise.all(mapped.map(async child => {
+        if (!child.passportPhotoPath) return
+        const { data } = await supabase.storage.from('learner-passport-photos').createSignedUrl(child.passportPhotoPath, 3600)
+        child.passportPhotoUrl = data?.signedUrl || null
+      }))
       const parent = parentPeople?.[0]
       const parentFullName = parent ? [parent.first_name, parent.other_names, parent.last_name].filter(Boolean).join(' ') : 'Parent'
+      if (parent?.phone) setParentPhone(String(parent.phone))
       const currentStudentIds = mapped.map(x => x.id)
       const currentClassIds = [...new Set(mapped.map(x => x.classId).filter(Boolean))] as string[]
       const [
@@ -199,12 +209,23 @@ export default function ParentDashboard() {
 
   function goToSection(id: string) {
     setActiveNav(id); setMobileNav(false)
+    if (id === 'children') setMobileTab('children')
+    else if (id === 'calendar' || id === 'messages') setMobileTab('updates')
+    else if (id === 'dashboard') setMobileTab('home')
     const element = document.getElementById('parent-section-' + id)
     if (element) element.scrollIntoView({ behavior: 'smooth', block: 'start' })
     else if (id === 'fees') document.getElementById('parent-section-fees')?.scrollIntoView({ behavior: 'smooth' })
     else if (id === 'resources') document.getElementById('parent-section-resources')?.scrollIntoView({ behavior: 'smooth' })
   }
   async function signOut() { await supabase.auth.signOut(); navigate('/', { replace: true }) }
+  function openProfile() { setMobileTab('profile'); setMobileNav(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  function openMobileTab(tab: 'home' | 'children' | 'updates' | 'profile') {
+    setMobileTab(tab)
+    if (tab === 'profile') { openProfile(); return }
+    const target = tab === 'home' ? 'dashboard' : tab === 'children' ? 'children' : 'calendar'
+    setActiveNav(target)
+    document.getElementById('parent-section-' + target)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   if (loading) return <main className="grid min-h-screen place-items-center bg-slate-50"><div className="text-center"><span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-100 text-blue-700"><GraduationCap size={28}/></span><p className="mt-4 text-sm font-bold text-slate-600">Preparing your family dashboard…</p></div></main>
   if (error) return <main className="grid min-h-screen place-items-center bg-slate-50 px-5"><div className="max-w-lg rounded-3xl border border-amber-200 bg-white p-7 text-center shadow-sm"><ShieldCheck size={34} className="mx-auto text-amber-600"/><h1 className="mt-3 text-xl font-black text-slate-900">Parent portal access</h1><p className="mt-2 text-sm leading-6 text-slate-600">{error}</p><button onClick={signOut} className="mt-5 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white">Sign out</button></div></main>
@@ -214,7 +235,7 @@ export default function ParentDashboard() {
     return <button key={item.id} onClick={() => goToSection(item.id)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition ${activeNav === item.id ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}><Icon size={19}/><span>{item.label}</span>{item.id === 'messages' && <span className="ml-auto rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-black text-white">•</span>}</button>
   })}</nav>
 
-  return <div className="min-h-screen bg-[#f5f7fb] text-slate-900">
+  return <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#f5f7fb] text-slate-900">
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
       <div className="flex h-[72px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
@@ -224,6 +245,7 @@ export default function ParentDashboard() {
         </div>
         <div className="flex shrink-0 items-center gap-3 sm:gap-5">
           <span className="hidden text-sm font-bold text-slate-700 md:block">{parentName}</span>
+          <button onClick={openProfile} aria-label="Open profile" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-blue-100 bg-blue-50 text-sm font-black text-blue-800 shadow-sm">{initials(parentName)}</button>
           <div className="relative"><button onClick={() => setNotificationsOpen(!notificationsOpen)} className="relative rounded-xl p-2 text-slate-600 hover:bg-slate-100" aria-label="Notifications"><Bell size={21}/>{notificationCount > 0 && <span className="absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-emerald-600 px-1 text-[10px] font-black text-white">{Math.min(notificationCount, 9)}</span>}</button>
             {notificationsOpen && <div className="absolute right-0 top-12 z-50 w-72 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl"><p className="font-extrabold">Your updates</p><p className="mt-2 text-sm text-slate-600">{upcoming.length} upcoming assessments and {visibleAnnouncements.length} school announcements.</p><button onClick={() => { setNotificationsOpen(false); goToSection('calendar') }} className="mt-3 text-xs font-bold text-blue-700">View updates <ArrowRight size={13} className="inline"/></button></div>}
           </div>
@@ -239,7 +261,8 @@ export default function ParentDashboard() {
       </aside>
       {mobileNav && <div className="fixed inset-0 z-50 bg-slate-950/40 lg:hidden" onClick={() => setMobileNav(false)}><aside className="h-full w-[min(85vw,320px)] bg-white p-4 shadow-2xl" onClick={e => e.stopPropagation()}><div className="mb-5 flex items-center justify-between"><span className="font-black">Family navigation</span><button onClick={() => setMobileNav(false)} className="rounded-lg p-2 hover:bg-slate-100"><X size={20}/></button></div>{nav}</aside></div>}
 
-      <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-7">
+      <main className="min-w-0 w-full max-w-full flex-1 overflow-x-hidden px-4 pb-28 pt-5 sm:px-6 sm:py-7 lg:px-7 lg:pb-7">
+        <div className={mobileTab === 'profile' ? 'hidden' : ''}>
         <section id="parent-section-dashboard" className="scroll-mt-24">
           <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-r from-blue-50 via-sky-50 to-indigo-100 px-5 py-6 sm:px-8 sm:py-7">
             <div className="pointer-events-none absolute -right-8 -top-16 h-56 w-56 rounded-full border-[30px] border-white/40"/><div className="pointer-events-none absolute -bottom-24 right-1/4 h-48 w-48 rounded-full bg-white/30"/>
@@ -273,8 +296,24 @@ export default function ParentDashboard() {
             <article className="rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm"><h3 className="font-extrabold">Account details</h3><div className="mt-4 space-y-3 text-sm"><p className="flex items-center gap-3 text-slate-600"><UserRound size={17} className="text-slate-400"/>{parentName}</p><p className="flex items-center gap-3 break-all text-slate-600"><Mail size={17} className="shrink-0 text-slate-400"/>{email}</p><p className="flex items-center gap-3 text-slate-600"><ShieldCheck size={17} className="text-emerald-600"/> Verified school portal session</p></div></article>
           </section>
         </>}
+        </div>
+        {mobileTab === 'profile' && <section className="mx-auto w-full max-w-3xl space-y-5 pb-5">
+          <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-700 p-6 text-white shadow-lg sm:p-8"><div className="flex min-w-0 items-center gap-4"><div className="grid h-20 w-20 shrink-0 place-items-center rounded-full border-4 border-white/30 bg-white/15 text-2xl font-black">{initials(parentName)}</div><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-[.18em] text-blue-100">Parent account</p><h1 className="mt-1 break-words text-2xl font-black">{parentName}</h1><p className="mt-1 break-all text-sm text-blue-100">{email}</p></div></div><div className="mt-5 flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold">{children.length} linked {children.length === 1 ? 'child' : 'children'}</span><span className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold">Secure parent portal</span></div></div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="mb-3 flex items-center justify-between"><div><h2 className="font-black">My Children</h2><p className="text-xs text-slate-500">Learners connected to your account</p></div><Users className="text-blue-600" size={20}/></div><div className="divide-y divide-slate-100">{children.map(child => <button key={child.id} onClick={() => { setSelectedId(child.id); openMobileTab('children') }} className="flex w-full min-w-0 items-center gap-3 py-3 text-left">{child.passportPhotoUrl ? <img src={child.passportPhotoUrl} alt={child.name} className="h-12 w-12 shrink-0 rounded-xl object-cover"/> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-50 font-black text-blue-700">{initials(child.name)}</span>}<span className="min-w-0 flex-1"><strong className="block truncate text-sm">{child.name}</strong><span className="block truncate text-xs text-slate-500">{child.schoolName} · {child.className}</span></span><ChevronRight size={18} className="shrink-0 text-slate-400"/></button>)}</div>{!children.length && <p className="text-sm text-slate-500">No learners are linked to this account yet.</p>}</div>
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="border-b border-slate-100 px-4 py-4 sm:px-5"><h2 className="font-black">Account & preferences</h2><p className="text-xs text-slate-500">Manage your parent portal information</p></div><div className="divide-y divide-slate-100">
+            <div className="flex items-start gap-3 p-4 sm:px-5"><UserRound className="mt-0.5 shrink-0 text-blue-600" size={20}/><div className="min-w-0 flex-1"><p className="text-sm font-bold">Personal Information</p><p className="mt-1 break-words text-xs leading-5 text-slate-500">{parentName}</p><p className="break-all text-xs leading-5 text-slate-500">{email}</p><p className="text-xs leading-5 text-slate-500">{parentPhone || 'Phone number not provided'}</p></div></div>
+            <div className="flex items-start gap-3 p-4 sm:px-5"><BellRing className="mt-0.5 shrink-0 text-blue-600" size={20}/><div className="min-w-0 flex-1"><p className="text-sm font-bold">Notification Settings</p><p className="mt-1 text-xs leading-5 text-slate-500">School announcements and published assessment updates appear in your dashboard. Delivery preferences are managed by the school and are not yet configurable here.</p></div></div>
+            <div className="flex items-start gap-3 p-4 sm:px-5"><LockKeyhole className="mt-0.5 shrink-0 text-blue-600" size={20}/><div className="min-w-0 flex-1"><p className="text-sm font-bold">Privacy & Security</p><p className="mt-1 text-xs leading-5 text-slate-500">Your children’s records are limited to learners linked to this parent account. Always sign out on shared devices.</p></div></div>
+            <div className="flex items-start gap-3 p-4 sm:px-5"><Link2 className="mt-0.5 shrink-0 text-blue-600" size={20}/><div className="min-w-0 flex-1"><p className="text-sm font-bold">Linked Accounts</p><p className="mt-1 text-xs leading-5 text-slate-500">{[...new Set(children.map(child => child.schoolName))].join(' · ') || 'No school accounts linked yet'}</p></div></div>
+            <div className="flex items-start gap-3 p-4 sm:px-5"><Languages className="mt-0.5 shrink-0 text-blue-600" size={20}/><div className="min-w-0 flex-1"><p className="text-sm font-bold">Language & Region</p><p className="mt-1 text-xs leading-5 text-slate-500">English · Uganda (UGX). Language and regional preferences are currently display defaults.</p></div></div>
+            <div className="flex items-start gap-3 p-4 sm:px-5"><HelpCircle className="mt-0.5 shrink-0 text-blue-600" size={20}/><div className="min-w-0 flex-1"><p className="text-sm font-bold">Help & Support</p><p className="mt-1 break-all text-xs leading-5 text-slate-500">grobaltechtechnologies@gmail.com</p><a href="tel:+256707836076" className="text-xs font-semibold text-blue-700">+256 707 836 076</a></div></div>
+            <div className="flex items-start gap-3 p-4 sm:px-5"><Globe2 className="mt-0.5 shrink-0 text-blue-600" size={20}/><div className="min-w-0 flex-1"><p className="text-sm font-bold">About the App</p><p className="mt-1 text-xs leading-5 text-slate-500">Grobaltech School Management · Parent & Family Portal</p></div></div>
+          </div></div>
+          <button onClick={signOut} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-white px-4 py-4 text-sm font-extrabold text-rose-700 shadow-sm"><LogOut size={18}/> Log Out</button>
+        </section>}
         <footer className="mt-8 border-t border-slate-200 py-5 text-center text-xs text-slate-500">© {new Date().getFullYear()} Grobaltech Technologies · Secure school-family portal</footer>
       </main>
     </div>
+    <nav aria-label="Parent mobile navigation" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-slate-200 bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden">{([{id:'home',label:'Home',icon:Home},{id:'children',label:'Children',icon:Users},{id:'updates',label:'Updates',icon:CalendarDays},{id:'profile',label:'Profile',icon:UserCircle2}] as const).map(item => { const Icon = item.icon; const active = mobileTab === item.id; return <button key={item.id} onClick={() => openMobileTab(item.id)} className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[10px] font-bold ${active ? 'text-blue-700' : 'text-slate-500'}`}><Icon size={21}/><span className="max-w-full truncate">{item.label}</span></button> })}</nav>
   </div>
 }

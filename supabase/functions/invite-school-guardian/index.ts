@@ -73,8 +73,9 @@ Deno.serve(async (req: Request) => {
     if (personError || !person) return json({ error: "The parent contact record could not be verified." }, 404);
 
     const email = String(person.email || "").trim().toLowerCase();
-    if (!/^\\S+@\\S+\\.\\S+$/.test(email) || email.endsWith("@example.invalid")) {
-      return json({ error: "Add the parent's real email address to their contact record before sending a login invitation." }, 400);
+    const generatedSchoolAlias = email.endsWith("@dotcomprimary.com") || email.endsWith("@dotcomsecondary.com");
+    if (!/^\\S+@\\S+\\.\\S+$/.test(email) || email.endsWith("@example.invalid") || generatedSchoolAlias) {
+      return json({ error: "Replace the generated school email with the parent's real, accessible email address before sending a login invitation." }, 400);
     }
 
     if (guardian.auth_user_id) {

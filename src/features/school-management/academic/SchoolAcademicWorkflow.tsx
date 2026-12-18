@@ -14,7 +14,7 @@ import { recordLearnerPromotion } from './services/promotion.service'
 import { insertAcademicTimetableLesson } from '../timetable/services/timetable.service'
 import { loadSchoolOperationalConfig } from '../settings/operationalSettings.service'
 
-type Props={section:'timetable'|'examinations';schoolId:string;primaryColor:string;role:string}
+type Props={section:'timetable'|'examinations'|'report-cards';schoolId:string;primaryColor:string;role:string}
 type Tab='enrolment'|'teachers'|'timetable'|'assessments'|'marks'|'reports'
 type Row={id:string;name:string;level_code?:string}
 type Student={id:string;person_id:string;admission_no:string|null;passport_photo_path?:string|null;passport_photo_url?:string|null;person?:{first_name:string;last_name:string;other_names:string|null;date_of_birth?:string|null;sex?:string|null}}
@@ -51,7 +51,7 @@ function progressLevelLabel(value:unknown){
 }
 
 export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,role}:Props){
- const [tab,setTab]=useState<Tab>(section==='timetable'?'timetable':'assessments')
+ const [tab,setTab]=useState<Tab>(section==='timetable'?'timetable':section==='report-cards'?'reports':'assessments')
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const [currentUserId,setCurrentUserId]=useState('')
  const [classes,setClasses]=useState<Row[]>([]),[streams,setStreams]=useState<{id:string;class_id:string;name:string;academic_year_id:string|null;active:boolean;sort_order:number}[]>([]),[years,setYears]=useState<Row[]>([]),[terms,setTerms]=useState<Term[]>([])

@@ -61,6 +61,7 @@ export default function ParentDashboard() {
   const [marks, setMarks] = useState<Mark[]>([])
   const [fees, setFees] = useState<Fee[]>([])
   const [attendance, setAttendance] = useState<Attendance[]>([])
+  const [attendanceHistory, setAttendanceHistory] = useState<any[]>([])
   const [historicalEnrolments, setHistoricalEnrolments] = useState<any[]>([])
   const [competencies, setCompetencies] = useState<any[]>([])
   const [upcoming, setUpcoming] = useState<Upcoming[]>([])
@@ -199,6 +200,7 @@ export default function ParentDashboard() {
       setMarks(publishedMarks.slice(0, 10))
       setFees(outstandingFees)
       setAttendance([...attendanceByStudent.values()])
+      setAttendanceHistory(attendanceRows || [])
       const historicalClassMap = new Map((classes || []).map((row: any) => [row.id, row.name]))
       const historicalYearMap = new Map((years || []).map((row: any) => [row.id, row.name]))
       setHistoricalEnrolments((enrolments || []).map((row: any) => ({ ...row, className: historicalClassMap.get(row.class_id) || 'Class not recorded', yearName: historicalYearMap.get(row.academic_year_id) || 'Academic year not assigned' })))
@@ -306,6 +308,7 @@ export default function ParentDashboard() {
               <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">{historicalEnrolments.filter((e: any) => e.student_id === selected?.id).length} enrolment records</span>
             </div>
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
+              <div><h3 className="mb-2 text-sm font-extrabold">Attendance history</h3><div className="max-h-72 space-y-2 overflow-y-auto">{attendanceHistory.filter((x: any) => x.student_id === selected?.id).map((x: any) => <div key={x.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3"><div><p className="text-sm font-bold">{shortDate(x.attendance_date)}</p><p className="text-xs text-slate-500">{x.session_type || 'School session'}{x.remarks ? ' · ' + x.remarks : ''}</p></div><span className="text-xs font-bold capitalize text-slate-700">{x.status}</span></div>)}{!attendanceHistory.some((x: any) => x.student_id === selected?.id) && <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-500">No attendance records are available.</p>}</div></div>
               <div><h3 className="mb-2 text-sm font-extrabold">Academic-year and class history</h3><div className="max-h-72 space-y-2 overflow-y-auto">{historicalEnrolments.filter((e: any) => e.student_id === selected?.id).map((e: any) => <div key={e.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3"><div><p className="text-sm font-bold">{e.className}</p><p className="text-xs text-slate-500">{e.yearName}</p></div><span className="text-[11px] text-slate-500">{e.status || 'Enrolled'}</span></div>)}{!historicalEnrolments.some((e: any) => e.student_id === selected?.id) && <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-500">No historical enrolment records are available.</p>}</div></div>
               <div><h3 className="mb-2 text-sm font-extrabold">Learning and competency progress</h3><div className="max-h-72 space-y-2 overflow-y-auto">{competencies.filter((x: any) => x.student_id === selected?.id).map((x: any) => <div key={x.id} className="rounded-xl bg-slate-50 p-3"><div className="flex items-center justify-between gap-2"><p className="text-sm font-bold">{x.competency}</p><span className="text-[10px] font-bold uppercase text-emerald-700">{x.progress_level || 'Progress recorded'}</span></div><p className="mt-1 text-xs leading-5 text-slate-600">{x.observation || 'Learning observation recorded.'}</p><p className="mt-1 text-[10px] text-slate-400">{shortDate(x.observed_on)}</p></div>)}{!competencies.some((x: any) => x.student_id === selected?.id) && <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-500">No competency observations are available.</p>}</div></div>
             </div>

@@ -63,7 +63,7 @@ export default function ParentIssuedReportCard({ report, child, yearName, termNa
   }), { present: 0, absent: 0, late: 0, sick: 0, days: 0 })
   const schoolName = school.name || child.schoolName || 'School'
   const schoolLogo = school.logo_url || school.logoUrl || child.logoUrl || child.logo_url || null
-  const hasSimulatedMarks = subjects.some((subject: any) => /simulated historical mark|not an actual examination result/i.test(String(subject.remarks || '')))
+  const hasSimulatedMarks = subjects.some((subject: any) => /simulated historical mark|not an actual examination result/i.test(String(subject.remarks || ''))) || assessmentMarks.some((mark: any) => /simulated historical mark|not an actual examination result/i.test(String(mark.remarks || '')))
   const learnerName = [learner.first_name, learner.other_names, learner.last_name].filter(Boolean).join(' ') || learner.name || child.name
   const isTermThree = /term\s*3/i.test(termName) || Number(report.term_number) === 3
   const verificationUrl = report.qr_token ? window.location.origin + '/reports/verify/' + report.qr_token : ''

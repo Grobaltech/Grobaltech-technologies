@@ -51,6 +51,13 @@ export function generateTeachingTimetable(input:{
    (row.classId===candidate.classId&&(!row.streamId||!candidate.streamId||row.streamId===candidate.streamId))
   ))
  }
+ for(const item of all){
+  const units=Math.max(1,Math.round((minutes(item.endsAt)-minutes(item.startsAt))/periodMinutes))
+  teacherWeek.set(item.teacherUserId,(teacherWeek.get(item.teacherUserId)||0)+units)
+  teacherDay.set(key(item.teacherUserId,item.dayOfWeek),(teacherDay.get(key(item.teacherUserId,item.dayOfWeek))||0)+units)
+  cohortDay.set(key(cohortKey(item.classId,item.streamId),item.dayOfWeek),(cohortDay.get(key(cohortKey(item.classId,item.streamId),item.dayOfWeek))||0)+units)
+  subjectDay.set(key(cohortKey(item.classId,item.streamId),item.subjectId,item.dayOfWeek),(subjectDay.get(key(cohortKey(item.classId,item.streamId),item.subjectId,item.dayOfWeek))||0)+units)
+ }
  const fixedSorted=[...fixed].sort((a,b)=>a.dayOfWeek-b.dayOfWeek||a.startsAt.localeCompare(b.startsAt))
  for(const item of fixedSorted){
   if(blocked(item)){warnings.push('A DOS-reserved lesson conflicts with another class or teacher booking and was not added.');continue}
@@ -74,7 +81,7 @@ export function generateTeachingTimetable(input:{
  }
  for(const item of ordered){
   const a=item.assignment,cohort=cohortKey(a.class_id,item.streamId),id=key(a.id,item.streamId)
-  const existingSubjectCount=all.filter(x=>x.classId===a.class_id&&x.subjectId===a.subject_id&&(!x.streamId||!item.streamId||x.streamId===item.streamId)).length
+  const existingSubjectCount=blockers().filter(x=>x.classId===a.class_id&&x.subjectId===a.subject_id&&(!x.streamId||!item.streamId||x.streamId===item.streamId)).reduce((sum,x)=>sum+Math.max(1,Math.round((minutes(x.endsAt)-minutes(x.startsAt))/periodMinutes)),0)
   let remaining=Math.max(0,(targets.get(id)||0)-existingSubjectCount)
   const options=[...slots].sort((x,y)=>{
    const xT=teacherDay.get(key(a.teacher_user_id,x.day))||0,yT=teacherDay.get(key(a.teacher_user_id,y.day))||0

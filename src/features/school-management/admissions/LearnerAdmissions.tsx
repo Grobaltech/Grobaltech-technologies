@@ -145,7 +145,8 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
    const academicYearRows=(yearRows.data||[]) as AcademicYearOption[]
    setYears(academicYearRows)
    const today=new Date().toISOString().slice(0,10)
-   const currentYear=academicYearRows.find(y=>y.starts_on<=today&&y.ends_on>=today)
+   const openTermYearIds=new Set((termRows.data||[]).filter((term:any)=>term.status==='open').map((term:any)=>term.academic_year_id))
+   const currentYear=academicYearRows.find(y=>y.starts_on<=today&&y.ends_on>=today&&openTermYearIds.has(y.id))
    setCurrentAcademicYearId(currentYear?.id||'')
    const academicYearStart = currentYear?.starts_on ? new Date(currentYear.starts_on + 'T00:00:00').getFullYear() : new Date().getFullYear()
    const previousExamYear = academicYearStart - 1

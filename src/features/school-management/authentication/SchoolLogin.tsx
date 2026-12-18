@@ -34,7 +34,8 @@ export default function SchoolLogin({schoolSlug:schoolSlugOverride}:{schoolSlug?
         }
       }
       if(school){
-        await supabase.rpc('link_school_portal_account',{p_school_id:school.id})
+        const {error:linkError}=await supabase.rpc('link_school_portal_account',{p_school_id:school.id})
+        if(linkError)throw linkError
       }
       const studentRequest=school
         ? supabase.from('students').select('id,school_id').eq('auth_user_id',data.user.id).eq('school_id',school.id).maybeSingle()
@@ -43,10 +44,17 @@ export default function SchoolLogin({schoolSlug:schoolSlugOverride}:{schoolSlug?
         ? supabase.from('guardians').select('id,school_id').eq('auth_user_id',data.user.id).eq('school_id',school.id).maybeSingle()
         : supabase.from('guardians').select('id,school_id').eq('auth_user_id',data.user.id).limit(1).maybeSingle()
       const [student,guardian]=await Promise.all([studentRequest,guardianRequest])
-      const portalProfile=student.data||guardian.data
-      if(portalProfile){
-        const destinationSchool=school?.id||portalProfile.school_id
-        navigate('/schools/portal?schoolId='+encodeURIComponent(destinationSchool),{replace:true})
+      // A guardian identity takes the parent route; a learner identity takes
+      // the student route. Keep the school filter only for school-specific login
+      // pages so a parent using the general login can see children across schools.
+      if(guardian.data){
+        const schoolQuery=school?.id?'?schoolId='+encodeURIComponent(school.id):''
+        navigate('/schools/parents'+schoolQuery,{replace:true})
+        return
+      }
+      if(student.data){
+        const schoolQuery=school?.id?'?schoolId='+encodeURIComponent(school.id):''
+        navigate('/schools/students'+schoolQuery,{replace:true})
         return
       }
       const destination=await resolveDashboardDestination(data.user.id)
@@ -70,7 +78,7 @@ export default function SchoolLogin({schoolSlug:schoolSlugOverride}:{schoolSlug?
       <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-700"><GraduationCap size={29}/></div>
       <p className="text-[10px] font-black uppercase tracking-[.22em] text-blue-700">{school?.name||'Grobaltech School System'}</p>
       <h1 className="mt-2 text-3xl font-black text-slate-950">School portal login</h1>
-      <p className="mt-2 text-sm leading-6 text-slate-500">Sign in as a school leader, staff member, parent, guardian or student. Your account will open the workspace assigned to you.</p>
+      <p className="mt-2 text-sm leading-6 text-slate-500">Use your email address and password. Your school account will automatically open the right workspace—parent, student, staff or school administrator.</p>
       {error&&<p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <div className="mt-6 space-y-4">
         <label className="block text-sm font-bold text-slate-700">Email address<input className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100" type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="username"/></label>

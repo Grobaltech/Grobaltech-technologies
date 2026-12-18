@@ -371,7 +371,7 @@ export default function ParentDashboard() {
                 </summary>
                 <div className="border-t border-slate-100 bg-slate-50 p-3 sm:p-5">
                   <div className="mb-3 flex justify-end print:hidden"><button type="button" onClick={() => window.print()} className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white">Print / Save as PDF</button></div>
-                  <ParentIssuedReportCard report={report} child={selected} yearName={report.yearName} termName={report.termName} className={report.className}/>
+                  <ParentIssuedReportCard report={{ ...report, published_assessment_results: marks.filter((mark: Mark) => mark.studentId === report.student_id && mark.academicYearId === report.academic_year_id && mark.termId === report.term_id) }} child={selected} yearName={report.yearName} termName={report.termName} className={report.className}/>
                 </div>
               </details>)}
               {!termReports.some((r: any) => r.student_id === selected?.id) && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center"><FileText size={30} className="mx-auto text-slate-400"/><h3 className="mt-3 font-black">No official report cards issued yet</h3><p className="mt-1 text-sm leading-6 text-slate-500">An official report card will appear here only after the school generates, issues and publishes it. Published assessment results remain available above even when no report card exists for a term.</p></div>}

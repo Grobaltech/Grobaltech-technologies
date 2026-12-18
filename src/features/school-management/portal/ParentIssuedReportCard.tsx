@@ -15,7 +15,7 @@ const displayDate = (value: string | null | undefined) => value
   : '—'
 const scoreText = (value: unknown) => value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? '—' : Number(value).toLocaleString('en', { maximumFractionDigits: 1 })
 const subjectKey = (value: unknown) => {
-  const name = String(value || '').toLowerCase().replace(/\\([^)]*\\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\\s+/g, ' ')
+  const name = String(value || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ')
   // Treat common naming variants as the same curriculum subject.
   if (name === 'english language' || name === 'language english') return 'english'
   if (name === 'social studies' || name === 'social studies sst' || name === 'sst') return 'sst'

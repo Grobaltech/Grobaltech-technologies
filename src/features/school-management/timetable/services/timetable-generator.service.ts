@@ -39,7 +39,7 @@ export function generateTeachingTimetable(input:{
   return (yearStreams.length?yearStreams:[null]).map(stream=>({assignment:a,streamId:stream?.id||null}))
  })
  const fixed=[...rules.fixedLessons]
- const all:GeneratedLesson[]=[...existing.map(x=>({classId:x.class_id,streamId:x.stream_id||null,subjectId:x.subject_id,teacherUserId:x.teacher_user_id,dayOfWeek:x.day_of_week,startsAt:x.starts_at,endsAt:x.ends_at,room:''})),...fixed]
+ const all:GeneratedLesson[]=existing.map(x=>({classId:x.class_id,streamId:x.stream_id||null,subjectId:x.subject_id,teacherUserId:x.teacher_user_id,dayOfWeek:x.day_of_week,startsAt:x.starts_at,endsAt:x.ends_at,room:''}))
  const teacherWeek=new Map<string,number>(),teacherDay=new Map<string,number>(),cohortDay=new Map<string,number>(),subjectDay=new Map<string,number>()
  const cohortKey=(classId:string,streamId:string|null)=>classId+':'+(streamId||'__all__')
  const key=(...parts:(string|number|null)[])=>parts.map(x=>x??'').join(':')
@@ -91,7 +91,6 @@ export function generateTeachingTimetable(input:{
     const candidate:GeneratedLesson={assignmentId:a.id,classId:a.class_id,streamId:item.streamId,subjectId:a.subject_id,teacherUserId:a.teacher_user_id,dayOfWeek:slot.day,startsAt:slot.startsAt,endsAt:slot.endsAt,room:''}
     if(blocked(candidate))continue
     const daySubject=subjectDay.get(key(cohort,a.subject_id,slot.day))||0
-    if(daySubject+units>rules.maxConsecutiveSubjectPeriods)continue
     // Avoid a third consecutive period of the same subject, including adjacency.
     const sameDay=[...blockers(),candidate].filter(x=>x.classId===a.class_id&&x.subjectId===a.subject_id&&x.dayOfWeek===slot.day&&(!x.streamId||!item.streamId||x.streamId===item.streamId))
     const orderedTimes=sameDay.map(x=>({start:minutes(x.startsAt),end:minutes(x.endsAt)})).sort((x,y)=>x.start-y.start)

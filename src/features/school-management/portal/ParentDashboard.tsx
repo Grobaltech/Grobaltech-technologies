@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../../lib/supabase'
 import { Swiper, SwiperSlide } from 'swiper/react'
@@ -191,7 +191,7 @@ export default function ParentDashboard() {
   const childFees = fees.filter(f => f.student_id === selected?.id)
   const totalDue = childFees.reduce((sum, f) => sum + f.amount, 0)
   const schoolName = selected?.schoolName || children[0]?.schoolName || 'School'
-  const visibleAnnouncements = useMemo(() => announcements.filter(a => !selected || true), [announcements, selected])
+  const visibleAnnouncements = announcements
   const notificationCount = visibleAnnouncements.length + upcoming.length
 
   function goToSection(id: string) {

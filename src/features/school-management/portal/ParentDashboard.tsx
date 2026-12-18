@@ -3,10 +3,11 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../../lib/supabase'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import { Autoplay } from 'swiper/modules'
-import 'swiper/css'\nimport 'animate.css/animate.min.css'
+import 'swiper/css'
+import 'animate.css/animate.min.css'
 import {
-  Activity, AlertCircle, ArrowDownRight, ArrowRight, Bell, BookOpen, CalendarDays,
-  CheckCircle2, ChevronDown, CircleDollarSign, ClipboardList, GraduationCap,
+  Activity, ArrowRight, Bell, BookOpen, CalendarDays,
+  ChevronDown, CircleDollarSign, ClipboardList, GraduationCap,
   Heart, Home, Library, LogOut, Mail, Menu, MessageSquare, Settings, ShieldCheck,
   UserRound, Users, Wallet, X, Megaphone, TrendingUp
 } from 'lucide-react'
@@ -132,12 +133,12 @@ export default function ParentDashboard() {
       const currentStudentIds = mapped.map(x => x.id)
       const currentClassIds = [...new Set(mapped.map(x => x.classId).filter(Boolean))] as string[]
       const [
-        { data: attendanceRows }, { data: feeRows }, { data: paymentRows },
+        { data: attendanceRows }, { data: feeRows }, { data: feePaymentRows },
         { data: announcementRows }, { data: markRows }, { data: assessmentRows },
       ] = await Promise.all([
         supabase.from('student_attendance_records').select('student_id,status,attendance_date').in('student_id', currentStudentIds).order('attendance_date', { ascending: false }).limit(500),
         supabase.from('school_fee_assessments').select('id,student_id,amount,currency_code,due_date,status').in('student_id', currentStudentIds),
-        supabase.from('school_fee_payments').select('student_id,amount,currency_code').in('student_id', currentStudentIds),
+        supabase.from('school_fee_payments').select('assessment_id,amount').in('student_id', currentStudentIds),
         supabase.from('school_communication_announcements').select('id,title,body,priority,created_at,audience_type,class_id,publish_at,expires_at').in('school_id', schoolIds).eq('status', 'published').order('publish_at', { ascending: false }).limit(30),
         supabase.from('school_assessment_marks').select('id,student_id,score,assessment_id').in('student_id', currentStudentIds).order('updated_at', { ascending: false }).limit(80),
         supabase.from('school_assessments').select('id,title,max_score,scheduled_on,status,class_id').in('school_id', schoolIds).limit(300),
@@ -160,10 +161,10 @@ export default function ParentDashboard() {
         attendanceByStudent.set(child.id, { studentId: child.id, studentName: child.name, present, total: rows.length })
       }
       const assessed = (feeRows || []).map(f => ({ ...f, amount: Number(f.amount || 0) }))
-      const paidByStudent = new Map<string, number>()
-      for (const payment of paymentRows || []) paidByStudent.set(payment.student_id, (paidByStudent.get(payment.student_id) || 0) + Number(payment.amount || 0))
+      const paidByAssessment = new Map<string, number>()
+      for (const payment of feePaymentRows || []) if (payment.assessment_id) paidByAssessment.set(payment.assessment_id, (paidByAssessment.get(payment.assessment_id) || 0) + Number(payment.amount || 0))
       const outstandingFees: Fee[] = assessed.map(f => ({
-        id: f.id, amount: f.amount, currency_code: f.currency_code || 'UGX',
+        id: f.id, amount: Math.max(0, f.amount - (paidByAssessment.get(f.id) || 0)), currency_code: f.currency_code || 'UGX',
         due_date: f.due_date, student_id: f.student_id, studentName: studentNameMap.get(f.student_id) || 'Learner',
       })).filter(f => f.amount > 0)
       const upcomingItems: Upcoming[] = (assessmentRows || []).filter(a => a.scheduled_on && new Date(a.scheduled_on) >= new Date() && a.status !== 'cancelled')

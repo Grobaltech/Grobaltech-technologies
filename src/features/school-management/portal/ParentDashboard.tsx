@@ -157,18 +157,17 @@ export default function ParentDashboard() {
         // Fetch marks by the linked learner IDs first. This avoids scanning a school's
         // entire assessment catalogue and then hoping the relevant assessments are in
         // the API response window.
-        supabase.from('school_assessment_marks').select('id,student_id,score,assessment_id,updated_at').in('student_id', currentStudentIds).order('updated_at', { ascending: false }),
+        // One learner-scoped query returns each child's marks and the matching
+        // assessment metadata through the FK. No school-wide results query is used.
+        supabase.from('school_assessment_marks')
+          .select('id,student_id,score,assessment_id,updated_at,assessment:school_assessments!school_assessment_marks_assessment_id_fkey(id,title,max_score,scheduled_on,status,class_id,academic_year_id,term_id,assessment_type)')
+          .in('student_id', currentStudentIds)
+          .order('updated_at', { ascending: false }),
         supabase.from('student_competency_observations').select('id,student_id,observed_on,competency,observation,progress_level,learning_area_id').in('student_id', currentStudentIds).order('observed_on', { ascending: false }),
       ])
-      const markedAssessmentIds = [...new Set((markRows || []).map(m => m.assessment_id).filter(Boolean))]
-      const { data: linkedAssessmentRows, error: linkedAssessmentError } = markedAssessmentIds.length
-        ? await supabase.from('school_assessments').select('id,title,max_score,scheduled_on,status,class_id,academic_year_id,term_id,assessment_type').in('id', markedAssessmentIds)
-        : { data: [] as any[], error: null }
-      if (linkedAssessmentError) console.error('Parent portal assessment details could not be loaded:', linkedAssessmentError)
-      const assessmentMap = new Map((linkedAssessmentRows || []).map(a => [a.id, a]))
       const studentNameMap = new Map(mapped.map(c => [c.id, c.name]))
       const publishedMarks: Mark[] = (markRows || []).flatMap(m => {
-        const a = assessmentMap.get(m.assessment_id) as any
+        const a = m.assessment as any
         if (!a || a.status !== 'published') return []
         return [{ id: m.id, title: a.title, score: Number(m.score || 0), maxScore: Number(a.max_score || 0), date: a.scheduled_on, studentId: m.student_id, studentName: studentNameMap.get(m.student_id) || 'Learner' }]
       })
@@ -191,9 +190,9 @@ export default function ParentDashboard() {
         id: f.id, amount: Math.max(0, f.amount - (paidByAssessment.get(f.id) || 0)), currency_code: f.currency_code || 'UGX',
         due_date: f.due_date, student_id: f.student_id, studentName: studentNameMap.get(f.student_id) || 'Learner',
       })).filter(f => f.amount > 0)
-      const upcomingItems: Upcoming[] = (linkedAssessmentRows || []).filter(a => a.status === 'published' && a.scheduled_on && new Date(a.scheduled_on) >= new Date())
-        .filter(a => !a.class_id || currentClassIds.includes(a.class_id))
-        .map(a => ({ id: a.id, title: a.title, date: a.scheduled_on, studentName: mapped.find(c => c.classId === a.class_id)?.name || 'School assessment' }))
+      const upcomingItems: Upcoming[] = [...new Map((markRows || [])
+        .filter(m => m.assessment?.status === 'published' && m.assessment?.scheduled_on && new Date(m.assessment.scheduled_on) >= new Date())
+        .map(m => [m.assessment.id, { id: m.assessment.id, title: m.assessment.title, date: m.assessment.scheduled_on, studentName: studentNameMap.get(m.student_id) || 'Learner' }])).values()]
       if (!alive) return
       setParentName(parentFullName)
       setChildren(mapped)

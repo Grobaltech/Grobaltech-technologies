@@ -32,7 +32,13 @@ export default function SchoolPortal({ audience = 'auto', schoolSlug }: { audien
  const [selectionNotice,setSelectionNotice]=useState('')
  useEffect(()=>{let alive=true;async function load(){
   setLoading(true);setError('');setSubjectSelections({});setSelectionError('');setSelectionNotice('')
-  let schoolId=legacySchoolId\n  if(schoolSlug){\n   const {data:schoolRecord,error:schoolError}=await supabase.from('schools').select('id').eq('slug',schoolSlug).is('deleted_at',null).maybeSingle()\n   if(schoolError||!schoolRecord){setError('This school portal address could not be verified. Please return to the school website and sign in again.');setLoading(false);return}\n   schoolId=schoolRecord.id\n  }\n  const {data:auth}=await supabase.auth.getUser()
+  let schoolId=legacySchoolId
+  if(schoolSlug){
+   const {data:schoolRecord,error:schoolError}=await supabase.from('schools').select('id').eq('slug',schoolSlug).is('deleted_at',null).maybeSingle()
+   if(schoolError||!schoolRecord){setError('This school portal address could not be verified. Please return to the school website and sign in again.');setLoading(false);return}
+   schoolId=schoolRecord.id
+  }
+  const {data:auth}=await supabase.auth.getUser()
   if(!auth.user){navigate('/schools/login',{replace:true});return}
   setUserEmail(auth.user.email||'')
   const [ownStudents,guardians]=await Promise.all([
@@ -50,7 +56,9 @@ export default function SchoolPortal({ audience = 'auto', schoolSlug }: { audien
    const ids=[...new Set((links.data||[]).map(x=>x.student_id))]
    if(ids.length){const children=await supabase.from('students').select('id,school_id,person_id,admission_no,learner_id,boarding,auth_user_id').in('id',ids);if(children.error){setError('We could not load linked learner records.');setLoading(false);return}studentRows=[...studentRows,...(children.data||[])]}
   }
-  // A parent may have children in more than one school. The school URL provides\n  // entry context, but must not hide the parent's other authorised learners.\n  if(schoolId && audience !== 'parent')studentRows=studentRows.filter(s=>s.school_id===schoolId)
+  // A parent may have children in more than one school. The school URL provides
+  // entry context, but must not hide the parent's other authorised learners.
+  if(schoolId && audience !== 'parent')studentRows=studentRows.filter(s=>s.school_id===schoolId)
   const unique=[...new Map(studentRows.map(s=>[s.id,s])).values()]
   const personIds=[...new Set(unique.map(s=>s.person_id).filter(Boolean))]
   const schoolIds=[...new Set(unique.map(s=>s.school_id))]

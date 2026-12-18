@@ -222,13 +222,13 @@ export default function ParentDashboard() {
       setChildren(mapped)
       setSelectedId(current => current && mapped.some(x => x.id === current) ? current : mapped[0]?.id || '')
       setAnnouncements(announcementsVisible.slice(0, 8))
-      // Standalone parent results must never expose assessments from a future academic year.
-      // Academic-year labels may be single years (2026) or ranges (2025/2026).
+      // Standalone published results belong to the current calendar/academic year only.
+      // On 1 January, the previous year's results disappear until new-year results are published.
       const currentCalendarYear = new Date().getFullYear()
       const visiblePublishedMarks = publishedMarks.filter(mark => {
         const years = String(mark.academicYearName || '').match(/\d{4}/g)
-        const assessmentYear = years?.length ? Number(years[years.length - 1]) : mark.date ? new Date(mark.date).getFullYear() : 0
-        return assessmentYear > 0 && assessmentYear <= currentCalendarYear
+        const assessmentYear = years?.length ? Number(years[0]) : mark.date ? new Date(mark.date).getFullYear() : 0
+        return assessmentYear === currentCalendarYear
       })
       setMarks(visiblePublishedMarks)
       setFees(outstandingFees)

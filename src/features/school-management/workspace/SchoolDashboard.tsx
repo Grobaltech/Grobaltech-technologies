@@ -12,6 +12,7 @@ import { OwlCarousel, WebsiteMotionRoot } from '../../../components/website/Webs
 import WebsiteStudio from '../../../components/website/WebsiteStudio'
 import SchoolOperations from '../operations/SchoolOperations'
 import SchoolAcademicWorkflow from '../academic/SchoolAcademicWorkflow'
+import SchoolSyllabusWorkflow from '../academic/SchoolSyllabusWorkflow'
 import SchoolSubjectPolicy from '../academic/SchoolSubjectPolicy'
 import SchoolRoleHome from '../dashboard/SchoolRoleHome'
 import SchoolRegisters from '../students/SchoolRegisters'
@@ -32,7 +33,7 @@ type School = { id: string; name: string; slug: string; status: string; address?
 type Membership = { school_id: string; role: string; school: School | null }
 type Branding = { logo_url: string | null; primary_color: string; secondary_color: string; accent_color: string; font_family: string; corner_style: 'rounded'|'soft'|'square' }
 type Metrics = { students: number; staff: number; classes: number; academicYears: number }
-type Section = 'overview'|'themes'|'website'|'brand'|'students'|'student-profiles'|'admissions'|'staff'|'academics'|'subject-policy'|'timetable'|'examinations'|'registers'|'prefects'|'attendance'|'library'|'boarding'|'transport'|'inventory'|'communications'|'reports'|'report-cards'|'ai'|'finance'|'settings'|'users'
+type Section = 'overview'|'themes'|'website'|'brand'|'students'|'student-profiles'|'admissions'|'staff'|'academics'|'syllabuses'|'subject-policy'|'timetable'|'examinations'|'registers'|'prefects'|'attendance'|'library'|'boarding'|'transport'|'inventory'|'communications'|'reports'|'report-cards'|'ai'|'finance'|'settings'|'users'
 type WebsiteTheme = { id: string; name: string; category: string; description: string; colors: [string,string,string]; tag: string }
 type HeaderIdentity = { mode:'full'|'custom'|'logo'; displayName:string; tagline:string; fontSize:number; maxWidth:number }
 const defaultHeaderIdentity:HeaderIdentity={mode:'custom',displayName:'',tagline:'Learning • Growing • Thriving',fontSize:19,maxWidth:190}
@@ -99,6 +100,7 @@ const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; role
   { id:'staff', label:'Staff management', icon:Users, roles:staffDirectory },
   { id:'users', label:'User & role management', icon:ShieldCheck, roles:['owner','school_director','admin','headteacher'] },
   { id:'academics', label:'Academics', icon:BookOpen, roles:academicLeaders },
+  { id:'syllabuses', label:'Subject syllabuses', icon:BookOpen, roles:['director_of_studies','class_teacher','subject_teacher','teacher','general_teacher'] },
   { id:'subject-policy', label:'Subject selection policy', icon:Settings2, roles:leadership },
   { id:'timetable', label:'Timetable & teaching', icon:CalendarDays, roles:academicLeaders },
   { id:'examinations', label:'Examinations & results', icon:ClipboardList, roles:academics },
@@ -123,7 +125,7 @@ const navItems: { id: Section; label: string; icon: typeof LayoutDashboard; role
 const navGroups: { id:string; label:string; items:Section[] }[] = [
   { id:'dashboard', label:'Dashboard', items:['overview'] },
   { id:'people', label:'People & administration', items:['students','admissions','student-profiles','staff','users','subject-policy'] },
-  { id:'learning', label:'Teaching & learning', items:['academics','timetable','examinations','registers','attendance','prefects'] },
+  { id:'learning', label:'Teaching & learning', items:['academics','syllabuses','timetable','examinations','registers','attendance','prefects'] },
   { id:'services', label:'School services', items:['library','boarding','transport','inventory','finance'] },
   { id:'insights', label:'Communication & insights', items:['communications','reports','report-cards','ai'] },
   { id:'website', label:'Website & settings', items:['themes','website','brand','settings'] },
@@ -334,6 +336,7 @@ export default function SchoolDashboard({ portalType, schoolSlug }: { portalType
         </div>}
         {section==='website'&&<WebsiteStudio schoolId={schoolId} schoolName={activeSchool.name} schoolSlug={activeSchool.slug} primaryColor={brand.primary_color}/>}
         {section==='students'&&<SchoolOperations section='students' schoolId={schoolId} primaryColor={brand.primary_color} canManageTerms={platformAdminMode||['owner','admin','school_director'].includes(selectedRole||'')}/>}
+        {section==='syllabuses'&&<SchoolSyllabusWorkflow schoolId={schoolId} primaryColor={brand.primary_color} role={selectedRole||''}/>}
         {section==='admissions'&&<LearnerAdmissions schoolId={schoolId} role={selectedRole||''} primaryColor={brand.primary_color} mode='staff'/>}
         {section==='student-profiles'&&<StudentProfiles schoolId={schoolId} primaryColor={brand.primary_color} canUpload={platformAdminMode||['owner','admin','school_director','headteacher','registrar'].includes(selectedRole||'')}/>}
         {['staff','academics','finance'].includes(section)&&<SchoolOperations section={section as 'staff'|'academics'|'finance'} schoolId={schoolId} primaryColor={brand.primary_color} canManageTerms={platformAdminMode||['owner','admin','school_director'].includes(selectedRole||'')}/>} 

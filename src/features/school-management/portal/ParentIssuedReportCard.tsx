@@ -76,13 +76,6 @@ export default function ParentIssuedReportCard({ report, child, yearName, termNa
         {report.exam_column_totals && <tfoot><tr className="border-t-2 border-slate-800 font-black"><th className="py-2 pr-2">Column totals</th><td className="px-2 text-center">{report.exam_column_totals.beginning_of_term?.total ?? '—'}</td><td className="px-2 text-center">{report.exam_column_totals.midterm?.total ?? '—'}</td><td className="px-2 text-center">{report.exam_column_totals.end_of_term?.total ?? '—'}</td><td colSpan={3}></td></tr></tfoot>}
       </table>
     </div>
-    {Array.isArray(report.published_assessment_results) && report.published_assessment_results.length > 0 && <section className="mt-4 border-t border-slate-400 pt-3">
-      <h3 className="mb-2 text-xs font-black uppercase">Published term assessment results</h3>
-      <table className="w-full border-collapse text-left text-[10px] sm:text-xs">
-        <thead><tr className="border-y border-slate-700"><th className="py-2 pr-2">Assessment</th><th className="px-2">Type</th><th className="px-2 text-center">Score</th><th className="px-2 text-center">Out of</th><th className="px-2">Date</th></tr></thead>
-        <tbody>{report.published_assessment_results.map((item: any) => <tr key={item.id} className="border-b border-slate-300"><td className="py-2 pr-2 font-semibold">{item.title}</td><td className="px-2 capitalize">{item.assessmentType}</td><td className="px-2 text-center">{item.score}</td><td className="px-2 text-center">{item.maxScore || '—'}</td><td className="px-2">{displayDate(item.date)}</td></tr>)}</tbody>
-      </table>
-    </section>}
     <div className="mt-3 grid grid-cols-2 gap-2 border-y-2 border-slate-800 py-3 text-xs sm:grid-cols-4">
       <div><b>Overall performance</b><p>{report.overall_percentage == null ? '—' : Number(report.overall_percentage).toFixed(1) + '%'}</p></div>
       <div><b>Overall grade</b><p>{report.overall_grade || '—'}</p></div>

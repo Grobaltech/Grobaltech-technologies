@@ -161,7 +161,7 @@ export default function ParentDashboard() {
       // filtering was hiding every published result when the newest rows were drafts.
       const publishedAssessmentIds = (assessmentRows || []).filter(a => a.status === 'published').map(a => a.id)
       const { data: markRows } = publishedAssessmentIds.length
-        ? await supabase.from('school_assessment_marks').select('id,student_id,score,assessment_id').in('student_id', currentStudentIds).in('assessment_id', publishedAssessmentIds).order('updated_at', { ascending: false }).limit(500)
+        ? await supabase.from('school_assessment_marks').select('id,student_id,score,assessment_id').in('student_id', currentStudentIds).in('assessment_id', publishedAssessmentIds).order('updated_at', { ascending: false })
         : { data: [] as any[] }
       const assessmentMap = new Map((assessmentRows || []).map(a => [a.id, a]))
       const studentNameMap = new Map(mapped.map(c => [c.id, c.name]))
@@ -197,7 +197,7 @@ export default function ParentDashboard() {
       setChildren(mapped)
       setSelectedId(current => current && mapped.some(x => x.id === current) ? current : mapped[0]?.id || '')
       setAnnouncements(announcementsVisible.slice(0, 8))
-      setMarks(publishedMarks.slice(0, 10))
+      setMarks(publishedMarks)
       setFees(outstandingFees)
       setAttendance([...attendanceByStudent.values()])
       setAttendanceHistory(attendanceRows || [])

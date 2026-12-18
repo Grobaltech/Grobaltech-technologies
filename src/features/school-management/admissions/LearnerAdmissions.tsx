@@ -47,7 +47,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
  const [pleResults,setPleResults]=useState<UceResult[]>([{subject:'English',grade:''},{subject:'Mathematics',grade:''},{subject:'Integrated Science',grade:''},{subject:'Social Studies',grade:''}])
  const [pleAggregate,setPleAggregate]=useState('')
  const [pleDivision,setPleDivision]=useState('')
- const [terms,setTerms]=useState<Array<Option & {academic_year_id:string;number:number}>>([])
+ const [terms,setTerms]=useState<Array<Option & {academic_year_id:string;number:number;starts_on:string;status:string}>>([])
  const [streams,setStreams]=useState<Array<Option & {class_id:string}>>([])
  const [learner,setLearner]=useState(emptyLearner)
  const [guardian,setGuardian]=useState(emptyGuardian)
@@ -111,10 +111,10 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
    if(!activeSchoolId){setApplications([]);return}
    const [school,appRows,classRows,yearRows,termRows,streamRows,subjectRows,offeringRows,compulsoryRows,schoolCompulsoryRows,aLevelOfferingRows,aLevelCompulsoryRows]=await Promise.all([
     supabase.from('schools').select('name').eq('id',activeSchoolId).maybeSingle(),
-    supabase.from('school_admission_applications').select('*').eq('school_id',activeSchoolId).order('submitted_at',{ascending:false}),
+    mode==='staff'?supabase.from('school_admission_applications').select('*').eq('school_id',activeSchoolId).order('submitted_at',{ascending:false}):Promise.resolve({data:[],error:null}),
     supabase.from('classes').select('id,name').eq('school_id',activeSchoolId).order('name'),
     supabase.from('academic_years').select('id,name,starts_on,ends_on').eq('school_id',activeSchoolId).order('starts_on',{ascending:false}),
-    supabase.from('terms').select('id,academic_year_id,number').eq('school_id',activeSchoolId).order('number'),
+    supabase.from('terms').select('id,academic_year_id,number,starts_on,status').eq('school_id',activeSchoolId).order('number'),
     supabase.from('streams').select('id,name,class_id').eq('school_id',activeSchoolId).order('name'),
     supabase.from('curriculum_subjects').select('id,code,name,category').eq('is_active',true).order('name'),
     supabase.from('school_subject_offerings').select('subject_id,cycle_code,enabled').eq('school_id',activeSchoolId).eq('enabled',true).eq('cycle_code','o_level'),
@@ -153,7 +153,7 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
    setExamYear(String(previousExamYear))
    setManualExamYear(false)
    setYearId(currentYear?.id||'')
-   setTerms((termRows.data||[]) as Array<Option & {academic_year_id:string;number:number}>)
+   setTerms((termRows.data||[]) as Array<Option & {academic_year_id:string;number:number;starts_on:string;status:string}>)
    setStreams((streamRows.data||[]) as Array<Option & {class_id:string}>)
   }catch(e){setError(e instanceof Error?e.message:'Unable to load admission records.')}
   finally{setLoading(false)}
@@ -162,6 +162,13 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
 
  const filtered=useMemo(()=>{const q=search.trim().toLowerCase();return applications.filter(a=>!q||[a.application_reference,a.learner_first_name,a.learner_last_name,a.learner_other_names].some(v=>v?.toLowerCase().includes(q)))},[applications,search])
  const visibleTerms=terms.filter(t=>t.academic_year_id===yearId)
+ const localToday=new Date()
+ const todayIso=[localToday.getFullYear(),String(localToday.getMonth()+1).padStart(2,'0'),String(localToday.getDate()).padStart(2,'0')].join('-')
+ const upcomingAcademicYear=years.filter(y=>y.starts_on>todayIso).sort((a,b)=>a.starts_on.localeCompare(b.starts_on))[0]
+ const displayAcademicYear=years.find(y=>y.id===currentAcademicYearId)||upcomingAcademicYear
+ const firstTerm=terms.filter(t=>t.academic_year_id===displayAcademicYear?.id&&t.number===1).sort((a,b)=>a.starts_on.localeCompare(b.starts_on))[0]
+ const termNotStarted=Boolean(currentAcademicYearId&&firstTerm?.starts_on&&firstTerm.starts_on>todayIso)
+ const showPreTermNotice=mode==='apply'&&(!currentAcademicYearId||termNotStarted)
  const visibleStreams=streams.filter(s=>s.class_id===classId)
  const isSecondarySchool=classes.some(x=>getSecondaryAdmissionLevel(x.name)!==null)
  const admissionClasses=isSecondarySchool?classes.filter(x=>getSecondaryAdmissionLevel(x.name)===admissionLevel):classes
@@ -232,7 +239,8 @@ export default function LearnerAdmissions({schoolId:schoolIdProp,schoolSlug,logi
   {error&&<div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
   {notice&&<div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
   {mode!=='tracking'&&<header className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-widest" style={{color:primaryColor}}>Learner admissions</p><h2 className="mt-1 text-xl font-black text-slate-900">{mode==='apply'?'Apply for admission':'Admission register'}</h2><p className="mt-1 text-sm text-slate-500">{schoolName} · Online and school-based applications in one register</p></div>{mode==='staff'&&<span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600">{applications.length} applications</span>}</header>}
-  {mode==='apply'&&!preview&&<form onSubmit={reviewForm} className="space-y-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+  {showPreTermNotice&&<section className="relative overflow-hidden rounded-3xl border border-sky-100 bg-gradient-to-br from-sky-50 via-white to-indigo-50 p-6 shadow-sm sm:p-8"><div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-sky-100/70 blur-2xl"/><div className="relative mx-auto max-w-2xl text-center"><span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white text-sky-700 shadow-sm"><ShieldCheck size={28}/></span><p className="mt-5 text-xs font-extrabold uppercase tracking-[0.2em] text-sky-700">A new school term is on the way</p><h3 className="mt-2 text-2xl font-black tracking-tight text-slate-900">We’re getting ready to welcome our learners</h3><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-600">Thank you for your interest in {schoolName||'our school'}. The school is preparing for the upcoming academic year. Online admission applications will be available when the school opens its academic year and the first term begins. Please check back soon.</p>{displayAcademicYear&&<div className="mx-auto mt-5 inline-flex flex-col items-center rounded-2xl border border-sky-100 bg-white/90 px-5 py-3"><span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Upcoming academic year</span><strong className="mt-1 text-lg text-slate-900">{displayAcademicYear.name}</strong>{firstTerm?.starts_on&&<span className="mt-1 text-xs text-slate-500">First term begins {new Date(firstTerm.starts_on+'T00:00:00').toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})}</span>}</div>}<p className="mt-5 text-xs font-medium text-slate-500">Your child’s details are not required yet. No application has been lost or submitted.</p></div></section>}
+   {mode==='apply'&&!preview&&currentAcademicYearId&&!termNotStarted&&<form onSubmit={reviewForm} className="space-y-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
    <div><h3 className="font-extrabold">Applicant details</h3><p className="text-xs text-slate-500">You can complete and preview this form before signing in. Sign in will be requested when you submit the application.</p></div>
    <label className="block text-xs font-bold text-slate-500">Admission academic year<input className={field+' mt-1 bg-slate-100'} value={years.find(y=>y.id===currentAcademicYearId)?.name||'No current academic year configured'} readOnly aria-readonly="true"/></label><PlacementFields classes={admissionClasses} classId={classId} setClassId={(id:string)=>{setClassId(id);setExamYear(String(latestExamYear));setManualExamYear(false)}} boarding={boarding} setBoarding={setBoarding} secondarySchool={isSecondarySchool} admissionLevel={admissionLevel} beforeClass={isSecondarySchool&&admissionLevel?<ExaminationYearField label={isPLEApplication?'PLE examination year':'UCE examination year'} value={examYear} onChange={setExamYear} manual={manualExamYear} setManual={setManualExamYear} latestYear={maximumExamYear}/>:null} setAdmissionLevel={(level:SecondaryAdmissionLevel|null)=>{setAdmissionLevel(level);setClassId('');setExamYear(String(latestExamYear));setManualExamYear(false);setAiGuidance(null);setAiRaw('')}}/>
    

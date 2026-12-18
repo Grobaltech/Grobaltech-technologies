@@ -5,7 +5,7 @@ import StudentAIChat from '../ai/StudentAIChat'
 import LearnerAdmissions from '../admissions/LearnerAdmissions'
 import { ArrowLeft, BookOpen, CalendarDays, GraduationCap, LogOut, ShieldCheck, Users } from 'lucide-react'
 
-type Student={id:string;school_id:string;person_id:string;admission_no:string|null;learner_id:string|null;boarding:boolean;isOwnAccount:boolean;name:string;schoolName:string;schoolSlug:string}
+type Student={id:string;school_id:string;person_id:string;admission_no:string|null;learner_id:string|null;boarding:boolean;isOwnAccount:boolean;name:string;schoolName:string;schoolSlug:string;schoolAddress:string|null;schoolDistrict:string|null;schoolCountry:string|null;schoolPhone:string|null;schoolEmail:string|null}
 type SubjectOption={id:string;name:string;code:string}
 type SubjectSelection={schoolId:string;academicYearId:string;academicYearName:string;selectionStartLevel:string;opensOn:string|null;closesOn:string|null;selectionOpen:boolean;alreadySubmitted:boolean;eligible:boolean;reason:string|null;subjects:SubjectOption[];selectedSubjectIds:string[]}
 type Enrolment={student_id:string;roll_number:string|null;status:string;class_id:string;academic_year_id:string;term_id:string|null;enrolled_on:string;className:string;levelCode:string;yearName:string;termName:string}
@@ -65,11 +65,11 @@ export default function SchoolPortal({ audience = 'auto', schoolSlug }: { audien
   const schoolIds=[...new Set(unique.map(s=>s.school_id))]
   const [people,schools]=await Promise.all([
    personIds.length?supabase.from('persons').select('id,first_name,last_name,other_names').in('id',personIds):Promise.resolve({data:[],error:null}),
-   schoolIds.length?supabase.from('schools').select('id,name,slug').in('id',schoolIds):Promise.resolve({data:[],error:null})
+   schoolIds.length?supabase.from('schools').select('id,name,slug,address,district,country,contact_phone,contact_email').in('id',schoolIds):Promise.resolve({data:[],error:null})
   ])
   const names=new Map((people.data||[]).map((p:any)=>[p.id,[p.first_name,p.other_names,p.last_name].filter(Boolean).join(' ')]))
   const schoolNames=new Map((schools.data||[]).map((s:any)=>[s.id,s]))
-  const mapped:Student[]=unique.map(s=>({...s,isOwnAccount:s.auth_user_id===auth.user.id,name:(names.get(s.person_id) as string)||'Learner',schoolName:(schoolNames.get(s.school_id) as any)?.name||'School',schoolSlug:(schoolNames.get(s.school_id) as any)?.slug||''}))
+  const mapped:Student[]=unique.map(s=>({...s,isOwnAccount:s.auth_user_id===auth.user.id,name:(names.get(s.person_id) as string)||'Learner',schoolName:(schoolNames.get(s.school_id) as any)?.name||'School',schoolSlug:(schoolNames.get(s.school_id) as any)?.slug||'',schoolAddress:(schoolNames.get(s.school_id) as any)?.address||null,schoolDistrict:(schoolNames.get(s.school_id) as any)?.district||null,schoolCountry:(schoolNames.get(s.school_id) as any)?.country||null,schoolPhone:(schoolNames.get(s.school_id) as any)?.contact_phone||null,schoolEmail:(schoolNames.get(s.school_id) as any)?.contact_email||null}))
   if(!alive)return
   setStudents(mapped)
   const ids=mapped.map(s=>s.id)
@@ -159,6 +159,7 @@ export default function SchoolPortal({ audience = 'auto', schoolSlug }: { audien
    </section>})}
    <LearnerAdmissions mode="tracking" />
    <button onClick={()=>navigate('/')} className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-slate-900"><ArrowLeft size={16}/> Return to Grobaltech</button>
+   <footer className="mt-10 border-t border-slate-200 bg-white px-4 py-6 text-center text-xs text-slate-500">{[...new Map(students.map(student=>[student.school_id,student])).values()].map(student=><div key={student.school_id} className="mb-4 last:mb-0"><p className="font-extrabold text-slate-800">{student.schoolName}</p>{(student.schoolAddress||student.schoolDistrict||student.schoolCountry)&&<p className="mt-1">{[student.schoolAddress,student.schoolDistrict,student.schoolCountry].filter(Boolean).join(', ')}</p>}<div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">{student.schoolPhone&&<a href={`tel:${student.schoolPhone}`} className="font-semibold text-blue-700">{student.schoolPhone}</a>}{student.schoolEmail&&<a href={`mailto:${student.schoolEmail}`} className="font-semibold text-blue-700">{student.schoolEmail}</a>}</div><p className="mt-2 text-[10px] text-slate-400">School portal powered by Grobaltech Technologies.</p></div>)}</footer>
   </div>
  </main>
 }

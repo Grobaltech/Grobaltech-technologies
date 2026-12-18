@@ -28,7 +28,7 @@ import SchoolAIHub from '../ai/SchoolAIHub'
 import SchoolEmblemUpload from './SchoolEmblemUpload'
 import SchoolOperationalSettings from '../settings/SchoolOperationalSettings'
 
-type School = { id: string; name: string; slug: string; status: string; school_category?: 'nursery_primary'|'secondary'|'combined'|null }
+type School = { id: string; name: string; slug: string; status: string; address?: string | null; district?: string | null; country?: string | null; contact_phone?: string | null; contact_email?: string | null; school_category?: 'nursery_primary'|'secondary'|'combined'|null }
 type Membership = { school_id: string; role: string; school: School | null }
 type Branding = { logo_url: string | null; primary_color: string; secondary_color: string; accent_color: string; font_family: string; corner_style: 'rounded'|'soft'|'square' }
 type Metrics = { students: number; staff: number; classes: number; academicYears: number }
@@ -213,7 +213,7 @@ export default function SchoolDashboard({ portalType, schoolSlug }: { portalType
           let requestedSchoolId=new URLSearchParams(window.location.search).get('schoolId') || ''
           if(schoolSlug){const {data:schoolBySlug}=await supabase.from('schools').select('id').eq('slug',schoolSlug).is('deleted_at',null).maybeSingle();requestedSchoolId=schoolBySlug?.id||''}
           if(!requestedSchoolId){navigate('/platform/schools',{replace:true});return}
-          const {data:school,error:schoolError}=await supabase.from('schools').select('id,name,slug,status,school_category').eq('id',requestedSchoolId).is('deleted_at',null).maybeSingle()
+          const {data:school,error:schoolError}=await supabase.from('schools').select('id,name,slug,status,address,district,country,contact_phone,contact_email,school_category').eq('id',requestedSchoolId).is('deleted_at',null).maybeSingle()
           if(schoolError)throw schoolError
           if(!school)throw new Error('The selected school tenant could not be found.')
           if(!active)return
@@ -226,7 +226,7 @@ export default function SchoolDashboard({ portalType, schoolSlug }: { portalType
         }else{
           const destination=await resolveDashboardDestination(auth.user.id)
           if(destination.kind!=='school'){navigate(destination.path,{replace:true});return}
-          const {data,error:memberError}=await supabase.from('school_members').select('school_id,role,schools(id,name,slug,status,school_category)').eq('user_id',auth.user.id).eq('active',true)
+          const {data,error:memberError}=await supabase.from('school_members').select('school_id,role,schools(id,name,slug,status,address,district,country,contact_phone,contact_email,school_category)').eq('user_id',auth.user.id).eq('active',true)
           if(memberError)throw memberError
           const allItems=(data||[]).map((item:any)=>({school_id:item.school_id,role:item.role,school:Array.isArray(item.schools)?item.schools[0]||null:item.schools||null})) as Membership[]
           const items=portalType ? allItems.filter(item=>portalRoleGroups[portalType].includes(item.role)) : allItems
@@ -349,7 +349,7 @@ export default function SchoolDashboard({ portalType, schoolSlug }: { portalType
         {section==='reports'&&<SchoolReports schoolId={schoolId} primaryColor={brand.primary_color} canViewFinance={platformAdminMode||roles.some(role=>['owner','admin','school_director','headteacher','bursar','assistant_bursar'].includes(role))}/> }
         {section==='ai'&&<SchoolAIHub schoolId={schoolId} schoolName={activeSchool.name} role={selectedRole||'owner'} primaryColor={brand.primary_color}/ >}
         {section==='settings'&&<SchoolOperationalSettings schoolId={schoolId} schoolName={activeSchool.name} schoolSlug={activeSchool.slug} primaryColor={brand.primary_color}/ >}
-        <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 py-5 text-[11px] text-slate-400"><span>Powered by Grobaltech Technologies</span><span className="flex items-center gap-1"><ShieldCheck size={13}/> Your school's data stays in its own workspace</span></footer>
+        <footer className="mt-8 border-t border-slate-200 bg-white/80 px-4 py-6 text-center text-xs text-slate-500"><p className="font-extrabold text-slate-800">{activeSchool.name}</p>{(activeSchool.address || activeSchool.district || activeSchool.country) && <p className="mt-1">{[activeSchool.address,activeSchool.district,activeSchool.country].filter(Boolean).join(', ')}</p>}<div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">{activeSchool.contact_phone && <a href={`tel:${activeSchool.contact_phone}`} className="font-semibold text-blue-700">{activeSchool.contact_phone}</a>}{activeSchool.contact_email && <a href={`mailto:${activeSchool.contact_email}`} className="font-semibold text-blue-700">{activeSchool.contact_email}</a>}</div><p className="mt-3 text-[10px] text-slate-400">© {new Date().getFullYear()} {activeSchool.name}. School workspace powered by Grobaltech Technologies.</p></footer>
       </div>
     </main>
   </div>

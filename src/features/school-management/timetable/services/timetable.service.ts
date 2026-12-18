@@ -28,10 +28,17 @@ export async function insertGeneratedTimetableLessons(input:{schoolId:string;aca
     school_id:input.schoolId,class_id:lesson.classId,stream_id:lesson.streamId,
     subject_id:lesson.subjectId,teacher_user_id:lesson.teacherUserId,
     academic_year_id:input.academicYearId,term_id:input.termId,day_of_week:lesson.dayOfWeek,
-    starts_at:lesson.startsAt,ends_at:lesson.endsAt,room:lesson.room||null,
+    starts_at:lesson.startsAt,ends_at:lesson.endsAt,room:lesson.room||null,status:'draft',
   }))
   for(let offset=0;offset<rows.length;offset+=100){
     const {error}=await supabase.from('school_timetable_entries').insert(rows.slice(offset,offset+100))
     if(error)throw error
   }
+}
+
+export async function publishSchoolTimetableDraft(input:{schoolId:string;academicYearId:string;termId:string}){
+ const {error}=await supabase.from('school_timetable_entries').update({status:'published'})
+  .eq('school_id',input.schoolId).eq('academic_year_id',input.academicYearId)
+  .eq('term_id',input.termId).eq('status','draft')
+ if(error)throw error
 }

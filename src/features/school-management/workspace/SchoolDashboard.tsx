@@ -267,14 +267,16 @@ export default function SchoolDashboard({ portalType, schoolSlug }: { portalType
     const {error:roleError}=await supabase.rpc('set_active_school_role',{p_school_id:schoolId,p_role:role})
     if(roleError){setError(roleError.message);setSaving(false);return}
     setSelectedRole(role)
-    navigate((portalType ? '/schools/'+portalType : '/schools/dashboard')+'?schoolId='+encodeURIComponent(schoolId)+'&role='+encodeURIComponent(role),{replace:true})
+    const activeSlug=memberships.find(item=>item.school_id===schoolId)?.school?.slug
+    navigate(portalType&&activeSlug?'/school/'+encodeURIComponent(activeSlug)+'/portal/'+portalType+'?role='+encodeURIComponent(role):(portalType ? '/schools/'+portalType : '/schools/dashboard')+'?schoolId='+encodeURIComponent(schoolId)+'&role='+encodeURIComponent(role),{replace:true})
     setSaving(false)
   }
   async function switchRole(){
     const {error:clearError}=await supabase.rpc('set_active_school_role',{p_school_id:schoolId,p_role:null})
     if(clearError){setError(clearError.message);return}
     setSelectedRole(null);setSection('overview');setNotice('')
-    navigate((portalType ? '/schools/'+portalType : '/schools/dashboard')+'?schoolId='+encodeURIComponent(schoolId),{replace:true})
+    const activeSlug=memberships.find(item=>item.school_id===schoolId)?.school?.slug
+    navigate(portalType&&activeSlug?'/school/'+encodeURIComponent(activeSlug)+'/portal/'+portalType:(portalType ? '/schools/'+portalType : '/schools/dashboard')+'?schoolId='+encodeURIComponent(schoolId),{replace:true})
   }
   async function signOut(){await supabase.auth.signOut();navigate('/schools/login',{replace:true})}
   async function applyWebsiteTheme(themeId:string){if(!activeSchool)return;setSaving(true);setError('');setNotice('');const {error:themeError}=await supabase.from('school_website_settings').upsert({school_id:activeSchool.id,theme_id:themeId,updated_at:new Date().toISOString()},{onConflict:'school_id'});if(themeError)setError(themeError.message);else{setSelectedTheme(themeId);setNotice('Website theme selected for this school. You can now customize its identity and build your pages.')}setSaving(false)}

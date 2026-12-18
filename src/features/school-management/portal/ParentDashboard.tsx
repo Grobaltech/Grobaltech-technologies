@@ -21,7 +21,7 @@ type Child = {
   classId: string | null; passportPhotoPath: string | null; passportPhotoUrl: string | null
 }
 type Announcement = { id: string; title: string; body: string; priority: string; created_at: string; class_id: string | null }
-type Mark = { id: string; title: string; score: number; maxScore: number; date: string | null; studentId: string; studentName: string }
+type Mark = { id: string; title: string; score: number; maxScore: number; date: string | null; studentId: string; studentName: string; academicYearId: string | null; termId: string | null; academicYearName: string; termName: string; assessmentType: string }
 type Fee = { id: string; amount: number; currency_code: string; due_date: string | null; student_id: string; studentName: string }
 type Attendance = { studentId: string; studentName: string; present: number; total: number }
 type Upcoming = { id: string; title: string; date: string; studentName: string }
@@ -170,11 +170,27 @@ export default function ParentDashboard() {
         supabase.from('school_term_reports').select('id,student_id,academic_year_id,term_id,class_id,report_number,status,results_snapshot,overall_percentage,overall_grade,class_teacher_remarks,director_of_studies_remarks,headteacher_remarks,next_term_starts_on,next_term_ends_on,next_term_fees_note,attendance_snapshot,stream_position,stream_population,class_position,class_population,published_at').in('student_id', currentStudentIds).eq('status', 'published').order('published_at', { ascending: false }),
       ])
       const studentNameMap = new Map(mapped.map(c => [c.id, c.name]))
-      const publishedMarks: Mark[] = (markRows || []).flatMap(m => {
-        const a = m.assessment as any
+      const publishedAssessmentRows = (markRows || []).flatMap(m => {
+        const a = Array.isArray(m.assessment) ? (m.assessment as any[])[0] : m.assessment as any
         if (!a || a.status !== 'published') return []
-        return [{ id: m.id, title: a.title, score: Number(m.score || 0), maxScore: Number(a.max_score || 0), date: a.scheduled_on, studentId: m.student_id, studentName: studentNameMap.get(m.student_id) || 'Learner' }]
+        return [{ mark: m, assessment: a }]
       })
+      const assessmentYearIds = [...new Set(publishedAssessmentRows.map(x => x.assessment.academic_year_id).filter(Boolean))]
+      const assessmentTermIds = [...new Set(publishedAssessmentRows.map(x => x.assessment.term_id).filter(Boolean))]
+      const [{ data: assessmentYears }, { data: assessmentTerms }] = await Promise.all([
+        assessmentYearIds.length ? supabase.from('academic_years').select('id,name').in('id', assessmentYearIds) : Promise.resolve({ data: [] as any[] }),
+        assessmentTermIds.length ? supabase.from('terms').select('id,number,academic_year_id').in('id', assessmentTermIds) : Promise.resolve({ data: [] as any[] }),
+      ])
+      const assessmentYearMap = new Map((assessmentYears || []).map((year: any) => [year.id, year.name]))
+      const assessmentTermMap = new Map((assessmentTerms || []).map((term: any) => [term.id, term.number]))
+      const publishedMarks: Mark[] = publishedAssessmentRows.map(({ mark, assessment: a }) => ({
+        id: mark.id, title: a.title, score: Number(mark.score || 0), maxScore: Number(a.max_score || 0),
+        date: a.scheduled_on, studentId: mark.student_id, studentName: studentNameMap.get(mark.student_id) || 'Learner',
+        academicYearId: a.academic_year_id || null, termId: a.term_id || null,
+        academicYearName: assessmentYearMap.get(a.academic_year_id) || 'Academic year not recorded',
+        termName: assessmentTermMap.has(a.term_id) ? 'Term ' + assessmentTermMap.get(a.term_id) : 'Term not recorded',
+        assessmentType: String(a.assessment_type || 'Assessment').replace(/[_-]+/g, ' '),
+      }))
       const announcementsVisible: Announcement[] = (announcementRows || []).filter(a => {
         if (a.expires_at && new Date(a.expires_at) < new Date()) return false
         const audience = String(a.audience_type || '').toLowerCase()
@@ -324,10 +340,29 @@ export default function ParentDashboard() {
 
           <section id="parent-section-reports" className={activeNav === 'reports' ? 'mt-5 scroll-mt-24 space-y-4' : 'hidden'}>
             <div className="rounded-[24px] bg-gradient-to-r from-blue-700 to-indigo-700 p-5 text-white sm:p-6">
-              <div className="flex items-start gap-3"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/15"><FileText size={25}/></span><div><p className="text-xs font-bold uppercase tracking-[.16em] text-blue-100">Official school records</p><h2 className="mt-1 text-xl font-black sm:text-2xl">Academic reports & results</h2><p className="mt-1 text-sm leading-6 text-blue-100">View term reports released by the school, including subject results, positions, attendance and teachers’ remarks.</p></div></div>
-              <div className="mt-4 flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold">{termReports.filter((r: any) => r.student_id === selected?.id).length} published reports</span><span className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold">{selected?.name}</span></div>
+              <div className="flex items-start gap-3"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/15"><FileText size={25}/></span><div><p className="text-xs font-bold uppercase tracking-[.16em] text-blue-100">Official school records</p><h2 className="mt-1 text-xl font-black sm:text-2xl">Reports & published results</h2><p className="mt-1 text-sm leading-6 text-blue-100">See published assessment results throughout the term and official report cards only after the school issues them.</p></div></div>
+              <div className="mt-4 flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold">{termReports.filter((r: any) => r.student_id === selected?.id).length} official report cards</span><span className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold">{selected?.name}</span></div>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+                <div><h3 className="text-base font-black">Published term results</h3><p className="mt-1 text-xs leading-5 text-slate-500">Beginning-of-Term, Midterm and End-of-Term results appear here as soon as the school publishes them. These results do not require an official report card.</p></div>
+                <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">{marks.filter((m) => m.studentId === selected?.id).length} published results</span>
+              </div>
+              {(() => {
+                const childResults = marks.filter((m) => m.studentId === selected?.id)
+                const groups = new Map<string, Mark[]>()
+                for (const result of childResults) {
+                  const key = [result.academicYearId || result.academicYearName, result.termId || result.termName].join('|')
+                  groups.set(key, [...(groups.get(key) || []), result])
+                }
+                return groups.size ? <div className="space-y-3">{[...groups.entries()].map(([key, results]) => <details key={key} className="group rounded-xl border border-slate-100 bg-slate-50/70" open>
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-3"><div><p className="text-sm font-black">{results[0].academicYearName} · {results[0].termName}</p><p className="mt-1 text-[11px] capitalize text-slate-500">{results.length} published assessment results</p></div><ChevronDown size={18} className="text-slate-400 transition group-open:rotate-180"/></summary>
+                  <div className="space-y-2 border-t border-slate-200 p-3">{results.map(result => <div key={result.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-3"><div className="min-w-0"><p className="text-sm font-bold">{result.title}</p><p className="mt-1 text-[11px] capitalize text-slate-500">{result.assessmentType} · {shortDate(result.date)}</p></div><span className="shrink-0 rounded-lg bg-emerald-50 px-3 py-1.5 text-sm font-black text-emerald-700">{result.score}{result.maxScore ? ' / ' + result.maxScore : ''}</span></div>)}</div>
+                </details>)}</div> : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No published term results are available for {selected?.name || 'this learner'} yet.</p>
+              })()}
             </div>
             <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-base font-black">Official school report cards</h3><p className="text-xs text-slate-500">Only report cards actually issued and published by the school appear here.</p></div>
               {termReports.filter((r: any) => r.student_id === selected?.id).map((report: any) => {
                 const subjects = Array.isArray(report.results_snapshot) ? report.results_snapshot : []
                 const attendanceSummary = Array.isArray(report.attendance_snapshot) ? report.attendance_snapshot[0] : report.attendance_snapshot
@@ -355,7 +390,7 @@ export default function ParentDashboard() {
                   </div>
                 </details>
               })}
-              {!termReports.some((r: any) => r.student_id === selected?.id) && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center"><FileText size={32} className="mx-auto text-slate-400"/><h3 className="mt-3 font-black">No published reports yet</h3><p className="mt-1 text-sm leading-6 text-slate-500">When the school publishes a term report for {selected?.name || 'your child'}, it will appear here. Draft and pending reports remain private.</p></div>}
+              {!termReports.some((r: any) => r.student_id === selected?.id) && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center"><FileText size={30} className="mx-auto text-slate-400"/><h3 className="mt-3 font-black">No official report cards issued yet</h3><p className="mt-1 text-sm leading-6 text-slate-500">An official report card will appear here only after the school generates, issues and publishes it. Published assessment results remain available above even when no report card exists for a term.</p></div>}
             </div>
           </section>
 

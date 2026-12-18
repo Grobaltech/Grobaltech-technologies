@@ -66,6 +66,19 @@ export default function SchoolLogin({schoolSlug:schoolSlugOverride}:{schoolSlug?
         return
       }
       const destination=await resolveDashboardDestination(data.user.id)
+      if(destination.kind==='school'){
+        const firstMembership=destination.memberships[0]
+        const {data:memberSchool}=await supabase.from('schools').select('slug').eq('id',firstMembership.school_id).is('deleted_at',null).maybeSingle()
+        if(memberSchool?.slug){
+          const adminRoles=['owner','school_director','admin','headteacher','deputy_headteacher','director_of_studies','assistant_director_of_studies']
+          const teacherRoles=['class_teacher','subject_teacher','teacher','general_teacher']
+          const nonTeachingRoles=['bursar','assistant_bursar','registrar','secretary','assistant_secretary','librarian','assistant_librarian','boarding_master','assistant_boarding_master','transport_manager','driver','transport_attendant','storekeeper','procurement_officer','asset_manager','catering','sports','staff']
+          const role=firstMembership.role
+          const portal=adminRoles.includes(role)?'administrators':teacherRoles.includes(role)?'teachers':nonTeachingRoles.includes(role)?'non-teaching':'administrators'
+          navigate('/school/'+encodeURIComponent(memberSchool.slug)+'/portal/'+portal,{replace:true})
+          return
+        }
+      }
       if(destination.kind==='school'||destination.kind==='platform'){
         navigate(destination.path,{replace:true})
         return

@@ -237,7 +237,9 @@ export default function SchoolDashboard({ portalType, schoolSlug }: { portalType
             const params=new URLSearchParams(window.location.search)
             const requestedSchool=params.get('schoolId')
             const requestedRole=params.get('role')
-            const chosenSchool=items.find(item=>item.school_id===requestedSchool)?.school_id||items[0].school_id
+            const routeMembership=schoolSlug?items.find(item=>item.school?.slug===schoolSlug):null
+            if(schoolSlug&&!routeMembership)throw new Error('Your account does not have an active appointment at this school.')
+            const chosenSchool=routeMembership?.school_id||items.find(item=>item.school_id===requestedSchool)?.school_id||items[0].school_id
             setSchoolId(chosenSchool)
             if(requestedRole && items.some(item=>item.school_id===chosenSchool&&item.role===requestedRole)){
               const {error:roleError}=await supabase.rpc('set_active_school_role',{p_school_id:chosenSchool,p_role:requestedRole})

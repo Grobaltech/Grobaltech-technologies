@@ -8,6 +8,8 @@ type Props = {
   termName: string
   className: string
   assessmentMarks?: any[]
+  promotionDecision?: any | null
+  nextClassName?: string
 }
 
 const displayDate = (value: string | null | undefined) => value
@@ -29,7 +31,7 @@ const examColumn = (type: unknown, title: unknown): 'beginning_of_term' | 'midte
   return null
 }
 
-export default function ParentIssuedReportCard({ report, child, yearName, termName, className, assessmentMarks = [] }: Props) {
+export default function ParentIssuedReportCard({ report, child, yearName, termName, className, assessmentMarks = [], promotionDecision = null, nextClassName = '' }: Props) {
   const learner = report.learner_snapshot || {}
   const school = report.school_snapshot || {}
   const rawResults = report.results_snapshot
@@ -173,7 +175,7 @@ export default function ParentIssuedReportCard({ report, child, yearName, termNa
         <div><b>Next term ends</b><p className="mt-1">{displayDate(report.next_term_ends_on)}</p></div>
         <div className="sm:col-span-2"><b>Next term fees note</b><p className="mt-1">{report.next_term_fees_note || '—'}</p></div>
       </div>
-      {isTermThree && learner.promotion_decision && <section className="mt-4 border-2 border-slate-800 p-3"><h4 className="text-xs font-black uppercase">End-of-year promotion decision</h4><p className="mt-2 text-sm font-bold">{learner.promotion_decision.recommendation || learner.promotion_decision}</p></section>}
+      {isTermThree && (promotionDecision || learner.promotion_decision) && <section className="mt-4 border-2 border-slate-800 p-3"><h4 className="text-xs font-black uppercase">End-of-year promotion decision</h4>{promotionDecision?.decision === 'promoted' ? <p className="mt-2 text-sm font-black uppercase text-emerald-800">PROMOTED{nextClassName ? ' TO ' + nextClassName : ''}</p> : <p className="mt-2 text-sm font-bold">{learner.promotion_decision?.recommendation || learner.promotion_decision || promotionDecision?.decision}</p>}</section>}
       <section className="mt-4 border-t border-slate-400 pt-3"><h4 className="text-xs font-black uppercase">Attendance summary</h4>
         {attendanceRows.length ? <div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-5"><span>Days: {attendance.days || '—'}</span><span>Present: {attendance.present}</span><span>Absent: {attendance.absent}</span><span>Late: {attendance.late}</span><span>Sick: {attendance.sick}</span></div> : <p className="mt-2 text-xs">No attendance summary recorded.</p>}
       </section>

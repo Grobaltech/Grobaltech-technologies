@@ -154,18 +154,20 @@ export default function ParentDashboard() {
         supabase.from('school_fee_assessments').select('id,student_id,amount,currency_code,due_date,status').in('student_id', currentStudentIds),
         supabase.from('school_fee_payments').select('assessment_id,amount').in('student_id', currentStudentIds),
         supabase.from('school_communication_announcements').select('id,title,body,priority,created_at,audience_type,class_id,publish_at,expires_at').in('school_id', schoolIds).eq('status', 'published').order('publish_at', { ascending: false }).limit(30),
-        supabase.from('school_assessments').select('id,title,max_score,scheduled_on,status,class_id,academic_year_id,term_id,assessment_type').in('school_id', schoolIds),
+        // Fetch marks by the linked learner IDs first. This avoids scanning a school's
+        // entire assessment catalogue and then hoping the relevant assessments are in
+        // the API response window.
+        supabase.from('school_assessment_marks').select('id,student_id,score,assessment_id,updated_at').in('student_id', currentStudentIds).order('updated_at', { ascending: false }),
         supabase.from('student_competency_observations').select('id,student_id,observed_on,competency,observation,progress_level,learning_area_id').in('student_id', currentStudentIds).order('observed_on', { ascending: false }),
       ])
-      // Fetch marks only for published assessments. A recent-mark limit applied before
-      // filtering was hiding every published result when the newest rows were drafts.
-      const publishedAssessmentIds = (assessmentRows || []).filter(a => a.status === 'published').map(a => a.id)
-      const { data: markRows } = publishedAssessmentIds.length
-        ? await supabase.from('school_assessment_marks').select('id,student_id,score,assessment_id').in('student_id', currentStudentIds).in('assessment_id', publishedAssessmentIds).order('updated_at', { ascending: false })
-        : { data: [] as any[] }
-      const assessmentMap = new Map((assessmentRows || []).map(a => [a.id, a]))
+      const markedAssessmentIds = [...new Set((assessmentRows || []).map(m => m.assessment_id).filter(Boolean))]
+      const { data: linkedAssessmentRows, error: linkedAssessmentError } = markedAssessmentIds.length
+        ? await supabase.from('school_assessments').select('id,title,max_score,scheduled_on,status,class_id,academic_year_id,term_id,assessment_type').in('id', markedAssessmentIds)
+        : { data: [] as any[], error: null }
+      if (linkedAssessmentError) console.error('Parent portal assessment details could not be loaded:', linkedAssessmentError)
+      const assessmentMap = new Map((linkedAssessmentRows || []).map(a => [a.id, a]))
       const studentNameMap = new Map(mapped.map(c => [c.id, c.name]))
-      const publishedMarks: Mark[] = (markRows || []).flatMap(m => {
+      const publishedMarks: Mark[] = (assessmentRows || []).flatMap(m => {
         const a = assessmentMap.get(m.assessment_id) as any
         if (!a || a.status !== 'published') return []
         return [{ id: m.id, title: a.title, score: Number(m.score || 0), maxScore: Number(a.max_score || 0), date: a.scheduled_on, studentId: m.student_id, studentName: studentNameMap.get(m.student_id) || 'Learner' }]

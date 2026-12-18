@@ -144,15 +144,20 @@ export default function ParentDashboard() {
       const currentClassIds = [...new Set(mapped.map(x => x.classId).filter(Boolean))] as string[]
       const [
         { data: attendanceRows }, { data: feeRows }, { data: feePaymentRows },
-        { data: announcementRows }, { data: markRows }, { data: assessmentRows },
+        { data: announcementRows }, { data: assessmentRows },
       ] = await Promise.all([
         supabase.from('student_attendance_records').select('student_id,status,attendance_date').in('student_id', currentStudentIds).order('attendance_date', { ascending: false }).limit(500),
         supabase.from('school_fee_assessments').select('id,student_id,amount,currency_code,due_date,status').in('student_id', currentStudentIds),
         supabase.from('school_fee_payments').select('assessment_id,amount').in('student_id', currentStudentIds),
         supabase.from('school_communication_announcements').select('id,title,body,priority,created_at,audience_type,class_id,publish_at,expires_at').in('school_id', schoolIds).eq('status', 'published').order('publish_at', { ascending: false }).limit(30),
-        supabase.from('school_assessment_marks').select('id,student_id,score,assessment_id').in('student_id', currentStudentIds).order('updated_at', { ascending: false }).limit(80),
-        supabase.from('school_assessments').select('id,title,max_score,scheduled_on,status,class_id').in('school_id', schoolIds).limit(300),
+        supabase.from('school_assessments').select('id,title,max_score,scheduled_on,status,class_id').in('school_id', schoolIds).limit(1000),
       ])
+      // Fetch marks only for published assessments. A recent-mark limit applied before
+      // filtering was hiding every published result when the newest rows were drafts.
+      const publishedAssessmentIds = (assessmentRows || []).filter(a => a.status === 'published').map(a => a.id)
+      const { data: markRows } = publishedAssessmentIds.length
+        ? await supabase.from('school_assessment_marks').select('id,student_id,score,assessment_id').in('student_id', currentStudentIds).in('assessment_id', publishedAssessmentIds).order('updated_at', { ascending: false }).limit(500)
+        : { data: [] as any[] }
       const assessmentMap = new Map((assessmentRows || []).map(a => [a.id, a]))
       const studentNameMap = new Map(mapped.map(c => [c.id, c.name]))
       const publishedMarks: Mark[] = (markRows || []).flatMap(m => {

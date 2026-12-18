@@ -185,6 +185,13 @@ function ApplicationRoutes() {
       <Route path="/schools/teachers/*" element={<SchoolTeachersPortal />} />
       <Route path="/schools/non-teaching/*" element={<SchoolNonTeachingPortal />} />
       <Route path="/schools/students/*" element={<SchoolStudentPortal />} />
+      {/* Canonical school-scoped portal URLs keep every workspace under its school's identity. */}
+      <Route path="/school/:slug/portal/parents/*" element={<SchoolParentPortal />} />
+      <Route path="/school/:slug/portal/students/*" element={<SchoolStudentPortal />} />
+      <Route path="/school/:slug/portal/administrators/*" element={<SchoolAdministratorPortal />} />
+      <Route path="/school/:slug/portal/teachers/*" element={<SchoolTeachersPortal />} />
+      <Route path="/school/:slug/portal/non-teaching/*" element={<SchoolNonTeachingPortal />} />
+      {/* Legacy global portal URLs remain available for accounts spanning multiple schools. */}
       <Route path="/schools/parents/*" element={<SchoolParentPortal />} />
       <Route path="/schools/:slug/admissions" element={<SchoolWebsite />} />
       <Route path="/school/:slug/admissions" element={<SchoolWebsite />} />

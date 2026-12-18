@@ -16,7 +16,7 @@ import {
 type Child = {
   id: string; school_id: string; person_id: string; admission_no: string | null
   learner_id: string | null; boarding: boolean; name: string; schoolName: string
-  schoolSlug: string; logoUrl: string | null; primaryColor: string | null
+  schoolSlug: string; schoolAddress: string | null; schoolDistrict: string | null; schoolCountry: string | null; schoolPhone: string | null; schoolEmail: string | null; logoUrl: string | null; primaryColor: string | null
   className: string; levelCode: string; yearName: string; rollNumber: string | null; sex: string | null
   classId: string | null; passportPhotoPath: string | null; passportPhotoUrl: string | null
 }
@@ -95,7 +95,7 @@ export default function ParentDashboard() {
       if (!studentIds.length) { if (alive) { setParentName(parentPeople?.[0] ? [parentPeople[0].first_name, parentPeople[0].other_names, parentPeople[0].last_name].filter(Boolean).join(' ') : 'Parent'); setLoading(false) }; return }
       const [{ data: studentRows, error: studentsError }, { data: schoolRows }, { data: personRows }] = await Promise.all([
         supabase.from('students').select('id,school_id,person_id,admission_no,learner_id,boarding,passport_photo_path').in('id', studentIds),
-        supabase.from('schools').select('id,name,slug').in('id', guardianRows.map(g => g.school_id)),
+        supabase.from('schools').select('id,name,slug,address,district,country,contact_phone,contact_email').in('id', guardianRows.map(g => g.school_id)),
         supabase.from('persons').select('id,first_name,last_name,other_names,sex').in('id', studentIds.length ? (await supabase.from('students').select('person_id').in('id', studentIds)).data?.map(x => x.person_id) || [] : []),
       ])
       if (studentsError) { if (alive) { setError('We could not load your children. Please contact the school office.'); setLoading(false) }; return }
@@ -124,7 +124,7 @@ export default function ParentDashboard() {
         const klass = classMap.get(current?.class_id) as any
         return {
           ...s, name: peopleMap.get(s.person_id)?.name || 'Learner', sex: peopleMap.get(s.person_id)?.sex || null,
-          schoolName: school?.name || 'School', schoolSlug: school?.slug || '',
+          schoolName: school?.name || 'School', schoolSlug: school?.slug || '', schoolAddress: school?.address || null, schoolDistrict: school?.district || null, schoolCountry: school?.country || null, schoolPhone: school?.contact_phone || null, schoolEmail: school?.contact_email || null,
           logoUrl: brand?.logo_url || null, primaryColor: brand?.primary_color || null,
           className: klass?.name || 'Not yet enrolled', levelCode: klass?.level_code || '',
           yearName: yearMap.get(current?.academic_year_id) || 'Not assigned',
@@ -315,7 +315,7 @@ export default function ParentDashboard() {
           </div></div>
           <button onClick={signOut} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-white px-4 py-4 text-sm font-extrabold text-rose-700 shadow-sm"><LogOut size={18}/> Log Out</button>
         </section>}
-        <footer className="mt-8 border-t border-slate-200 py-5 text-center text-xs text-slate-500">© {new Date().getFullYear()} Grobaltech Technologies · Secure school-family portal</footer>
+        <footer className="mt-8 border-t border-slate-200 bg-white/80 px-4 py-6 text-center text-xs text-slate-500"><p className="font-extrabold text-slate-800">{selected?.schoolName || schoolName}</p>{(selected?.schoolAddress || selected?.schoolDistrict || selected?.schoolCountry) && <p className="mt-1">{[selected.schoolAddress, selected.schoolDistrict, selected.schoolCountry].filter(Boolean).join(', ')}</p>}<div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">{selected?.schoolPhone && <a href={`tel:${selected.schoolPhone}`} className="font-semibold text-blue-700">{selected.schoolPhone}</a>}{selected?.schoolEmail && <a href={`mailto:${selected.schoolEmail}`} className="font-semibold text-blue-700">{selected.schoolEmail}</a>}</div><p className="mt-3 text-[10px] text-slate-400">© {new Date().getFullYear()} {selected?.schoolName || schoolName}. School portal powered by Grobaltech Technologies.</p></footer>
       </main>
     </div>
     <nav aria-label="Parent mobile navigation" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-slate-200 bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden">{([{id:'home',label:'Home',icon:Home},{id:'children',label:'Children',icon:Users},{id:'updates',label:'Updates',icon:CalendarDays},{id:'profile',label:'Profile',icon:UserCircle2}] as const).map(item => { const Icon = item.icon; const active = mobileTab === item.id; return <button key={item.id} onClick={() => openMobileTab(item.id)} className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[10px] font-bold ${active ? 'text-blue-700' : 'text-slate-500'}`}><Icon size={21}/><span className="max-w-full truncate">{item.label}</span></button> })}</nav>

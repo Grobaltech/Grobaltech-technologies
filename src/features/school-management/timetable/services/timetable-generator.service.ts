@@ -60,9 +60,10 @@ export function generateTeachingTimetable(input:{
  }
  const fixedSorted=[...fixed].sort((a,b)=>a.dayOfWeek-b.dayOfWeek||a.startsAt.localeCompare(b.startsAt))
  for(const item of fixedSorted){
+  const units=Math.max(1,Math.round((minutes(item.endsAt)-minutes(item.startsAt))/periodMinutes))
+  if(units>rules.maxConsecutiveSubjectPeriods){warnings.push('A DOS-reserved lesson exceeds the configured maximum of '+rules.maxConsecutiveSubjectPeriods+' consecutive periods.');continue}
   if(blocked(item)){warnings.push('A DOS-reserved lesson conflicts with another class or teacher booking and was not added.');continue}
   lessons.push(item)
-  const units=Math.max(1,Math.round((minutes(item.endsAt)-minutes(item.startsAt))/periodMinutes))
   teacherWeek.set(item.teacherUserId,(teacherWeek.get(item.teacherUserId)||0)+units)
   teacherDay.set(key(item.teacherUserId,item.dayOfWeek),(teacherDay.get(key(item.teacherUserId,item.dayOfWeek))||0)+units)
   cohortDay.set(key(cohortKey(item.classId,item.streamId),item.dayOfWeek),(cohortDay.get(key(cohortKey(item.classId,item.streamId),item.dayOfWeek))||0)+units)

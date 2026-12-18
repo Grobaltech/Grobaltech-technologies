@@ -370,7 +370,7 @@ export default function ParentDashboard() {
                   <div className="flex items-center gap-3"><div className="text-right"><p className="text-xl font-black text-emerald-700">{report.overall_percentage == null ? '—' : Number(report.overall_percentage).toFixed(1) + '%'}</p><p className="text-xs font-bold text-slate-500">Grade {report.overall_grade || '—'}</p></div><ChevronDown className="text-slate-400 transition group-open:rotate-180" size={20}/></div>
                 </summary>
                 <div className="border-t border-slate-100 bg-slate-50 p-3 sm:p-5">
-                  <div className="mb-3 flex justify-end print:hidden"><button type="button" onClick={() => window.print()} className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white">Print / Save as PDF</button></div>
+                  
                   <ParentIssuedReportCard report={{ ...report, published_assessment_results: marks.filter((mark: Mark) => mark.studentId === report.student_id && mark.academicYearId === report.academic_year_id && mark.termId === report.term_id) }} child={selected} yearName={report.yearName} termName={report.termName} className={report.className}/>
                 </div>
               </details>)}

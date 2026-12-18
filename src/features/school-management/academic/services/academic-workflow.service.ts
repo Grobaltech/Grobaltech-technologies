@@ -104,6 +104,14 @@ export async function loadAcademicPeriodData(schoolId:string,yearId:string,termI
  return {enrolments,assessments,marks,lessons,reports,attendance,competencies}
 }
 
+
+export async function loadAcademicTimetable(schoolId:string,yearId:string,termId:string){
+ return readPaged<any>((from,to)=>supabase.from('school_timetable_entries')
+  .select('id,class_id,stream_id,subject_id,teacher_user_id,term_id,day_of_week,starts_at,ends_at,room,is_demo_data')
+  .eq('school_id',schoolId).eq('academic_year_id',yearId).eq('term_id',termId)
+  .order('day_of_week').order('starts_at').range(from,to))
+}
+
 export async function loadAcademicReportCohort(schoolId:string,yearId:string,termId:string,classId:string){
  return readPaged<any>((from,to)=>supabase.from('school_student_enrolments')
   .select('id,student_id,class_id,stream_id,academic_year_id,term_id,status')

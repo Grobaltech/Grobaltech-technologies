@@ -137,7 +137,7 @@ const portalRoleGroups: Record<SchoolPortalType, string[]> = {
   'non-teaching': ['bursar','assistant_bursar','registrar','secretary','assistant_secretary','librarian','assistant_librarian','boarding_master','assistant_boarding_master','transport_manager','driver','transport_attendant','storekeeper','procurement_officer','asset_manager','catering','sports','staff'],
 }
 
-export default function SchoolDashboard({ portalType }: { portalType?: SchoolPortalType }) {
+export default function SchoolDashboard({ portalType, schoolSlug }: { portalType?: SchoolPortalType; schoolSlug?: string }) {
   const navigate = useNavigate()
   const [memberships,setMemberships] = useState<Membership[]>([])
   const [schoolId,setSchoolId] = useState('')
@@ -210,7 +210,8 @@ export default function SchoolDashboard({ portalType }: { portalType?: SchoolPor
       try{
         const {data:platformAdmin}=await supabase.from('platform_admins').select('role,active').eq('user_id',auth.user.id).maybeSingle()
         if(platformAdmin?.active && platformAdmin.role === 'super_admin'){
-          const requestedSchoolId=new URLSearchParams(window.location.search).get('schoolId')
+          let requestedSchoolId=new URLSearchParams(window.location.search).get('schoolId') || ''
+          if(schoolSlug){const {data:schoolBySlug}=await supabase.from('schools').select('id').eq('slug',schoolSlug).is('deleted_at',null).maybeSingle();requestedSchoolId=schoolBySlug?.id||''}
           if(!requestedSchoolId){navigate('/platform/schools',{replace:true});return}
           const {data:school,error:schoolError}=await supabase.from('schools').select('id,name,slug,status,school_category').eq('id',requestedSchoolId).is('deleted_at',null).maybeSingle()
           if(schoolError)throw schoolError

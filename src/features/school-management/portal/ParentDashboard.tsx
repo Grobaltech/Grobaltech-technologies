@@ -238,7 +238,7 @@ export default function ParentDashboard() {
         return { ...r, yearName, className: historicalClassMap.get(r.class_id) || classMap.get(r.class_id)?.name || 'Class', term_number: reportTermMap.get(r.term_id) || null, termName: reportTermMap.has(r.term_id) ? 'Term ' + reportTermMap.get(r.term_id) : 'Term report' }
       }).sort((a: any, b: any) => {
         const yearValue = (value: string) => {
-          const matches = String(value || '').match(/\\d{4}/g)
+          const matches = String(value || '').match(/\d{4}/g)
           return matches?.length ? Number(matches[0]) : 0
         }
         const yearDifference = yearValue(b.yearName) - yearValue(a.yearName)

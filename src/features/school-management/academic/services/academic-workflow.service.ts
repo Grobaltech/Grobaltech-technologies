@@ -24,7 +24,7 @@ export async function loadAcademicWorkflowData(schoolId:string){
   readPaged<any>((from,to)=>supabase.from('students')
     .select('id,person_id,admission_no,passport_photo_path,person:persons!students_person_id_school_id_fkey(id,first_name,last_name,other_names,date_of_birth,sex)')
     .eq('school_id',schoolId).order('id').range(from,to)),
-  supabase.rpc('school_list_academic_staff',{p_school_id:schoolId}),
+  supabase.rpc('school_list_academic_staff',{p_school_id:schoolId}).then(result=>result.error?{data:[],error:null}:result),
   supabase.from('school_subject_offerings').select('subject_id,cycle_code').eq('school_id',schoolId).eq('enabled',true),
   supabase.from('school_teacher_assignments').select('id,teacher_user_id,class_id,subject_id,academic_year_id,is_class_teacher,is_demo_data').eq('school_id',schoolId).eq('active',true),
   supabase.from('school_academic_settings').select('report_grade_scale,primary_subject_policy,promotion_rules').eq('school_id',schoolId).maybeSingle(),
@@ -113,6 +113,17 @@ export async function loadAcademicTimetable(schoolId:string,yearId:string,termId
   return query.order('day_of_week').order('starts_at').range(from,to)})
 }
 
+
+
+export async function loadAcademicTimetableStaff(schoolId:string,yearId:string,termId:string){
+ const {data,error}=await supabase.rpc('school_list_timetable_staff',{
+  p_school_id:schoolId,p_academic_year_id:yearId,p_term_id:termId
+ })
+ if(error)throw error
+ return (data||[]).map((row:any)=>({
+  user_id:String(row.user_id),full_name:String(row.full_name||'Teacher'),email:'',role:'teacher',active:true
+ }))
+}
 
 export async function loadMyAcademicTimetableEnrolments(schoolId:string,yearId:string,termId:string){
  return readPaged<any>((from,to)=>supabase.from('school_student_enrolments')

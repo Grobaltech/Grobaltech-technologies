@@ -7,7 +7,7 @@ import Code39Barcode from '../reports/Code39Barcode'
 import { UGANDA_GRADING_PROFILES, gradingProfileForLevel } from './grading'
 import { buildTermReportRows, canonicalReportAssessments, indexReportMarks, examColumn, ordinal, overallTermAverage, rankWithinCohort, summarizeExamColumns } from './report-calculations'
 import { approveSchoolAssessment, insertSchoolAssessment, publishSchoolAssessment, returnSchoolAssessmentForCorrection, reviewSchoolAssessment, saveAcademicTermReport, saveSchoolAssessmentMarks, submitSchoolAssessment } from '../examinations/services/examinations.service'
-import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentEnrolments, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicReportCohort, loadAcademicTimetable, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
+import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentEnrolments, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicReportCohort, loadAcademicTimetable, loadMyAcademicTimetableEnrolments, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
 import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
 import { autoAllocateClassStreams, DEFAULT_STREAM_NAMES, saveClassStreams } from './services/academic-streams.service'
 import { recordLearnerPromotion } from './services/promotion.service'
@@ -68,6 +68,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const [timetableTerm,setTimetableTerm]=useState('')
  const [timetableClass,setTimetableClass]=useState('')
  const [timetableStream,setTimetableStream]=useState('')
+ const [timetableEnrolments,setTimetableEnrolments]=useState<Enrolment[]>([])
  const [enrolments,setEnrolments]=useState<Enrolment[]>([]),[marks,setMarks]=useState<Mark[]>([]),[lessons,setLessons]=useState<Lesson[]>([])
  const [enrolmentClassFilter,setEnrolmentClassFilter]=useState('')
  const [reports,setReports]=useState<TermReport[]>([]),[gradeBands,setGradeBands]=useState<GradeBand[]>([])
@@ -134,7 +135,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    setReportYear(current=>current||initialYear)
    setReportTerm(current=>current||initialTerm)
    setReportClass(current=>current||availableClasses[0]?.id||'')
-   setTimetableClass(current=>current||availableClasses[0]?.id||'')
+   setTimetableClass(current=>current||(role==='teacher'||role==='subject_teacher'||role==='general_teacher'?'':availableClasses[0]?.id||''))
    setTimetableTerm(current=>current&&loadedTerms.some(term=>term.id===current)?current:initialTerm)
    const savedGrades=(configuredAcademic.grading?.bands||configuredAcademic.grading?.report_grade_scale||data.settings?.report_grade_scale||[]) as GradeBand[]
    const migratedGrades=savedGrades.map(g=>({...g,profile_id:g.profile_id||'upper_primary'}))
@@ -188,8 +189,18 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   const selected=terms.find(term=>term.id===timetableTerm)
   if(!schoolId||!selected||!timetableTerm)return
   let live=true
-  void loadAcademicTimetable(schoolId,selected.academic_year_id,timetableTerm,role==='director_of_studies').then(rows=>{
-   if(live)setLessons(rows as Lesson[])
+  const leadership=['owner','admin','school_director','headteacher','deputy_headteacher','director_of_studies'].includes(role)
+  void Promise.all([
+   loadAcademicTimetable(schoolId,selected.academic_year_id,timetableTerm,leadership),
+   loadMyAcademicTimetableEnrolments(schoolId,selected.academic_year_id,timetableTerm)
+  ]).then(([rows,enrolmentRows])=>{
+   if(!live)return
+   setLessons(rows as Lesson[])
+   setTimetableEnrolments(enrolmentRows as Enrolment[])
+   if(['student','parent','guardian'].includes(role)&&enrolmentRows.length){
+    const first=enrolmentRows[0] as Enrolment
+    setTimetableClass(first.class_id);setTimetableStream(first.stream_id||'')
+   }
   }).catch(e=>{if(live)setError(e instanceof Error?e.message:'Unable to load the selected timetable.')})
   return()=>{live=false}
  },[schoolId,timetableTerm,terms,role])
@@ -206,6 +217,10 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
  const canManageSchoolConfiguration=['owner','admin','school_director','headteacher'].includes(role)
  const myAssignments=assignments.filter(x=>x.teacher_user_id===currentUserId&&x.active!==false)
  const classTeacherClassIds=new Set(myAssignments.filter(x=>x.is_class_teacher).map(x=>x.class_id))
+ const timetableTeacherView=['teacher','subject_teacher','general_teacher'].includes(role)
+ const timetableStudentView=['student','parent','guardian'].includes(role)
+ const timetableClassTeacherView=role==='class_teacher'
+ const timetableClassOptions=timetableTeacherView?[...new Set(myAssignments.map(x=>x.class_id))]:timetableClassTeacherView?[...classTeacherClassIds]:classes.map(x=>x.id)
  const visibleAssessments=assessments.filter(x=>schoolWideAcademicEditor||myAssignments.some(a=>a.class_id===x.class_id&&a.subject_id===x.subject_id&&a.academic_year_id===x.academic_year_id)||classTeacherClassIds.has(x.class_id))
  const currentAssessment=visibleAssessments.find(x=>x.id===assessmentId)
  const canEditCurrentAssessment=!!currentAssessment&&(schoolWideAcademicEditor||myAssignments.some(a=>a.class_id===currentAssessment.class_id&&a.subject_id===currentAssessment.subject_id&&a.academic_year_id===currentAssessment.academic_year_id))
@@ -597,20 +612,20 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4"><div><b className="text-sm">Publication status</b><p className="mt-1 text-xs text-slate-500">{lessons.filter(x=>x.term_id===timetableTerm&&x.status==='draft').length} saved draft lessons awaiting DOS approval</p></div>{role==='director_of_studies'&&lessons.some(x=>x.term_id===timetableTerm&&x.status==='draft')&&<button type="button" disabled={saving} onClick={()=>void perform({preventDefault:()=>{}} as FormEvent,publishGeneratedTimetable)} className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white">Publish timetable</button>}</div>
     <Panel title="Weekly timetable" detail="A class-by-class Monday to Friday timetable. Each lesson displays the subject and the assigned teacher’s initials.">
      <div className="mb-4 grid gap-3 sm:grid-cols-2">
-      <Field label="Class"><select className={input} value={timetableClass} onChange={e=>setTimetableClass(e.target.value)}><option value="">Choose class</option>{classes.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+      {!timetableStudentView&&<Field label="Class"><select className={input} value={timetableClass} onChange={e=>setTimetableClass(e.target.value)}><option value="">{timetableTeacherView?'All my assigned classes':'Choose class'}</option>{classes.filter(x=>timetableClassOptions.includes(x.id)).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>}
       <Field label="Academic term"><select className={input} value={timetableTerm} onChange={e=>{setTimetableTerm(e.target.value);setGeneratedDraft([])}}><option value="">Choose term</option>{terms.map(term=><option key={term.id} value={term.id}>{years.find(year=>year.id===term.academic_year_id)?.name||'Academic year'} · Term {term.number}</option>)}</select></Field>
-      <Field label="Stream view"><select className={input} value={timetableStream} onChange={e=>setTimetableStream(e.target.value)}><option value="">All streams / shared</option>{streamsForClassYear(timetableClass,terms.find(term=>term.id===timetableTerm)?.academic_year_id||'').map(stream=><option key={stream.id} value={stream.id}>{stream.name}</option>)}</select></Field>
+      {!timetableStudentView&&<Field label="Stream view"><select className={input} value={timetableStream} onChange={e=>setTimetableStream(e.target.value)}><option value="">All streams / shared</option>{streamsForClassYear(timetableClass,terms.find(term=>term.id===timetableTerm)?.academic_year_id||'').map(stream=><option key={stream.id} value={stream.id}>{stream.name}</option>)}</select></Field>}
      </div>
-     {timetableClass ? <div className="overflow-x-auto rounded-2xl border border-slate-200">
+     {(timetableClass || timetableTeacherView) ? <div className="overflow-x-auto rounded-2xl border border-slate-200">
       <div className="min-w-[760px]">
        <div className="grid grid-cols-[76px_repeat(5,minmax(0,1fr))] gap-1 bg-slate-50 p-2 text-center text-xs font-extrabold text-slate-500">
         <div></div>{['Monday','Tuesday','Wednesday','Thursday','Friday'].map(d=><div key={d} className="py-2">{d}</div>)}
        </div>
-       {(()=>{const rows=lessons.filter(x=>x.class_id===timetableClass&&(!timetableTerm||x.term_id===timetableTerm)&&(!timetableStream||!x.stream_id||x.stream_id===timetableStream)&&x.day_of_week>=1&&x.day_of_week<=5).sort((a,b)=>a.starts_at.localeCompare(b.starts_at));const times=[...new Set([...rows.map(x=>x.starts_at.slice(0,5)),'10:30','13:00'])].sort();const initials=(id:string)=>staffName(id).split(/\s+/).filter(Boolean).slice(0,2).map(v=>v[0]?.toUpperCase()||'').join('');return times.length?<div className="space-y-1 p-2">
+       {(()=>{const rows=lessons.filter(x=>(timetableTeacherView?x.teacher_user_id===currentUserId:!timetableClassTeacherView||classTeacherClassIds.has(x.class_id))&&(!timetableClass||x.class_id===timetableClass)&&(!timetableTerm||x.term_id===timetableTerm)&&(!timetableStream||!x.stream_id||x.stream_id===timetableStream)&&x.day_of_week>=1&&x.day_of_week<=5).sort((a,b)=>a.starts_at.localeCompare(b.starts_at));const times=[...new Set([...rows.map(x=>x.starts_at.slice(0,5)),'10:30','13:00'])].sort();const initials=(id:string)=>staffName(id).split(/\s+/).filter(Boolean).slice(0,2).map(v=>v[0]?.toUpperCase()||'').join('');return times.length?<div className="space-y-1 p-2">
         {times.map(time=>{return time==='10:30'||time==='13:00'?<div key={time} className="grid grid-cols-[76px_repeat(5,minmax(0,1fr))] gap-1"><div className="flex items-center justify-center text-xs font-bold tabular-nums text-slate-500">{time}</div><div className={`col-span-5 flex min-h-[54px] items-center justify-center rounded-xl text-xs font-extrabold tracking-wide ${time==='10:30'?'bg-amber-50 text-amber-800':'bg-sky-50 text-sky-800'}`}>{time==='10:30'?'MORNING BREAK · 10:30–11:00':'LUNCH BREAK · 1:00–2:00'}</div></div>:<div key={time} className="grid grid-cols-[76px_repeat(5,minmax(0,1fr))] gap-1">
          <div className="flex items-center justify-center text-xs font-bold tabular-nums text-slate-500">{time}</div>
          {[1,2,3,4,5].map(day=>{const entry=rows.find(x=>x.day_of_week===day&&x.starts_at.slice(0,5)===time);const palette=['bg-blue-50 text-blue-800 border-blue-100','bg-emerald-50 text-emerald-800 border-emerald-100','bg-orange-50 text-orange-800 border-orange-100','bg-violet-50 text-violet-800 border-violet-100'];const color=palette[Math.max(0,subjects.findIndex(x=>x.id===entry?.subject_id))%palette.length];return <div key={day} className={`flex min-h-[76px] flex-col items-center justify-center rounded-xl border p-2 text-center ${entry?color:'border-dashed border-slate-200 bg-slate-50/60'}`}>
-          {entry?<><span className="text-sm font-extrabold">{subjectName(entry.subject_id)}</span><span className="mt-1 text-[11px] font-bold opacity-75">{initials(entry.teacher_user_id)}{entry.stream_id?' · '+(streams.find(s=>s.id===entry.stream_id)?.name||'Stream'):''}{entry.room?' · '+entry.room:''}</span>{entry.is_demo_data&&<span className="mt-1 text-[9px] font-black uppercase tracking-wide opacity-60">Demo</span>}</>:<span className="text-xs text-slate-300">—</span>}
+          {entry?<><span className="text-sm font-extrabold">{subjectName(entry.subject_id)}</span><span className="mt-1 text-[11px] font-bold opacity-75">{timetableTeacherView?className(entry.class_id)+' · ':initials(entry.teacher_user_id)}{timetableTeacherView?'':entry.stream_id?' · '+(streams.find(s=>s.id===entry.stream_id)?.name||'Stream'):''}{entry.room?' · '+entry.room:''}</span>{entry.is_demo_data&&<span className="mt-1 text-[9px] font-black uppercase tracking-wide opacity-60">Demo</span>}</>:<span className="text-xs text-slate-300">—</span>}
          </div>})}
         </div>})}
        </div>:<p className="p-8 text-center text-sm text-slate-500">No lessons are scheduled for this class and term.</p>})()}

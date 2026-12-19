@@ -7,7 +7,7 @@ import Code39Barcode from '../reports/Code39Barcode'
 import { UGANDA_GRADING_PROFILES, gradingProfileForLevel } from './grading'
 import { buildTermReportRows, canonicalReportAssessments, indexReportMarks, examColumn, ordinal, overallTermAverage, rankWithinCohort, summarizeExamColumns } from './report-calculations'
 import { approveSchoolAssessment, insertSchoolAssessment, publishSchoolAssessment, returnSchoolAssessmentForCorrection, reviewSchoolAssessment, saveAcademicTermReport, saveSchoolAssessmentMarks, submitSchoolAssessment } from '../examinations/services/examinations.service'
-import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentEnrolments, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicReportCohort, loadAcademicTimetable, loadMyAcademicTimetableEnrolments, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
+import { createLearnerPhotoSignedUrl, getAcademicWorkflowUserId, loadAcademicAssessmentEnrolments, loadAcademicAssessmentMarks, loadAcademicPeriodData, loadAcademicReportCohort, loadAcademicTimetable, loadAcademicTimetableStaff, loadMyAcademicTimetableEnrolments, loadAcademicWorkflowData, loadLearnerAnnualAssessmentData } from './services/academic-workflow.service'
 import { saveAcademicEnrolment, saveAcademicTeacherAssignment, saveSchoolGradeScale, saveSchoolPromotionRules } from './services/academic-mutations.service'
 import { autoAllocateClassStreams, DEFAULT_STREAM_NAMES, saveClassStreams } from './services/academic-streams.service'
 import { recordLearnerPromotion } from './services/promotion.service'
@@ -192,10 +192,12 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   const leadership=['owner','admin','school_director','headteacher','deputy_headteacher','director_of_studies'].includes(role)
   void Promise.all([
    loadAcademicTimetable(schoolId,selected.academic_year_id,timetableTerm,leadership),
-   loadMyAcademicTimetableEnrolments(schoolId,selected.academic_year_id,timetableTerm)
-  ]).then(([rows,enrolmentRows])=>{
+   loadMyAcademicTimetableEnrolments(schoolId,selected.academic_year_id,timetableTerm),
+   loadAcademicTimetableStaff(schoolId,selected.academic_year_id,timetableTerm)
+  ]).then(([rows,enrolmentRows,timetableStaff])=>{
    if(!live)return
    setLessons(rows as Lesson[])
+   setStaff(current=>[...new Map([...current,...timetableStaff as Staff[]].map(item=>[item.user_id,item])).values()])
    setTimetableEnrolments(enrolmentRows as Enrolment[])
    if(['student','parent','guardian'].includes(role)&&enrolmentRows.length){
     const first=enrolmentRows[0] as Enrolment

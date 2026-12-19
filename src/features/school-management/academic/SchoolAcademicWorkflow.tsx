@@ -197,7 +197,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
   ]).then(([rows,enrolmentRows,timetableStaff])=>{
    if(!live)return
    setLessons(rows as Lesson[])
-   setStaff(current=>[...new Map([...current,...timetableStaff as Staff[]].map(item=>[item.user_id,item])).values()])
+   setStaff(current=>{const merged=[...current];for(const item of timetableStaff as Staff[]){const index=merged.findIndex(existing=>existing.user_id===item.user_id);if(index>=0)merged[index]=item;else merged.push(item)}return merged})
    setTimetableEnrolments(enrolmentRows as Enrolment[])
    if(['student','parent','guardian'].includes(role)&&enrolmentRows.length){
     const first=enrolmentRows[0] as Enrolment

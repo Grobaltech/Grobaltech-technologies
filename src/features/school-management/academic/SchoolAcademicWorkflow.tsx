@@ -135,7 +135,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
    setReportYear(current=>current||initialYear)
    setReportTerm(current=>current||initialTerm)
    setReportClass(current=>current||availableClasses[0]?.id||'')
-   setTimetableClass(current=>current||(role==='teacher'||role==='subject_teacher'||role==='general_teacher'?'':availableClasses[0]?.id||''))
+   setTimetableClass(current=>current||(['teacher','subject_teacher','general_teacher','student','parent','guardian'].includes(role)?'':role==='class_teacher'?((data.assignments as Assignment[]).find(x=>x.teacher_user_id===userId&&x.is_class_teacher)?.class_id||''):(availableClasses[0]?.id||'')))
    setTimetableTerm(current=>current&&loadedTerms.some(term=>term.id===current)?current:initialTerm)
    const savedGrades=(configuredAcademic.grading?.bands||configuredAcademic.grading?.report_grade_scale||data.settings?.report_grade_scale||[]) as GradeBand[]
    const migratedGrades=savedGrades.map(g=>({...g,profile_id:g.profile_id||'upper_primary'}))

@@ -616,7 +616,7 @@ export default function SchoolAcademicWorkflow({section,schoolId,primaryColor,ro
       <Field label="Academic term"><select className={input} value={timetableTerm} onChange={e=>{setTimetableTerm(e.target.value);setGeneratedDraft([])}}><option value="">Choose term</option>{terms.map(term=><option key={term.id} value={term.id}>{years.find(year=>year.id===term.academic_year_id)?.name||'Academic year'} · Term {term.number}</option>)}</select></Field>
       {!timetableStudentView&&<Field label="Stream view"><select className={input} value={timetableStream} onChange={e=>setTimetableStream(e.target.value)}><option value="">All streams / shared</option>{streamsForClassYear(timetableClass,terms.find(term=>term.id===timetableTerm)?.academic_year_id||'').map(stream=><option key={stream.id} value={stream.id}>{stream.name}</option>)}</select></Field>}
      </div>
-     {(timetableClass || timetableTeacherView) ? <div className="overflow-x-auto rounded-2xl border border-slate-200">
+     {(timetableClass || timetableTeacherView) && (!timetableStudentView || timetableEnrolments.length>0) ? <div className="overflow-x-auto rounded-2xl border border-slate-200">
       <div className="min-w-[760px]">
        <div className="grid grid-cols-[76px_repeat(5,minmax(0,1fr))] gap-1 bg-slate-50 p-2 text-center text-xs font-extrabold text-slate-500">
         <div></div>{['Monday','Tuesday','Wednesday','Thursday','Friday'].map(d=><div key={d} className="py-2">{d}</div>)}

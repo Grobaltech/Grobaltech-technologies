@@ -31,6 +31,8 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
  const [pages,setPages]=useState<Page[]>([])
  const [websiteSettings,setWebsiteSettings]=useState<WebsiteSettings>({theme_id:'nursery-playful',theme_settings:{}})
  const [publicEnabled,setPublicEnabled]=useState(true)
+ const [pwaReady,setPwaReady]=useState(false)
+ const [installPrompt,setInstallPrompt]=useState<any>(null)
  const [loading,setLoading]=useState(true)
  const [mobileOpen,setMobileOpen]=useState(false)
  const location=useLocation()
@@ -57,24 +59,48 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
   if(!alive)return
   if(found.error||!found.data){setSchool(null);setLoading(false);return}
   setSchool(found.data as School)
-  const [branding,websiteSettingsResult,websitePages,operationalSettings]=await Promise.all([
+  const [branding,websiteSettingsResult,websitePages,operationalSettings,domainResult]=await Promise.all([
    supabase.from('school_branding').select('logo_url,primary_color,secondary_color,accent_color,font_family,corner_style').eq('school_id',found.data.id).maybeSingle(),
    supabase.from('school_website_settings').select('theme_id,theme_settings').eq('school_id',found.data.id).maybeSingle(),
    (previewMode
     ? supabase.from('school_website_pages').select('id,title,slug,status,page_content,published_title,published_slug,published_content,sort_order').eq('school_id',found.data.id).order('sort_order')
     : supabase.from('school_website_pages').select('id,published_title,published_slug,published_content,sort_order').eq('school_id',found.data.id).eq('status','published').order('sort_order')),
-   supabase.from('school_operational_settings').select('settings').eq('school_id',found.data.id).maybeSingle()
+   supabase.from('school_operational_settings').select('settings').eq('school_id',found.data.id).maybeSingle(),
+   supabase.from('school_domains').select('hostname,status,domain_type').eq('school_id',found.data.id).eq('domain_type','custom').eq('status','active').eq('is_primary',true).maybeSingle()
   ])
   if(!alive)return
   if(branding.data)setBrand(branding.data as Brand)
   if(websiteSettingsResult.data)setWebsiteSettings(websiteSettingsResult.data as WebsiteSettings)
   setPublicEnabled(operationalSettings.data?.settings?.website?.publishing?.public_enabled !== false)
+  const activeCustomDomain=domainResult.data?.hostname?.toLowerCase()
+  setPwaReady(Boolean(activeCustomDomain && window.location.hostname.toLowerCase()===activeCustomDomain && operationalSettings.data?.settings?.website?.publishing?.public_enabled !== false))
   if(websitePages.data){
    const rows=websitePages.data as Page[]
    setPages(previewMode?rows.map(page=>({...page,published_title:page.title||page.published_title,published_slug:page.slug||page.published_slug,published_content:page.page_content||page.published_content})):rows)
   }
   setLoading(false)
  }void load();return()=>{alive=false}},[slug,previewMode])
+ useEffect(()=>{
+  if(!pwaReady||!school)return
+  const manifest={id:'/',name:school.name,short_name:school.name.slice(0,20),description:school.name+' official school app',start_url:'/',scope:'/',display:'standalone',orientation:'portrait-primary',background_color:'#ffffff',theme_color:brand.primary_color,icons:brand.logo_url?[{src:brand.logo_url,sizes:'any',type:brand.logo_url.toLowerCase().includes('.svg')?'image/svg+xml':'image/png',purpose:'any maskable'}]:[]}
+  const blob=new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'})
+  const href=URL.createObjectURL(blob)
+  let link=document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
+  const previous=link?.href||null
+  if(!link){link=document.createElement('link');link.rel='manifest';document.head.appendChild(link)}
+  link.href=href
+  const previousTheme=document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.content
+  let theme=document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  if(!theme){theme=document.createElement('meta');theme.name='theme-color';document.head.appendChild(theme)}
+  theme.content=brand.primary_color
+  if('serviceWorker' in navigator && import.meta.env.PROD)void navigator.serviceWorker.register('/school-pwa-sw.js',{scope:'/'}).catch(()=>{})
+  return()=>{URL.revokeObjectURL(href);if(previous&&link)link.href=previous;else link?.remove();if(theme&&previousTheme)theme.content=previousTheme}
+ },[pwaReady,school,brand.logo_url,brand.primary_color])
+ useEffect(()=>{
+  const handler=(event:Event)=>{event.preventDefault();setInstallPrompt(event)}
+  window.addEventListener('beforeinstallprompt',handler)
+  return()=>window.removeEventListener('beforeinstallprompt',handler)
+ },[])
  const current=useMemo(()=>pages.find(page=>(page.published_slug||page.slug)===activeSlug)||pages.find(page=>(page.published_slug||page.slug)==='home')||pages[0],[pages,activeSlug])
  const sections=(current?.published_content?.sections||[]).filter(section=>section.visible)
  const hero=sections.find(section=>section.type==='hero')
@@ -103,6 +129,7 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
    <main>{activeSlug==='admissions'?<section className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 lg:py-14">{school.slug==='dotcom-nursery-and-primary-school'&&<SchoolOpeningCountdown primaryColor={brand.primary_color} secondaryColor={brand.secondary_color}/>}<div className="mb-7 text-center"><p className="text-xs font-black uppercase tracking-[.2em]" style={{color:brand.secondary_color}}>Join our school community</p><h1 className="mt-2 text-3xl font-black text-slate-900 sm:text-4xl">Apply for admission</h1><p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-slate-600">Complete the application below. Our admissions team will review your details and contact your family.</p></div><LearnerAdmissions schoolId={school.id} schoolSlug={school.slug} loginPath={loginPath} primaryColor={brand.primary_color} mode="apply"/></section>:bodySections.map((section,index)=><div key={section.id} className="wow animate__fadeInUp" data-wow-delay={Math.min(index*.08,.4)+'s'}><SectionContent section={section} brand={brand} school={school}/></div>)}</main>
   </WebsiteMotionRoot>
   <Footer school={school} brand={brand} footer={footer} navPages={navPages} pagePath={pagePath}/>
+  {pwaReady&&installPrompt&&<button onClick={async()=>{const prompt=installPrompt;setInstallPrompt(null);await prompt.prompt()}} className="fixed bottom-24 right-5 z-40 rounded-full px-5 py-3 text-sm font-extrabold text-white shadow-xl" style={{background:brand.primary_color}}>Install {school.name} App</button>}
   <SchoolQuickActions schoolPhone={school.contact_phone} navPages={navPages} pagePath={pagePath}/>
   <PublicSchoolAIChat schoolSlug={school.slug} schoolName={school.name} primaryColor={brand.primary_color}/>
   <button onClick={()=>window.scrollTo({top:0,behavior:'smooth'})} aria-label="Back to top" className="fixed bottom-6 right-6 z-30 grid h-14 w-14 place-items-center rounded-full border-[5px] border-white text-white shadow-xl transition hover:-translate-y-1" style={{background:brand.primary_color}}><FontAwesomeIcon icon={faArrowUp} size="lg"/></button>

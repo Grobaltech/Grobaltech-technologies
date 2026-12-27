@@ -121,12 +121,11 @@ function SocialPublisherRoutes() {
 function ApplicationRoutes() {
   return (
     <Routes>
-      {/* School websites use a stable platform URL until a custom domain is active. */}
+      {/* School websites render independently of Grobaltech's public-site shell. */}
       <Route path="/features/schools/:slug/login" element={<SchoolLogin />} />
       <Route path="/features/schools/:slug/admissions" element={<SchoolWebsite />} />
       <Route path="/features/schools/:slug/:pageSlug" element={<SchoolWebsite />} />
       <Route path="/features/schools/:slug" element={<SchoolWebsite />} />
-
       {/* Grobaltech's public website shell owns every public feature route. */}
       <Route path="/" element={<Layout />}>
         <Route index element={<AuthLanding />} />

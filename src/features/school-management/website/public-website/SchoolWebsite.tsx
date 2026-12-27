@@ -66,7 +66,7 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
     ? supabase.from('school_website_pages').select('id,title,slug,status,page_content,published_title,published_slug,published_content,sort_order').eq('school_id',found.data.id).order('sort_order')
     : supabase.from('school_website_pages').select('id,published_title,published_slug,published_content,sort_order').eq('school_id',found.data.id).eq('status','published').order('sort_order')),
    supabase.from('school_operational_settings').select('settings').eq('school_id',found.data.id).maybeSingle(),
-   supabase.from('school_domains').select('hostname,status,domain_type').eq('school_id',found.data.id).eq('domain_type','custom').eq('status','active').eq('is_primary',true).maybeSingle()
+   supabase.rpc('is_school_pwa_domain',{p_hostname:window.location.hostname,p_school_slug:found.data.slug})
   ])
   if(!alive)return
   if(branding.data)setBrand(branding.data as Brand)

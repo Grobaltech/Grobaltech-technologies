@@ -34,6 +34,18 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
  const [loading,setLoading]=useState(true)
  const [mobileOpen,setMobileOpen]=useState(false)
  const location=useLocation()
+ useEffect(()=>{
+  if(!brand.logo_url)return
+  const existing=document.querySelector<HTMLLinkElement>('link[rel~="icon"]')
+  const originalHref=existing?.href||null
+  const icon=existing||document.createElement('link')
+  icon.rel='icon'
+  icon.href=brand.logo_url
+  const extension=brand.logo_url.split('?')[0].split('.').pop()?.toLowerCase()
+  icon.type=extension==='svg'?'image/svg+xml':extension==='png'?'image/png':extension==='jpg'||extension==='jpeg'?'image/jpeg':'image/x-icon'
+  if(!existing)document.head.appendChild(icon)
+  return()=>{if(originalHref)icon.href=originalHref;else icon.remove()}
+ },[brand.logo_url])
  const {activeSlug,pagePath,homePath,loginPath}=resolveWebsiteRouting({slugOverride,pathname:location.pathname,schoolSlug:school?.slug,fallbackSlug:slug})
  useEffect(()=>{let alive=true;async function load(){
   setLoading(true)

@@ -91,7 +91,7 @@ export default function SchoolStatus() {
               <div className="mt-2 flex items-center justify-between gap-3 text-sm"><span className="text-slate-500">Requested address</span><span className="max-w-[60%] break-all text-right font-semibold text-slate-800">{application.domain_type === 'subdomain' ? application.desired_subdomain : application.custom_domain}</span></div>
               {application.review_notes && <p className="mt-4 border-t border-slate-200 pt-4 text-sm text-slate-600"><strong>Review notes:</strong> {application.review_notes}</p>}
             </div>
-            {approved && <div className="mt-6 flex flex-wrap gap-3"><Link to={'/'+application.school_slug} className="rounded-full bg-primary-600 px-5 py-3 text-sm font-bold text-white">View school website</Link><Link to={'/'+application.school_slug+'/login'} className="rounded-full border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700">Open school login</Link></div>}
+            {approved && <div className="mt-6 flex flex-wrap gap-3"><Link to={'/features/schools/'+application.school_slug} className="rounded-full bg-primary-600 px-5 py-3 text-sm font-bold text-white">View school website</Link><Link to={'/features/schools/'+application.school_slug+'/login'} className="rounded-full border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700">Open school login</Link></div>}
             <p className="mt-6 text-xs leading-5 text-slate-400">A school can be Active only while it has an approved active School Director. If its last active Director is removed or deactivated, the tenant automatically returns to Pending.</p>
           </>
         )}

@@ -1,35 +1,38 @@
-import { useState } from 'react'
+import { ArrowRight, BadgeCheck, Building2, GraduationCap, HeartPulse, Share2, ShoppingBag, WalletCards } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-const plans = [
-  { name: 'Basic Plan', monthly: 19, yearly: 190, popular: false, features: ['5000 User Activities', 'Unlimited Access', 'No Hidden Charge', '03 Time Updates', 'Source Files'] },
-  { name: 'Team Plan', monthly: 49, yearly: 490, popular: true, features: ['5000 User Activities', 'Unlimited Access', 'No Hidden Charge', '03 Time Updates', 'Source Files', 'Priority Support'] },
-  { name: 'Enterprise Plan', monthly: 99, yearly: 990, popular: false, features: ['Unlimited Activities', 'Unlimited Access', 'No Hidden Charge', 'Unlimited Updates', 'Dedicated Manager'] },
+const offerings = [
+  { name: 'School Management System', description: 'School administration, academic records, parent and student portals, and a school-branded website.', Icon: GraduationCap, to: '/features/school-management-system/' },
+  { name: 'Business Suite', description: 'Connected operations for retail, supermarkets, restaurants and service businesses.', Icon: ShoppingBag, to: '/features/business-suite/' },
+  { name: 'Money Lending', description: 'Borrower onboarding, loan workflows, disbursements, collections and portfolio oversight.', Icon: WalletCards, to: '/features/money-lending/' },
+  { name: 'Hospital Management System', description: 'A connected workspace for patient administration, clinical services and hospital operations.', Icon: HeartPulse, to: '/features/hospital-management-system/' },
+  { name: 'Social Publisher', description: 'Organise your social content and publishing workflow in one workspace.', Icon: Share2, to: '/features/social-publisher/' },
 ]
+
 export default function Pricing() {
-  const [annual, setAnnual] = useState(false)
-  return <section id="pricing" className="py-24">
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div className="text-center max-w-2xl mx-auto mb-10">
-        <span className="inline-block px-4 py-1.5 rounded-full bg-primary-100 text-primary-700 text-sm font-semibold mb-4">Flexible Pricing Plan</span>
-        <h2 className="text-3xl sm:text-4xl font-bold text-dark-900 mb-4">We’ve offered the best pricing for you</h2>
-        <p className="text-slate-500">Transparent packages designed for startups and growing teams. Custom enterprise plans available.</p>
+  return (
+    <section id="pricing" className="relative overflow-hidden bg-slate-50 py-20 sm:py-24">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto mb-12 max-w-2xl text-center">
+          <span className="mb-4 inline-flex rounded-full bg-primary-100 px-4 py-1.5 text-sm font-semibold text-primary-700">Flexible platform pricing</span>
+          <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">The right platform. A plan that fits.</h2>
+          <p className="mt-4 text-base leading-7 text-slate-600">Explore Grobaltech platforms and request a package shaped around your organisation, users and operational needs.</p>
+        </div>
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {offerings.slice(0, 3).map(({ name, description, Icon, to }) => (
+            <Link key={name} to={to} className="group rounded-3xl border border-slate-200 bg-white p-7 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-50 text-primary-700"><Icon className="h-6 w-6" /></span>
+              <h3 className="mt-6 text-xl font-bold text-slate-900">{name}</h3>
+              <p className="mt-3 min-h-20 text-sm leading-7 text-slate-600">{description}</p>
+              <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-primary-700">Explore platform <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></span>
+            </Link>
+          ))}
+        </div>
+        <div className="mt-9 flex flex-col items-center justify-between gap-5 rounded-3xl bg-primary-700 px-7 py-8 text-white sm:flex-row sm:px-10">
+          <div><p className="text-sm font-semibold text-primary-100">Need a tailored package?</p><h3 className="mt-1 text-2xl font-bold">Let's work out the right price for you.</h3></div>
+          <Link to="/pricing" className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-primary-700 transition hover:bg-primary-50">View pricing <ArrowRight size={16} /></Link>
+        </div>
       </div>
-      <div className="flex justify-center mb-12"><div className="inline-flex items-center gap-1 rounded-full bg-slate-100 p-1.5" role="group" aria-label="Billing period">
-        <button onClick={()=>setAnnual(false)} aria-pressed={!annual} className={`px-5 py-2.5 rounded-full text-sm font-semibold transition ${!annual?'bg-white text-primary-700 shadow':'text-slate-600'}`}>Monthly</button>
-        <button onClick={()=>setAnnual(true)} aria-pressed={annual} className={`px-5 py-2.5 rounded-full text-sm font-semibold transition ${annual?'bg-white text-primary-700 shadow':'text-slate-600'}`}>Yearly <span className="text-emerald-600 ml-1">Save 2 months</span></button>
-      </div></div>
-      <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-        {plans.map(p=><div key={p.name} className={`pricing-card rounded-2xl p-8 relative ${p.popular?'bg-primary-600 shadow-xl shadow-primary-500/30 md:scale-105':'bg-white border border-slate-200 shadow-[0_4px_20px_rgba(0,0,0,0.06)]'}`}>
-          {p.popular&&<span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-white text-primary-700 text-xs font-bold rounded-full uppercase tracking-wider">Popular</span>}
-          <h3 className={`text-lg font-semibold mb-2 ${p.popular?'text-primary-100':'text-slate-600'}`}>{p.name}</h3>
-          <div className="flex items-baseline gap-1 mb-1"><span className={`text-4xl font-bold ${p.popular?'text-white':'text-dark-900'}`}>${annual?p.yearly:p.monthly}</span><span className={p.popular?'text-primary-200':'text-slate-500'}>/{annual?'Year':'Month'}</span></div>
-          <p className={`text-xs mb-6 ${p.popular?'text-primary-200':'text-slate-400'}`}>{annual?'Billed annually':'Billed monthly'}</p>
-          <ul className={`space-y-3 mb-8 text-sm ${p.popular?'text-primary-50':'text-slate-600'}`}>{p.features.map(f=><li key={f} className="flex items-center gap-2"><span className={p.popular?'':'text-primary-500'}>✓</span>{f}</li>)}</ul>
-          <Link to="/contact" className={`block text-center py-3 rounded-full font-semibold transition hover:-translate-y-0.5 ${p.popular?'bg-white text-primary-700 hover:bg-primary-50':'border-2 border-primary-500 text-primary-600 hover:bg-primary-50'}`}>Get The Plan Now</Link>
-        </div>)}
-      </div>
-      <p className="text-center text-slate-500 mt-10 text-sm">If you need custom pricing <Link to="/contact" className="text-primary-600 font-semibold underline">Contact Us</Link></p>
-    </div>
-  </section>
+    </section>
+  )
 }

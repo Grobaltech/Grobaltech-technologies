@@ -65,7 +65,8 @@ export default function PricingPage() {
                     <p className="mt-1 text-lg font-extrabold text-slate-900">Request a tailored quote</p>
                     <p className="mt-1 text-xs leading-5 text-slate-500">We'll confirm subscription and setup costs for your requirements.</p>
                   </div>
-                  <Link to="/contact" className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-primary-700">{action} <ChevronRight size={17}/></Link>
+                  <Link to={href} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-primary-700">{action} <ChevronRight size={17}/></Link>
+                  <Link to="/contact" className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-primary-200 hover:text-primary-700">Request pricing <ArrowRight size={16}/></Link>
                 </div>
               </article>
             ))}

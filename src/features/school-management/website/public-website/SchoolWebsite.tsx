@@ -82,7 +82,8 @@ export default function SchoolWebsite({slugOverride}:{slugOverride?:string}={}){
  }void load();return()=>{alive=false}},[slug,previewMode])
  useEffect(()=>{
   if(!pwaReady||!school)return
-  const manifest={id:'/',name:school.name,short_name:school.name.slice(0,20),description:school.name+' official school app',start_url:'/',scope:'/',display:'standalone',orientation:'portrait-primary',background_color:'#ffffff',theme_color:brand.primary_color,icons:brand.logo_url?[{src:brand.logo_url,sizes:'any',type:brand.logo_url.toLowerCase().includes('.svg')?'image/svg+xml':'image/png',purpose:'any maskable'}]:[]}
+  const appOrigin=window.location.origin
+  const manifest={id:appOrigin+'/',name:school.name,short_name:school.name.slice(0,20),description:school.name+' official school app',start_url:appOrigin+'/',scope:appOrigin+'/',display:'standalone',orientation:'portrait-primary',background_color:'#ffffff',theme_color:brand.primary_color,icons:brand.logo_url?[{src:brand.logo_url,sizes:'any',type:brand.logo_url.toLowerCase().includes('.svg')?'image/svg+xml':'image/png',purpose:'any maskable'}]:[]}
   const blob=new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'})
   const href=URL.createObjectURL(blob)
   let link=document.querySelector<HTMLLinkElement>('link[rel="manifest"]')

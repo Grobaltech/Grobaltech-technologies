@@ -39,7 +39,7 @@ export default function SchoolPortal({ audience = 'auto', schoolSlug }: { audien
    schoolId=schoolRecord.id
   }
   const {data:auth}=await supabase.auth.getUser()
-  if(!auth.user){navigate('/schools/login',{replace:true});return}
+  if(!auth.user){navigate(schoolSlug?'/'+schoolSlug+'/login':'/schools/login',{replace:true});return}
   setUserEmail(auth.user.email||'')
   const [ownStudents,guardians]=await Promise.all([
    supabase.from('students').select('id,school_id,person_id,admission_no,learner_id,boarding,auth_user_id').eq('auth_user_id',auth.user.id),
@@ -122,7 +122,7 @@ export default function SchoolPortal({ audience = 'auto', schoolSlug }: { audien
   }
   setLoading(false)
  }void load();return()=>{alive=false}},[navigate,legacySchoolId,schoolSlug,audience])
- async function signOut(){await supabase.auth.signOut();navigate('/',{replace:true})}
+ async function signOut(){await supabase.auth.signOut();navigate(schoolSlug?'/'+schoolSlug+'/login':'/',{replace:true})}
  async function submitSubjectSelection(studentId:string){
   const selection=subjectSelections[studentId]
   if(!selection)return
@@ -158,7 +158,7 @@ export default function SchoolPortal({ audience = 'auto', schoolSlug }: { audien
     <StudentAIChat schoolId={student.school_id} schoolName={student.schoolName} studentName={student.name} primaryColor="#4338ca"/>
    </section>})}
    <LearnerAdmissions mode="tracking" />
-   <button onClick={()=>navigate('/')} className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-slate-900"><ArrowLeft size={16}/> Return to Grobaltech</button>
+   <button onClick={()=>navigate(schoolSlug?'/'+schoolSlug+'/':'/')} className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-slate-900"><ArrowLeft size={16}/> Return to {schoolSlug?'school website':'Grobaltech'}</button>
    <footer className="mt-10 border-t border-slate-200 bg-white px-4 py-6 text-center text-xs text-slate-500">{[...new Map(students.map(student=>[student.school_id,student])).values()].map(student=><div key={student.school_id} className="mb-4 last:mb-0"><p className="font-extrabold text-slate-800">{student.schoolName}</p>{(student.schoolAddress||student.schoolDistrict||student.schoolCountry)&&<p className="mt-1">{[student.schoolAddress,student.schoolDistrict,student.schoolCountry].filter(Boolean).join(', ')}</p>}<div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">{student.schoolPhone&&<a href={`tel:${student.schoolPhone}`} className="font-semibold text-blue-700">{student.schoolPhone}</a>}{student.schoolEmail&&<a href={`mailto:${student.schoolEmail}`} className="font-semibold text-blue-700">{student.schoolEmail}</a>}</div><p className="mt-2 text-[10px] text-slate-400">School portal powered by Grobaltech Technologies.</p></div>)}</footer>
   </div>
  </main>

@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase'
 
 const navItems = [
   { to: '/', label: 'Home' },
-  { to: '/#about', label: 'About' },
+  { to: '/about', label: 'About' },
   { to: '/#projects', label: 'Projects' },
   { to: '/contact', label: 'Contact' },
 ]

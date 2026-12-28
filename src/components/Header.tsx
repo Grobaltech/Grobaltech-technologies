@@ -120,10 +120,6 @@ export default function Header() {
               )}
             </div>
 
-            <Link to="/features/hospital-management-system/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 transition hover:text-primary-700"><HeartPulse className="h-4 w-4 text-rose-600" /> Hospitals</Link>
-
-            <a href="/features/social-publisher/" className="text-sm font-semibold text-primary-700 transition hover:text-primary-600">Social Publisher</a>
-
             {navItems.slice(4).map((item) => (
               <NavLink key={item.to} to={item.to} className="text-sm font-medium text-slate-700 transition hover:text-primary-600">
                 {item.label}
@@ -199,8 +195,6 @@ export default function Header() {
                     <Link to="/features/business-suite/" onClick={() => setOpen(false)} className="mobile-nav-sub-link"><span className="flex items-center gap-2"><Store className="h-4 w-4 text-primary-600" />Business Suite</span><ExternalLink className="h-4 w-4 text-slate-400" /></Link>
                   </div>}
                 </div>
-                <Link to="/features/hospital-management-system/" onClick={() => setOpen(false)} className="mobile-nav-highlight"><HeartPulse className="h-5 w-5 text-rose-600" /><span>Hospital Management System</span><span className="ml-auto text-xs font-semibold">Explore →</span></Link>
-                <a href="/features/social-publisher/" onClick={() => setOpen(false)} className="mobile-nav-highlight"><Share2 className="h-5 w-5" /><span>Social Publisher</span><span className="ml-auto text-xs font-semibold">Explore →</span></a>
                 <div className="mobile-nav-account">
                   <button type="button" onClick={() => setAccountOpen(value => !value)} aria-expanded={accountOpen} className="mobile-nav-feature">
                     <span className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-100 text-primary-700"><UserRound className="h-5 w-5" /></span><span className="text-left"><span className="block text-sm font-bold">Your account</span><span className="mt-0.5 block text-xs font-normal text-slate-500">{user ? user.email : 'Sign in or create an account'}</span></span></span>

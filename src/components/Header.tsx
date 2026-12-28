@@ -12,8 +12,8 @@ const navItems = [
 ]
 
 const schoolProjects = [
-  { slug: 'grobaltech-nursery-primary-school', label: 'Grobaltech Nursery and Primary School', description: 'Demo nursery and primary school' },
-  { slug: 'st-gonzaga', label: 'St. Gonzaga School High-school Bushenyi', description: 'Secondary school project · Bushenyi' },
+  { slug: 'dotcom-nursery-and-primary-school', label: 'Dotcom Nursery and Primary School', description: 'Nursery and primary school demo' },
+  { slug: 'dotcom-secondary-school', label: 'Dotcom Secondary School', description: 'Secondary school demo' },
 ]
 
 export default function Header() {

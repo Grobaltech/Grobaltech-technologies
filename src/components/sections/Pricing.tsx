@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, Building2, GraduationCap, HeartPulse, Share2, ShoppingBag, WalletCards } from 'lucide-react'
+import { ArrowRight, GraduationCap, HeartPulse, Share2, ShoppingBag, WalletCards } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 const offerings = [

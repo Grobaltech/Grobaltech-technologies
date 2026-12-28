@@ -9,6 +9,7 @@ const AuthLanding = lazy(() => import('./pages/AuthLanding'))
 const Products = lazy(() => import('./pages/Products'))
 const ProductDetail = lazy(() => import('./pages/ProductDetail'))
 const Contact = lazy(() => import('./pages/Contact'))
+const AboutPage = lazy(() => import('./pages/AboutPage'))
 const PricingPage = lazy(() => import('./pages/PricingPage'))
 const SchoolRegister = lazy(() => import('./pages/SchoolRegister'))
 const SchoolLogin = lazy(() => import('./pages/SchoolLogin'))
@@ -131,6 +132,7 @@ function ApplicationRoutes() {
       <Route path="/" element={<Layout />}>
         <Route index element={<AuthLanding />} />
         <Route path="features" element={<FeaturesIndex />} />
+        <Route path="about" element={<AboutPage />} />
         <Route path="features/business-suite" element={<BusinessSuiteLanding />} />
         <Route path="features/business-suite/apply" element={<BusinessSuiteApplication />} />
         <Route path="features/business-suite/:slug/*" element={<BusinessSuiteWorkspace />} />

@@ -29,7 +29,7 @@ export default function Services() {
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {services.map((s) => (
-            <div key={s.title} className="service-card group relative isolate overflow-hidden bg-white rounded-2xl p-8 shadow-[0_4px_20px_rgba(0,0,0,0.06)] hover:shadow-[0_18px_45px_rgba(139,92,246,0.24)]">
+            <div key={s.title} className="service-card tech-glass-card group relative isolate overflow-hidden rounded-2xl p-8">
               <div className="service-card-icon relative z-10 w-14 h-14 rounded-2xl bg-primary-100 text-primary-600 flex items-center justify-center mb-6 transition-colors duration-500">
                 <s.icon className="w-7 h-7" />
               </div>

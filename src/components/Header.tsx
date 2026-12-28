@@ -6,10 +6,7 @@ import { supabase } from '../lib/supabase'
 
 const navItems = [
   { to: '/', label: 'Home' },
-  { to: '/#services', label: 'Services' },
   { to: '/#about', label: 'About' },
-  { to: '/products', label: 'Shop' },
-  { to: '/pricing', label: 'Pricing' },
   { to: '/#projects', label: 'Projects' },
   { to: '/contact', label: 'Contact' },
 ]
@@ -70,60 +67,36 @@ export default function Header() {
             <span className="text-xl font-bold tracking-tight text-dark-900">GROBALTECH</span>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-8">
-            {navItems.slice(0, 4).map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `text-sm font-medium transition ${
-                    isActive && item.to === '/'
-                      ? 'text-primary-600 border-b-2 border-primary-500 pb-1'
-                      : 'text-slate-700 hover:text-primary-600'
-                  }`
-                }
-              >
+          <nav className="hidden lg:flex items-center gap-7" aria-label="Main navigation">
+            {navItems.slice(0, 2).map((item) => (
+              <NavLink key={item.to} to={item.to} className={({ isActive }) => `text-sm font-semibold transition-colors ${isActive ? 'text-primary-600' : 'text-slate-700 hover:text-primary-600'}`}>
                 {item.label}
               </NavLink>
             ))}
-
-            <div className="relative">
-              <button
-                type="button"
-                aria-expanded={featuresOpen}
-                aria-haspopup="true"
-                onClick={() => setFeaturesOpen(!featuresOpen)}
-                className={`inline-flex items-center gap-1 text-sm font-medium transition ${
-                  featuresOpen ? 'text-primary-600' : 'text-slate-700 hover:text-primary-600'
-                }`}
-              >
-                Features
-                <ChevronDown className={`w-4 h-4 transition-transform ${featuresOpen ? 'rotate-180' : ''}`} />
+            <div className="relative" onMouseEnter={() => setFeaturesOpen(true)} onMouseLeave={() => setFeaturesOpen(false)}>
+              <button type="button" aria-expanded={featuresOpen} aria-haspopup="true" onClick={() => setFeaturesOpen(value => !value)} className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-semibold transition-colors ${featuresOpen ? 'text-primary-600 bg-primary-50' : 'text-slate-700 hover:text-primary-600 hover:bg-slate-50'}`}>
+                Services <ChevronDown className={`h-4 w-4 transition-transform ${featuresOpen ? 'rotate-180' : ''}`} />
               </button>
-              {featuresOpen && (
-                <div className="absolute left-0 top-full mt-4 w-[23rem] rounded-2xl border border-slate-100 bg-white p-3 shadow-xl shadow-slate-900/10">
-                  <div className="flex items-center gap-3 rounded-xl p-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-100 text-primary-600"><GraduationCap className="h-5 w-5" /></span>
-                    <span className="min-w-0 flex-1"><Link to="/features/school-management-system/" onClick={() => setFeaturesOpen(false)} className="block text-sm font-semibold text-slate-800 hover:text-primary-700">School Management System</Link><span className="mt-1 block text-xs text-slate-500">Explore the school websites built on Grobaltech</span></span>
-                    <button type="button" onClick={() => setSchoolProjectsOpen(value => !value)} aria-label="Toggle school projects" aria-expanded={schoolProjectsOpen} className="rounded-lg p-2 text-slate-500 hover:bg-primary-50 hover:text-primary-700"><ChevronDown className={`h-4 w-4 transition-transform ${schoolProjectsOpen ? 'rotate-180' : ''}`} /></button>
+              {featuresOpen && <div className="absolute left-0 top-full z-[80] w-80 pt-3">
+                <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-2 shadow-2xl shadow-slate-900/15">
+                  <p className="px-3 pb-2 pt-2 text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">Grobaltech platforms</p>
+                  <Link to="/features/school-management-system" onClick={() => setFeaturesOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><GraduationCap className="h-5 w-5 text-primary-600"/>School Management System</Link>
+                  <Link to="/features/business-suite" onClick={() => setFeaturesOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><Store className="h-5 w-5 text-primary-600"/>Business Suite</Link>
+                  <Link to="/features/money-lending" onClick={() => setFeaturesOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><CircleDollarSign className="h-5 w-5 text-emerald-600"/>Money Lending</Link>
+                  <Link to="/features/hospital-management-system" onClick={() => setFeaturesOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><HeartPulse className="h-5 w-5 text-rose-600"/>Hospital Management System</Link>
+                  <Link to="/features/social-publisher" onClick={() => setFeaturesOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><Share2 className="h-5 w-5 text-primary-600"/>Social Publisher</Link>
+                  <div className="my-2 border-t border-slate-100"/>
+                  <Link to="/pricing" onClick={() => setFeaturesOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-primary-700">Plans &amp; Pricing</Link>
+                  <Link to="/products" onClick={() => setFeaturesOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-primary-700">Shop</Link>
+                  <div className="mt-2 border-t border-slate-100 pt-2">
+                    <button type="button" onClick={() => setSchoolProjectsOpen(value => !value)} aria-expanded={schoolProjectsOpen} className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-xs font-bold uppercase tracking-wide text-slate-500 hover:bg-primary-50 hover:text-primary-700"><span>School project demos</span><ChevronDown className={`h-4 w-4 transition-transform ${schoolProjectsOpen ? 'rotate-180' : ''}`}/></button>
+                    {schoolProjectsOpen && schoolProjects.map(project => <a key={project.slug} href={`/school/${project.slug}`} target="_blank" rel="noopener noreferrer" onClick={() => setFeaturesOpen(false)} className="block rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50">{project.label}</a>)}
                   </div>
-                  <a href="/features/social-publisher/" onClick={() => setFeaturesOpen(false)} className="mx-3 mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><Share2 className="h-4 w-4 text-primary-600" /> Social Publisher <span className="ml-auto text-xs text-primary-600">Explore →</span></a>
-                  <Link to="/features/money-lending/" onClick={() => setFeaturesOpen(false)} className="mx-3 mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><CircleDollarSign className="h-4 w-4 text-emerald-600" /> Money Lending <span className="ml-auto text-xs text-primary-600">Explore →</span></Link>
-                  <Link to="/features/hospital-management-system/" onClick={() => setFeaturesOpen(false)} className="mx-3 mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><HeartPulse className="h-4 w-4 text-rose-600" /> Hospital Management System <span className="ml-auto text-xs text-primary-600">Explore →</span></Link>
-                  <Link to="/features/business-suite/" onClick={() => setFeaturesOpen(false)} className="mx-3 mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700"><Store className="h-4 w-4 text-primary-600" /> Business Suite <span className="ml-auto text-xs text-primary-600">Explore →</span></Link>
-                  {schoolProjectsOpen && <div className="mt-2 border-t border-slate-100 pt-2"><p className="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">School projects</p>
-                    {schoolProjects.map(project => <a key={project.slug} href={`/school/${project.slug}`} target="_blank" rel="noopener noreferrer" onClick={() => setFeaturesOpen(false)} className="flex items-start justify-between gap-3 rounded-xl px-3 py-3 transition hover:bg-primary-50 group">
-                      <span><span className="block text-sm font-semibold text-slate-800 group-hover:text-primary-700">{project.label}</span><span className="mt-1 block text-xs text-slate-500">{project.description}</span></span><ExternalLink className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 group-hover:text-primary-600" />
-                    </a>)}
-                  </div>}
                 </div>
-              )}
+              </div>}
             </div>
-
-            {navItems.slice(4).map((item) => (
-              <NavLink key={item.to} to={item.to} className="text-sm font-medium text-slate-700 transition hover:text-primary-600">
-                {item.label}
-              </NavLink>
+            {navItems.slice(2).map((item) => (
+              <NavLink key={item.to} to={item.to} className={({ isActive }) => `text-sm font-semibold transition-colors ${isActive ? 'text-primary-600' : 'text-slate-700 hover:text-primary-600'}`}>{item.label}</NavLink>
             ))}
           </nav>
 
@@ -185,14 +158,17 @@ export default function Header() {
                 <p className="mobile-nav-label">Explore</p>
                 {navItems.map((item) => <Link key={item.to} to={item.to} className="mobile-nav-link" onClick={() => setOpen(false)}><span>{item.label}</span><span aria-hidden="true" className="text-slate-300">→</span></Link>)}
                 <div className="mobile-nav-section">
-                  <button type="button" onClick={() => setFeaturesOpen(value => !value)} aria-expanded={featuresOpen} className="mobile-nav-feature"><span className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-100 text-primary-700"><GraduationCap className="h-5 w-5" /></span><span className="text-left"><span className="block text-sm font-bold">Features</span><span className="mt-0.5 block text-xs font-normal text-slate-500">Explore Grobaltech platforms</span></span></span><ChevronDown className={`h-5 w-5 text-slate-400 transition-transform duration-300 ${featuresOpen ? "rotate-180" : ""}`} /></button>
+                  <button type="button" onClick={() => setFeaturesOpen(value => !value)} aria-expanded={featuresOpen} className="mobile-nav-feature"><span className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-100 text-primary-700"><Store className="h-5 w-5" /></span><span className="text-left"><span className="block text-sm font-bold">Services &amp; Platforms</span><span className="mt-0.5 block text-xs font-normal text-slate-500">All Grobaltech solutions in one menu</span></span></span><ChevronDown className={`h-5 w-5 text-slate-400 transition-transform duration-300 ${featuresOpen ? "rotate-180" : ""}`} /></button>
                   {featuresOpen && <div className="mobile-nav-submenu">
-                    <button type="button" onClick={() => setSchoolProjectsOpen(value => !value)} aria-expanded={schoolProjectsOpen} className="mobile-nav-sub-link"><span className="flex items-center gap-2"><GraduationCap className="h-4 w-4 text-primary-600" />School Management System</span><ChevronDown className={`h-4 w-4 transition-transform duration-300 ${schoolProjectsOpen ? "rotate-180" : ""}`} /></button>
-                    {schoolProjectsOpen && <div className="mobile-nav-projects">{schoolProjects.map(project => <a key={project.slug} href={"/school/" + project.slug} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} className="mobile-nav-project"><span className="block text-sm font-semibold text-slate-800">{project.label}</span><span className="mt-1 block text-xs text-slate-500">{project.description}</span></a>)}</div>}
-                    <a href="/features/social-publisher/" onClick={() => setOpen(false)} className="mobile-nav-sub-link"><span className="flex items-center gap-2"><Share2 className="h-4 w-4 text-primary-600" />Social Publisher</span><ExternalLink className="h-4 w-4 text-slate-400" /></a>
-                    <Link to="/features/money-lending/" onClick={() => setOpen(false)} className="mobile-nav-sub-link"><span className="flex items-center gap-2"><CircleDollarSign className="h-4 w-4 text-emerald-600" />Money Lending</span><ExternalLink className="h-4 w-4 text-slate-400" /></Link>
-                    <Link to="/features/hospital-management-system/" onClick={() => setOpen(false)} className="mobile-nav-sub-link"><span className="flex items-center gap-2"><HeartPulse className="h-4 w-4 text-rose-600" />Hospital Management System</span><ExternalLink className="h-4 w-4 text-slate-400" /></Link>
-                    <Link to="/features/business-suite/" onClick={() => setOpen(false)} className="mobile-nav-sub-link"><span className="flex items-center gap-2"><Store className="h-4 w-4 text-primary-600" />Business Suite</span><ExternalLink className="h-4 w-4 text-slate-400" /></Link>
+                    <Link to="/features/school-management-system" onClick={() => setOpen(false)} className="mobile-nav-sub-link"><span className="flex items-center gap-2"><GraduationCap className="h-4 w-4 text-primary-600" />School Management System</span><ExternalLink className="h-4 w-4 text-slate-400" /></Link>
+                    <Link to="/features/business-suite" onClick={() => setOpen(false)} className="mobile-nav-sub-link"><span className="flex items-center gap-2"><Store className="h-4 w-4 text-primary-600" />Business Suite</span><ExternalLink className="h-4 w-4 text-slate-400" /></Link>
+                    <Link to="/features/money-lending" onClick={() => setOpen(false)} className="mobile-nav-sub-link"><span className="flex items-center gap-2"><CircleDollarSign className="h-4 w-4 text-emerald-600" />Money Lending</span><ExternalLink className="h-4 w-4 text-slate-400" /></Link>
+                    <Link to="/features/hospital-management-system" onClick={() => setOpen(false)} className="mobile-nav-sub-link"><span className="flex items-center gap-2"><HeartPulse className="h-4 w-4 text-rose-600" />Hospital Management System</span><ExternalLink className="h-4 w-4 text-slate-400" /></Link>
+                    <Link to="/features/social-publisher" onClick={() => setOpen(false)} className="mobile-nav-sub-link"><span className="flex items-center gap-2"><Share2 className="h-4 w-4 text-primary-600" />Social Publisher</span><ExternalLink className="h-4 w-4 text-slate-400" /></Link>
+                    <Link to="/pricing" onClick={() => setOpen(false)} className="mobile-nav-sub-link">Plans &amp; Pricing<span className="text-slate-400">→</span></Link>
+                    <Link to="/products" onClick={() => setOpen(false)} className="mobile-nav-sub-link">Shop<span className="text-slate-400">→</span></Link>
+                    <button type="button" onClick={() => setSchoolProjectsOpen(value => !value)} aria-expanded={schoolProjectsOpen} className="mobile-nav-sub-link"><span>School project demos</span><ChevronDown className={`h-4 w-4 transition-transform ${schoolProjectsOpen ? "rotate-180" : ""}`} /></button>
+                    {schoolProjectsOpen && <div className="mobile-nav-projects">{schoolProjects.map(project => <a key={project.slug} href={`/school/${project.slug}`} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} className="mobile-nav-project"><span className="block text-sm font-semibold text-slate-800">{project.label}</span><span className="mt-1 block text-xs text-slate-500">{project.description}</span></a>)}</div>}
                   </div>}
                 </div>
                 <div className="mobile-nav-account">

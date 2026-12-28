@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { ArrowUp, Search, Settings2, X, ArrowRight, Package, Globe2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { searchSiteIndex } from '../lib/siteSearch'
+import { loadDynamicSiteSearchIndex, searchSiteIndex, type SiteSearchEntry } from '../lib/siteSearch'
 
 export default function InteractionTools() {
   const [loading, setLoading] = useState(true)
@@ -9,6 +9,8 @@ export default function InteractionTools() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const [dynamicEntries, setDynamicEntries] = useState<SiteSearchEntry[]>([])
+  const [indexLoading, setIndexLoading] = useState(false)
   const [productResults, setProductResults] = useState<Array<{id:string;name:string;slug:string;description?:string|null;category?:string|null}>>([])
   const [productsLoading, setProductsLoading] = useState(false)
   const [primary, setPrimary] = useState('#8b5cf6')
@@ -48,6 +50,20 @@ export default function InteractionTools() {
     window.addEventListener('grobaltech:open-search', openSearch)
     return () => window.removeEventListener('grobaltech:open-search', openSearch)
   }, [])
+
+  useEffect(() => {
+    if (!searchOpen || dynamicEntries.length > 0) return
+    let active = true
+    setIndexLoading(true)
+    void loadDynamicSiteSearchIndex().then(entries => {
+      if (active) setDynamicEntries(entries)
+    }).catch(error => {
+      console.error('Unable to load dynamic website search index', error)
+    }).finally(() => {
+      if (active) setIndexLoading(false)
+    })
+    return () => { active = false }
+  }, [searchOpen, dynamicEntries.length])
 
   useEffect(() => {
     if (!searchOpen || searchQuery.trim().length < 2) { setProductResults([]); setProductsLoading(false); return }
@@ -101,26 +117,26 @@ export default function InteractionTools() {
         <div className="mb-8 text-center">
           <p className="mb-3 text-xs font-bold uppercase tracking-[.3em] text-primary-300">Grobaltech website search</p>
           <h2 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">Search across Grobaltech</h2>
-          <p className="mt-3 text-sm text-slate-400">Find platforms, services, information pages and shop products.</p>
+          <p className="mt-3 text-sm text-slate-400">Find public pages, school websites, professional profiles, platforms, services and shop products.</p>
         </div>
-        <form onSubmit={e => { e.preventDefault(); const first = searchSiteIndex(searchQuery)[0]; if (first) window.location.href = first.url; else if (searchQuery.trim()) window.location.href = '/products?search=' + encodeURIComponent(searchQuery.trim()) }} className="flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 p-2 shadow-2xl focus-within:border-primary-400">
+        <form onSubmit={e => { e.preventDefault(); const first = searchSiteIndex(searchQuery, dynamicEntries)[0]; if (first) window.location.href = first.url; else if (searchQuery.trim()) window.location.href = '/products?search=' + encodeURIComponent(searchQuery.trim()) }} className="flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 p-2 shadow-2xl focus-within:border-primary-400">
           <Search className="ml-3 shrink-0 text-primary-300" size={23}/>
           <input autoFocus value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search schools, loans, POS, services, products…" className="min-w-0 flex-1 bg-transparent px-1 py-3 text-base text-white outline-none placeholder:text-slate-400 sm:text-lg" aria-label="Search all Grobaltech content"/>
           {searchQuery && <button type="button" onClick={() => setSearchQuery('')} className="rounded-full px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10">Clear</button>}
           <button type="submit" className="hidden shrink-0 items-center gap-2 rounded-xl bg-primary-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-primary-500 sm:inline-flex">Search <ArrowRight size={16}/></button>
         </form>
-        <div className="mt-8 space-y-7">
+        <div className="mt-8 space-y-7">\n          {indexLoading && <p className="text-center text-xs text-slate-400">Loading the latest published pages…</p>}
           {searchQuery.trim().length < 2 ? <div className="rounded-2xl border border-white/10 bg-white/5 p-6 text-center text-sm text-slate-400">Start typing to search the website.</div> : <>
             <section>
               <div className="mb-3 flex items-center gap-2 text-sm font-bold text-white"><Globe2 size={17} className="text-primary-300"/> Website pages</div>
               <div className="grid gap-2 sm:grid-cols-2">
-                {searchSiteIndex(searchQuery).map(result => <a key={result.url} href={result.url} onClick={() => setSearchOpen(false)} className="group rounded-xl border border-white/10 bg-white/5 p-4 transition hover:border-primary-400/60 hover:bg-white/10">
+                {searchSiteIndex(searchQuery, dynamicEntries).map(result => <a key={result.url} href={result.url} onClick={() => setSearchOpen(false)} className="group rounded-xl border border-white/10 bg-white/5 p-4 transition hover:border-primary-400/60 hover:bg-white/10">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-primary-300">{result.category}</span>
                   <span className="mt-1 flex items-center justify-between gap-2 font-semibold text-white">{result.title}<ArrowRight size={15} className="shrink-0 text-slate-500 transition group-hover:translate-x-1 group-hover:text-primary-300"/></span>
                   <span className="mt-1 block text-xs leading-5 text-slate-400">{result.description}</span>
                 </a>)}
               </div>
-              {searchSiteIndex(searchQuery).length === 0 && <p className="rounded-xl bg-white/5 p-4 text-sm text-slate-400">No matching pages found.</p>}
+              {searchSiteIndex(searchQuery, dynamicEntries).length === 0 && <p className="rounded-xl bg-white/5 p-4 text-sm text-slate-400">No matching pages found.</p>}
             </section>
             <section>
               <div className="mb-3 flex items-center gap-2 text-sm font-bold text-white"><Package size={17} className="text-primary-300"/> Shop products</div>
@@ -128,7 +144,7 @@ export default function InteractionTools() {
             </section>
           </>}
         </div>
-        <p className="mt-8 text-center text-xs text-slate-500">Press Esc to close · Search covers Grobaltech public pages and available shop products.</p>
+        <p className="mt-8 text-center text-xs text-slate-500">Press Esc to close · Search includes published Grobaltech pages, active school websites, public professional profiles and available shop products.</p>
       </div>
     </div>}
     <button onClick={() => setSearchOpen(true)} aria-label="Open search" title="Search (Ctrl+K)" className="sr-only">Search</button>

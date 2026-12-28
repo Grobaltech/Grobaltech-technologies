@@ -19,7 +19,7 @@ export default function FeaturesIndex() {
           <p className="mt-5 max-w-2xl text-base leading-8 text-slate-600">Explore the platforms and services developed by Grobaltech Technologies. Each feature has its own dedicated workspace and clear route.</p>
           <div className="mt-12 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {features.map(({ title, description, to, Icon }) => (
-              <Link key={to} to={to} className="group rounded-3xl border border-slate-200 bg-white p-7 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+              <Link key={to} to={to} className="tech-glass-card group rounded-3xl p-7 transition duration-300 hover:-translate-y-1">
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-50 text-primary-700"><Icon className="h-6 w-6" /></span>
                 <h2 className="mt-6 text-xl font-bold text-slate-900">{title}</h2>
                 <p className="mt-3 min-h-20 text-sm leading-7 text-slate-600">{description}</p>

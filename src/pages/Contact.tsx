@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Mail, Phone, MessageCircle, MapPin, Smartphone, Clock3, ArrowUpRight, Send, MapPinned, Headphones } from 'lucide-react'
+import { Mail, MessageCircle, MapPin, Smartphone, Clock3, ArrowUpRight, Send, MapPinned, Headphones } from 'lucide-react'
 
 export default function Contact() {
   const [submitted, setSubmitted] = useState(false)

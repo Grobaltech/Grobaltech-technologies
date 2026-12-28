@@ -10,13 +10,6 @@ const platforms = [
   { name: 'Social Publisher', category: 'Digital communication', description: 'Give your organisation a central workspace to plan, organise and manage social media publishing.', Icon: Share2, href: '/features/social-publisher/', points: ['Central content planning', 'Publishing workflow management', 'Team coordination'], action: 'Explore Social Publisher' },
 ]
 
-const included = [
-  'Feature-specific onboarding and configuration',
-  'A workspace aligned to your organisation',
-  'Centralised platform infrastructure',
-  'Support options discussed during consultation',
-]
-
 export default function PricingPage() {
   return (
     <>

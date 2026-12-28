@@ -74,7 +74,7 @@ export default function Header() {
               </NavLink>
             ))}
             <div className="relative" onMouseEnter={() => setFeaturesOpen(true)} onMouseLeave={() => setFeaturesOpen(false)}>
-              <button type="button" aria-expanded={featuresOpen} aria-haspopup="true" onClick={() => setFeaturesOpen(value => !value)} className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-semibold transition-colors ${featuresOpen ? 'text-primary-600 bg-primary-50' : 'text-slate-700 hover:text-primary-600 hover:bg-slate-50'}`}>
+              <button type="button" aria-expanded={featuresOpen} aria-haspopup="true" onClick={() => setFeaturesOpen(true)} className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-semibold transition-colors ${featuresOpen ? 'text-primary-600 bg-primary-50' : 'text-slate-700 hover:text-primary-600 hover:bg-slate-50'}`}>
                 Services <ChevronDown className={`h-4 w-4 transition-transform ${featuresOpen ? 'rotate-180' : ''}`} />
               </button>
               {featuresOpen && <div className="absolute left-0 top-full z-[80] w-80 pt-3">

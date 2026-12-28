@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  ArrowRight, ArrowUpRight, BadgeCheck, BarChart3, BookOpen, Building2,
+  ArrowRight, ArrowUpRight, BadgeCheck, BarChart3, Building2,
   Check, ChevronDown, Code2, GraduationCap, HeartPulse, Lightbulb,
   Network, ShieldCheck, Smartphone, Target, Users, Workflow,
 } from 'lucide-react'

@@ -1,11 +1,16 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { ArrowUp, Search, Settings2, X } from 'lucide-react'
+import { ArrowUp, Search, Settings2, X, ArrowRight, Package, Globe2 } from 'lucide-react'
+import { supabase } from '../lib/supabase'
+import { searchSiteIndex } from '../lib/siteSearch'
 
 export default function InteractionTools() {
   const [loading, setLoading] = useState(true)
   const [progress, setProgress] = useState(0)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [productResults, setProductResults] = useState<Array<{id:string;name:string;slug:string;description?:string|null;category?:string|null}>>([])
+  const [productsLoading, setProductsLoading] = useState(false)
   const [primary, setPrimary] = useState('#8b5cf6')
   const [secondary, setSecondary] = useState('#0f172a')
   const [layout, setLayout] = useState<'wide' | 'boxed'>('wide')
@@ -45,6 +50,18 @@ export default function InteractionTools() {
   }, [])
 
   useEffect(() => {
+    if (!searchOpen || searchQuery.trim().length < 2) { setProductResults([]); setProductsLoading(false); return }
+    let active = true
+    const timer = window.setTimeout(async () => {
+      setProductsLoading(true)
+      const term = searchQuery.trim().replace(/[,%()]/g, ' ')
+      const { data } = await supabase.from('products').select('id,name,slug,description,category').eq('in_stock', true).or(`name.ilike.%${term}%,description.ilike.%${term}%,category.ilike.%${term}%`).limit(6)
+      if (active) { setProductResults(data || []); setProductsLoading(false) }
+    }, 220)
+    return () => { active = false; window.clearTimeout(timer) }
+  }, [searchOpen, searchQuery])
+
+  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { setSearchOpen(false); setSettingsOpen(false) }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); setSearchOpen(true) }
@@ -75,34 +92,44 @@ export default function InteractionTools() {
       </aside>
     </div>}
     {searchOpen && <div
-      className="fixed inset-0 z-[95] min-h-[100dvh] bg-slate-950/95 backdrop-blur-xl flex items-center justify-center p-5 sm:p-10 animate-search-screen"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Site search"
+      className="fixed inset-0 z-[95] min-h-[100dvh] overflow-y-auto bg-slate-950/95 backdrop-blur-xl p-4 sm:p-8 animate-search-screen"
+      role="dialog" aria-modal="true" aria-label="Search the Grobaltech website"
       onMouseDown={e => { if (e.target === e.currentTarget) setSearchOpen(false) }}
     >
-      <button
-        type="button"
-        onClick={() => setSearchOpen(false)}
-        aria-label="Close search"
-        title="Close search"
-        className="absolute top-5 right-5 sm:top-8 sm:right-8 w-12 h-12 rounded-full border border-white/25 text-white flex items-center justify-center hover:bg-white hover:text-slate-950 hover:rotate-90 transition-all duration-300"
-      ><X size={25}/></button>
-      <form
-        className="w-full max-w-4xl flex flex-col items-center gap-7 sm:gap-10 animate-search-content"
-        onSubmit={e => { e.preventDefault(); const q = new FormData(e.currentTarget).get('q')?.toString().trim(); if (q) window.location.href = '/products?search=' + encodeURIComponent(q) }}
-      >
-        <div className="text-center">
-          <p className="text-xs sm:text-sm uppercase tracking-[.35em] text-primary-300 font-bold mb-4">Explore Grobaltech</p>
-          <h2 className="text-3xl sm:text-5xl md:text-6xl font-bold text-white tracking-tight">What are you looking for?</h2>
+      <button type="button" onClick={() => { setSearchOpen(false); setSearchQuery('') }} aria-label="Close search" title="Close search" className="fixed right-5 top-5 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/25 text-white transition hover:rotate-90 hover:bg-white hover:text-slate-950"><X size={24}/></button>
+      <div className="mx-auto w-full max-w-4xl pb-12 pt-16 sm:pt-20">
+        <div className="mb-8 text-center">
+          <p className="mb-3 text-xs font-bold uppercase tracking-[.3em] text-primary-300">Grobaltech website search</p>
+          <h2 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">Search across Grobaltech</h2>
+          <p className="mt-3 text-sm text-slate-400">Find platforms, services, information pages and shop products.</p>
         </div>
-        <div className="w-full flex items-center gap-3 sm:gap-5 border-b-2 border-white/35 focus-within:border-primary-400 pb-4 sm:pb-5 transition-colors">
-          <Search className="text-primary-300 shrink-0" size={28}/>
-          <input autoFocus name="q" placeholder="Type your search here..." className="min-w-0 flex-1 bg-transparent outline-none text-white placeholder:text-slate-400 text-xl sm:text-3xl py-2" aria-label="Search products"/>
-          <button type="submit" aria-label="Submit search" className="shrink-0 rounded-full bg-primary-600 hover:bg-primary-500 text-white px-5 sm:px-8 py-3 font-semibold transition-colors">Search</button>
+        <form onSubmit={e => { e.preventDefault(); const first = searchSiteIndex(searchQuery)[0]; if (first) window.location.href = first.url; else if (searchQuery.trim()) window.location.href = '/products?search=' + encodeURIComponent(searchQuery.trim()) }} className="flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 p-2 shadow-2xl focus-within:border-primary-400">
+          <Search className="ml-3 shrink-0 text-primary-300" size={23}/>
+          <input autoFocus value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search schools, loans, POS, services, products…" className="min-w-0 flex-1 bg-transparent px-1 py-3 text-base text-white outline-none placeholder:text-slate-400 sm:text-lg" aria-label="Search all Grobaltech content"/>
+          {searchQuery && <button type="button" onClick={() => setSearchQuery('')} className="rounded-full px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10">Clear</button>}
+          <button type="submit" className="hidden shrink-0 items-center gap-2 rounded-xl bg-primary-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-primary-500 sm:inline-flex">Search <ArrowRight size={16}/></button>
+        </form>
+        <div className="mt-8 space-y-7">
+          {searchQuery.trim().length < 2 ? <div className="rounded-2xl border border-white/10 bg-white/5 p-6 text-center text-sm text-slate-400">Start typing to search the website.</div> : <>
+            <section>
+              <div className="mb-3 flex items-center gap-2 text-sm font-bold text-white"><Globe2 size={17} className="text-primary-300"/> Website pages</div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {searchSiteIndex(searchQuery).map(result => <a key={result.url} href={result.url} onClick={() => setSearchOpen(false)} className="group rounded-xl border border-white/10 bg-white/5 p-4 transition hover:border-primary-400/60 hover:bg-white/10">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-primary-300">{result.category}</span>
+                  <span className="mt-1 flex items-center justify-between gap-2 font-semibold text-white">{result.title}<ArrowRight size={15} className="shrink-0 text-slate-500 transition group-hover:translate-x-1 group-hover:text-primary-300"/></span>
+                  <span className="mt-1 block text-xs leading-5 text-slate-400">{result.description}</span>
+                </a>)}
+              </div>
+              {searchSiteIndex(searchQuery).length === 0 && <p className="rounded-xl bg-white/5 p-4 text-sm text-slate-400">No matching pages found.</p>}
+            </section>
+            <section>
+              <div className="mb-3 flex items-center gap-2 text-sm font-bold text-white"><Package size={17} className="text-primary-300"/> Shop products</div>
+              {productsLoading ? <p className="text-sm text-slate-400">Searching products…</p> : productResults.length ? <div className="grid gap-2 sm:grid-cols-2">{productResults.map(product => <a key={product.id} href={`/products/${product.slug}`} onClick={() => setSearchOpen(false)} className="group flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 p-4 transition hover:border-primary-400/60 hover:bg-white/10"><span className="min-w-0"><span className="block truncate font-semibold text-white">{product.name}</span><span className="mt-1 block truncate text-xs text-slate-400">{product.category || product.description || 'Shop product'}</span></span><ArrowRight size={16} className="shrink-0 text-slate-500 group-hover:text-primary-300"/></a>)}</div> : <p className="text-sm text-slate-400">No matching shop products found.</p>}
+            </section>
+          </>}
         </div>
-        <p className="text-slate-400 text-sm">Press Esc to close</p>
-      </form>
+        <p className="mt-8 text-center text-xs text-slate-500">Press Esc to close · Search covers Grobaltech public pages and available shop products.</p>
+      </div>
     </div>}
     <button onClick={() => setSearchOpen(true)} aria-label="Open search" title="Search (Ctrl+K)" className="sr-only">Search</button>
   </>

@@ -1,0 +1,8 @@
+# Exclude all Workers.dev deployments and version URLs by default.
+https://:version.:subdomain.workers.dev/*
+  X-Robots-Tag: noindex, nofollow
+
+# The current official Grobaltech production hostname is the only exception.
+https://grobaltech-technologies.grobaltechtechnologies.workers.dev/*
+  ! X-Robots-Tag
+  X-Robots-Tag: index, follow

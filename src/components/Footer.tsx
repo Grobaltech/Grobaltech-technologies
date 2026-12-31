@@ -58,7 +58,7 @@ export default function Footer() {
           </div>
         </div>
         <div className="border-t border-slate-800 pt-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-sm">
-          <p>© 2026 Grobaltech Technologies. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Grobaltech Technologies. All rights reserved.</p>
           <div className="flex gap-6">
             <a href="#" className="hover:text-primary-400 transition">Privacy Policy</a>
             <a href="#" className="hover:text-primary-400 transition">Terms of Service</a>

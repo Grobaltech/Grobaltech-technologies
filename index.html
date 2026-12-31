@@ -4,6 +4,17 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/assets/grobaltech-logo.svg" />
     <meta name="theme-color" content="#E11973" />
+    <meta name="robots" content="noindex, nofollow" />
+    <script>
+      // Only the official Grobaltech website is eligible for search indexing.
+      // Local development, preview deployments, and cloned environments stay excluded.
+      (function () {
+        var productionHost = 'grobaltech-technologies.grobaltechtechnologies.workers.dev';
+        var isProduction = window.location.hostname.toLowerCase() === productionHost;
+        var robots = document.querySelector('meta[name="robots"]');
+        if (robots) robots.setAttribute('content', isProduction ? 'index, follow' : 'noindex, nofollow');
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Grobaltech Technologies | IT & Technology Solutions</title>
     <meta name="description" content="Grobaltech Technologies provides innovative IT solutions, web & app design, data security, and strategic technology consulting." />
